@@ -36,10 +36,10 @@ export function FileCard({ title, description, hint, types, maxMb, sendLabel, on
   return (
     <Card title={title}>
       <Txt kind="small">{description}</Txt>
-      <Button look="secondary" icon="folder" label={file ? 'Choisir un autre fichier' : 'Choisir le fichier'} disabled={busy} onPress={() => void pick()} />
+      <Button look="secondary" label={file ? 'Choisir un autre fichier' : 'Choisir le fichier'} disabled={busy} onPress={() => void pick()} />
       <Txt kind={file ? 'body' : 'small'}>{file ? `${file.name} · ${weight(file.size)}` : hint}</Txt>
       {!!problem && <Problem text={problem} />}
-      <Button icon="upload" label={sendLabel} disabled={!file} busy={busy} onPress={() => file && void send(file)} />
+      <Button label={sendLabel} disabled={!file} busy={busy} onPress={() => file && void send(file)} />
     </Card>
   );
 }

@@ -15,6 +15,7 @@ import { Legend } from '../Legend';
 import { Page } from '../Page';
 import { Shortened } from '../Shortened';
 import { activityFigures, agentFacts, knowsPromises, PRESENCE_TONE, TEAM_PERIODS, type Team, type TeamPeriod } from './team';
+import { Even } from '../../ui/even';
 
 type Call = Team['calls'][number];
 
@@ -62,13 +63,7 @@ export function TeamActivity({ sections }: { sections: ReactNode }) {
             </Card>
           )}
           <Stats items={activityFigures(data, period)} />
-          <Button
-            look="secondary"
-            icon="download"
-            label="Exporter le rapport"
-            busy={exporting}
-            onPress={() => void exportFile(`/team/export?period=${period}`)}
-          />
+          <Button look="secondary" label="Exporter le rapport" busy={exporting} onPress={() => void exportFile(`/team/export?period=${period}`)} />
           <SearchField value={query} onChange={setQuery} placeholder={telephony ? 'Gestionnaire, débiteur, SIRET…' : 'Gestionnaire, créancier suivi…'} />
           <Card title="Gestionnaires" action={telephony && <Badge label={onlineText(agents)} tone="success" />}>
             {shown.length === 0 && (
@@ -194,7 +189,7 @@ function Calls({ calls, agents, query, during }: { calls: Call[]; agents: Agent[
       <Shortened
         items={found}
         row={(item) => (
-          <View key={item.id}>
+          <Even key={item.id}>
             <Row last={!!item.transcript} onPress={item.caseId ? () => router.push({ pathname: '/debiteurs/[id]', params: { id: item.caseId! } }) : undefined}>
               <View style={{ gap: 4 }}>
                 <View style={[css.wrap, { justifyContent: 'space-between' }]}>
@@ -206,12 +201,12 @@ function Calls({ calls, agents, query, during }: { calls: Call[]; agents: Agent[
               </View>
             </Row>
             {item.transcript && (
-              <Button look="link" icon="file" label="Lire la transcription" spoken={`Lire la transcription : ${titleOf(item)}`} onPress={() => setRead(item)} />
+              <Button look="link" label="Lire la transcription" spoken={`Lire la transcription : ${titleOf(item)}`} onPress={() => setRead(item)} />
             )}
-          </View>
+          </Even>
         )}
       />
-      <Txt kind="small">Les enregistrements s’écoutent sur l’espace web.</Txt>
+      <Txt kind="small">Les enregistrements s’écoutent dans l’application web.</Txt>
       {read && <Transcript call={read} onClose={() => setRead(null)} />}
     </Card>
   );

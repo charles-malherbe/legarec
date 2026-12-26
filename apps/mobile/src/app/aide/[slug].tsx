@@ -33,7 +33,7 @@ function Reading({ article }: { article: Article }) {
         <Txt color="text-2">{article.summary}</Txt>
         <Txt kind="small">{[`${readingTime(article)} de lecture`, `Mis à jour le ${article.updated}`, `Pour : ${article.audience}`].join(' · ')}</Txt>
         {article.screens.map((screen) => (
-          <Button key={screen.href} look="secondary" icon="next" label={`Ouvrir ${screen.label}`} onPress={() => open(screen.href)} />
+          <Button key={screen.href} look="secondary" label={`Ouvrir ${screen.label}`} onPress={() => open(screen.href)} />
         ))}
       </View>
       {article.sections.length > 1 && (
@@ -63,7 +63,7 @@ function Reading({ article }: { article: Article }) {
             </View>
           </>
         )}
-        <Button look="link" icon="message" label="Contacter le support" onPress={() => open('/aide#contact')} />
+        <Button look="link" label="Contacter le support" onPress={() => open('/aide#contact')} />
       </Card>
       {related.length > 0 && (
         <Card title="Articles liés">

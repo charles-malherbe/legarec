@@ -32,7 +32,7 @@ export default function AddDocument() {
   return (
     <FormPage
       scroll={page}
-      foot={<Button label="Déposer dans le dossier" icon="check" busy={sending} disabled={!files.length || !target} onPress={() => target && submit(target)} />}
+      foot={<Button label="Déposer dans le dossier" busy={sending} disabled={!files.length || !target} onPress={() => target && submit(target)} />}
     >
       <Card title={files.length ? `Documents (${files.length})` : 'Documents'}>
         {files.length === 0 && (
@@ -50,14 +50,12 @@ export default function AddDocument() {
         ))}
         <Button
           look="secondary"
-          icon="camera"
           label={files.length ? 'Photographier une autre page' : 'Photographier un document'}
           disabled={sending}
           onPress={() => void shoot()}
         />
         <Button
           look="secondary"
-          icon="upload"
           label="Choisir un fichier"
           hint="PDF ou images, 10 Mo au plus"
           disabled={sending}

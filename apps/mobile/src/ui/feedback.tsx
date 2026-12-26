@@ -11,6 +11,7 @@ import { Toggle } from './forms';
 import { READABLE } from './gutter';
 import { Button, css, Fact, Field, Icon, Problem, Txt } from './kit';
 import { useColors } from './theme';
+import { EvenLines } from './even';
 
 /**
  * A window over the page, from the bottom of the screen: a form, a choice, a confirmation. « Retour » closes it, or its
@@ -71,7 +72,7 @@ export function Sheet(props: { title: string; description?: string; onClose: () 
               </View>
             </GestureDetector>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={sheet.content} style={sheet.scroll}>
-              {children}
+              <EvenLines>{children}</EvenLines>
             </ScrollView>
             <View style={[sheet.foot, { paddingBottom: insets.bottom + 12, borderTopColor: colors.border }]}>{foot}</View>
           </Animated.View>

@@ -23,6 +23,7 @@ import type { Tone } from '../../ui/theme';
 import { RichText } from '../help/Blocks';
 import { STATE_TONES } from '../help/services';
 import { keyState } from './secrets';
+import { Even } from '../../ui/even';
 
 interface Line {
   id: string;
@@ -38,11 +39,11 @@ const waiting = (failed: boolean) => ({ state: failed ? 'Non lu' : 'Lecture…',
 const Lines = ({ caption, lines }: { caption: string; lines: Line[] }) => (
   <View style={{ gap: 14 }} accessibilityLabel={caption}>
     {lines.map((line) => (
-      <View key={line.id} style={{ gap: 4 }}>
+      <Even key={line.id} style={{ gap: 4 }}>
         <Txt kind="strong">{line.label}</Txt>
         <RichText text={line.hint} />
         <Badge label={line.state} tone={line.tone} />
-      </View>
+      </Even>
     ))}
   </View>
 );

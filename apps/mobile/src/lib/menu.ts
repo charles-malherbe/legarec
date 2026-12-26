@@ -67,4 +67,4 @@ export function creationsOf(user: Actor): MenuItem[] {
 export const hasActions = (groups: MenuGroup[]) => groups.some(({ items }) => items.some((entry) => entry.action && entry.count));
 export const shownCount = (value: number) => (value > 99 ? '99+' : String(value));
 export const spoken = ({ label, count, countLabel, outside }: MenuItem) =>
-  [label, count && `${count} ${countLabel}`, outside && 'ouvre l’espace web'].filter(Boolean).join(', ');
+  [label, count && `${count} ${countLabel}`, outside && 'ouvre l’application web'].filter(Boolean).join(', ');

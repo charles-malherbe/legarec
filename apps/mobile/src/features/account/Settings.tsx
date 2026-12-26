@@ -88,12 +88,12 @@ export function Preferences() {
       <CallsWithCard />
       <HomeWidgetCard />
       <FirmWidgetCard />
-      <Card title="Affichage">
+      <Card title="Affichage de l’application web">
         <Txt color="text-2">
-          Ici, la taille du texte, le contraste et les animations suivent les réglages d’accessibilité de votre téléphone. La densité des tableaux, le « Mode
-          malvoyant » et les autres réglages de l’espace web se règlent dans l’espace web.
+          La taille du texte et les animations suivent les réglages de votre téléphone. La densité des tableaux et l’affichage de l’application web se règlent
+          dans l’application web.
         </Txt>
-        <Button look="secondary" icon="external" label="Ouvrir l’espace web" onPress={() => open('/compte?onglet=preferences', { onWeb: true })} />
+        <Button look="secondary" label="Ouvrir l’application web" onPress={() => open('/compte?onglet=preferences', { onWeb: true })} />
       </Card>
     </>
   );

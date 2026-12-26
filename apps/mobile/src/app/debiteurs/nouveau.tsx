@@ -400,17 +400,12 @@ function Form({ choices }: { choices: z.infer<typeof caseChoices> }) {
                   onChange={(label) => changeContact(index, { label })}
                 />
                 <Toggle label="Principal" value={contact.primary} disabled={contact.primary} onChange={() => changeContact(index, { primary: true })} />
-                <Button
-                  look="link"
-                  icon="trash"
-                  label={`Retirer : ${name.toLowerCase()}`}
-                  onPress={() => setContacts(contacts.filter((_, at) => at !== index))}
-                />
+                <Button look="link" label={`Retirer : ${name.toLowerCase()}`} onPress={() => setContacts(contacts.filter((_, at) => at !== index))} />
               </View>
             );
           })}
-          <Button look="secondary" icon="phone" label="Ajouter un numéro" disabled={contacts.length >= 20} onPress={() => addContact('PHONE')} />
-          <Button look="secondary" icon="mail" label="Ajouter une adresse e-mail" disabled={contacts.length >= 20} onPress={() => addContact('EMAIL')} />
+          <Button look="secondary" label="Ajouter un numéro" disabled={contacts.length >= 20} onPress={() => addContact('PHONE')} />
+          <Button look="secondary" label="Ajouter une adresse e-mail" disabled={contacts.length >= 20} onPress={() => addContact('EMAIL')} />
         </Card>
       )}
       <Card title="4. Factures impayées">
@@ -439,12 +434,7 @@ function Form({ choices }: { choices: z.infer<typeof caseChoices> }) {
               <Field {...cell('amount', 'Montant TTC (€)')} keyboardType="decimal-pad" onChangeText={typed('amount')} />
               <Field {...cell('left', 'Reste dû (€)')} keyboardType="decimal-pad" onChangeText={typed('left')} />
               {invoices.length > 1 && (
-                <Button
-                  look="link"
-                  icon="trash"
-                  label={`Retirer la facture ${index + 1}`}
-                  onPress={() => setInvoices(invoices.filter((_, at) => at !== index))}
-                />
+                <Button look="link" label={`Retirer la facture ${index + 1}`} onPress={() => setInvoices(invoices.filter((_, at) => at !== index))} />
               )}
             </View>
           );
@@ -456,7 +446,7 @@ function Form({ choices }: { choices: z.infer<typeof caseChoices> }) {
             text={`${invoice.number || 'Une facture'} est due le ${formatDate(invoice.dueOn)} : acceptée et signalée, sans intérêts ni indemnité avant cette date.`}
           />
         ))}
-        <Button look="secondary" icon="plus" label="Ajouter une facture" disabled={invoices.length >= 50} onPress={() => setInvoices([...invoices, INVOICE])} />
+        <Button look="secondary" label="Ajouter une facture" disabled={invoices.length >= 50} onPress={() => setInvoices([...invoices, INVOICE])} />
       </Card>
       {!open && (
         <Card title="5. Suivi">

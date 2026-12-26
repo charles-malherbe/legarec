@@ -112,7 +112,6 @@ export default function ImportPage() {
         <Txt kind="small">Un fichier CSV ou Excel (.xlsx), une ligne par facture, 5 000 lignes au plus.</Txt>
         <Button
           look="secondary"
-          icon="upload"
           label={file ? 'Choisir un autre fichier' : 'Choisir le fichier'}
           busy={busy}
           onPress={() =>

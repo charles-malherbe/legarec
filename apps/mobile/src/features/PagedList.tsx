@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { CardOf, useCards } from '../ui/even';
 import { css, Empty, Failure, Outline } from '../ui/kit';
 import { useColors } from '../ui/theme';
 
@@ -18,11 +19,16 @@ interface Props<T> {
 /** A long list: only the lines near the screen are drawn. */
 export function PagedList<T extends { id: string }>({ items, header, row, pending, error, refreshing, more = false, onMore, onRefresh, empty }: Props<T>) {
   const colors = useColors();
+  const list = useCards();
   return (
     <FlatList
       data={items}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>{row(item)}</View>}
+      renderItem={({ item }) => (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
+          <CardOf list={list}>{row(item)}</CardOf>
+        </View>
+      )}
       ListHeaderComponent={header}
       ListEmptyComponent={pending ? <Outline /> : error ? <Failure error={error} onRetry={onRefresh} /> : <Empty {...empty} />}
       ListFooterComponent={more ? <ActivityIndicator style={css.page} color={colors['marine-text']} /> : undefined}

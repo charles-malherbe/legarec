@@ -125,7 +125,7 @@ export function ReminderSheet({ data, onClose }: SheetProps) {
           {refusal?.code === 'CONTACT_CAP' && !registered && mayOverride(user.role) && (
             <Button look="secondary" label="Déroger au plafond" onPress={() => override('Cette relance', details, post)} />
           )}
-          <Button icon="send" label="Envoyer la relance" busy={comparing} disabled={blocked || smsNotice || !recipient} onPress={() => void send()} />
+          <Button label="Envoyer la relance" busy={comparing} disabled={blocked || smsNotice || !recipient} onPress={() => void send()} />
         </>
       }
     >
@@ -231,7 +231,7 @@ export function PaymentLinkSheet({ data, onClose }: SheetProps) {
           {refusal?.code === 'CONTACT_CAP' && mayOverride(user.role) && (
             <Button look="secondary" label="Déroger au plafond" onPress={() => override(channel === 'SMS' ? 'Ce SMS' : 'Cet e-mail', details, post)} />
           )}
-          <Button icon="send" label="Envoyer le lien" disabled={!recipient} onPress={send} />
+          <Button label="Envoyer le lien" disabled={!recipient} onPress={send} />
         </>
       }
     >
@@ -277,11 +277,7 @@ export function PortalMessageSheet({ data, onClose }: SheetProps) {
       },
     });
   return (
-    <Sheet
-      title="Répondre dans l’espace paiement"
-      onClose={onClose}
-      foot={<Button icon="send" label="Envoyer la réponse" disabled={!text.trim()} onPress={send} />}
-    >
+    <Sheet title="Répondre dans l’espace paiement" onClose={onClose} foot={<Button label="Envoyer la réponse" disabled={!text.trim()} onPress={send} />}>
       <Field label="Message" multiline autoFocus value={text} onChangeText={setText} />
     </Sheet>
   );

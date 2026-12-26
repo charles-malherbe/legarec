@@ -73,19 +73,13 @@ export default function Plan() {
           })}
         </View>
       </Card>
-      {acts && plan.state === 'WAITING_DEBTOR' && <Button icon="send" label="Prévenir le débiteur" onPress={() => notify(plan)} />}
+      {acts && plan.state === 'WAITING_DEBTOR' && <Button label="Prévenir le débiteur" onPress={() => notify(plan)} />}
       {acts && plan.state !== 'WAITING_DEBTOR' && (
-        <Button
-          icon="send"
-          label="Envoyer un rappel"
-          disabled={!remindable(plan)}
-          hint={next(plan) ? undefined : 'Aucune échéance à venir'}
-          onPress={() => remind(plan)}
-        />
+        <Button label="Envoyer un rappel" disabled={!remindable(plan)} hint={next(plan) ? undefined : 'Aucune échéance à venir'} onPress={() => remind(plan)} />
       )}
-      {acts && <Button look="secondary" icon="edit" label="Modifier le plan" onPress={() => setRevising(true)} />}
+      {acts && <Button look="secondary" label="Modifier le plan" onPress={() => setRevising(true)} />}
       {acts && !plan.canDelete && <Button look="danger" label="Annuler le plan" onPress={() => cancel(plan)} />}
-      {plan.canDelete && <Button look="danger" icon="trash" label="Supprimer l’échéancier" onPress={() => discard(plan, () => router.back())} />}
+      {plan.canDelete && <Button look="danger" label="Supprimer l’échéancier" onPress={() => discard(plan, () => router.back())} />}
       {/* A plan revised is cancelled: the new one is in the list. */}
       {revising && <PlanSheet caseId={plan.caseId} onClose={() => setRevising(false)} onDone={() => router.back()} />}
     </ScrollView>

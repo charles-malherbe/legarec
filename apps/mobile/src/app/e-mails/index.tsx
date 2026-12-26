@@ -67,8 +67,8 @@ export default function Emails() {
         <View style={{ paddingVertical: 12, gap: 12 }}>
           <View style={{ paddingHorizontal: 16, gap: 12 }}>
             <View style={css.wrap}>
-              <Button icon="edit" label="Rédiger" onPress={() => router.push('/e-mails/nouveau')} />
-              <Button look="secondary" icon="refresh" label="Relever" hint="Demande les nouveaux e-mails" busy={collecting} onPress={() => void collect()} />
+              <Button label="Rédiger" onPress={() => router.push('/e-mails/nouveau')} />
+              <Button look="secondary" label="Relever" hint="Demande les nouveaux e-mails" busy={collecting} onPress={() => void collect()} />
             </View>
             {data && (
               <>

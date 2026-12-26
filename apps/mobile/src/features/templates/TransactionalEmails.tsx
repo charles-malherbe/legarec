@@ -40,7 +40,7 @@ export function TransactionalEmails(props: { changes: boolean; onReminders: () =
       <Notice
         tone="info"
         title="Modifiables, sauf les e-mails de sécurité"
-        text={`Les e-mails que Legarec envoie seul. Les e-mails de sécurité (mot de passe, invitations, vérification d’adresse, double authentification, nouvel appareil, code de signature) gardent le texte du kit. Sauf mention contraire, ils partent de « ${AUTOMATIC_SENDER} » et n’acceptent pas de réponse.${changes ? ' Leur texte se modifie dans l’espace web ; la version importée se valide ici.' : ''}`}
+        text={`Les e-mails que Legarec envoie seul. Les e-mails de sécurité (mot de passe, invitations, vérification d’adresse, double authentification, nouvel appareil, code de signature) gardent le texte du kit. Sauf mention contraire, ils partent de « ${AUTOMATIC_SENDER} » et n’acceptent pas de réponse.${changes ? ' Leur texte se modifie dans l’application web ; la version importée se valide ici.' : ''}`}
       />
       {TRANSACTIONAL_EMAIL_GROUPS.map((group) => {
         const items = data.items.filter((item) => item.group === group);
@@ -68,7 +68,7 @@ export function TransactionalEmails(props: { changes: boolean; onReminders: () =
                     label={[item.name, item.trigger, state?.label].filter(Boolean).join(', ')}
                     onPress={() => onOpen(item)}
                   >
-                    <View style={[css.grow, { gap: 4 }]}>
+                    <View style={{ gap: 4 }}>
                       <Txt kind="strong">{item.name}</Txt>
                       <View style={css.wrap}>
                         {!item.sent && <Badge label="Pas encore envoyé" tone="neutral" />}
@@ -76,9 +76,13 @@ export function TransactionalEmails(props: { changes: boolean; onReminders: () =
                         {item.version > 1 && <Badge label={`Version ${item.version} du cabinet`} tone="success" />}
                         {state && <Badge {...state} />}
                       </View>
-                      <Txt kind="small">{item.trigger}</Txt>
+                      <Txt kind="small" lines={2}>
+                        {item.trigger}
+                      </Txt>
                       {item.from !== AUTOMATIC_SENDER && <Txt kind="small">De : {item.from}</Txt>}
-                      <Txt kind="small">Objet : {item.subject}</Txt>
+                      <Txt kind="small" short>
+                        Objet : {item.subject}
+                      </Txt>
                     </View>
                   </Row>
                 );

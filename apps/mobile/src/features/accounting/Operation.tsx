@@ -87,7 +87,7 @@ export function Operation({ item }: { item: BankTransaction }) {
               </View>
             ))}
           <View style={css.wrap}>
-            {item.amount > 0 && <Button look="secondary" icon="search" label="Associer à un autre dossier" onPress={() => setSearching(true)} />}
+            {item.amount > 0 && <Button look="secondary" label="Associer à un autre dossier" onPress={() => setSearching(true)} />}
             <Button look="secondary" label="Hors recouvrement" busy={busy} onPress={() => void scope(true)} />
           </View>
         </>

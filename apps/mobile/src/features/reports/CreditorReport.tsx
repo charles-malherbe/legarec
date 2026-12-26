@@ -184,13 +184,7 @@ function Written({ creditor, creditorName, month }: { creditor: string; creditor
           last && <Txt color="text-2">{FAILURES[last.outcome]}</Txt>
         ))}
       {data.available && (
-        <Button
-          look="secondary"
-          icon="sparkle"
-          label={last ? 'Proposer une autre rédaction' : 'Proposer une rédaction'}
-          busy={waiting || busy}
-          onPress={() => void ask()}
-        />
+        <Button look="secondary" label={last ? 'Proposer une autre rédaction' : 'Proposer une rédaction'} busy={waiting || busy} onPress={() => void ask()} />
       )}
       {PARTS.map(([key, label]) => (
         <Field
@@ -204,7 +198,7 @@ function Written({ creditor, creditorName, month }: { creditor: string; creditor
         />
       ))}
       <Button look="secondary" label="Enregistrer le brouillon" busy={saving} disabled={!dirty} onPress={() => void save()} />
-      <Button icon="send" label="Envoyer au créancier" disabled={!parts.synthesis.trim()} onPress={send} />
+      <Button label="Envoyer au créancier" disabled={!parts.synthesis.trim()} onPress={send} />
     </>
   );
 }

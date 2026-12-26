@@ -21,7 +21,7 @@ export function Bank({ data }: { data: BankData }) {
         <Notice
           tone="info"
           title="Démonstration"
-          text="La lecture de la banque est en mode « Simulé » (Paramètres techniques › Banque) : les virements d’exemple se pointent sur l’espace web. La démonstration s’arrête dès que vous importez un vrai relevé."
+          text="La lecture de la banque est en mode « Simulé » (Paramètres techniques › Banque) : les virements d’exemple se pointent dans l’application web. La démonstration s’arrête dès que vous importez un vrai relevé."
         />
         <StatementImport csv={on} />
       </>

@@ -131,7 +131,6 @@ export function AccountCard({ file, onMoved }: { file: CreditorFile; onMoved: (e
           <Fact label="Confirmé" value={account.confirmed ? `Par téléphone, ${formatDate(account.confirmed.on)}, ${account.confirmed.with}` : 'Non'} />
           <Button
             look="secondary"
-            icon={visible ? 'eyeOff' : 'eye'}
             label={visible ? 'Masquer l’IBAN' : 'Afficher l’IBAN'}
             onPress={() => (visible ? setShown(null) : void reveal(account.id))}
           />
@@ -153,7 +152,7 @@ export function AccountCard({ file, onMoved }: { file: CreditorFile; onMoved: (e
           <Button label="Confirmer le compte" onPress={() => confirmAccount(account)} />
         </>
       )}
-      <Button look="secondary" icon="edit" label={account ? 'Remplacer le compte' : 'Saisir le compte'} onPress={() => setForm(EMPTY)} />
+      <Button look="secondary" label={account ? 'Remplacer le compte' : 'Saisir le compte'} onPress={() => setForm(EMPTY)} />
       <Txt kind="small">Chaque affichage est noté dans le journal d’audit. L’ancien compte est conservé.</Txt>
       {form && (
         <Sheet

@@ -116,7 +116,7 @@ function Proof({ request, onEnd }: { request: Request; onEnd: (given: boolean) =
         <Notice
           tone="info"
           title="Clé de sécurité demandée"
-          text="Votre compte n’a qu’une clé de sécurité, que l’application ne lit pas. Faites cette action dans l’espace web, ou ajoutez-y une application d’authentification."
+          text="Votre compte n’a qu’une clé de sécurité, que l’application ne lit pas. Faites cette action dans l’application web, ou ajoutez-y une application d’authentification."
         />
       ) : (
         <>

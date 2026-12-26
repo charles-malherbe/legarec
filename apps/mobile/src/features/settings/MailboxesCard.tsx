@@ -8,6 +8,7 @@ import { Sheet, useConfirm, useToast } from '../../ui/feedback';
 import { Badge, Button, Card, css, Fact, Failure, Field, Loading, Notice, Row, Stat, Txt } from '../../ui/kit';
 import { Meter } from '../../ui/Meter';
 import { attempt, CONNECTION, KIND, problemText, size, spaceTone, troubled, used } from './mailboxes';
+import { Even } from '../../ui/even';
 
 const HISTORY_SHOWN = 10;
 const onWeb = () => open('/parametres/techniques/boites', { onWeb: true });
@@ -82,9 +83,8 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
                   {!request.taken && (
                     <Button
                       look="secondary"
-                      icon="external"
-                      label="Créer la boîte dans l’espace web"
-                      spoken={`Créer la boîte dans l’espace web : ${request.local}@legarec.fr`}
+                      label="Créer la boîte dans l’application web"
+                      spoken={`Créer la boîte dans l’application web : ${request.local}@legarec.fr`}
                       onPress={onWeb}
                     />
                   )}
@@ -97,7 +97,7 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
       )}
       <Card title="Boîtes e-mail">
         <Txt kind="small">Boîtes OVH MX Plan du domaine legarec.fr. Toute action est inscrite à l’historique.</Txt>
-        {canEdit && <Button look="secondary" icon="external" label="Créer une boîte dans l’espace web" onPress={onWeb} />}
+        {canEdit && <Button look="secondary" label="Créer une boîte dans l’application web" onPress={onWeb} />}
         <View>
           {items.map((item, index) => (
             <Row
@@ -120,10 +120,10 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
         <Card title="Historique des boîtes">
           <Txt kind="small">{`${data.history.length} action${data.history.length > 1 ? 's' : ''}, la plus récente en premier.`}</Txt>
           {history.map((item) => (
-            <View key={item.id} accessible>
+            <Even key={item.id} accessible>
               <Txt kind="strong">{item.what}</Txt>
               <Txt kind="small">{`${item.when} · ${fullName(item.who)}${item.onBehalfOf ? `, pour le compte de ${fullName(item.onBehalfOf)}` : ''}`}</Txt>
-            </View>
+            </Even>
           ))}
           {data.history.length > HISTORY_SHOWN && (
             <Button
@@ -256,11 +256,11 @@ function Manage({ item, canEdit, onClose }: { item: Mailbox; canEdit: boolean; o
         }
       />
       <Meter label="Espace utilisé" value={`${share} %`} percent={share} detail={`${size(item.usedMb)} sur ${size(item.sizeMb)}`} tone={spaceTone(share)} />
-      {acts && !item.protected && <Button look="secondary" icon="external" label="Changer le mot de passe dans l’espace web" onPress={onWeb} />}
+      {acts && !item.protected && <Button look="secondary" label="Changer le mot de passe dans l’application web" onPress={onWeb} />}
       <Txt kind="heading">Redirections</Txt>
       {item.redirections.length === 0 && <Txt color="text-2">Aucune redirection : les messages restent dans la boîte.</Txt>}
       {item.redirections.map((entry) => (
-        <View key={entry.id} style={{ gap: 4 }}>
+        <Even key={entry.id} style={{ gap: 4 }}>
           <Txt kind="strong" selectable>
             {entry.to}
           </Txt>
@@ -279,7 +279,7 @@ function Manage({ item, canEdit, onClose }: { item: Mailbox; canEdit: boolean; o
               <Button look="link" label="Supprimer" spoken={`Supprimer : ${entry.to}`} onPress={() => dropRedirection(entry.id, entry.to)} />
             </View>
           )}
-        </View>
+        </Even>
       ))}
       {acts && (
         <>
@@ -332,7 +332,7 @@ function Manage({ item, canEdit, onClose }: { item: Mailbox; canEdit: boolean; o
         <>
           <Txt kind="heading">Départ du collaborateur</Txt>
           <Txt color="text-2">Trois étapes, chacune confirmée. Le compte se désactive ensuite depuis Équipe.</Txt>
-          <Button look="secondary" icon="external" label="Suivre les étapes dans l’espace web" onPress={onWeb} />
+          <Button look="secondary" label="Suivre les étapes dans l’application web" onPress={onWeb} />
         </>
       )}
       {acts && !item.protected && (

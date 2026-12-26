@@ -27,7 +27,7 @@ export function MediaKit() {
     <>
       <Card title="Kit complet">
         <Txt kind="small">Logos, avatars, visuels, guide PDF et textes de présentation · ZIP de 2,4 Mo · édition de novembre 2026</Txt>
-        <Button icon="download" label="Télécharger le kit (.zip)" onPress={() => see(`${BASE}/legarec-kit-media.zip`)} />
+        <Button label="Télécharger le kit (.zip)" onPress={() => see(`${BASE}/legarec-kit-media.zip`)} />
       </Card>
       <Card title="Logos">
         <Txt kind="small">PNG à fond transparent. Couleur et monochrome marine sur fond clair ; négatif et monochrome blanc sur fond marine ou sombre.</Txt>
@@ -39,14 +39,7 @@ export function MediaKit() {
             </View>
             <View style={css.wrap}>
               {VERSIONS.map(([label, version]) => (
-                <Button
-                  key={version}
-                  look="secondary"
-                  icon="download"
-                  label={label}
-                  spoken={`${label}, PNG : ${name}`}
-                  onPress={() => see(`${BASE}/${file}-${version}.png`)}
-                />
+                <Button key={version} look="secondary" label={label} spoken={`${label}, PNG : ${name}`} onPress={() => see(`${BASE}/${file}-${version}.png`)} />
               ))}
             </View>
           </View>
@@ -54,13 +47,7 @@ export function MediaKit() {
       </Card>
       <Card title="Icône adaptative">
         <Txt kind="small">Emblème sur fond bleu nuit, avec la marge que demandent les formes de découpe d’Android. Servie par chaque portail.</Txt>
-        <Button
-          look="secondary"
-          icon="download"
-          label="PNG"
-          spoken="PNG : icône adaptative"
-          onPress={() => see('https://espace.legarec.fr/icon-maskable-512.png')}
-        />
+        <Button look="secondary" label="PNG" spoken="PNG : icône adaptative" onPress={() => see('https://espace.legarec.fr/icon-maskable-512.png')} />
       </Card>
       <Card title="Couleurs">
         <Txt kind="small">Le marine domine, l’ardoise accompagne, l’or souligne.</Txt>

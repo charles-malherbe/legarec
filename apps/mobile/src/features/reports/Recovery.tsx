@@ -123,7 +123,6 @@ export function Recovery(props: {
               onChange={pickTemplate}
             />
             <Button
-              icon="file"
               label="Générer le PDF"
               busy={pdf.pending === 'report'}
               onPress={() =>
@@ -138,7 +137,6 @@ export function Recovery(props: {
             />
             <Button
               look="secondary"
-              icon="download"
               label="Exporter Excel"
               busy={exporting}
               onPress={() =>

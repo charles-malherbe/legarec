@@ -57,7 +57,7 @@ export default function Notifications() {
           ))}
         </Card>
       )}
-      {unread.length > 0 && <Button look="secondary" icon="check" label="Tout marquer comme lu" busy={read.isPending} onPress={() => read.mutate(unread)} />}
+      {unread.length > 0 && <Button look="secondary" label="Tout marquer comme lu" busy={read.isPending} onPress={() => read.mutate(unread)} />}
     </ScrollView>
   );
 }

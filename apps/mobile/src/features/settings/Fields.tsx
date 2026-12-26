@@ -132,7 +132,7 @@ export function MomentRow({ field, form }: FieldProps) {
         />
       )}
       {!!form.problems[id] && <Problem text={form.problems[id]} />}
-      {!!day && !form.disabled && <Button look="link" icon="close" label="Effacer" spoken={`Effacer : ${label}`} onPress={() => form.set(id, '')} />}
+      {!!day && !form.disabled && <Button look="link" label="Effacer" spoken={`Effacer : ${label}`} onPress={() => form.set(id, '')} />}
     </View>
   );
 }

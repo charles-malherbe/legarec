@@ -26,6 +26,7 @@ import { useUser } from '../../lib/session';
 import { usePreparedPdf } from '../../lib/usePreparedPdf';
 import { Badge, Button, Card, Chips, css, Empty, Fact, Failure, PageOutline, Row, Stat, Txt } from '../../ui/kit';
 import { toneColors, useColors } from '../../ui/theme';
+import { EvenCards } from '../../ui/even';
 
 type Tab = 'portfolio' | 'payouts' | 'activity' | 'mandate';
 const TABS: { value: Tab; label: string }[] = [
@@ -84,10 +85,9 @@ export default function Creditor() {
         </View>
         {canChange && (
           <>
-            <Button icon="plus" label="Ajouter un débiteur" onPress={() => router.push({ pathname: '/debiteurs/nouveau', params: { creancier: data.id } })} />
+            <Button label="Ajouter un débiteur" onPress={() => router.push({ pathname: '/debiteurs/nouveau', params: { creancier: data.id } })} />
             <Button
               look="secondary"
-              icon="edit"
               label="Modifier le créancier"
               onPress={() => router.push({ pathname: '/creanciers/modifier', params: { id: creditorPath(data) } })}
             />
@@ -96,20 +96,12 @@ export default function Creditor() {
         {directs(user.role) && (
           <Button
             look="secondary"
-            icon="upload"
             label="Importer des factures"
             onPress={() => router.push({ pathname: '/debiteurs/import', params: { creancier: data.id } })}
           />
         )}
         {canAccessBilling(user) && (
-          <Button
-            look="secondary"
-            icon="file"
-            label="Rapport créancier (PDF)"
-            hint={month.name}
-            busy={pdf.pending === 'report'}
-            onPress={() => void report()}
-          />
+          <Button look="secondary" label="Rapport créancier (PDF)" hint={month.name} busy={pdf.pending === 'report'} onPress={() => void report()} />
         )}
       </View>
       <Chips label="Sections du créancier" value={tab} onChange={setTab} choices={TABS} />
@@ -148,7 +140,7 @@ function Portfolio({ data, canChange }: { data: CreditorDetail; canChange: boole
             label={`${debtorName(item)}, ${euros(item.amount)}, ${item.statusLabel}`}
           >
             <View style={css.between}>
-              <Txt kind="strong" lines={2} style={css.grow}>
+              <Txt kind="strong" short style={css.grow}>
                 {debtorName(item)}
               </Txt>
               <Txt kind="strong">{euros(item.amount)}</Txt>
@@ -181,13 +173,15 @@ function Payouts({ data }: { data: CreditorDetail }) {
         <Fact label="Commission" value={`− ${exact(nextPayout.fee)}`} />
         <Fact strong label="À reverser" value={exact(nextPayout.net)} />
       </Card>
-      {payouts.map((item) => (
-        <Card key={item.id} title={formatDate(item.date)}>
-          <Fact label={`Encaissé (${count(item.collections)} encaissements)`} value={exact(item.gross)} />
-          <Fact label="Commission" value={`− ${exact(item.fee)}`} />
-          <Fact strong label="Net reversé" value={exact(item.net)} />
-        </Card>
-      ))}
+      <EvenCards>
+        {payouts.map((item) => (
+          <Card key={item.id} title={formatDate(item.date)}>
+            <Fact label={`Encaissé (${count(item.collections)} encaissements)`} value={exact(item.gross)} />
+            <Fact label="Commission" value={`− ${exact(item.fee)}`} />
+            <Fact strong label="Net reversé" value={exact(item.net)} />
+          </Card>
+        ))}
+      </EvenCards>
     </>
   );
 }
@@ -225,8 +219,8 @@ function Contact({ data: { contact } }: { data: CreditorDetail }) {
       {!known && <Txt color="text-2">Aucun interlocuteur enregistré.</Txt>}
       {!!contact.name && <Txt kind="strong">{fullName(contact.name)}</Txt>}
       {!!contact.title && <Txt kind="small">{contact.title}</Txt>}
-      {!!contact.phone && <Button icon="phone" label={`Appeler le ${formatPhone(contact.phone)}`} onPress={() => void call(contact.phone)} />}
-      {!!contact.email && <Button look="secondary" icon="mail" label={contact.email} onPress={() => void Linking.openURL(`mailto:${contact.email}`)} />}
+      {!!contact.phone && <Button label={`Appeler le ${formatPhone(contact.phone)}`} onPress={() => void call(contact.phone)} />}
+      {!!contact.email && <Button look="secondary" label={contact.email} onPress={() => void Linking.openURL(`mailto:${contact.email}`)} />}
       <Badge label={`Accès espace créancier : ${contact.portalEnabled ? 'activé' : 'non activé'}`} tone={contact.portalEnabled ? 'success' : 'neutral'} />
     </Card>
   );

@@ -3,6 +3,7 @@ import IconAdjustments from '@tabler/icons-react-native/IconAdjustments';
 import IconAlertTriangle from '@tabler/icons-react-native/IconAlertTriangle';
 import IconArchive from '@tabler/icons-react-native/IconArchive';
 import IconArrowBackUp from '@tabler/icons-react-native/IconArrowBackUp';
+import IconArrowLeft from '@tabler/icons-react-native/IconArrowLeft';
 import IconBell from '@tabler/icons-react-native/IconBell';
 import IconBook from '@tabler/icons-react-native/IconBook';
 import IconBuilding from '@tabler/icons-react-native/IconBuilding';
@@ -67,6 +68,7 @@ import IconX from '@tabler/icons-react-native/IconX';
 export const ICONS = {
   alert: IconAlertTriangle,
   archive: IconArchive,
+  back: IconArrowLeft,
   bank: IconBuildingBank,
   bell: IconBell,
   book: IconBook,

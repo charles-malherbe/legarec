@@ -1,4 +1,4 @@
-import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -15,11 +15,15 @@ import {
 } from 'react-native';
 import { troubleOf } from '../lib/client';
 import type { Color } from './colors';
+import { EvenLines, useEvenCard, useEvenLine } from './even';
 import { ICONS, type IconName } from './icons';
-import { toneColors, useColors, type Tone } from './theme';
+import { toneColors, useBigText, useColors, type Tone } from './theme';
 
 /** The smallest thing a finger presses, on both systems. */
 const TARGET = 48;
+/** Above and below what a card and a row hold. */
+export const CARD_PADDING = 16;
+const ROW_PADDING = 12;
 
 export function Icon({ name, size = 22, color = 'text-2' }: { name: IconName; size?: number; color?: Color }) {
   const colors = useColors();
@@ -27,33 +31,39 @@ export function Icon({ name, size = 22, color = 'text-2' }: { name: IconName; si
   return <Drawing size={size} color={colors[color]} strokeWidth={1.8} />;
 }
 
+/** Sizes raised by a point on 26/12/2026: 16 to read, never below 14 but in the bar at the bottom. */
 const KINDS = {
   title: { fontSize: 24, lineHeight: 30, fontWeight: '700' },
-  heading: { fontSize: 17, lineHeight: 23, fontWeight: '700' },
-  strong: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
-  body: { fontSize: 15, lineHeight: 21, fontWeight: '400' },
-  small: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
-  label: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  figure: { fontSize: 22, lineHeight: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  heading: { fontSize: 18, lineHeight: 24, fontWeight: '700' },
+  strong: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  body: { fontSize: 16, lineHeight: 23, fontWeight: '400' },
+  small: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  label: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  figure: { fontSize: 23, lineHeight: 29, fontWeight: '700', fontVariant: ['tabular-nums'] },
 } satisfies Record<string, TextStyle>;
 interface TxtProps {
   kind?: keyof typeof KINDS;
   color?: Color;
   lines?: number;
+  /** In a list whose lines open a page that says it whole: one line, two when the letters are enlarged. */
+  short?: boolean;
   heading?: boolean;
   selectable?: boolean;
   style?: StyleProp<TextStyle>;
   children: ReactNode;
 }
 // React Compiler leaves alone a function whose default values are computed: here and in `Row`, they are not.
-export function Txt({ kind = 'body', color, lines, heading, selectable, style, children }: TxtProps) {
+export function Txt({ kind = 'body', color, lines, short, heading, selectable, style, children }: TxtProps) {
   const colors = useColors();
-  const ink = color ?? (kind === 'small' ? 'text-3' : 'text');
+  const big = useBigText();
+  const header = heading ?? (kind === 'title' || kind === 'heading');
+  // Titles are in the marine of the brand, as on the web application.
+  const ink = color ?? (kind === 'small' ? 'text-3' : header && kind !== 'strong' ? 'marine-text' : 'text');
   return (
     <Text
-      numberOfLines={lines}
+      numberOfLines={short ? (big ? 2 : 1) : lines}
       selectable={selectable}
-      accessibilityRole={(heading ?? (kind === 'title' || kind === 'heading')) ? 'header' : undefined}
+      accessibilityRole={header ? 'header' : undefined}
       style={[KINDS[kind], { color: colors[ink] }, style]}
     >
       {children}
@@ -63,17 +73,21 @@ export function Txt({ kind = 'body', color, lines, heading, selectable, style, c
 
 export function Card({ title, action, children, style }: { title?: string; action?: ReactNode; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const colors = useColors();
+  // A card may be a line of a list; what it holds may be a list of lines.
+  const { outer, inner } = useEvenCard(2 * CARD_PADDING);
   return (
-    <View style={[css.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]}>
-      {title !== undefined && (
-        <View style={css.between}>
-          <Txt kind="heading" style={css.grow}>
-            {title}
-          </Txt>
-          {action}
-        </View>
-      )}
-      {children}
+    <View style={[css.card, { backgroundColor: colors.surface, borderColor: colors.border }, style, outer]}>
+      <View {...inner} style={{ gap: StyleSheet.flatten(style)?.gap ?? css.card.gap }}>
+        {title !== undefined && (
+          <View style={css.between}>
+            <Txt kind="heading" style={css.grow}>
+              {title}
+            </Txt>
+            {action}
+          </View>
+        )}
+        <EvenLines>{children}</EvenLines>
+      </View>
     </View>
   );
 }
@@ -91,10 +105,10 @@ export function Badge({ label, tone }: { label: string; tone: Tone }) {
 }
 
 type Look = 'primary' | 'secondary' | 'link' | 'dark' | 'danger';
+/** Its label alone, without an icon (request of the user, 26/12/2026). */
 export function Button(props: {
   label: string;
   onPress: () => void;
-  icon?: IconName;
   look?: Look;
   busy?: boolean;
   disabled?: boolean;
@@ -103,7 +117,7 @@ export function Button(props: {
   spoken?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { label, onPress, icon, look = 'primary', busy = false, disabled = false, hint, spoken, style } = props;
+  const { label, onPress, look = 'primary', busy = false, disabled = false, hint, spoken, style } = props;
   const colors = useColors();
   const LOOKS = {
     primary: { bg: colors.marine, border: colors.marine, fg: 'on-primary' },
@@ -112,7 +126,12 @@ export function Button(props: {
     danger: { bg: colors['danger-bg'], border: colors['danger-fg'], fg: 'danger-fg' },
     dark: { bg: 'transparent', border: colors['border-strong'], fg: 'on-primary' },
   } satisfies Record<Look, { bg: string; border: string; fg: Color }>;
-  const { bg, border, fg } = LOOKS[look];
+  // What cannot be pressed yet stays readable: its own colours, not those of the button made transparent.
+  const plain = look === 'link' || look === 'dark';
+  const { bg, border, fg } =
+    disabled && look !== 'dark'
+      ? { bg: plain ? 'transparent' : colors['surface-3'], border: plain ? 'transparent' : colors.border, fg: 'text-3' as const }
+      : LOOKS[look];
   return (
     <Pressable
       accessibilityRole="button"
@@ -124,24 +143,32 @@ export function Button(props: {
       android_ripple={{ color: 'rgba(125,141,161,0.25)' }}
       style={({ pressed }) => [
         css.button,
-        { backgroundColor: bg, borderColor: border, opacity: disabled ? 0.45 : busy || (pressed && Platform.OS === 'ios') ? 0.7 : 1 },
+        { backgroundColor: bg, borderColor: border, opacity: disabled && look === 'dark' ? 0.6 : busy || (pressed && Platform.OS === 'ios') ? 0.7 : 1 },
         style,
       ]}
     >
-      {busy ? <ActivityIndicator size="small" color={colors[fg]} /> : icon && <Icon name={icon} size={20} color={fg} />}
-      <Txt kind="strong" color={fg}>
+      {busy && <ActivityIndicator size="small" color={colors[fg]} />}
+      <Txt kind="strong" color={fg} style={css.pressed}>
         {label}
       </Txt>
     </Pressable>
   );
 }
 
-/** One line that opens something: the whole width is pressed, and read as one. */
-export function Row(props: { children: ReactNode; onPress?: () => void; label?: string; hint?: string; last?: boolean; chevron?: boolean }) {
-  const { children, onPress, label, hint, last = false, chevron = true } = props;
+/** One line that opens something: the whole width is pressed, and read as one. As high as the others of its list, unless it stands `alone`. */
+export function Row(props: { children: ReactNode; onPress?: () => void; label?: string; hint?: string; last?: boolean; chevron?: boolean; alone?: boolean }) {
+  const { children, onPress, label, hint, last = false, chevron = true, alone = false } = props;
   const colors = useColors();
-  const look = [css.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }];
-  if (!onPress) return <View style={look}>{children}</View>;
+  const { outer, inner } = useEvenLine(2 * ROW_PADDING, alone);
+  const look = [css.row, outer, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }];
+  if (!onPress)
+    return (
+      <View style={look}>
+        <View {...inner} style={css.inRow}>
+          {children}
+        </View>
+      </View>
+    );
   return (
     <Pressable
       accessibilityRole="button"
@@ -151,7 +178,9 @@ export function Row(props: { children: ReactNode; onPress?: () => void; label?: 
       android_ripple={{ color: colors['surface-3'] }}
       style={({ pressed }) => [look, pressed && Platform.OS === 'ios' && { backgroundColor: colors['surface-3'] }]}
     >
-      <View style={css.grow}>{children}</View>
+      <View {...inner} style={css.grow}>
+        {children}
+      </View>
       {chevron && <Icon name="next" size={18} color="text-3" />}
     </Pressable>
   );
@@ -167,8 +196,9 @@ export interface Figure {
 }
 export function Stat({ label, value, sub, tone, trend }: Figure) {
   const colors = useColors();
+  const big = useBigText();
   return (
-    <View accessible style={[css.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View accessible style={[css.stat, big && css.whole, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Txt kind="small">{label}</Txt>
       <Txt kind="figure" color={tone ? toneColors(tone).fg : 'text'} lines={1} style={css.fit}>
         {value}
@@ -212,8 +242,29 @@ export interface Choice<T extends string> {
 }
 export function Chips<T extends string>({ label, value, choices, onChange }: { label: string; value: T; choices: Choice<T>[]; onChange: (value: T) => void }) {
   const colors = useColors();
+  const box = useRef<ComponentRef<typeof ScrollView>>(null);
+  const places = useRef(new Map<T, { x: number; width: number }>());
+  const [width, setWidth] = useState(0);
+  // The one chosen shows whole, with a piece of its neighbour: its name is never cut by the edge.
+  const show = useCallback(
+    (animated: boolean) => {
+      const place = places.current.get(value);
+      if (place && width > 0) box.current?.scrollTo({ x: Math.max(0, place.x - Math.max(16, (width - place.width) / 2)), animated });
+    },
+    [value, width],
+  );
+  useEffect(() => show(true), [show]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} style={css.chipsBox} contentContainerStyle={css.chips}>
+    <ScrollView
+      ref={box}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityLabel={label}
+      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+      onContentSizeChange={() => show(false)}
+      style={css.chipsBox}
+      contentContainerStyle={css.chips}
+    >
       {choices.map((choice) => {
         const selected = choice.value === value;
         return (
@@ -221,6 +272,7 @@ export function Chips<T extends string>({ label, value, choices, onChange }: { l
             key={choice.value}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
+            onLayout={({ nativeEvent }) => places.current.set(choice.value, nativeEvent.layout)}
             onPress={() => onChange(choice.value)}
             hitSlop={{ top: 4, bottom: 4 }}
             style={[css.chip, { backgroundColor: selected ? colors.marine : colors.surface, borderColor: selected ? colors.marine : colors.border }]}
@@ -393,7 +445,7 @@ export function Failure({ error, onRetry }: { error: unknown; onRetry: () => voi
 
 export const css = StyleSheet.create({
   page: { padding: 16, gap: 16 },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 16, gap: 12, overflow: 'hidden' },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: CARD_PADDING, gap: 12, overflow: 'hidden' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
@@ -411,9 +463,13 @@ export const css = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
   },
-  row: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  row: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: ROW_PADDING },
+  inRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   stat: { flexGrow: 1, flexBasis: '45%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 14, gap: 2 },
+  whole: { flexBasis: '100%' },
   fit: { flexShrink: 1 },
+  // A long label takes a second line rather than leave the button.
+  pressed: { flexShrink: 1, textAlign: 'center', paddingVertical: 6 },
   fact: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 },
   value: { flexShrink: 1, fontVariant: ['tabular-nums'] },
   chipsBox: { flexGrow: 0 },

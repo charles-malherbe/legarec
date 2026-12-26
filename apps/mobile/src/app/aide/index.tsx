@@ -76,7 +76,7 @@ export default function Help() {
         {shown.length === 0 ? (
           <>
             <Txt color="text-2">Aucun article ne correspond. Contactez le support, nous vous répondons sous un jour ouvré.</Txt>
-            <Button look="secondary" icon="message" label="Contacter le support" onPress={askSupport} />
+            <Button look="secondary" label="Contacter le support" onPress={askSupport} />
           </>
         ) : (
           <ArticleRows items={shown} />

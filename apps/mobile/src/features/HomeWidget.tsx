@@ -45,7 +45,7 @@ function AddWidget({ label, firm }: { label: string; firm: boolean }) {
     if (!addWidget(firm)) toast({ tone: 'danger', message: 'Ce téléphone n’a pas pu ajouter le widget. Touchez longuement l’écran d’accueil, puis Widgets.' });
   };
   return canAddWidget() ? (
-    <Button look="secondary" icon="plus" label={label} onPress={add} />
+    <Button look="secondary" label={label} onPress={add} />
   ) : (
     <Txt color="text-2">Pour l’ajouter, touchez longuement l’écran d’accueil, puis Widgets et Legarec.</Txt>
   );

@@ -19,21 +19,25 @@ export function MailLine({ item }: { item: EmailThread }) {
   return (
     <Line label={[item.unread && 'Non lu', item.from, item.time, item.subject, tag].filter(Boolean).join(', ')} hint="Ouvre le message" onPress={open}>
       <View style={css.between}>
-        <Txt kind={item.unread ? 'strong' : 'body'} style={css.grow}>
+        <Txt kind={item.unread ? 'strong' : 'body'} short style={css.grow}>
           {item.from}
         </Txt>
         <Txt kind="small">{item.time}</Txt>
       </View>
-      {/* Whole: a subject often carries an amount or a reference. */}
-      <Txt kind={item.unread ? 'strong' : 'body'}>{item.subject}</Txt>
+      <Txt kind={item.unread ? 'strong' : 'body'} short>
+        {item.subject}
+      </Txt>
       <Txt kind="small" lines={2}>
         {item.body.replace(/\s+/gu, ' ')}
       </Txt>
       <View style={css.wrap}>
         {item.unread && <Badge label="Non lu" tone="info" />}
         <Badge label={tag} tone={TONE[item.category]} />
-        {!!item.creditor && <Badge label={companyName(item.creditor)} tone="neutral" />}
-        {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace paiement" tone="info" />}
+        {item.source === 'DEBTOR_PORTAL' ? (
+          <Badge label="Espace paiement" tone="info" />
+        ) : (
+          !!item.creditor && <Badge label={companyName(item.creditor)} tone="neutral" />
+        )}
       </View>
     </Line>
   );
@@ -65,12 +69,11 @@ export function DraftLine({ item }: { item: EmailDraft }) {
       <View style={css.wrap}>
         <Button
           look="secondary"
-          icon="edit"
           label="Reprendre"
           spoken={`Reprendre : ${subject}`}
           onPress={() => router.push({ pathname: '/e-mails/nouveau', params: { brouillon: item.id } })}
         />
-        <Button look="link" icon="trash" label="Supprimer" spoken={`Supprimer : ${subject}`} disabled={busy} onPress={() => void remove()} />
+        <Button look="link" label="Supprimer" spoken={`Supprimer : ${subject}`} disabled={busy} onPress={() => void remove()} />
       </View>
     </Card>
   );
@@ -86,9 +89,11 @@ export function AutomaticLine({ item }: { item: AutomaticEmail }) {
       hint="Ouvre la fiche du débiteur"
       onPress={() => router.push({ pathname: '/debiteurs/[id]', params: { id: item.caseId } })}
     >
-      <Txt kind="strong">{debtor}</Txt>
-      <Txt>{item.subject}</Txt>
-      <Txt kind="small">
+      <Txt kind="strong" short>
+        {debtor}
+      </Txt>
+      <Txt lines={2}>{item.subject}</Txt>
+      <Txt kind="small" short>
         {companyName(item.creditor)} · {item.when}
       </Txt>
       <Badge label={status} tone={tone} />

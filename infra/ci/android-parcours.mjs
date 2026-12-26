@@ -1,5 +1,6 @@
 // Walks through the application on the emulator, as a finger would, and keeps a picture of each step. Usage: node infra/ci/android-parcours.mjs demo|real <directory>
 import { writeFileSync } from 'node:fs';
+import { markOnCards, sameMark } from './android-marque.mjs';
 import { adb, look, see, shell, tap, wait } from './android-ecran.mjs';
 
 const [, , kind, screens] = process.argv;
@@ -25,6 +26,20 @@ const choose = async (wanted) => {
     await wait(800);
   }
   await tap(wanted);
+};
+/** The lines of the list open now, all as high as each other: the first and the last may be cut by the edge of the screen. */
+const evenLines = async (name, wanted) => {
+  for (let tries = 0; tries === 0 || (wanted && tries < 12 && !shows(wanted)); tries += 1) {
+    shell('input', 'swipe', '500', '1700', '500', '800', '500');
+    await wait(1500);
+  }
+  picture(`lignes-${name}`);
+  // A line is pressed whole, and read as one: « Bâtiplus SAS, 48 200 €, En retard ».
+  const lines = look().filter(({ text, pressed, height }) => pressed && height > 150 && text.includes(', '));
+  const highest = Math.max(...lines.map(({ height }) => height));
+  const uneven = lines.filter(({ height }, index) => highest - height > 2 && index > 0 && index < lines.length - 1);
+  if (lines.length < 3 || uneven.length > 0)
+    throw new Error(`Uneven lines, ${name}: ${JSON.stringify(lines.map(({ text, height }) => [text.slice(0, 40), height]))}`);
 };
 /** A choice of a row that slides sideways, pulled until it shows. */
 const swipeTo = async (wanted) => {
@@ -500,6 +515,32 @@ const STEPS = {
       },
     ],
     [
+      // Every line of a list as high as the others (request of the user, 26/12/2026).
+      'lignes',
+      async () => {
+        for (const [entry, name] of [
+          ['Tous les documents', 'documents'],
+          ['Contentieux', 'contentieux'],
+          ['Appels', 'appels'],
+          ['E-mails', 'e-mails'],
+        ]) {
+          await choose(entry);
+          await wait(1500);
+          await evenLines(name);
+        }
+        back();
+        await tap('Débiteurs');
+        await see('encours du portefeuille');
+        await evenLines('debiteurs');
+        // Its badge is on no other line.
+        await evenLines('entreprise-cessee', 'Entreprise cessée');
+        await see('Entreprise cessée');
+        await tap('Créanciers');
+        await see('Matériaux Delta');
+        await evenLines('creanciers');
+      },
+    ],
+    [
       'verrou',
       async () => {
         await choose('Verrouiller');
@@ -605,7 +646,7 @@ const STEPS = {
       async () => {
         await choose('Mon compte');
         await swipeTo('Préférences');
-        await see('Appeler avec');
+        await reveal('Appeler avec');
         picture('3cx-preference');
         await reveal('Ajouter le widget');
         picture('widget-propose');
@@ -643,6 +684,75 @@ const STEPS = {
         await home('dépôts à valider');
         await tap('dépôts à valider');
         await see('Dépôts à valider');
+      },
+    ],
+    [
+      // The letters of the phone enlarged, as many people set them: nothing is cut on the pages read most.
+      'grand-texte',
+      async () => {
+        shell('settings', 'put', 'system', 'font_scale', '1.3');
+        try {
+          await wait(2500);
+          start();
+          for (let tries = 0; tries < 5 && !shows('Débiteurs', 'Créanciers', 'Menu'); tries += 1) {
+            back();
+            await wait(800);
+          }
+          await tap('Accueil');
+          await see('Bonjour');
+          picture('grand-texte-accueil');
+          await tap('Débiteurs');
+          await see('Bâtiplus SAS');
+          picture('grand-texte-debiteurs');
+          await tap('Bâtiplus SAS');
+          await see('Enregistrer un paiement');
+          picture('grand-texte-fiche');
+        } finally {
+          shell('settings', 'put', 'system', 'font_scale', '1.0');
+          await wait(2500);
+          start();
+        }
+      },
+    ],
+    [
+      // The dark theme of the account, then the light one again.
+      'sombre',
+      async () => {
+        const theme = async (from, to) => {
+          await choose('Mon compte');
+          await swipeTo('Préférences');
+          await see('Préférences d’affichage');
+          await tap(from);
+          await tap(to);
+          await see('Préférence enregistrée');
+        };
+        await theme('Clair', 'Sombre');
+        picture('sombre-preferences');
+        for (const [entry, sign] of [
+          ['Relances', 'Planifier une relance'],
+          ['E-mails', 'Rédiger'],
+          ['Rapports', 'Recouvrement'],
+        ]) {
+          await choose(entry);
+          await see(sign);
+          await wait(1500);
+          picture(`sombre-${entry.toLowerCase()}`);
+        }
+        back();
+        await tap('Accueil');
+        await see('Bonjour');
+        picture('sombre-accueil');
+        await tap('Débiteurs');
+        await see('Bâtiplus SAS');
+        picture('sombre-debiteurs');
+        await tap('Bâtiplus SAS');
+        await see('Enregistrer un paiement');
+        picture('sombre-fiche');
+        await tap('Enregistrer un paiement');
+        await see('Moyen de paiement');
+        picture('sombre-fenetre');
+        back();
+        await theme('Sombre', 'Clair');
       },
     ],
     [
@@ -739,6 +849,25 @@ const STEPS = {
         await see('248 débiteurs');
         await tap('Menu');
         await see('Mon compte');
+      },
+    ],
+    [
+      // « L. » at the same place on every page, on a phone and on a tablet (request of the user, 26/12/2026).
+      'marque',
+      () => {
+        const pictures = (...names) => names.map((name) => `${screens}/${kind}-${name}.png`);
+        const dark = ['accueil', 'debiteurs', 'relances', 'e-mails', 'rapports', 'fiche'].map((name) => `sombre-${name}`);
+        const enlarged = ['accueil', 'debiteurs', 'fiche'].map((name) => `grand-texte-${name}`);
+        sameMark(
+          pictures('accueil', 'debiteurs', 'creanciers', 'menu', 'fiche', 'relances', 'documents', 'compte', 'parametres', 'aide', ...dark, ...enlarged),
+        );
+        sameMark(pictures('tablette', 'tablette-debiteurs', 'tablette-fiche'));
+        sameMark(pictures('tablette-couchee', 'tablette-couchee-fiche'));
+        // In line with the cards of a tablet, 2 pixels a point: 800 points wide, they end at 764; 1280 points wide, at 1004.
+        markOnCards(...pictures('tablette'), 1528);
+        markOnCards(...pictures('tablette-fiche'), 1528);
+        markOnCards(...pictures('tablette-couchee'), 2008);
+        markOnCards(...pictures('tablette-couchee-fiche'), 2008);
       },
     ],
   ],

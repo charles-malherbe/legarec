@@ -93,7 +93,7 @@ export function TeamPerformance({ data, period, onTeam }: { data: Reports; perio
           note="Ce suivi sert à organiser le travail et à former, sans classement."
         />
       </Card>
-      {!personal && <Button look="secondary" icon="users" label="Suivi détaillé" onPress={onTeam} />}
+      {!personal && <Button look="secondary" label="Suivi détaillé" onPress={onTeam} />}
     </>
   );
 }

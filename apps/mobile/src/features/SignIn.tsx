@@ -59,9 +59,9 @@ export function SignIn() {
       return setNotice({ text: 'Ce compte est celui d’un créancier : il s’ouvre dans l’espace partenaires.', url: answer.url });
     setNotice(
       answer.status === 'SETUP_REQUIRED'
-        ? { text: 'Votre compte demande une double authentification. Installez-la une fois dans l’espace web, puis revenez ici.', url: PORTAL }
+        ? { text: 'Votre compte demande une double authentification. Installez-la une fois dans l’application web, puis revenez ici.', url: PORTAL }
         : {
-            text: 'Votre compte n’a qu’une clé de sécurité, que l’application ne lit pas encore. Ajoutez une application d’authentification dans l’espace web.',
+            text: 'Votre compte n’a qu’une clé de sécurité, que l’application ne lit pas encore. Ajoutez une application d’authentification dans l’application web.',
             url: PORTAL,
           },
     );
@@ -72,7 +72,7 @@ export function SignIn() {
       {notice && (
         <View style={{ gap: 8 }}>
           <Problem text={notice.text} />
-          <Button look="secondary" icon="external" label="Ouvrir dans le navigateur" onPress={() => void Linking.openURL(notice.url)} />
+          <Button look="secondary" label="Ouvrir dans le navigateur" onPress={() => void Linking.openURL(notice.url)} />
         </View>
       )}
     </Entrance>

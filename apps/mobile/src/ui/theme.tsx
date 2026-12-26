@@ -1,6 +1,6 @@
 import type { Session } from '@legarec/contracts';
 import { createContext, use, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, useWindowDimensions } from 'react-native';
 import { PALETTES, type Color } from './colors';
 
 type Mode = 'light' | 'dark';
@@ -11,6 +11,8 @@ export function ThemeProvider({ choice = 'system', children }: { choice?: Sessio
   return <Theme value={choice === 'system' ? phone : choice}>{children}</Theme>;
 }
 export const useMode = () => use(Theme);
+/** The letters of the phone are enlarged enough for what stands side by side to go one under the other. */
+export const useBigText = () => useWindowDimensions().fontScale > 1.3;
 export const useColors = (): Record<Color, string> => PALETTES[use(Theme)];
 
 export type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'violet' | 'teal' | 'marine';

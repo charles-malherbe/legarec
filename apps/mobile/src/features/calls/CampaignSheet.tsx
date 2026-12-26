@@ -10,6 +10,7 @@ import { failureText, Sheet } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
 import { Button, css, Failure, Field, Icon, Loading, Problem, Row, Txt } from '../../ui/kit';
 import { useAct } from '../useAct';
+import { Even } from '../../ui/even';
 
 /** « 60 jours de retard ou plus · 5 000 € dus ou plus · Matériaux Delta ». */
 const ruleOf = (item: CallCampaign) =>
@@ -45,7 +46,7 @@ export function CampaignSheet({ current, onChoose, onClose }: { current: string 
       title="Changer de campagne"
       description="Les dossiers de la campagne suivent, dans la file, les appels du jour."
       onClose={onClose}
-      foot={data?.canManage && <Button look="secondary" icon="plus" label="Nouvelle campagne" onPress={() => setCreating(true)} />}
+      foot={data?.canManage && <Button look="secondary" label="Nouvelle campagne" onPress={() => setCreating(true)} />}
     >
       {isPending ? (
         <Loading />
@@ -60,7 +61,7 @@ export function CampaignSheet({ current, onChoose, onClose }: { current: string 
             onPress={() => onChoose(null)}
           />
           {data.campaigns.map((item) => (
-            <View key={item.id}>
+            <Even key={item.id}>
               <Campaign
                 name={item.name}
                 text={`${ruleOf(item)}\nCréée par ${item.author} le ${item.created}`}
@@ -68,16 +69,9 @@ export function CampaignSheet({ current, onChoose, onClose }: { current: string 
                 onPress={() => onChoose(item.id)}
               />
               {data.canManage && (
-                <Button
-                  look="link"
-                  icon="archive"
-                  label="Archiver"
-                  spoken={`Archiver la campagne ${item.name}`}
-                  disabled={busy}
-                  onPress={() => void archive(item)}
-                />
+                <Button look="link" label="Archiver" spoken={`Archiver la campagne ${item.name}`} disabled={busy} onPress={() => void archive(item)} />
               )}
-            </View>
+            </Even>
           ))}
           {data.campaigns.length === 0 && <Txt kind="small">Aucune campagne pour l’instant.</Txt>}
         </View>

@@ -76,7 +76,7 @@ function Form({ creditors }: Pick<Members, 'creditors'>) {
       foot={
         <>
           {!!refused && <Notice tone="danger" text={refused} />}
-          <Button icon="send" label="Envoyer l’invitation" disabled={!valid} onPress={submit} />
+          <Button label="Envoyer l’invitation" disabled={!valid} onPress={submit} />
         </>
       }
     >

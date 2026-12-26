@@ -40,7 +40,6 @@ export function Numbers({ target, main }: { target: CallTarget; main: string | u
               {!wrong && (
                 <Button
                   look={item.id === main ? 'primary' : 'secondary'}
-                  icon="phone"
                   label="Appeler"
                   spoken={`Appeler le ${number}`}
                   hint="Affiche le numéro dans 3CX ; l’appel part quand vous l’y confirmez"

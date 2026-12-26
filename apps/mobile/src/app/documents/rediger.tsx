@@ -203,13 +203,12 @@ function Editor(props: {
         ) : (
           <>
             <Button
-              icon={channel === 'DOWNLOAD' ? 'file' : 'send'}
               label={channel === 'DOWNLOAD' ? 'Générer le PDF' : batch ? `Générer et envoyer (${Math.max(0, countFor(channel))})` : 'Générer et envoyer'}
               busy={comparing}
               disabled={blocked(channel)}
               onPress={() => void compose(channel)}
             />
-            <Button look="secondary" icon="eye" label="Voir le texte" onPress={() => setPreviewing(true)} />
+            <Button look="secondary" label="Voir le texte" onPress={() => setPreviewing(true)} />
           </>
         )
       }

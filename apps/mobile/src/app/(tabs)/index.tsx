@@ -2,7 +2,6 @@ import { dashboard, formatDate, type Dashboard } from '@legarec/contracts';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { count, euros, late, STATUS_TONE, together } from '../../lib/cases';
 import { useApi, useShell } from '../../lib/data';
 import { menuOf } from '../../lib/menu';
@@ -12,7 +11,6 @@ import { Badge, Card, Chips, css, Empty, Failure, Icon, Outline, Row, Stat, Txt 
 import type { IconName } from '../../ui/icons';
 import { useGutter } from '../../ui/gutter';
 import { useColors, type Tone } from '../../ui/theme';
-import { Mark } from '../../ui/Mark';
 import { Disc, Tiles } from '../../ui/tiles';
 
 type Period = keyof Dashboard['periods'];
@@ -34,12 +32,10 @@ const FEED: Record<Dashboard['feed'][number]['kind'], { icon: IconName; tone: To
 export default function Home() {
   const user = useUser();
   const colors = useColors();
-  const { top } = useSafeAreaInsets();
   const gutter = useGutter();
   const [period, setPeriod] = useState<Period>('month');
   const home = useApi(dashboard, '/dashboard');
   const shell = useShell();
-  const unread = shell.data?.notifications.filter((item) => item.unread).length ?? 0;
   const data = home.data;
   const again = () => void Promise.all([home.refetch(), shell.refetch()]);
   const today = menuOf(user, shell.data?.counts)
@@ -47,59 +43,24 @@ export default function Home() {
     .filter((item) => item.count);
   return (
     <View style={css.grow}>
-      {/* The bar of the phone stays readable once the page has moved. */}
-      <View style={{ height: top, backgroundColor: colors.nuit }} />
       <ScrollView
         contentContainerStyle={[css.page, { padding: 0, paddingBottom: 24 }]}
         refreshControl={<RefreshControl refreshing={home.isRefetching} onRefresh={again} />}
       >
         <View
           style={{
-            padding: 16,
+            paddingTop: 2,
             paddingHorizontal: 16 + gutter,
             paddingBottom: 20,
-            gap: 14,
+            gap: 10,
             backgroundColor: colors.nuit,
             borderBottomLeftRadius: 20,
             borderBottomRightRadius: 20,
           }}
         >
-          <View style={css.between}>
-            <View style={css.grow}>
-              <Txt kind="title" color="on-primary">
-                Bonjour {user.firstName}
-              </Txt>
-              {data && (
-                <Txt kind="small" color="on-primary" style={{ opacity: 0.85 }}>
-                  {SCOPES[data.scope]} · {formatDate(data.date)}
-                </Txt>
-              )}
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={unread ? `Notifications, ${unread} non lues` : 'Notifications'}
-              onPress={() => router.push('/notifications')}
-              style={css.eye}
-            >
-              <Icon name="bell" size={26} color="on-primary" />
-              {unread > 0 && (
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: 9,
-                    right: 10,
-                    width: 13,
-                    height: 13,
-                    borderRadius: 7,
-                    borderWidth: 2,
-                    borderColor: colors.nuit,
-                    backgroundColor: '#FFFFFF',
-                  }}
-                />
-              )}
-            </Pressable>
-            <Mark />
-          </View>
+          <Txt kind="small" color="on-primary" style={{ opacity: 0.85 }}>
+            {data ? `${SCOPES[data.scope]} · ${formatDate(data.date)}` : ' '}
+          </Txt>
           <Pressable
             accessibilityRole="search"
             accessibilityLabel="Rechercher un débiteur, un créancier ou une facture"

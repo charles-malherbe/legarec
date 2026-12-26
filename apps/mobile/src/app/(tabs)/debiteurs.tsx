@@ -15,9 +15,10 @@ import { useUser } from '../../lib/session';
 import { useDebounced } from '../../lib/useDebounced';
 import { failureText, Sheet, useToast } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
-import { Badge, Button, Chips, css, Icon, Notice, SearchField, Txt } from '../../ui/kit';
+import { Badge, Button, Chips, CARD_PADDING, css, Icon, Notice, SearchField, Txt } from '../../ui/kit';
 import { spokenShortcut, SwipeRow, type Shortcut } from '../../ui/SwipeRow';
 import { useColors } from '../../ui/theme';
+import { useEvenCard } from '../../ui/even';
 
 const FILTERS: { value: CaseFilter; label: string }[] = [
   { value: 'all', label: 'Tous' },
@@ -141,19 +142,13 @@ export default function Cases() {
             <View style={{ paddingHorizontal: 16, gap: 10 }}>
               <SearchField value={query} onChange={(value) => narrow(() => setQuery(value))} placeholder="Débiteur, SIRET, n° de facture…" />
               <View style={css.wrap}>
-                <Button
-                  look="secondary"
-                  icon="settings"
-                  label={active ? `Filtres · ${active}` : 'Filtres'}
-                  style={css.grow}
-                  onPress={() => setPanel('filters')}
-                />
-                <Button look="secondary" icon="more" label="Actions" busy={exporting} style={css.grow} onPress={() => setPanel('more')} />
+                <Button look="secondary" label={active ? `Filtres · ${active}` : 'Filtres'} style={css.grow} onPress={() => setPanel('filters')} />
+                <Button look="secondary" label="Actions" busy={exporting} style={css.grow} onPress={() => setPanel('more')} />
               </View>
               {!!deposits.data?.count && (
                 <>
                   <Notice tone="warning" text={`${counted(deposits.data.count, 'créance')} déposée${deposits.data.count > 1 ? 's' : ''} à valider.`} />
-                  <Button look="secondary" icon="inbox" label="Voir les dépôts à valider" onPress={() => go('/depots')} />
+                  <Button look="secondary" label="Voir les dépôts à valider" onPress={() => go('/depots')} />
                 </>
               )}
             </View>
@@ -197,12 +192,11 @@ export default function Cases() {
       )}
       {panel === 'more' && (
         <Sheet title="Débiteurs" onClose={() => setPanel(null)}>
-          {validates && <Button icon="plus" label="Nouveau débiteur" onPress={() => go('/debiteurs/nouveau')} />}
-          {groups && <Button look="secondary" icon="upload" label="Importer des factures" onPress={() => go('/debiteurs/import')} />}
+          {validates && <Button label="Nouveau débiteur" onPress={() => go('/debiteurs/nouveau')} />}
+          {groups && <Button look="secondary" label="Importer des factures" onPress={() => go('/debiteurs/import')} />}
           {(groups || mayAssign) && (
             <Button
               look="secondary"
-              icon="check"
               label="Sélectionner des dossiers"
               onPress={() => {
                 setPanel(null);
@@ -210,8 +204,8 @@ export default function Cases() {
               }}
             />
           )}
-          <Button look="secondary" icon="download" label="Exporter en Excel" onPress={() => void exportList('xlsx')} />
-          <Button look="secondary" icon="download" label="Exporter en CSV" onPress={() => void exportList('csv')} />
+          <Button look="secondary" label="Exporter en Excel" onPress={() => void exportList('xlsx')} />
+          <Button look="secondary" label="Exporter en CSV" onPress={() => void exportList('csv')} />
           <Txt kind="small">L’export reprend toute la liste, avec la recherche et les filtres en cours.</Txt>
         </Sheet>
       )}
@@ -220,7 +214,6 @@ export default function Cases() {
           {groups && (
             <Button
               look="secondary"
-              icon="send"
               label="Envoyer une relance"
               onPress={() => {
                 setPanel(null);
@@ -228,11 +221,10 @@ export default function Cases() {
               }}
             />
           )}
-          {mayAssign && <Button look="secondary" icon="user" label="Attribuer à…" onPress={() => setPanel('assign')} />}
+          {mayAssign && <Button look="secondary" label="Attribuer à…" onPress={() => setPanel('assign')} />}
           {groups && (
             <Button
               look="danger"
-              icon="scale"
               label="Passer en contentieux"
               onPress={() => {
                 setPanel(null);
@@ -270,16 +262,16 @@ const CaseLine = memo(function CaseLine(props: {
 }) {
   const { item, selected, disabled, onSelect } = props;
   const colors = useColors();
+  const { outer, inner } = useEvenCard(2 * CARD_PADDING);
   const name = debtorName(item);
   const delay = late(item.daysLate);
-  const shortcut: Shortcut | undefined =
-    selected === null && item.canAct ? { label: 'Appeler', icon: 'phone', onPress: () => openCase(item.id, { call: true }) } : undefined;
+  const shortcut: Shortcut | undefined = selected === null && item.canAct ? { label: 'Appeler', onPress: () => openCase(item.id, { call: true }) } : undefined;
   const line = (
     <Pressable
       {...spokenShortcut(shortcut)}
       accessibilityRole={selected === null ? 'button' : 'checkbox'}
       accessibilityState={selected === null ? undefined : { checked: selected, disabled }}
-      accessibilityLabel={[name, euros(item.amount), item.statusLabel, delay].filter(Boolean).join(', ')}
+      accessibilityLabel={[name, euros(item.amount), item.statusLabel, item.companyCeased && 'Entreprise cessée', delay].filter(Boolean).join(', ')}
       disabled={disabled}
       onPress={() => (selected === null ? openCase(item.id) : onSelect?.(item.id))}
       onLongPress={
@@ -293,28 +285,36 @@ const CaseLine = memo(function CaseLine(props: {
       style={[
         css.card,
         {
-          gap: 6,
           opacity: disabled ? 0.5 : 1,
           backgroundColor: colors[selected ? 'info-bg' : 'surface'],
           borderColor: colors[selected ? 'marine-text' : 'border'],
         },
+        outer,
       ]}
     >
-      <View style={css.between}>
-        {selected && <Icon name="check" size={20} color="marine-text" />}
-        <Txt kind="strong" lines={2} style={css.grow}>
-          {name}
-        </Txt>
-        <Txt kind="strong">{euros(item.amount)}</Txt>
-      </View>
-      <Txt kind="small">
-        {item.reference} · {item.creditor}
-      </Txt>
-      <View style={css.wrap}>
-        <Badge label={item.statusLabel} tone={STATUS_TONE[item.status]} />
-        {item.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
-        {delay && <Txt kind="small">{delay}</Txt>}
-        <Txt kind="small">{item.officer ? fullName(item.officer) : 'À attribuer'}</Txt>
+      <View {...inner} style={{ gap: 6 }}>
+        <View style={css.between}>
+          {selected && <Icon name="check" size={20} color="marine-text" />}
+          <Txt kind="strong" short style={css.grow}>
+            {name}
+          </Txt>
+          <Txt kind="strong">{euros(item.amount)}</Txt>
+        </View>
+        <View style={css.between}>
+          <Txt kind="small" short style={css.grow}>
+            {item.reference} · {item.creditor}
+          </Txt>
+          {delay && <Txt kind="small">{delay}</Txt>}
+        </View>
+        <View style={css.wrap}>
+          <Badge label={item.statusLabel} tone={STATUS_TONE[item.status]} />
+          {/* One or the other, both on the page: a ceased company does not make every line of the list higher. */}
+          {item.companyCeased ? (
+            <Badge label="Entreprise cessée" tone="danger" />
+          ) : (
+            <Txt kind="small">{item.officer ? fullName(item.officer) : 'À attribuer'}</Txt>
+          )}
+        </View>
       </View>
     </Pressable>
   );

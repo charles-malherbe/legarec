@@ -29,8 +29,9 @@ import { useUser } from '../../lib/session';
 import { useDebounced } from '../../lib/useDebounced';
 import { Sheet } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
-import { Badge, Button, Chips, css, Icon, SearchField, Txt } from '../../ui/kit';
+import { Badge, Button, Chips, CARD_PADDING, css, Icon, SearchField, Txt } from '../../ui/kit';
 import { useColors } from '../../ui/theme';
+import { useEvenCard } from '../../ui/even';
 
 /** `total` is what the search found; `readable`, every document the person may read. */
 const found = documentList.transform(({ total, found: matching, ...rest }) => ({ ...rest, readable: total, total: matching }));
@@ -101,14 +102,8 @@ export default function Documents() {
             <View style={{ paddingHorizontal: 16, gap: 10 }}>
               <SearchField value={query} onChange={(value) => narrow(() => setQuery(value))} placeholder="Nom, débiteur, n° de facture…" />
               <View style={css.wrap}>
-                <Button
-                  look="secondary"
-                  icon="settings"
-                  label={active ? `Filtres · ${active}` : 'Filtres'}
-                  style={css.grow}
-                  onPress={() => setPanel('filters')}
-                />
-                <Button look="secondary" icon="more" label="Actions" busy={imports.sending} style={css.grow} onPress={() => setPanel('more')} />
+                <Button look="secondary" label={active ? `Filtres · ${active}` : 'Filtres'} style={css.grow} onPress={() => setPanel('filters')} />
+                <Button look="secondary" label="Actions" busy={imports.sending} style={css.grow} onPress={() => setPanel('more')} />
               </View>
             </View>
             <Chips
@@ -154,12 +149,11 @@ export default function Documents() {
       )}
       {panel === 'more' && (
         <Sheet title="Documents" onClose={() => setPanel(null)}>
-          <Button icon="edit" label="Nouveau courrier" onPress={() => leave('/documents/rediger')} />
-          <Button look="secondary" icon="mail" label="Suivi des courriers" onPress={() => leave('/documents/courriers')} />
-          <Button look="secondary" icon="camera" label="Ajouter un document à un dossier" onPress={() => leave('/documents/ajouter')} />
+          <Button label="Nouveau courrier" onPress={() => leave('/documents/rediger')} />
+          <Button look="secondary" label="Suivi des courriers" onPress={() => leave('/documents/courriers')} />
+          <Button look="secondary" label="Ajouter un document à un dossier" onPress={() => leave('/documents/ajouter')} />
           <Button
             look="secondary"
-            icon="upload"
             label="Importer des fichiers"
             hint="PDF, Word, images, 25 Mo au plus"
             onPress={() => {
@@ -170,7 +164,6 @@ export default function Documents() {
           {groups && (
             <Button
               look="secondary"
-              icon="check"
               label="Sélectionner des documents"
               onPress={() => {
                 setPanel(null);
@@ -178,14 +171,13 @@ export default function Documents() {
               }}
             />
           )}
-          {trashes && <Button look="secondary" icon="trash" label="Corbeille" onPress={() => leave('/documents/corbeille')} />}
+          {trashes && <Button look="secondary" label="Corbeille" onPress={() => leave('/documents/corbeille')} />}
         </Sheet>
       )}
       {panel === 'group' && (
         <Sheet title={counted(chosen.length, 'document')} onClose={() => setPanel(null)}>
           <Button
             look="secondary"
-            icon="users"
             label="Partager au créancier"
             onPress={() => {
               setPanel(null);
@@ -195,7 +187,6 @@ export default function Documents() {
           {chosen.some((item) => item.trash === 'ALLOWED') && (
             <Button
               look="danger"
-              icon="trash"
               label="Supprimer"
               onPress={() => {
                 setPanel(null);
@@ -218,6 +209,7 @@ const DocumentLine = memo(function DocumentLine(props: {
 }) {
   const { item, selected, onPress, onSelect } = props;
   const colors = useColors();
+  const { outer, inner } = useEvenCard(2 * CARD_PADDING);
   return (
     <Pressable
       accessibilityRole={selected === null ? 'button' : 'checkbox'}
@@ -232,25 +224,26 @@ const DocumentLine = memo(function DocumentLine(props: {
         })
       }
       android_ripple={{ color: colors['surface-3'] }}
-      style={[css.card, { gap: 6, backgroundColor: colors[selected ? 'info-bg' : 'surface'], borderColor: colors[selected ? 'marine-text' : 'border'] }]}
+      style={[css.card, { backgroundColor: colors[selected ? 'info-bg' : 'surface'], borderColor: colors[selected ? 'marine-text' : 'border'] }, outer]}
     >
-      <View style={css.between}>
-        {selected && <Icon name="check" size={20} color="marine-text" />}
-        <Txt kind="strong" style={css.grow}>
-          {item.name}
+      <View {...inner} style={{ gap: 6 }}>
+        <View style={css.between}>
+          {selected && <Icon name="check" size={20} color="marine-text" />}
+          <Txt kind="strong" short style={css.grow}>
+            {item.name}
+          </Txt>
+          <Badge label={item.kind} tone={CATEGORY_TONE[item.category]} />
+        </View>
+        <Txt kind="small" short>
+          {item.caseId ? companyName(item.debtor) : item.debtor} · {companyName(item.creditor)}
         </Txt>
-        <Badge label={item.kind} tone={CATEGORY_TONE[item.category]} />
+        <View style={css.wrap}>
+          <Badge label={item.status} tone={item.tone} />
+          <Txt kind="small" short style={css.fit}>
+            {item.tracking === '—' ? `${formatDate(item.date)} · ${item.size}` : item.tracking}
+          </Txt>
+        </View>
       </View>
-      <Txt kind="small">
-        {item.caseId ? companyName(item.debtor) : item.debtor} · {companyName(item.creditor)}
-      </Txt>
-      <View style={css.wrap}>
-        <Badge label={item.status} tone={item.tone} />
-        <Txt kind="small">
-          {formatDate(item.date)} · {item.size}
-        </Txt>
-      </View>
-      {item.tracking !== '—' && <Txt kind="small">{item.tracking}</Txt>}
     </Pressable>
   );
 });

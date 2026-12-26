@@ -116,7 +116,7 @@ function Simulation() {
       ))}
       <Fact strong label="Somme des points" value={String(sum)} />
       {sum > 100 && <Fact strong label="Score, plafonné à 100" value="100" />}
-      {sum > 0 && <Button look="link" icon="refresh" label="Tout remettre à zéro" onPress={() => setChosen(NOTHING)} />}
+      {sum > 0 && <Button look="link" label="Tout remettre à zéro" onPress={() => setChosen(NOTHING)} />}
     </Card>
   );
 }

@@ -26,6 +26,7 @@ import { Badge, Button, Card, css, Fact, Field, Notice, Txt } from '../../ui/kit
 import { useAct } from '../useAct';
 import { MemberActivity } from './MemberActivity';
 import { MEMBER_STATUS, MISSIONS, rightsOn, STAFF, type Members } from './team';
+import { Even } from '../../ui/even';
 
 const holderOf = (error: unknown) => (error instanceof ApiError && error.status === 409 ? (error.body as { holder?: string } | null)?.holder : undefined);
 
@@ -212,26 +213,24 @@ export function MemberScreen({ item, data }: { item: Member; data: Members }) {
         {!!item.login && <Fact label="Identifiant" value={item.login} />}
         {item.creditor && <Fact label="Créancier" value={companyName(item.creditor)} />}
         {!partner && <Fact label="Poste 3CX" value={item.extension ?? 'Standard seul'} />}
-        {rights.editable && <Button look="secondary" icon="edit" label="Corriger le nom ou l’adresse" onPress={() => setEditing('identity')} />}
-        {data.canEditExtension && item.status === 'ACTIVE' && (
-          <Button look="secondary" icon="phone" label="Modifier le poste 3CX" onPress={() => setEditing('extension')} />
-        )}
+        {rights.editable && <Button look="secondary" label="Corriger le nom ou l’adresse" onPress={() => setEditing('identity')} />}
+        {data.canEditExtension && item.status === 'ACTIVE' && <Button look="secondary" label="Modifier le poste 3CX" onPress={() => setEditing('extension')} />}
       </Card>
       <Card title="Activité récente">
         {item.activity.length === 0 && <Txt kind="small">Aucune activité récente.</Txt>}
         {item.activity.map((entry) => (
-          <View key={entry.what + entry.when} accessible>
+          <Even key={entry.what + entry.when} accessible>
             <Txt>{entry.what}</Txt>
             <Txt kind="small">{entry.when}</Txt>
-          </View>
+          </Even>
         ))}
-        {directs(user.role) && <Txt kind="small">Le journal d’audit se lit sur l’espace web, dans Paramètres.</Txt>}
+        {directs(user.role) && <Txt kind="small">Le journal d’audit se lit dans l’application web, dans Paramètres.</Txt>}
       </Card>
       {rights.followed && <MemberActivity path={`/members/${item.id}/activity`} />}
       {rights.removable && (
         <Card title="Fermer ce compte">
           {item.status === 'ACTIVE' && <Button look="danger" label="Désactiver" spoken={`Désactiver ${name}`} onPress={disable} />}
-          <Button look="danger" icon="trash" label="Supprimer" spoken={`Supprimer le compte de ${name}`} onPress={remove} />
+          <Button look="danger" label="Supprimer" spoken={`Supprimer le compte de ${name}`} onPress={remove} />
         </Card>
       )}
       {editing === 'identity' && <IdentitySheet item={item} onClose={() => setEditing(null)} />}
@@ -320,12 +319,12 @@ function Invitation({ item }: { item: Member }) {
             text={`Affiché une seule fois. Remettez-le en main propre à ${name} (${emailText(item.email)}) ; valable jusqu’au ${formatDateTime(handed.expiresAt)}.`}
           />
           <Txt selectable>{handed.url}</Txt>
-          <Button look="secondary" icon="link" label="Partager le lien" onPress={() => void Share.share({ message: handed.url })} />
+          <Button look="secondary" label="Partager le lien" onPress={() => void Share.share({ message: handed.url })} />
           <Button look="link" label="Masquer définitivement" onPress={() => setHanded(null)} />
         </>
       )}
-      <Button look="secondary" icon="link" label="Lien à remettre" spoken={`Lien à remettre : ${name}`} onPress={handOver} />
-      <Button look="danger" icon="trash" label="Supprimer" spoken={`Supprimer l’invitation de ${name}`} onPress={cancel} />
+      <Button look="secondary" label="Lien à remettre" spoken={`Lien à remettre : ${name}`} onPress={handOver} />
+      <Button look="danger" label="Supprimer" spoken={`Supprimer l’invitation de ${name}`} onPress={cancel} />
     </Card>
   );
 }

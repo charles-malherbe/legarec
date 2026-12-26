@@ -46,18 +46,17 @@ export function DocumentDetail({ row }: { row: BillingDocument }) {
       </Card>
       <Card title="Actions">
         {answersTo(row).map((item) => (
-          <Button key={item} look="secondary" icon="check" label={ANSWERS[item].label} onPress={() => setAnswer(item)} />
+          <Button key={item} look="secondary" label={ANSWERS[item].label} onPress={() => setAnswer(item)} />
         ))}
-        {row.settleable && <Button look="secondary" icon="check" label="Marquer réglée" onPress={() => setSettling(true)} />}
-        <Button look="secondary" icon="file" label="PDF" spoken={`PDF ${row.number}`} busy={pdf.busy} onPress={pdf.open} />
+        {row.settleable && <Button look="secondary" label="Marquer réglée" onPress={() => setSettling(true)} />}
+        <Button look="secondary" label="PDF" spoken={`PDF ${row.number}`} busy={pdf.busy} onPress={pdf.open} />
         {row.toProspect ? (
           <Txt kind="small">Devis à un prospect : aucun contact à qui l’envoyer, son PDF seulement.</Txt>
         ) : (
-          <Button look="secondary" icon="send" label="Envoyer" spoken={`Envoyer ${row.number} au créancier`} onPress={() => send(row.id, row.type)} />
+          <Button look="secondary" label="Envoyer" spoken={`Envoyer ${row.number} au créancier`} onPress={() => send(row.id, row.type)} />
         )}
         <Button
           look="secondary"
-          icon="plus"
           label="Dupliquer"
           spoken={`Dupliquer ${row.number}`}
           onPress={() => router.push({ pathname: '/facturation/nouveau', params: { type: row.type, copie: row.id } })}
@@ -65,7 +64,6 @@ export function DocumentDetail({ row }: { row: BillingDocument }) {
         {invoice && row.status !== 'Annulée par avoir' && (
           <Button
             look="secondary"
-            icon="edit"
             label="Avoir"
             spoken={`Avoir sur ${row.number}`}
             onPress={() => router.push({ pathname: '/facturation/avoir', params: { facture: row.number } })}
@@ -96,8 +94,8 @@ export function CreditNoteDetail({ item }: { item: CreditNoteRow }) {
         <Fact label="Suite" value={item.remittedOn ? status : sequelOf(item.followUp, null)} />
       </Card>
       <Card title="Actions">
-        <Button look="secondary" icon="file" label="PDF" spoken={`PDF ${item.number}`} busy={pdf.busy} onPress={pdf.open} />
-        <Button look="secondary" icon="send" label="Envoyer" spoken={`Envoyer ${item.number} au créancier`} onPress={() => send(item.id, 'CREDIT_NOTE')} />
+        <Button look="secondary" label="PDF" spoken={`PDF ${item.number}`} busy={pdf.busy} onPress={pdf.open} />
+        <Button look="secondary" label="Envoyer" spoken={`Envoyer ${item.number} au créancier`} onPress={() => send(item.id, 'CREDIT_NOTE')} />
       </Card>
     </>
   );

@@ -68,8 +68,8 @@ export function Documents({ data }: { data: CaseDetail }) {
       {/* A settled or lost case takes no more file. */}
       {data.canAct && data.status !== 'SETTLED' && data.status !== 'LOST' && (
         <>
-          <Button look="secondary" icon="camera" label="Photographier un document" disabled={sending} onPress={() => void shoot()} />
-          <Button look="secondary" icon="upload" label="Déposer un fichier" busy={sending} hint="PDF ou images, 10 Mo au plus" onPress={() => void drop()} />
+          <Button look="secondary" label="Photographier un document" disabled={sending} onPress={() => void shoot()} />
+          <Button look="secondary" label="Déposer un fichier" busy={sending} hint="PDF ou images, 10 Mo au plus" onPress={() => void drop()} />
         </>
       )}
       {found.items.length === 0 ? (

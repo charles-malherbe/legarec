@@ -83,7 +83,7 @@ export function InterestRatesCard() {
                           spoken={`Modifier : ${name}`}
                           onPress={() => setForm({ kind: row.kind, semester: row.validFrom, rate: rateText(row.rateBp) })}
                         />
-                        <Button look="link" icon="trash" label="Supprimer" spoken={`Supprimer : ${name}`} onPress={() => remove(row)} />
+                        <Button look="link" label="Supprimer" spoken={`Supprimer : ${name}`} onPress={() => remove(row)} />
                       </View>
                     )}
                   </View>
@@ -92,12 +92,7 @@ export function InterestRatesCard() {
             })}
           </View>
           {data.canEdit && (
-            <Button
-              look="secondary"
-              icon="plus"
-              label="Saisir un taux"
-              onPress={() => setForm({ kind: 'ECB', semester: semesters(todayInParis())[1]!, rate: '' })}
-            />
+            <Button look="secondary" label="Saisir un taux" onPress={() => setForm({ kind: 'ECB', semester: semesters(todayInParis())[1]!, rate: '' })} />
           )}
           {form && (
             <RateSheet

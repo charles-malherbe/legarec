@@ -18,7 +18,9 @@ import { isLocked, queryClient, SessionProvider, useSession } from '../lib/sessi
 import { FeedbackProvider } from '../ui/feedback';
 import { css, Failure } from '../ui/kit';
 import { Mark } from '../ui/Mark';
+import { useCardEdge } from '../ui/bar';
 import { useGutter } from '../ui/gutter';
+import { TabletBar } from '../ui/TabletBar';
 import { ThemeProvider, useColors } from '../ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -98,19 +100,26 @@ function Unreachable({ error, retry }: { error: unknown; retry: () => void }) {
 
 function Pages() {
   const colors = useColors();
+  const edge = useCardEdge();
   const gutter = useGutter();
   return (
     <Stack
+      // The page keeps to the middle of a large screen, never the bar above it. The four tabs see to it by themselves.
+      screenLayout={({ route, children }) => (route.name === '(tabs)' ? children : <View style={[css.grow, { paddingHorizontal: gutter }]}>{children}</View>)}
       screenOptions={{
         headerStyle: { backgroundColor: colors.nuit },
         headerTintColor: '#FFFFFF',
         headerTitleStyle: { fontWeight: '700' },
         headerBackButtonDisplayMode: 'minimal',
         headerRight: Mark,
-        contentStyle: { backgroundColor: colors['surface-2'], paddingHorizontal: gutter },
+        // Android draws the bar of a phone; it cannot move its arrow and its title in line with the cards of a tablet.
+        ...(edge !== null && {
+          header: ({ options, back, navigation }) => <TabletBar title={options.title ?? ''} edge={edge} onBack={back && (() => navigation.goBack())} />,
+        }),
+        contentStyle: { backgroundColor: colors['surface-2'] },
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors['surface-2'] } }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="recherche" options={{ title: 'Rechercher' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="debiteurs/[id]" options={{ title: 'Débiteur' }} />

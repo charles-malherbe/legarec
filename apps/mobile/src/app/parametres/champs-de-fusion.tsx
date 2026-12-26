@@ -7,6 +7,7 @@ import { shareFile } from '../../lib/files';
 import { matches } from '../../lib/text';
 import { FormPage } from '../../ui/FormPage';
 import { Button, Card, Empty, SearchField, Txt } from '../../ui/kit';
+import { Even } from '../../ui/even';
 
 /** The list of the web portal, its own file: the fields, then how a template is written. */
 export default function MergeFields() {
@@ -25,12 +26,12 @@ export default function MergeFields() {
           {rows
             .filter((item) => item.group === group)
             .map((row) => (
-              <View key={row.code}>
+              <Even key={row.code}>
                 <Txt kind="strong" selectable>{`{{${row.code}}}`}</Txt>
                 <Txt>{row.label}</Txt>
                 <Txt kind="small">{`Exemple : ${withCentsMark(row.example)}`}</Txt>
                 <Txt kind="small">{`Utilisable dans : ${row.scope}`}</Txt>
-              </View>
+              </Even>
             ))}
         </Card>
       ))}
@@ -38,7 +39,6 @@ export default function MergeFields() {
         <BlockView block={{ kind: 'list', items: [...WRITING_RULES] }} />
         <Button
           look="secondary"
-          icon="download"
           label="Télécharger la liste (.txt)"
           onPress={() => void shareFile('champs-de-fusion.txt', 'text/plain', `\uFEFF${mergeFieldsText()}`)}
         />

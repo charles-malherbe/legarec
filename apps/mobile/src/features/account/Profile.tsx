@@ -171,9 +171,7 @@ function Absence({ data }: { data: AccountData }) {
       />
       <DateField label="Du" value={absence.from} onChange={(from) => setAbsence({ ...absence, from })} />
       <DateField label="Au" value={absence.to} error={error} onChange={(to) => setAbsence({ ...absence, to })} />
-      {!!(absence.from || absence.to) && (
-        <Button look="link" icon="close" label="Effacer les dates" onPress={() => setAbsence({ ...absence, from: '', to: '' })} />
-      )}
+      {!!(absence.from || absence.to) && <Button look="link" label="Effacer les dates" onPress={() => setAbsence({ ...absence, from: '', to: '' })} />}
       <Toggle label="Envoyer une réponse automatique aux débiteurs" value={absence.autoReply} onChange={(autoReply) => setAbsence({ ...absence, autoReply })} />
       <Button look="secondary" label="Enregistrer l’absence" busy={busy} onPress={save} />
     </Card>

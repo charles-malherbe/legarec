@@ -80,19 +80,14 @@ export function AgreementCard({ creditorId, creditorName, canChange }: { credito
               <Txt color="text-2">
                 PDF · {data.shown.size} · déposée le {formatDate(data.shown.on)}
               </Txt>
-              <Button look="secondary" icon="file" label="Ouvrir la convention" busy={busy} onPress={() => void read()} />
+              <Button look="secondary" label="Ouvrir la convention" busy={busy} onPress={() => void read()} />
             </>
           ) : (
             <Txt color="text-2">Aucune convention signée déposée.</Txt>
           )}
           {data.latest && <Notice tone={pending ? 'info' : 'warning'} text={LATEST[data.latest.status]} />}
           {canChange && (
-            <Button
-              look="secondary"
-              icon="upload"
-              label={data.shown ? 'Remplacer par un nouveau PDF' : 'Déposer la convention signée'}
-              onPress={() => void put()}
-            />
+            <Button look="secondary" label={data.shown ? 'Remplacer par un nouveau PDF' : 'Déposer la convention signée'} onPress={() => void put()} />
           )}
         </>
       )}
