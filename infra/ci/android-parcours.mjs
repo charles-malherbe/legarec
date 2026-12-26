@@ -682,7 +682,7 @@ const STEPS = {
         await home('de l’objectif du mois');
         await see('86 dossiers en retard de plus de 30 jours');
         if (look().some(({ text }) => text.includes('€'))) throw new Error('An amount is on the home screen before it was asked for.');
-        picture('widget-cabinet');
+        picture('widget-cabinet-masque');
         start();
         await tap('Montrer les montants');
         await wait(1500);
