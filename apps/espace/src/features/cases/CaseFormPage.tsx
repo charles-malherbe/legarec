@@ -515,7 +515,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
           </div>
         </Carte>
       )}
-      <Carte title="4. Factures impayées" description="Une ligne par facture. Le PDF de la facture se joindra depuis le dossier.">
+      <Carte title="4. Factures impayées" info="Une ligne par facture. Le PDF de la facture se joindra depuis le dossier.">
         <div className={layout.stack}>
           {errors.invoices && (
             <p role="alert" className={css.error}>

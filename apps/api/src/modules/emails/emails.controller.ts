@@ -108,6 +108,7 @@ interface CaseRow {
   due: bigint;
   /** The SIREN of the debtor, searched from the list of the page; empty for an individual. */
   siren: string | null;
+  siret: string | null;
 }
 interface ThreadRow {
   id: string;
@@ -309,6 +310,7 @@ export class EmailsController {
             creditorId: found?.creditor_id ?? (thread.creditor_id && creditorNames.has(thread.creditor_id) ? thread.creditor_id : ''),
             reference: found?.reference ?? '',
             siren: found?.siren ?? '',
+            siret: found?.siret ?? null,
             due: found ? Number(found.due) : 0,
             time: listTime(last.occurredAt, now),
             date: fullDate.format(last.occurredAt),
@@ -365,7 +367,7 @@ export class EmailsController {
           subject: draft.subject,
           text: draft.text,
           caseId: draft.caseId,
-          recipient: found?.can_act ? { name: found.debtor, reference: found.reference } : null,
+          recipient: found?.can_act ? { name: found.debtor, reference: found.reference, siret: found.siret } : null,
           // Outside any case, the creditor whose contact was picked (07/12/2026), as long as the author still reads it.
           creditor:
             !draft.caseId && draft.creditorId && draftCreditors.has(draft.creditorId)
@@ -547,18 +549,18 @@ export class EmailsController {
   ): Promise<z.infer<typeof recipientSuggestions>> {
     const { tx } = this.database;
     const like = containing(query);
-    const debtors = await tx.$queryRaw<{ email: string; label: string; case_id: string; reference: string; creditor_id: string }[]>`
-      SELECT DISTINCT ON (k.value_normalized, c.id) k.value AS email, d.name AS label, c.id AS case_id, c.reference, c.creditor_id
+    const debtors = await tx.$queryRaw<{ email: string; label: string; case_id: string; reference: string; siret: string | null; creditor_id: string }[]>`
+      SELECT DISTINCT ON (k.value_normalized, c.id) k.value AS email, d.name AS label, c.id AS case_id, c.reference, c.debtor_siret AS siret, c.creditor_id
       FROM case_contacts k JOIN cases c ON c.id = k.case_id JOIN debtors d ON d.id = c.debtor_id
       WHERE k.kind = 'EMAIL' AND k.invalidated_at IS NULL AND c.closed_on IS NULL AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id)
-        AND (unaccent(k.value) ILIKE ${like} OR unaccent(d.name) ILIKE ${like} OR c.reference ILIKE ${like})
+        AND (unaccent(k.value) ILIKE ${like} OR unaccent(d.name) ILIKE ${like} OR c.reference ILIKE ${like} OR c.debtor_siret LIKE ${containing(query.replace(/\s/gu, ''))})
       ORDER BY k.value_normalized, c.id LIMIT 8`;
     // Read without acting on the case (a Director on a colleague's one): counted only, so that the field says why nothing is offered.
     const [others] = await tx.$queryRaw<{ found: number }[]>`
       SELECT count(DISTINCT k.value_normalized)::integer AS found
       FROM case_contacts k JOIN cases c ON c.id = k.case_id JOIN debtors d ON d.id = c.debtor_id
       WHERE k.kind = 'EMAIL' AND k.invalidated_at IS NULL AND c.closed_on IS NULL AND c.anonymized_at IS NULL AND NOT app.can_act_on_case(c.officer_id)
-        AND (unaccent(k.value) ILIKE ${like} OR unaccent(d.name) ILIKE ${like} OR c.reference ILIKE ${like})`;
+        AND (unaccent(k.value) ILIKE ${like} OR unaccent(d.name) ILIKE ${like} OR c.reference ILIKE ${like} OR c.debtor_siret LIKE ${containing(query.replace(/\s/gu, ''))})`;
     const creditors = await tx.$queryRaw<{ email: string; name: string; label: string; creditor_id: string }[]>`
       SELECT k.email::text AS email, k.name, r.name AS label, k.creditor_id
       FROM creditor_contacts k JOIN creditors r ON r.id = k.creditor_id
@@ -574,6 +576,7 @@ export class EmailsController {
           label: row.label,
           caseId: row.case_id,
           reference: row.reference,
+          siret: row.siret,
           creditorId: row.creditor_id,
         })),
         ...creditors.map((row) => ({
@@ -583,6 +586,7 @@ export class EmailsController {
           label: row.label,
           caseId: null,
           reference: null,
+          siret: null,
           creditorId: row.creditor_id,
         })),
       ],
@@ -1010,6 +1014,7 @@ export class EmailsController {
             creditorId: found.creditor_id,
             reference: found.reference,
             siren: found.siren ?? '',
+            siret: found.siret,
             due: Number(found.due),
             time: listTime(last.createdAt, now),
             date: fullDate.format(last.createdAt),
@@ -1080,7 +1085,7 @@ export class EmailsController {
   private async cases(ids: string[]): Promise<Map<string, CaseRow>> {
     if (!ids.length) return new Map();
     const rows = await this.database.tx.$queryRaw<CaseRow[]>`
-      SELECT c.id, c.reference, d.name AS debtor, d.siren, k.name AS creditor, c.creditor_id, app.can_act_on_case(c.officer_id) AS can_act,
+      SELECT c.id, c.reference, d.name AS debtor, d.siren, c.debtor_siret AS siret, k.name AS creditor, c.creditor_id, app.can_act_on_case(c.officer_id) AS can_act,
         coalesce((SELECT sum(i.principal_cents - i.principal_paid_cents) FROM case_invoices i WHERE i.case_id = c.id), 0)::bigint AS due
       FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
       WHERE c.id = ANY(${ids}::uuid[])`;

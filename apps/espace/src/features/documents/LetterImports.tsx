@@ -9,9 +9,10 @@ import {
   type LetterImportCase,
   type LetterImportItem,
   type LetterImportRun,
+  caseLabel,
 } from '@legarec/contracts';
 import { ApiError } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, useConfirm, useToast, useDebouncedValue } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, useConfirm, useToast, useDebouncedValue, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -73,10 +74,7 @@ export function ImportAsk({ id, onClose, onAsked }: { id: string; onClose: () =>
     });
   return (
     <div id={id}>
-      <Carte
-        title="Importer"
-        description="Les courriers envoyés par MySendingBox en dehors de Legarec : avant sa mise en service, ou depuis le site de MySendingBox."
-      >
+      <Carte title="Importer" info="Les courriers envoyés par MySendingBox en dehors de Legarec : avant sa mise en service, ou depuis le site de MySendingBox.">
         <div className={layout.stack}>
           <div className={layout.form}>
             <Champ label="Depuis le" type="date" required value={since} error={error} help="Courriers envoyés à partir de ce jour." onChange={setSince} />
@@ -177,7 +175,7 @@ function PendingList({ data }: { data: { items: LetterImportItem[]; total: numbe
   return (
     <Carte
       title={`Courriers importés à rattacher (${data.total})`}
-      description="Envoyés par MySendingBox en dehors de Legarec : rattachez chacun au dossier de son destinataire, ou ignorez-le. Un courrier rattaché ne vaut pas premier courrier."
+      info="Envoyés par MySendingBox en dehors de Legarec : rattachez chacun au dossier de son destinataire, ou ignorez-le. Un courrier rattaché ne vaut pas premier courrier."
       padding="none"
     >
       <ul className={layout.list} aria-label="Courriers importés à rattacher">
@@ -264,7 +262,7 @@ function MatchPanel({ id, item }: { id: string; item: LetterImportItem }) {
   const matching = (data?.items ?? []).filter((one) => one.canAct);
   const found: LetterImportCase[] = matching
     .slice(0, FOUND_SHOWN)
-    .map((one) => ({ id: one.id, reference: one.reference, debtor: one.name, creditor: one.creditor }));
+    .map((one) => ({ id: one.id, reference: one.reference, siret: one.identifier, debtor: one.name, creditor: one.creditor }));
   const attach = (chosen: LetterImportCase) =>
     confirm({
       title: `Rattacher ce courrier au dossier ${chosen.debtor} ?`,
@@ -273,7 +271,7 @@ function MatchPanel({ id, item }: { id: string; item: LetterImportItem }) {
       details: [
         { k: 'Courrier', v: `${kindOf(item.channel)} du ${item.date}` },
         { k: 'Destinataire', v: [sentTo(item), [item.postalCode, item.city].filter(Boolean).join(' ')].filter(Boolean).join(' · ') },
-        { k: 'Dossier', v: `${chosen.debtor} · ${chosen.reference}` },
+        { k: 'Dossier', v: `${chosen.debtor} · ${caseLabel(chosen.siret, chosen.reference)}` },
         { k: 'Créancier', v: chosen.creditor },
       ],
       onConfirm: async () => {
@@ -295,14 +293,14 @@ function MatchPanel({ id, item }: { id: string; item: LetterImportItem }) {
           <span className={layout.text}>
             <strong className={layout.strong}>{one.debtor}</strong>
             <span className={layout.hint}>
-              {one.reference} · {one.creditor}
+              <TexteIdentifiants text={caseLabel(one.siret, one.reference)} /> · {one.creditor}
             </span>
           </span>
           <Bouton
             variant="secondary"
             size="sm"
             label="Rattacher"
-            ariaLabel={`Rattacher au dossier ${one.debtor}, ${one.reference}`}
+            ariaLabel={`Rattacher au dossier ${one.debtor}, ${caseLabel(one.siret, one.reference)}`}
             onPress={() => attach(one)}
           />
         </li>

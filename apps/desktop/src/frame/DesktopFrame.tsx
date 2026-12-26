@@ -1,4 +1,4 @@
-import { caseDetail } from '@legarec/contracts';
+import { caseDetail, caseLabel } from '@legarec/contracts';
 import { useApi } from '@legarec/espace/src/app/data';
 import type { FrameProps } from '@legarec/espace/src/app/host';
 import { BandeauDelegation, Initiale, Sidebar, Topbar, useToast } from '@legarec/ui';
@@ -215,7 +215,7 @@ export function CaseFrame({ topbar, density, children }: FrameProps) {
     <div className={css.root} data-density={density}>
       <header data-dark data-tauri-drag-region="deep" className={css.caseBar} data-mac={mac || undefined}>
         <Initiale label="" />
-        <span className={css.caseName}>{data ? `${data.name} · ${data.reference}` : 'Dossier'}</span>
+        <span className={css.caseName}>{data ? `${data.name} · ${caseLabel(data.identifier, data.reference)}` : 'Dossier'}</span>
       </header>
       <div className={css.body}>
         <Page>{children}</Page>

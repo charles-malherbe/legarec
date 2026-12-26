@@ -4824,6 +4824,10 @@
                           },
                           "reference": {
                             "type": "string"
+                          },
+                          "siret": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -5141,6 +5145,10 @@
                           "reference": {
                             "type": "string"
                           },
+                          "siret": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "debtor": {
                             "type": "string"
                           },
@@ -5305,6 +5313,10 @@
                                   "type": "string"
                                 },
                                 "reference": {
+                                  "type": "string"
+                                },
+                                "siret": {
+                                  "nullable": true,
                                   "type": "string"
                                 },
                                 "debtor": {
@@ -13823,6 +13835,10 @@
                               },
                               "reference": {
                                 "type": "string"
+                              },
+                              "siret": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -14080,6 +14096,10 @@
                             "type": "string"
                           },
                           "siren": {
+                            "type": "string"
+                          },
+                          "siret": {
+                            "nullable": true,
                             "type": "string"
                           },
                           "due": {
@@ -14594,6 +14614,10 @@
                             "type": "string"
                           },
                           "reference": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "siret": {
                             "nullable": true,
                             "type": "string"
                           },
@@ -19287,6 +19311,10 @@
                           "reference": {
                             "type": "string"
                           },
+                          "siret": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "debtor": {
                             "type": "string"
                           },
@@ -23373,6 +23401,10 @@
                           "type": "string"
                         },
                         "reference": {
+                          "type": "string"
+                        },
+                        "siret": {
+                          "nullable": true,
                           "type": "string"
                         },
                         "creditor": {

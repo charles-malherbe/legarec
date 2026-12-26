@@ -216,7 +216,7 @@ export function ScenariosCard() {
           value={current.audience}
           options={AUDIENCES}
           disabled={current.builtIn}
-          help="Celle des mandats et dossiers qui suivent ce scénario : les règles des professionnels ou des particuliers s’appliquent."
+          info="Celle des mandats et dossiers qui suivent ce scénario : les règles des professionnels ou des particuliers s’appliquent."
           onChange={(audience) => setDraft({ ...current, audience: audience as Draft['audience'] })}
         />
       </div>
@@ -324,7 +324,7 @@ export function ScenariosCard() {
   return (
     <Carte
       title="Scénarios de relance"
-      description="Chaque mandat et chaque dossier suit un scénario : ses étapes s’affichent sur la fiche du dossier, comptées depuis l’échéance de la plus ancienne facture impayée. Aucune étape ne part toute seule, et aucune relance avant le premier courrier du dossier, toujours une lettre recommandée."
+      info="Chaque mandat et chaque dossier suit un scénario : ses étapes s’affichent sur la fiche du dossier, comptées depuis l’échéance de la plus ancienne facture impayée. Aucune étape ne part toute seule, et aucune relance avant le premier courrier du dossier, toujours une lettre recommandée."
       padding="none"
       {...(canEdit && !draft && !full ? { actionLabel: 'Nouveau scénario', actionIcon: 'plus' as const, onAction: () => open(draftOf(null)) } : {})}
     >

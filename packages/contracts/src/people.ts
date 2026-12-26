@@ -119,6 +119,16 @@ export const sirenText = (value: string | null | undefined) => {
   const digits = (value ?? '').replace(/\s/gu, '');
   return /^\d{9}$/u.test(digits) ? digits.replace(/^(\d{3})(\d{3})(\d{3})$/u, '$1 $2 $3') : (value ?? '').trim();
 };
+/**
+ * What tells a debtor's case on a screen of the espace (26/12/2026): « SIRET 512 384 920 00027 », « SIREN 512 384 920 » when
+ * only that is known, and the number of the case for a person or a company whose SIRET is missing. `known` is the SIRET as it
+ * is stored or as a list gives it (« SIRET … », « Particulier »).
+ */
+export const caseLabel = (known: string | null | undefined, reference: string) => {
+  const digits = (known ?? '').replace(/\D/gu, '');
+  if (digits.length === 14) return `SIRET ${siretText(digits)}`;
+  return digits.length === 9 ? `SIREN ${sirenText(digits)}` : reference;
+};
 /** A French VAT number « FR 76 512 384 920 » (key, then the SIREN in groups); anything else as typed. */
 export const vatText = (value: string | null | undefined) => {
   const compact = (value ?? '').replace(/\s/gu, '').toUpperCase();

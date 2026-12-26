@@ -35,6 +35,7 @@ export interface Call {
   company: string;
   phone: string;
   reference: string;
+  siret?: string | null;
   creditor: string;
   last: string;
   /** Told by the API of 3CX, by its application on this computer (answered there), or placed from a case. */
@@ -55,16 +56,18 @@ export interface MailAccount {
   /** Under what is written from this mailbox; empty without one. */
   signature: string;
   signReplies: boolean;
-  /** The signature with a logo and two colours, whose words are `signature`; null for a plain one. */
+  /** The signature with two colours, whose words are `signature`; null for a plain one. */
   card: MailCard | null;
-  /** A PNG, written in its address. */
-  logo: string | null;
 }
 export interface MailCard {
   role: string;
   phone: string;
   extension: string;
-  site: string;
+  /** « 20 avenue de Ségur, 75007 Paris » */
+  postal: string;
+  /** Written under the address when the person asks for it; empty otherwise. */
+  siren: string;
+  /** Of an address of the firm only. */
   /** « #002B74 » */
   main: string;
   accent: string;

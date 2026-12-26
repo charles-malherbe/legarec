@@ -4,6 +4,7 @@ export interface CallCase {
   name: string;
   company: string;
   reference: string;
+  siret?: string | null;
   creditor: string;
 }
 /** A line of a menu of the system; without an identifier, a separator. */

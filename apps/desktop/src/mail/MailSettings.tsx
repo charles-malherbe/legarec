@@ -2,7 +2,7 @@ import { Alerte, Bouton, Case, Champ, PageHeader } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type FormEvent } from 'react';
 import { native, type MailAccount, type Tried } from '../native/bridge';
-import { cardHtml, cardText } from './card';
+import { cardHtml, cardText, isOfFirm } from './card';
 import { NameFields, trimmed } from './NameFields';
 import css from './OwnMailbox.module.css';
 import { providerOf, troubleText } from './providers';
@@ -38,7 +38,6 @@ export function MailSettings({
   const [name, setName] = useState({ firstName: account.firstName, lastName: account.lastName });
   const [signature, setSignature] = useState(account.signature);
   const [card, setCard] = useState(account.card);
-  const [logo, setLogo] = useState(account.logo);
   const [signing, setSigning] = useState(false);
   const [signReplies, setSignReplies] = useState(account.signReplies);
   const [imap, setImap] = useState(account.imap);
@@ -65,14 +64,12 @@ export function MailSettings({
       signature: cardText({ ...signed.name, address: account.address }, signed.card),
       signReplies,
       card: signed.card,
-      logo: signed.logo,
     };
     const { address, ...change } = next;
     const kept = await native.mailChange(owner, address, { ...change, password: null }).then(isGood, () => false);
     if (!kept) return false;
     setName(signed.name);
     setCard(signed.card);
-    setLogo(signed.logo);
     setSigning(false);
     onSigned(next);
     return true;
@@ -83,7 +80,7 @@ export function MailSettings({
     setFailure(null);
     setTried(null);
     setPending('save');
-    const next = { ...trimmed(name), imap: host(imap), smtp: host(smtp), signature: words, signReplies, card, logo: card && logo };
+    const next = { ...trimmed(name), imap: host(imap), smtp: host(smtp), signature: words, signReplies, card };
     try {
       const answer = await native.mailChange(owner, account.address, { ...next, password: password.trim() || null });
       if (isGood(answer)) return onSaved({ address: account.address, ...next });
@@ -114,7 +111,7 @@ export function MailSettings({
           <NameFields value={name} onChange={setName} />
           {card ? (
             <>
-              <SignaturePreview html={cardHtml(who, card, logo)} />
+              <SignaturePreview html={cardHtml(who, card)} firm={isOfFirm(account.address)} />
               <div className={css.actions}>
                 <Bouton variant="secondary" size="sm" icon="edit" label="Modifier ma signature" onPress={() => setSigning(true)} />
                 <Bouton
@@ -124,7 +121,6 @@ export function MailSettings({
                   onPress={() => {
                     setSignature(words);
                     setCard(null);
-                    setLogo(null);
                   }}
                 />
               </div>
@@ -141,7 +137,7 @@ export function MailSettings({
                 help="Placée sous chaque nouveau message de cette boîte. Vous pouvez la modifier avant l’envoi."
               />
               <div>
-                <Bouton variant="secondary" size="sm" icon="edit" label="Créer une signature avec logo" onPress={() => setSigning(true)} />
+                <Bouton variant="secondary" size="sm" icon="edit" label="Créer ma signature" onPress={() => setSigning(true)} />
               </div>
             </>
           )}
@@ -197,7 +193,7 @@ export function MailSettings({
         </div>
       </form>
       {/* Outside the form of the settings: its own must not send this one. */}
-      {signing && <SignatureWindow address={account.address} start={{ name, card, logo }} onSave={sign} onClose={() => setSigning(false)} />}
+      {signing && <SignatureWindow address={account.address} start={{ name, card }} onSave={sign} onClose={() => setSigning(false)} />}
     </>
   );
 }

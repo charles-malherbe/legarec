@@ -1,4 +1,4 @@
-import { companyName, formatPhone, incomingCall, phoneE164, searchHit } from '@legarec/contracts';
+import { caseLabel, companyName, formatPhone, incomingCall, phoneE164, searchHit } from '@legarec/contracts';
 import { api, ApiError } from '@legarec/platform';
 import { Bouton, Initiale, TexteIdentifiants, useDebouncedValue } from '@legarec/ui';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -19,7 +19,14 @@ async function byNumber(phone: string): Promise<SearchHit[]> {
   const { call } = answer;
   return [
     ...(call
-      ? [{ id: call.caseId, title: companyName(call.company), sub: `${call.reference} · ${companyName(call.creditor)}`, href: `/debiteurs/${call.caseId}` }]
+      ? [
+          {
+            id: call.caseId,
+            title: companyName(call.company),
+            sub: `${caseLabel(call.siret, call.reference)} · ${companyName(call.creditor)}`,
+            href: `/debiteurs/${call.caseId}`,
+          },
+        ]
       : []),
     {
       id: 'appeler',

@@ -83,6 +83,7 @@ export * from './EditeurCode';
 export * from './Differences';
 export * from './Contact';
 export * from './Identifiant';
+export * from './Information';
 export * from './ActiviteCollaborateur';
 export * from './BarreProgression';
 export * from './VisionneuseDocument';

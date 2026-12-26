@@ -1,4 +1,4 @@
-import { CALL_OUTCOMES, callsData, companyName, formatCents, fullName, phoneText, siretText, type CallTarget } from '@legarec/contracts';
+import { CALL_OUTCOMES, callsData, companyName, formatCents, fullName, phoneText, siretText, type CallTarget, caseLabel } from '@legarec/contracts';
 import { nativeHost, openExternal, startCall } from '@legarec/platform';
 import {
   Alerte,
@@ -528,7 +528,7 @@ function Workspace({
                 <dt>Dossier</dt>
                 <dd>
                   <Link to={`/debiteurs/${current.caseId}`} className={layout.link}>
-                    {current.reference}
+                    <TexteIdentifiants text={caseLabel(current.siret, current.reference)} />
                   </Link>
                 </dd>
               </div>

@@ -103,7 +103,7 @@ export function OwnMailbox() {
         // Already there, it keeps its signature.
         if (accounts.some((known) => known.address === account.address))
           change({ ...accounts.find((known) => known.address === account.address)!, ...account });
-        else setAccounts([...accounts, { ...account, signature: '', signReplies: false, card: null, logo: null }]);
+        else setAccounts([...accounts, { ...account, signature: '', signReplies: false, card: null }]);
         setAdded(account.address);
         void countUnread(userId);
         setAdding(false);
@@ -601,7 +601,7 @@ function Write({
   };
   const [failure, setFailure] = useState<{ sure: boolean; text: string } | null>(null);
   const sender = accounts.find((account) => account.address === from)!;
-  /** With its colours and its logo, as long as its words are those of the signature. */
+  /** With its colours, as long as its words are those of the signature. */
   const drawn = messageHtml(text, sender);
   const ready = !!providerOf(to) && !!subject.trim() && !!text.replace(signatureOf(from), '').trim();
   const send = () =>
@@ -648,8 +648,8 @@ function Write({
       {sender.card && signatureOf(from) && (
         <p className={css.seen}>
           {drawn
-            ? 'Votre signature partira avec son logo et ses couleurs.'
-            : 'La signature a été modifiée ou retirée de ce message : il partira en texte simple, sans logo ni couleurs.'}
+            ? 'Votre signature partira avec ses couleurs.'
+            : 'La signature a été modifiée ou retirée de ce message : il partira en texte simple, sans couleurs.'}
         </p>
       )}
       {failure && (

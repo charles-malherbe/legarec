@@ -71,7 +71,7 @@ function Overview({ user, counts }: { user: Session; counts: Partial<Record<Role
   return (
     <Carte
       title="Les rôles"
-      description="Quatre rôles dans l’espace des collaborateurs ; le créancier a le sien."
+      info="Quatre rôles dans l’espace des collaborateurs ; le créancier a le sien."
       actionLabel={counts ? 'Comptes utilisateurs' : undefined}
       actionHref="/parametres/users"
       actionVariant="link"
@@ -125,7 +125,7 @@ function Delegations({ user }: { user: Session }) {
   return (
     <Carte
       title="Délégations du Directeur"
-      description="Une seule délégation, au Responsable du recouvrement : il agit pour le compte du Directeur, qui garde tous ses droits. Le Développeur a les droits du Directeur par son rôle."
+      info="Une seule délégation, au Responsable du recouvrement : il agit pour le compte du Directeur, qui garde tous ses droits. Le Développeur a les droits du Directeur par son rôle."
       actionLabel={director ? 'Gérer les délégations' : undefined}
       actionHref="/compte?onglet=profil"
       actionVariant="link"
@@ -214,7 +214,7 @@ function Permissions({ user }: { user: Session }) {
 
 function Creditor({ count }: { count: number | undefined }) {
   return (
-    <Carte title="Le créancier, dans son espace" description="partenaires.legarec.fr : un espace à part, hors de celui des collaborateurs.">
+    <Carte title="Le créancier, dans son espace" info="partenaires.legarec.fr : un espace à part, hors de celui des collaborateurs.">
       <div className={layout.stack}>
         <ul className={css.rights}>
           {CREDITOR_RIGHTS.map((right) => (

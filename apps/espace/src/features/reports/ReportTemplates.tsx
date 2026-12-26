@@ -369,7 +369,7 @@ export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]
     <Carte
       title="Modèles de rapport"
       fill
-      description="Les parties du PDF et les feuilles Excel que « Générer le PDF » et « Exporter Excel » reprennent quand un modèle est choisi."
+      info="Les parties du PDF et les feuilles Excel que « Générer le PDF » et « Exporter Excel » reprennent quand un modèle est choisi."
       actionLabel={open === null ? 'Nouveau modèle' : undefined}
       actionVariant="secondary"
       onAction={() => setOpen({ kind: 'form' })}

@@ -37,7 +37,7 @@ function Simulation() {
   return (
     <Carte
       title="Simuler un score"
-      description="Choisissez un constat par facteur pour voir le calcul. Rien n’est lu au BODACC, ni enregistré."
+      info="Choisissez un constat par facteur pour voir le calcul. Rien n’est lu au BODACC, ni enregistré."
       {...(sum > 0 ? { actionLabel: 'Tout remettre à zéro', onAction: () => setChosen(NOTHING) } : {})}
     >
       <div className={css.simulation}>
@@ -87,7 +87,7 @@ export function BodaccScaleCards() {
     <>
       <Carte
         title="Score BODACC : le calcul"
-        description="Le risque de ne pas recouvrer la créance, d’après les annonces du BODACC : 0, aucun signe ; 100, le plus élevé."
+        info="Le risque de ne pas recouvrer la créance, d’après les annonces du BODACC : 0, aucun signe ; 100, le plus élevé."
       >
         <ol className={css.steps}>
           <li>Les annonces de l’entreprise sont lues avec son SIREN. Une annonce annulée ne compte pas.</li>
@@ -114,7 +114,7 @@ export function BodaccScaleCards() {
           le score.
         </p>
       </Carte>
-      <Carte title="Barème" description="Ce que chaque facteur regarde, et les points de chaque constat." padding="none">
+      <Carte title="Barème" info="Ce que chaque facteur regarde, et les points de chaque constat." padding="none">
         <Tableau
           caption="Barème du score BODACC"
           hideCaption

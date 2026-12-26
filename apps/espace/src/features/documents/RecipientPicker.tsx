@@ -1,5 +1,5 @@
-import { companyName, formatCents, fullName, letterRecipients, letterTotals, type LetterRecipient } from '@legarec/contracts';
-import { Champ, useDebouncedValue } from '@legarec/ui';
+import { caseLabel, companyName, formatCents, fullName, letterRecipients, letterTotals, type LetterRecipient } from '@legarec/contracts';
+import { Champ, TexteIdentifiants, useDebouncedValue } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -19,7 +19,7 @@ const searchWords = (text: string) =>
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
 const matches = (item: LetterRecipient, words: string[]) => {
-  const parts = searchWords([item.name, item.creditor, item.reference, ...item.invoices.map((one) => one.number)].join(' '));
+  const parts = searchWords([item.name, item.creditor, item.reference, item.register?.siret ?? '', ...item.invoices.map((one) => one.number)].join(' '));
   return words.every((word) => parts.some((part) => part.startsWith(word)));
 };
 
@@ -73,7 +73,8 @@ export function RecipientPicker({
               <span className={layout.text}>
                 <strong>{debtorName(item)}</strong>
                 <span className={layout.hint}>
-                  {companyName(item.creditor)} · {`${item.invoices.length}\u00a0${item.invoices.length > 1 ? 'factures' : 'facture'}`} · {item.reference}
+                  {companyName(item.creditor)} · {`${item.invoices.length}\u00a0${item.invoices.length > 1 ? 'factures' : 'facture'}`} ·{' '}
+                  <TexteIdentifiants text={caseLabel(item.register?.siret, item.reference)} />
                 </span>
               </span>
               <strong className={layout.num}>{formatCents(letterTotals(item, false).principal)}</strong>

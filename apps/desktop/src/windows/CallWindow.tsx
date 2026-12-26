@@ -1,6 +1,6 @@
-import { CALL_OUTCOMES, companyName, fullName, phoneText, type CallOutcome, type CallQualification } from '@legarec/contracts';
+import { CALL_OUTCOMES, caseLabel, companyName, fullName, phoneText, type CallOutcome, type CallQualification } from '@legarec/contracts';
 import { api } from '@legarec/platform';
-import { Bouton } from '@legarec/ui';
+import { Bouton, TexteIdentifiants } from '@legarec/ui';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { z } from 'zod';
 import { useCall } from '../frame/about';
@@ -138,7 +138,7 @@ function Ringing({ call }: { call: Call }) {
           {fullName(call.name)} · {phoneText(call.phone)}
         </span>
         <span className={css.muted}>
-          {call.reference} · {companyName(call.creditor)}
+          <TexteIdentifiants text={caseLabel(call.siret, call.reference)} /> · {companyName(call.creditor)}
         </span>
         {step === 'ringing' && call.last && <span className={css.muted}>{call.last}</span>}
       </div>

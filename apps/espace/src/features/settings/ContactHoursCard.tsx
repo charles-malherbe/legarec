@@ -80,11 +80,7 @@ export function ContactHoursCard({ calls, sends, valueOf, problems, disabled, on
     );
   };
   return (
-    <Carte
-      title="Plages horaires"
-      description="Activez un jour, puis choisissez l’heure de début et de fin. Jamais le dimanche ni un jour férié."
-      padding="none"
-    >
+    <Carte title="Plages horaires" info="Activez un jour, puis choisissez l’heure de début et de fin. Jamais le dimanche ni un jour férié." padding="none">
       <div className={css.frame}>
         <div className={css.grid} role="table" aria-label="Plages horaires par jour">
           <div role="row" className={css.head}>

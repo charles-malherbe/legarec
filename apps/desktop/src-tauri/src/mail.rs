@@ -44,8 +44,6 @@ pub struct Shown {
     #[serde(flatten)]
     signature: Signature,
     card: Option<Card>,
-    /// As the screens show it: a text.
-    logo: Option<String>,
 }
 
 /// What a person signs the messages of a mailbox with, set beside its account in the vault, under a name of its own: the
@@ -88,9 +86,8 @@ pub struct Change {
     password: Option<String>,
     #[serde(flatten)]
     signature: Signature,
-    /// The signature with a logo and colours, whose words are those of `signature`; none, a plain one.
+    /// The signature with colours, whose words are those of `signature`; none, a plain one.
     card: Option<Card>,
-    logo: Option<String>,
 }
 
 /// How many mailboxes one person may add (`MOST` of the screens): the vault takes a short text under each name, not a list.
@@ -180,7 +177,6 @@ pub async fn mail_accounts(app: AppHandle, owner: String) -> Vec<Shown> {
         smtp: account.smtp,
         signature: Signature::of(&entry),
         card: Card::of(&entry),
-        logo: card::logo_text(&app, &entry),
     };
     accounts(&owner).map(shown).collect()
 }
@@ -231,12 +227,11 @@ pub async fn mail_add(app: AppHandle, owner: String, account: Account) -> Result
 pub async fn mail_change(app: AppHandle, owner: String, address: String, change: Change) -> Result<Tried, Trouble> {
     away(&app, move |app| {
         let (entry, known) = accounts(&owner).find(|(_, known)| known.address == address).ok_or(Trouble::Invalid)?;
-        let Change { first_name, last_name, imap, smtp, password, signature, card, logo } = change;
+        let Change { first_name, last_name, imap, smtp, password, signature, card } = change;
         let moved = password.is_some() || imap != known.imap || smtp != known.smtp;
         let account =
             Account { first_name, last_name, imap, smtp, password: password.unwrap_or_else(|| known.password.clone()), address: known.address.clone() };
-        let picture = logo.as_deref().filter(|_| card.is_some()).map(card::picture);
-        if !account.is_valid() || !signature.is_valid() || !card.as_ref().is_none_or(Card::is_valid) || picture == Some(None) {
+        if !account.is_valid() || !signature.is_valid() || !card.as_ref().is_none_or(Card::is_valid) {
             return Err(Trouble::Invalid);
         }
         let (tried, inbox) = if moved { try_out(&account)? } else { Default::default() };
@@ -244,7 +239,7 @@ pub async fn mail_change(app: AppHandle, owner: String, address: String, change:
             return Ok(tried);
         }
         let text = serde_json::to_string(&account).map_err(|_| Trouble::Failed)?;
-        let signed = signature.keep(&entry) && card::keep(&entry, card.as_ref()) && card::keep_logo(app, &entry, picture.flatten().as_deref());
+        let signed = signature.keep(&entry) && card::keep(&entry, card.as_ref());
         if !signed || !vault::keep(&entry, Some(&text)) {
             return Err(Trouble::Failed);
         }
@@ -262,7 +257,7 @@ pub async fn mail_remove(app: AppHandle, owner: String, address: String) -> bool
     hang_up(taken(&app, &owner, &address).into_iter().collect());
     lock(&app.state::<App>().watched).remove(&address);
     accounts(&owner).find(|(_, account)| account.address == address).is_some_and(|(entry, _)| {
-        let unsigned = vault::keep(&Signature::name(&entry), None) && card::keep(&entry, None) && card::keep_logo(&app, &entry, None);
+        let unsigned = vault::keep(&Signature::name(&entry), None) && card::keep(&entry, None);
         unsigned && vault::keep(&entry, None)
     })
 }
@@ -350,12 +345,9 @@ fn came_from_outside(_: &std::path::Path) {}
 
 /// Sent after the confirmation of the screen. Gmail files what it sends by itself; the others are given a copy.
 #[tauri::command]
-pub async fn mail_send(app: AppHandle, owner: String, address: String, mut outgoing: Outgoing) -> Result<(), Trouble> {
+pub async fn mail_send(app: AppHandle, owner: String, address: String, outgoing: Outgoing) -> Result<(), Trouble> {
     away(&app, move |app| {
-        let (entry, account) = accounts(&owner).find(|(_, account)| account.address == address).ok_or(Trouble::Invalid)?;
-        if outgoing.shows_logo() {
-            outgoing.logo = card::logo(app, &entry);
-        }
+        let (_, account) = accounts(&owner).find(|(_, account)| account.address == address).ok_or(Trouble::Invalid)?;
         let sent = send(&account, &outgoing)?;
         if !account.smtp.ends_with(".gmail.com") {
             // It has left: a copy that cannot be filed is not a refusal.
