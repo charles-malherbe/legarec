@@ -105,8 +105,8 @@ function ProcedureLine({ item }: { item: LitigationCase }) {
       </Txt>
       <View style={css.wrap}>
         <Badge label={stageLabel(item.stage)} tone={item.stage === LITIGATION_STAGES.length - 1 ? 'neutral' : 'info'} />
-        <Txt kind="small">{since}</Txt>
-        {waiting && <Badge label="Accord créancier attendu" tone="warning" />}
+        {/* One or the other, both on the page: the line stays on one row. */}
+        {waiting ? <Badge label="Accord créancier attendu" tone="warning" /> : <Txt kind="small">{since}</Txt>}
       </View>
     </Line>
   );

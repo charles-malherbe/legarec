@@ -12,12 +12,19 @@ interface List {
 const Lines = createContext<List | null>(null);
 const Cards = createContext<List | null>(null);
 
+/**
+ * A line is a point higher than what was told, for the thin line under each but the last (`SPARE`). A content that fills
+ * its line says that point again: it is not a higher one, or the list would grow for ever.
+ */
+export const SPARE = 1;
+export const isHigher = (told: number, known: number) => told > known + SPARE;
+
 function useList(): List {
   const { width, fontScale } = useWindowDimensions();
   // Turned, or its letters enlarged, the phone starts again.
   const size = `${width}:${fontScale}`;
   const [known, setKnown] = useState({ size, height: 0 });
-  const tell = useCallback((height: number) => setKnown((was) => (was.size === size && was.height >= height ? was : { size, height })), [size]);
+  const tell = useCallback((height: number) => setKnown((was) => (was.size === size && !isHigher(height, was.height) ? was : { size, height })), [size]);
   const height = known.size === size ? known.height : 0;
   return useMemo(() => ({ height, tell }), [height, tell]);
 }
@@ -37,8 +44,7 @@ function useEven(list: List | null, around: number) {
   const content = useRef<ComponentRef<typeof View>>(null);
   const tell = list?.tell;
   const say = (height: number) => {
-    // A point more, for the thin line under each but the last.
-    if (height > 0) tell?.(Math.ceil(height + around) + 1);
+    if (height > 0) tell?.(Math.ceil(height + around));
   };
   const first = useRef(say);
   useLayoutEffect(() => {
@@ -48,7 +54,7 @@ function useEven(list: List | null, around: number) {
     if (tell) first.current(content.current?.getBoundingClientRect().height ?? 0);
   }, [tell]);
   return {
-    outer: list && list.height > 0 ? { minHeight: list.height } : undefined,
+    outer: list && list.height > 0 ? { minHeight: list.height + SPARE } : undefined,
     inner: { ref: content, onLayout: tell && ((event: { nativeEvent: { layout: { height: number } } }) => say(event.nativeEvent.layout.height)) },
   };
 }

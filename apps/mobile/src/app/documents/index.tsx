@@ -229,7 +229,7 @@ const DocumentLine = memo(function DocumentLine(props: {
       <View {...inner} style={{ gap: 6 }}>
         <View style={css.between}>
           {selected && <Icon name="check" size={20} color="marine-text" />}
-          <Txt kind="strong" lines={2} style={css.grow}>
+          <Txt kind="strong" short style={css.grow}>
             {item.name}
           </Txt>
           <Badge label={item.kind} tone={CATEGORY_TONE[item.category]} />
@@ -239,11 +239,10 @@ const DocumentLine = memo(function DocumentLine(props: {
         </Txt>
         <View style={css.wrap}>
           <Badge label={item.status} tone={item.tone} />
-          <Txt kind="small">
-            {formatDate(item.date)} · {item.size}
+          <Txt kind="small" short style={css.fit}>
+            {item.tracking === '—' ? `${formatDate(item.date)} · ${item.size}` : item.tracking}
           </Txt>
         </View>
-        {item.tracking !== '—' && <Txt kind="small">{item.tracking}</Txt>}
       </View>
     </Pressable>
   );

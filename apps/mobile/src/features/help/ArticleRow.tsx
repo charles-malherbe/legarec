@@ -17,8 +17,12 @@ export const ArticleRows = ({ items, brief = false }: { items: Article[]; brief?
           <Txt>{item.title}</Txt>
         ) : (
           <View style={{ gap: 4 }}>
-            <Txt kind="strong">{item.title}</Txt>
-            <Txt color="text-2">{item.summary}</Txt>
+            <Txt kind="strong" lines={2}>
+              {item.title}
+            </Txt>
+            <Txt color="text-2" lines={2}>
+              {item.summary}
+            </Txt>
             <Txt kind="small">
               {categoryLabel(item.category)} · {readingTime(item)} de lecture
             </Txt>

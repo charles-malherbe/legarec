@@ -24,8 +24,7 @@ export function MailLine({ item }: { item: EmailThread }) {
         </Txt>
         <Txt kind="small">{item.time}</Txt>
       </View>
-      {/* Two lines: a subject often carries an amount or a reference. */}
-      <Txt kind={item.unread ? 'strong' : 'body'} lines={2}>
+      <Txt kind={item.unread ? 'strong' : 'body'} short>
         {item.subject}
       </Txt>
       <Txt kind="small" lines={2}>
@@ -34,8 +33,11 @@ export function MailLine({ item }: { item: EmailThread }) {
       <View style={css.wrap}>
         {item.unread && <Badge label="Non lu" tone="info" />}
         <Badge label={tag} tone={TONE[item.category]} />
-        {!!item.creditor && <Badge label={companyName(item.creditor)} tone="neutral" />}
-        {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace paiement" tone="info" />}
+        {item.source === 'DEBTOR_PORTAL' ? (
+          <Badge label="Espace paiement" tone="info" />
+        ) : (
+          !!item.creditor && <Badge label={companyName(item.creditor)} tone="neutral" />
+        )}
       </View>
     </Line>
   );

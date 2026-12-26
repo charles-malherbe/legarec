@@ -144,7 +144,7 @@ function CallLine({ target, campaign }: { target: CallTarget; campaign: string |
       <Txt kind="small" short>
         {[companyName(target.creditor), late(target.daysLate)].filter(Boolean).join(' · ')}
       </Txt>
-      <Txt lines={2}>
+      <Txt short>
         {target.slot} · {target.reason}
       </Txt>
       <View style={css.wrap}>

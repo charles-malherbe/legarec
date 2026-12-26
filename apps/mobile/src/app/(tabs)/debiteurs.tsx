@@ -300,13 +300,15 @@ const CaseLine = memo(function CaseLine(props: {
           </Txt>
           <Txt kind="strong">{euros(item.amount)}</Txt>
         </View>
-        <Txt kind="small" short>
-          {item.reference} · {item.creditor}
-        </Txt>
+        <View style={css.between}>
+          <Txt kind="small" short style={css.grow}>
+            {item.reference} · {item.creditor}
+          </Txt>
+          {delay && <Txt kind="small">{delay}</Txt>}
+        </View>
         <View style={css.wrap}>
           <Badge label={item.statusLabel} tone={STATUS_TONE[item.status]} />
           {item.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
-          {delay && <Txt kind="small">{delay}</Txt>}
           <Txt kind="small">{item.officer ? fullName(item.officer) : 'À attribuer'}</Txt>
         </View>
       </View>

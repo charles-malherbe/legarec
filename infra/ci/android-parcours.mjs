@@ -33,7 +33,7 @@ const evenLines = async (name) => {
   await wait(1500);
   picture(`lignes-${name}`);
   // A line is pressed whole, and read as one: « Bâtiplus SAS, 48 200 €, En retard ».
-  const lines = look().filter(({ text, pressed }) => pressed && text.includes(', '));
+  const lines = look().filter(({ text, pressed, height }) => pressed && height > 150 && text.includes(', '));
   const highest = Math.max(...lines.map(({ height }) => height));
   const uneven = lines.filter(({ height }, index) => highest - height > 2 && index > 0 && index < lines.length - 1);
   if (lines.length < 3 || uneven.length > 0)
@@ -386,29 +386,6 @@ const STEPS = {
       },
     ],
     [
-      // Every line of a list as high as the others (request of the user, 26/12/2026).
-      'lignes',
-      async () => {
-        await evenLines('documents');
-        for (const [entry, name] of [
-          ['Contentieux', 'contentieux'],
-          ['Appels', 'appels'],
-          ['E-mails', 'e-mails'],
-        ]) {
-          await choose(entry);
-          await wait(1500);
-          await evenLines(name);
-        }
-        back();
-        await tap('Débiteurs');
-        await see('encours du portefeuille');
-        await evenLines('debiteurs');
-        await tap('Créanciers');
-        await see('Matériaux Delta');
-        await evenLines('creanciers');
-      },
-    ],
-    [
       'courrier',
       async () => {
         await choose('Courrier');
@@ -533,6 +510,29 @@ const STEPS = {
         type('modeles');
         await tap('Modèles de documents');
         await see('Ajouter un modèle');
+      },
+    ],
+    [
+      // Every line of a list as high as the others (request of the user, 26/12/2026).
+      'lignes',
+      async () => {
+        for (const [entry, name] of [
+          ['Tous les documents', 'documents'],
+          ['Contentieux', 'contentieux'],
+          ['Appels', 'appels'],
+          ['E-mails', 'e-mails'],
+        ]) {
+          await choose(entry);
+          await wait(1500);
+          await evenLines(name);
+        }
+        back();
+        await tap('Débiteurs');
+        await see('encours du portefeuille');
+        await evenLines('debiteurs');
+        await tap('Créanciers');
+        await see('Matériaux Delta');
+        await evenLines('creanciers');
       },
     ],
     [

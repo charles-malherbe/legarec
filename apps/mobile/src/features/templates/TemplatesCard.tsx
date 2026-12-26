@@ -98,7 +98,7 @@ export function TemplatesCard() {
               label={[item.name, item.channel, item.hidden && 'Masqué'].filter(Boolean).join(', ')}
               onPress={() => open(`/parametres/modeles/${item.id}`)}
             >
-              <View style={[css.grow, { gap: 4 }]}>
+              <View style={{ gap: 4 }}>
                 <Txt kind="strong">{item.name}</Txt>
                 <View style={css.wrap}>
                   <Badge label={item.channel} tone={TONES[item.channel] ?? 'neutral'} />
