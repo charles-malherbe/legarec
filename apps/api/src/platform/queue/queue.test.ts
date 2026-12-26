@@ -710,6 +710,7 @@ describe('purge', () => {
       'letter-imports': 0,
       'letter-import-runs': 0,
       'claim-deposits': 1,
+      'contact-messages': 0,
       'creditor-files': 0,
       'case-history': 0,
       'credit-note-drafts': 0,

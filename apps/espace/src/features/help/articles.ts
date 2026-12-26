@@ -3420,7 +3420,7 @@ export const ARTICLES: Article[] = [
     slug: 'parametres-techniques',
     category: 'settings',
     title: 'Les Paramètres techniques',
-    summary: 'Téléphonie, e-mails, boîtes OVH, intégrations, sécurité et secrets.',
+    summary: 'Téléphonie, e-mails, boîtes OVH, site vitrine, intégrations, sécurité et secrets.',
     audience: 'Développeur () et Directeur',
     role: 'Développeur',
     screens: [{ label: 'Paramètres techniques', href: '/parametres/techniques' }],
@@ -3431,7 +3431,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Ouvrez [Paramètres](/parametres) puis « Paramètres techniques ». Réservés au Développeur et au Directeur ; les autres rôles voient « Réservé au rôle Développeur ». Les cartes sont rangées en trois groupes : « Communication » (Téléphonie, E-mails, Boîtes e-mail, Courriers, SMS), « Services connectés » (Intégrations et API, Banque, Score, Assistant IA, Stockage des fichiers) et « Sécurité et exploitation » (Sécurité, Secrets et clés, Journal d’audit, Maintenance).',
+            text: 'Ouvrez [Paramètres](/parametres) puis « Paramètres techniques ». Réservés au Développeur et au Directeur ; les autres rôles voient « Réservé au rôle Développeur ». Les cartes sont rangées en trois groupes : « Communication » (Téléphonie, E-mails, Boîtes e-mail, Courriers, SMS, Site vitrine), « Services connectés » (Intégrations et API, Banque, Score, Assistant IA, Stockage des fichiers) et « Sécurité et exploitation » (Sécurité, Secrets et clés, Journal d’audit, Maintenance).',
           },
         ],
       },
@@ -3473,6 +3473,10 @@ export const ARTICLES: Article[] = [
               ],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs, suppression'],
               [
+                'Site vitrine',
+                'www.legarec.fr : « Formulaire en service » (coupé, le site affiche le téléphone et l’adresse e-mail à la place du formulaire), « Adresse de réception » des messages (une adresse @legarec.fr, contact@legarec.fr par défaut, jamais montrée sur le site), « E-mail affiché », « Assurance professionnelle », « Médiateur de la consommation » (vide : la ligne n’est pas affichée) et « Durée de conservation des données ». La raison sociale, le téléphone, l’adresse, le RCS, la TVA, le directeur de la publication et l’hébergeur se saisissent une seule fois, dans Paramètres › Cabinet. Le site lit ces valeurs à chaque ouverture de la page',
+              ],
+              [
                 'Assistant IA',
                 'Mise en service sur le serveur, fournisseur (Compatible OpenAI, Anthropic, ou Simulé hors production), adresse du fournisseur, modèles rapide et avancé, prix des jetons, modèle et prix de la transcription des appels ; la clé reste dans Secrets et clés',
               ],
@@ -3506,6 +3510,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'La carte « État des services » de [Aide](/aide#etat-des-services) montre à toute l’équipe ce que donnent ces réglages : un mode autre que « Production » s’y lit « Simulé », une clé absente « Non configuré », et une clé refusée ou des envois en échec dans l’heure « Incident ». Pour le Directeur et le Développeur, le nom de chaque service y mène à sa section.',
+          },
+          {
+            kind: 'note',
+            text: 'Messages du formulaire de www.legarec.fr : ils partent par Resend, avec la même clé et le même mode que les e-mails automatiques, vers l’« Adresse de réception ». « Répondre » écrit directement au visiteur. Rien n’est vérifié : ni son identité, ni ce qu’il déclare ; aucun dossier n’est créé. Tant que l’envoi échoue (clé absente, « Mode des e-mails automatiques » sur Test, refus de Resend), le message attend, un nouvel essai part chaque heure et le Développeur est prévenu ; il est effacé dès qu’il est parti, et au plus tard après 30 jours.',
           },
           {
             kind: 'note',
@@ -3543,7 +3551,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '23/12/2026',
+    updated: '26/12/2026',
   },
   {
     slug: 'assistant-ia',

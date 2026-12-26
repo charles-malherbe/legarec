@@ -3,6 +3,7 @@ import {
   REPLY_ACCEPTED,
   ROLE_LABELS,
   type AutomaticEmail,
+  type ContactMessageEmailData,
   type CreditorRequestContactEmailData,
   type CreditorRequestEmailData,
   type EmailConfig,
@@ -92,6 +93,14 @@ export class EmailsService {
     z.email().parse(to);
     const { subject, html, text } = await (await this.current()).renderCreditorRequestContact(data, await this.settings());
     return { from: AUTOMATIC_SENDER, to, subject, html, text };
+  }
+
+  /** A message of the form of the public site, to the firm: its answer goes to the visitor (26/12/2026). */
+  async composeContactMessage(to: string, data: ContactMessageEmailData): Promise<AutomaticMessage> {
+    z.email().parse(to);
+    const replyTo = z.email().parse(data.contact.email);
+    const { subject, html, text } = await (await this.current()).renderContactMessage(data, await this.settings());
+    return { from: AUTOMATIC_SENDER, to, subject, html, text, replyTo };
   }
 
   /** The code of signature of a plan, asked by its debtor, as it would leave (question 449). */

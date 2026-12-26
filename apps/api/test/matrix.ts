@@ -664,6 +664,21 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'GET /debtor/legal-notice': { expect: everyone(200) },
 
   // Nobody signs in: without the signature of Resend, the same refusal for all (`resend-events.test.ts`).
+  // The public site (26/12/2026): whoever asks, signed in elsewhere or not. A robot (the hidden field) writes nothing.
+  'GET /public/site': { expect: everyone(200) },
+  'POST /public/contact': {
+    body: () => ({
+      id: randomUUID(),
+      profile: 'DEBTOR',
+      name: 'Marc Lefèvre',
+      email: 'marc@exemple.fr',
+      reason: 'OTHER',
+      reference: 'LGR-2026-00142',
+      message: 'Bonjour',
+      website: 'https://exemple.fr',
+    }),
+    expect: everyone(204),
+  },
   'POST /hooks/resend': { body: () => ({ type: 'email.delivered' }), expect: everyone(401) },
   'POST /hooks/mysendingbox': { body: () => ({ event: { name: 'letter.distributed', letter: 'unknown_letter' } }), expect: everyone(204) },
   'POST /hooks/smspartner/:token': { body: () => ({ type: 'response', phone_number: '+33699000101', text: 'Bonjour', message_id: 1 }), expect: everyone(401) },

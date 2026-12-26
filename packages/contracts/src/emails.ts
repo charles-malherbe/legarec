@@ -349,6 +349,29 @@ export const creditorRequestContactEmail = z.object({
 export type CreditorRequestContactEmailData = z.infer<typeof creditorRequestContactEmail>;
 
 /**
+ * A message of the contact form of www.legarec.fr (request of the user, 26/12/2026), to the firm itself: an addition outside
+ * the kit, on its layout, by Resend. The answer goes to the visitor (reply-to), whose address is in the body, never in the
+ * subject.
+ */
+export const contactMessageEmail = z.object({
+  contact: z.object({
+    title: text,
+    name: text,
+    company: optional,
+    email: z.email(),
+    phone: optional,
+    amount: optional,
+    claim_age: optional,
+    debtor: optional,
+    reason: optional,
+    reference: optional,
+    received_at: text,
+    message: z.string().trim().min(1).max(5000),
+  }),
+});
+export type ContactMessageEmailData = z.infer<typeof contactMessageEmail>;
+
+/**
  * The code of signature of a plan, asked by its debtor (question 449): an addition outside the kit, on its layout, by
  * Resend. The code and how long it holds; the reference of the case; no link.
  */

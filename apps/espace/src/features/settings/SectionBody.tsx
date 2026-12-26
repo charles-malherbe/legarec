@@ -69,6 +69,9 @@ const PLACEHOLDERS: Record<string, string> = {
   'price-transcription': '0.01',
   bucket: 'legarec-documents',
   message: 'Par exemple : mise à jour annuelle, merci de votre patience.',
+  insurance: 'Assureur, numéro de contrat',
+  mediator: 'Nom du médiateur, adresse de son site',
+  retention: 'Par exemple : un an après notre dernier échange.',
 };
 /** Mode maintenance (17/12/2026): its dates are picked in a calendar. */
 const DATE_FIELDS = ['startsAt', 'endsAt'];

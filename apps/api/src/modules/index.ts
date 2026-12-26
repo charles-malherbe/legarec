@@ -101,6 +101,7 @@ import { PlanSignatureProofs } from './payments/plan-signatures';
 import { LEGAL_NOTICE_CONTROLLERS } from './settings/legal-notice.controller';
 import { SettingsController } from './settings/settings.controller';
 import { AccountingController } from './accounting/accounting.controller';
+import { SiteController } from './site/site.controller';
 import { FirmSignatureController, FirmSignatures } from './settings/signature';
 import { ShellController } from './shell/shell.controller';
 import { ServicesStatusController } from './support/services-status.controller';
@@ -136,6 +137,7 @@ export const controllers: Type[] = [
   LetterImportsController,
   ComposeController,
   HooksController,
+  SiteController,
   LitigationController,
   DepositsController,
   StaffImportsController,

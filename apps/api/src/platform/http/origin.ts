@@ -23,7 +23,9 @@ export function portalOf(path: string): Portal | null {
 export function originOfPortal(portal: Portal, config: Config): string | null {
   if (portal === 'staff') return config.STAFF_PORTAL_URL;
   if (portal === 'partner') return config.PARTNER_PORTAL_URL;
-  return portal === 'debtor' ? config.DEBTOR_PORTAL_URL : null;
+  if (portal === 'debtor') return config.DEBTOR_PORTAL_URL;
+  // The public site of the firm (26/12/2026): its form writes to `/public/contact`.
+  return portal === 'public' ? config.SITE_URL : null;
 }
 
 /** Exactly the origin of the portal, and present for any change: no other page can read an answer or send an order. */
