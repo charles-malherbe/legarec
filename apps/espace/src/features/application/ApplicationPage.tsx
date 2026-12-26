@@ -49,7 +49,7 @@ export function ApplicationPage() {
             <BulleInfo title="Ordinateur">
               <p>Windows 10 et 11, macOS 12.3 et plus.</p>
               <p>Windows affiche un avertissement ? Cliquez sur «&nbsp;Informations complémentaires&nbsp;», puis «&nbsp;Exécuter quand même&nbsp;».</p>
-              <p>Mac refuse l’ouverture ? Autorisez Legarec dans Réglages Système › Confidentialité et sécurité.</p>
+              <p>Mac refuse l’ouverture ? Autorisez Legarec dans Réglages Système&nbsp;› Confidentialité et sécurité.</p>
             </BulleInfo>
           </div>
           <Bouton full variant="secondary" icon="windows" label="Télécharger pour Windows" href={DESKTOP.windows} />

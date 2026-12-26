@@ -36,6 +36,14 @@
   color: var(--text-3);
   cursor: pointer;
 }
+/* On a phone every button is 44 px high at least: as wide, to stay round, and no further from its title. */
+@media (max-width: 767px) {
+  .info {
+    width: 44px;
+    height: 44px;
+    margin: -12px -6px;
+  }
+}
 .info:hover,
 .info[data-state='open'] {
   background: var(--surface-3);
