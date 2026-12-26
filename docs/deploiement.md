@@ -61,7 +61,25 @@ Conteneurs permanents : 8,3 Go au plus (8,8 Go avec `enrichissement`), dont 2,4 
 
 ### DNS (enregistrements A, et AAAA si le serveur a une adresse IPv6)
 - [ ] `espace`, `partenaires`, `paiement`, `api`, `status`, `n8n`, `media`, `mail` et `www.espace`, `www.partenaires`, `www.paiement`. Pour `mail`, ne pas toucher aux enregistrements MX, SPF et DKIM de Resend.
-- `legarec.fr` et `www.legarec.fr` restent chez leur hébergeur.
+- `www.legarec.fr` mène déjà à ce serveur ; `legarec.fr` y viendra à la dernière étape de « Site vitrine », ci-dessous.
+
+### Site vitrine (`www.legarec.fr`, 26/12/2026)
+Servi par Caddy, depuis la copie d'`apps/site` gardée dans son image : une nouvelle version part avec un déploiement. Dans cet ordre :
+
+- [ ] Garder une copie de l'ancien site WordPress (fichiers et base) chez OVH : il ne sera plus visible.
+- [ ] Déployer. `https://www.legarec.fr` s'ouvre alors avec un certificat valide, sans changement DNS. Dans les journaux de Caddy, les échecs de certificat pour `legarec.fr` sont normaux jusqu'à l'étape DNS.
+- [ ] Remplir Paramètres techniques › Site vitrine et Paramètres › Cabinet, puis vérifier qu'aucun « À compléter » ne reste dans les mentions légales et la confidentialité.
+- [ ] Envoyer un message par le formulaire et le retrouver dans contact@legarec.fr (question 538).
+- [ ] DNS chez OVH, zone `legarec.fr` : enregistrement A de `legarec.fr` (sans sous-domaine) → `158.69.191.56` ; AAAA → l'adresse IPv6 de ce serveur, celle d'`espace.legarec.fr`, ou le supprimer. **Ne toucher ni aux MX, ni aux TXT** (SPF, DKIM) : les e-mails en dépendent.
+- [ ] Une fois le DNS à jour, demander le certificat tout de suite plutôt que d'attendre le prochain essai :
+
+  ```bash
+  legarec restart caddy
+  ```
+
+- [ ] `https://legarec.fr` mène à `https://www.legarec.fr`. Retour en arrière : remettre les anciennes adresses A et AAAA.
+
+Après un changement des scripts de la page, `scripts/site.test.ts` donne leurs nouvelles empreintes, à recopier dans `infra/caddy/Caddyfile` : sans elles, le navigateur les bloque.
 
 ### OVHcloud Object Storage (région Paris `eu-west-par`)
 Décision du 26/11/2026, au lieu de Scaleway. Adresse du service : `s3.eu-west-par.io.cloud.ovh.net` (déjà écrite dans les modèles de `infra/valeurs/`, avec la région). Sauvegardes chez le même fournisseur que le serveur, sans seconde copie : risque accepté par le cabinet (question 167).
@@ -288,7 +306,8 @@ Après le premier déploiement, puis après chaque changement de ces fichiers.
 
 **Accès**
 - [ ] Les trois portails s'ouvrent en HTTPS, cadenas valide, aucune erreur dans la console du navigateur.
-- [ ] `http://` et `www.` mènent à l'adresse en `https://` sans `www`.
+- [ ] `http://` et `www.` mènent à l'adresse en `https://` sans `www`, sauf pour le site public : `legarec.fr` mène à `https://www.legarec.fr`.
+- [ ] `https://www.legarec.fr` s'ouvre sans erreur dans la console, formulaire compris ; `https://www.legarec.fr/CLAUDE.md` répond 404.
 - [ ] `https://api.legarec.fr/health` répond ; `https://api.legarec.fr/service/x` répond 404.
 - [ ] Depuis un téléphone hors du Wi-Fi du cabinet : `n8n.legarec.fr` répond 403.
 - [ ] En IPv4 et en IPv6 : deux appareils de réseaux différents sont vus avec deux adresses différentes (journal d'audit).
