@@ -2,7 +2,7 @@ import { formatPhone, phoneE164 } from '@legarec/contracts';
 import type { MailAccount, MailCard } from '../native/bridge';
 
 /** The colours of Legarec, until others are chosen. */
-export const NEW_CARD: MailCard = { role: '', phone: '', extension: '', site: '', main: '#002B74', accent: '#FCBE03' };
+export const NEW_CARD: MailCard = { role: '', phone: '', extension: '', postal: '', site: '', main: '#002B74', accent: '#FCBE03' };
 /** `LOGO` of send.rs: the picture travels inside the message. */
 export const SENT_LOGO = 'cid:logo@legarec';
 
@@ -13,6 +13,9 @@ export interface Signatory {
 }
 const nameOf = ({ firstName, lastName }: Signatory) => `${firstName} ${lastName}`.trim();
 const escaped = (text: string) => text.replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;').replace(/"/gu, '&quot;');
+
+/** Of the firm: its emblem and its site. The others say where they are, from their SIREN (requests of the user, 26/12/2026). */
+export const isOfFirm = (address: string) => /@legarec\.fr$/iu.test(address.trim());
 
 /** « www.exemple.fr » as a person types it → its address; null when it is not one. Never anything but a page of the web. */
 export function siteUrl(site: string): string | null {
@@ -35,7 +38,7 @@ const phoneLine = ({ phone, extension }: MailCard) =>
 
 /** The words of the signature: what the message carries for who reads without colours, and what the person may rewrite. */
 export const cardText = (who: Signatory, card: MailCard) =>
-  [nameOf(who), card.role.trim(), phoneLine(card), who.address, shownSite(card.site)].filter(Boolean).join('\n');
+  [nameOf(who), card.role.trim(), phoneLine(card), who.address, card.postal.trim(), shownSite(card.site)].filter(Boolean).join('\n');
 
 /** The size of a PNG, read in its first bytes. */
 function sizeOf(png: string): { width: number; height: number } {
@@ -60,6 +63,7 @@ export function cardHtml(who: Signatory, card: MailCard, logo: string | null, so
     card.role.trim() && line(escaped(card.role.trim()), 'color:#555555'),
     calls && line(phone ? calls.replace(number, () => link(`tel:${phone}`, formatPhone(card.phone.trim()))) : calls),
     line(link(`mailto:${who.address}`, who.address)),
+    card.postal.trim() && line(escaped(card.postal.trim())),
     site && line(link(site, shownSite(card.site))),
   ].filter(Boolean);
   // Drawn twice as large as it shows, for the finest screens.

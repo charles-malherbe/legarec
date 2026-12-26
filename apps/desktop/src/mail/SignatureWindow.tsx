@@ -1,8 +1,9 @@
-import { phoneE164 } from '@legarec/contracts';
-import { Alerte, Bouton, Champ, ChampCouleur, DepotFichiers, FenetreModale } from '@legarec/ui';
+import { isValidSiren, phoneE164, sirenGroups } from '@legarec/contracts';
+import { Alerte, Bouton, Champ, ChampCouleur, DepotFichiers, FenetreModale, FicheSirene } from '@legarec/ui';
 import { useState } from 'react';
 import type { MailCard } from '../native/bridge';
-import { cardHtml, drawnLogo, NEW_CARD, readsOnWhite, siteUrl } from './card';
+import { cardHtml, drawnLogo, isOfFirm, NEW_CARD, readsOnWhite, siteUrl } from './card';
+import emblem from './embleme.png?inline';
 import { NameFields, trimmed, type Name } from './NameFields';
 import css from './OwnMailbox.module.css';
 
@@ -18,6 +19,9 @@ export function SignaturePreview({ html }: { html: string }) {
     />
   );
 }
+
+/** An address of the firm begins with the emblem of the media kit, not its whole logo (request of the user, 26/12/2026). */
+const firstLogo = (address: string) => (isOfFirm(address) ? emblem : null);
 
 export interface Signed {
   name: Name;
@@ -39,13 +43,16 @@ export function SignatureWindow({
   onClose: () => void;
 }) {
   const [name, setName] = useState(start.name);
+  const firm = isOfFirm(address);
   const [card, setCard] = useState(start.card ?? NEW_CARD);
-  const [logo, setLogo] = useState(start.logo);
+  /** Asks the register for the address: neither kept nor shown in the signature. */
+  const [siren, setSiren] = useState('');
+  const [logo, setLogo] = useState(start.card ? start.logo : firstLogo(address));
   const [failure, setFailure] = useState<{ title: string; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const set = (key: keyof MailCard) => (value: string) => setCard((current) => ({ ...current, [key]: value }));
   const badPhone = !!card.phone.trim() && !phoneE164(card.phone);
-  const badSite = !!card.site.trim() && !siteUrl(card.site);
+  const badSite = firm && !!card.site.trim() && !siteUrl(card.site);
   const ready = !badPhone && !badSite && !!(name.firstName.trim() || name.lastName.trim());
   const choose = async ([file]: File[]) => {
     setFailure(null);
@@ -59,7 +66,14 @@ export function SignatureWindow({
     if (!ready || saving) return;
     setSaving(true);
     setFailure(null);
-    if (await onSave({ name: trimmed(name), card: { ...card, role: card.role.trim(), phone: card.phone.trim(), site: card.site.trim() }, logo })) return;
+    if (
+      await onSave({
+        name: trimmed(name),
+        card: { ...card, role: card.role.trim(), phone: card.phone.trim(), postal: card.postal.trim(), site: firm ? card.site.trim() : '' },
+        logo,
+      })
+    )
+      return;
     setFailure({ title: 'Signature non enregistrée', text: 'Cet ordinateur n’a pas pu la garder. Réessayez.' });
     setSaving(false);
   };
@@ -103,16 +117,41 @@ export function SignatureWindow({
             onChange={(value) => set('extension')(value.replace(/\D/gu, ''))}
           />
         </div>
-        <Champ
-          label="Site web"
-          optional
-          value={card.site}
-          maxLength={120}
-          autocomplete="off"
-          placeholder="www.exemple.fr"
-          error={badSite ? 'Cette adresse de site n’est pas valable.' : undefined}
-          onChange={set('site')}
-        />
+        {firm ? (
+          <Champ
+            label="Site web"
+            optional
+            value={card.site}
+            maxLength={120}
+            autocomplete="off"
+            placeholder="www.legarec.fr"
+            error={badSite ? 'Cette adresse de site n’est pas valable.' : undefined}
+            onChange={set('site')}
+          />
+        ) : (
+          <>
+            <Champ
+              label="SIREN"
+              optional
+              mask="siren"
+              placeholder="123 456 789"
+              help="Il sert à trouver l’adresse et n’apparaît pas dans la signature."
+              value={siren}
+              error={siren.replace(/\s/gu, '').length === 9 && !isValidSiren(siren) ? 'Ce SIREN n’est pas valide : vérifiez les chiffres.' : undefined}
+              onChange={setSiren}
+              onBlur={() => setSiren(sirenGroups(siren))}
+            />
+            {isValidSiren(siren) && (
+              <FicheSirene
+                number={siren}
+                intro="Le répertoire Sirene de l’Insee peut donner l’adresse du siège."
+                useLabel="Reprendre cette adresse"
+                onUse={(record) => set('postal')(`${record.line}, ${record.postalCode} ${record.city}`.slice(0, 160))}
+              />
+            )}
+            <Champ label="Adresse" optional value={card.postal} maxLength={160} autocomplete="off" onChange={set('postal')} />
+          </>
+        )}
         <div className={css.servers}>
           <ChampCouleur
             label="Couleur principale"

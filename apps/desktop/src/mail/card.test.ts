@@ -5,8 +5,15 @@ import { cardHtml, cardText, messageHtml, NEW_CARD, readsOnWhite, siteUrl } from
 /** The head of a PNG of 320 × 100: what its size is read from. */
 const LOGO = `data:image/png;base64,${btoa('\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\x01\x40\0\0\0\x64')}`;
 const who = { firstName: 'Camille', lastName: 'LAURENT', address: 'moi@exemple.fr' };
-const card = { ...NEW_CARD, role: 'Trésorière', phone: '+33 6 39 98 12 34', extension: '12', site: 'www.exemple.fr' };
-const words = 'Camille LAURENT\nTrésorière\nTél. 06 39 98 12 34, poste 12\nmoi@exemple.fr\nwww.exemple.fr';
+const card = {
+  ...NEW_CARD,
+  role: 'Trésorière',
+  phone: '+33 6 39 98 12 34',
+  extension: '12',
+  postal: '20 avenue de Segur, 75007 Paris',
+  site: 'www.exemple.fr',
+};
+const words = 'Camille LAURENT\nTrésorière\nTél. 06 39 98 12 34, poste 12\nmoi@exemple.fr\n20 avenue de Segur, 75007 Paris\nwww.exemple.fr';
 const account = (more: Partial<MailAccount> = {}): MailAccount => ({
   ...who,
   imap: 'imap.exemple.fr',
@@ -33,6 +40,7 @@ describe('the signature with a logo and colours', () => {
       'border-left:3px solid #AABBCC',
       'Tél. <a href="tel:+33639981234" style="color:#112233;text-decoration:none">06 39 98 12 34</a>, poste 12',
       'href="mailto:moi@exemple.fr"',
+      '<div style="">20 avenue de Segur, 75007 Paris</div>',
       'href="https://www.exemple.fr/"',
     ])
       expect(html).toContain(part);
