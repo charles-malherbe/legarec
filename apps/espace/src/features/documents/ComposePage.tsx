@@ -46,6 +46,7 @@ import {
   useConfirm,
   useToast,
   type IconName,
+  BoutonLibre,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, use, useState, type KeyboardEvent } from 'react';
@@ -355,9 +356,8 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
             <div className={layout.stack}>
               <div role="radiogroup" aria-label="Modèle" className={css.choices} onKeyDown={move}>
                 {offered.map((id) => (
-                  <button
+                  <BoutonLibre
                     key={id}
-                    type="button"
                     role="radio"
                     tabIndex={template === id ? 0 : -1}
                     aria-checked={template === id}
@@ -369,7 +369,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                       <strong>{LETTER_TEMPLATES[id].label}</strong>
                     </span>
                     <span className={layout.hint}>{LETTER_TEMPLATES[id].hint}</span>
-                  </button>
+                  </BoutonLibre>
                 ))}
               </div>
               <Link to={`/parametres/modeles/${definition.slug}`} className={layout.link}>
@@ -444,9 +444,8 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   />
                   <div className={css.rows}>
                     {shownRecipients.map(({ item, position }) => (
-                      <button
+                      <BoutonLibre
                         key={item.caseId}
-                        type="button"
                         aria-pressed={position === index}
                         className={`${css.choice} ${css.row}`}
                         onClick={() => {
@@ -464,7 +463,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                           </span>
                           <strong className={layout.num}>{formatCents(letterTotals(item, false).principal)}</strong>
                         </span>
-                      </button>
+                      </BoutonLibre>
                     ))}
                   </div>
                   <p className={layout.hint} role="status">
@@ -501,9 +500,8 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
             <div className={layout.stack}>
               <div role="radiogroup" aria-label="Envoi" className={css.channels} onKeyDown={moveChannel}>
                 {CHANNEL_CHOICES.map((item) => (
-                  <button
+                  <BoutonLibre
                     key={item.label}
-                    type="button"
                     role="radio"
                     tabIndex={channel === item.label ? 0 : -1}
                     aria-checked={channel === item.label}
@@ -518,7 +516,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                       </strong>
                       <span className={layout.hint}>{item.hint}</span>
                     </span>
-                  </button>
+                  </BoutonLibre>
                 ))}
               </div>
               {reminder && (
@@ -526,9 +524,9 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   <span className={layout.muted}>Délai de paiement accordé</span>
                   <span role="group" aria-label="Délai de paiement accordé" className={css.segment}>
                     {[8, 15, 30].map((value) => (
-                      <button key={value} type="button" aria-pressed={delay === value} onClick={() => setDelay(value)}>
+                      <BoutonLibre key={value} aria-pressed={delay === value} onClick={() => setDelay(value)}>
                         {value} j
-                      </button>
+                      </BoutonLibre>
                     ))}
                   </span>
                 </div>

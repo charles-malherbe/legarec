@@ -32,12 +32,13 @@ describe('ReglagesAffichage', () => {
   it('applies the preset of « Mode malvoyant » in one click, counts what changed since, and resets', async () => {
     renderUi(<Page start={{ theme: 'dark', display: STANDARD_DISPLAY }} />);
     // Two buttons, « Activé » and « Désactivé » (17/12/2026), like « Densité des tableaux ».
-    const lowVision = (name: string) => within(screen.getByRole('group', { name: 'Mode malvoyant' })).getByRole('radio', { name });
+    const lowVision = (name: string) => within(screen.getByRole('radiogroup', { name: 'Mode malvoyant' })).getByRole('radio', { name });
     expect(lowVision('Désactivé')).toBeChecked();
     await userEvent.click(lowVision('Activé'));
     // The list of the user, 13/12/2026: Clair, 110 %, Renforcé, Standard, Très lisible, the three markers, Persistants, Réduites.
-    const choice = (group: string, name: string) => within(screen.getByRole('group', { name: group })).getByRole('radio', { name });
+    const choice = (group: string, name: string) => within(screen.getByRole('radiogroup', { name: group })).getByRole('radio', { name });
     expect(choice('Thème', 'Clair')).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: /^Réglages détaillés/u }));
     expect(choice('Taille du texte', '110 %')).toBeChecked();
     expect(choice('Contraste', 'Renforcé')).toBeChecked();
     expect(choice('Espacement', 'Standard')).toBeChecked();
@@ -57,11 +58,14 @@ describe('ReglagesAffichage', () => {
     expect(choice('Thème', 'Sombre')).toBeChecked();
     expect(lowVision('Désactivé')).toBeChecked();
     expect(screen.getByRole('button', { name: 'Réinitialiser' })).toBeDisabled();
+    // The button goes grey: the focus is back on « Mode malvoyant », never lost.
+    expect(lowVision('Désactivé')).toHaveFocus();
   });
   it('changes each setting alone, without touching the others', async () => {
     const changes: Affichage[] = [];
     renderUi(<ReglagesAffichage value={{ theme: 'light', display: STANDARD_DISPLAY }} onChange={(next) => changes.push(next)} />);
-    const pick = (group: string, name: string) => userEvent.click(within(screen.getByRole('group', { name: group })).getByRole('radio', { name }));
+    const pick = (group: string, name: string) => userEvent.click(within(screen.getByRole('radiogroup', { name: group })).getByRole('radio', { name }));
+    await userEvent.click(screen.getByRole('button', { name: /^Réglages détaillés/u }));
     await pick('Taille du texte', '120 %');
     await pick('Contraste', 'Renforcé');
     await pick('Espacement', 'Aéré');
@@ -91,7 +95,8 @@ describe('ReglagesAffichage', () => {
   });
   it('offers the five sizes of text and has no axe violation', async () => {
     const { container } = renderUi(<Page start={{ theme: 'light', display: LOW_VISION_PRESET }} />);
-    expect(within(screen.getByRole('group', { name: 'Taille du texte' })).getAllByRole('radio')).toHaveLength(TEXT_SIZES.length);
+    await userEvent.click(screen.getByRole('button', { name: /^Réglages détaillés/u }));
+    expect(within(screen.getByRole('radiogroup', { name: 'Taille du texte' })).getAllByRole('radio')).toHaveLength(TEXT_SIZES.length);
     expect(await axeViolations(container)).toEqual([]);
   });
 });
@@ -155,7 +160,8 @@ describe('device settings', () => {
   });
   it('offers the high contrast in the settings', async () => {
     renderUi(<Page />);
-    const contrast = within(screen.getByRole('group', { name: 'Contraste' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Réglages détaillés/u }));
+    const contrast = within(screen.getByRole('radiogroup', { name: 'Contraste' }));
     await userEvent.click(contrast.getByRole('radio', { name: 'Élevé' }));
     expect(contrast.getByRole('radio', { name: 'Élevé' })).toBeChecked();
   });

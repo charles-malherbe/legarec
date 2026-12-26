@@ -1,5 +1,5 @@
 import { startCall } from '@legarec/platform';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callState, resetCalls } from '../../mocks/routes/calls';
@@ -90,7 +90,8 @@ describe('the page Appels while the telephony is « Simulé » in production (11
     openAs('cl', '/appels?onglet=enregistres');
     const track = await screen.findByRole('slider', { name: 'Position dans l’enregistrement' });
     expect(track).toHaveAttribute('aria-valuetext', '0 s sur 4 min 32 s');
-    fireEvent.change(track, { target: { value: '65' } });
+    act(() => track.focus());
+    await userEvent.keyboard('{PageUp>6/}{ArrowRight>5/}');
     await userEvent.click(screen.getByRole('button', { name: 'Avancer de 10 secondes' }));
     expect(track).toHaveAttribute('aria-valuetext', '1 min 15 s sur 4 min 32 s');
     await userEvent.click(screen.getByRole('button', { name: 'Vitesse 1 ×, passer à 1,25 ×' }));

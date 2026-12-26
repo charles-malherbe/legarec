@@ -7,6 +7,8 @@ import { Information } from './Information';
 import { useListe } from './liste';
 import css from './Champ.module.css';
 import selection from './Selection.module.css';
+import { Input, NativeSelect, Textarea } from './shadcn/input';
+import { Label } from './shadcn/label';
 import type { LayoutProps } from './types';
 
 export { parseDate } from './ChampDate';
@@ -142,7 +144,7 @@ export function Champ(props: ChampProps) {
   };
   const field =
     type === 'select' ? (
-      <select {...shared} className={`${css.input} ${selection.selection}`}>
+      <NativeSelect {...shared} className={`${css.input} ${selection.selection}`}>
         {(props.options ?? []).map((option) => {
           const { value: key, label: text } = typeof option === 'string' ? { value: option, label: option } : option;
           return (
@@ -151,9 +153,9 @@ export function Champ(props: ChampProps) {
             </option>
           );
         })}
-      </select>
+      </NativeSelect>
     ) : type === 'textarea' ? (
-      <textarea
+      <Textarea
         {...shared}
         rows={props.rows ?? 4}
         placeholder={props.placeholder}
@@ -178,7 +180,7 @@ export function Champ(props: ChampProps) {
         size={size}
       />
     ) : props.mask ? (
-      <input
+      <Input
         {...shared}
         value={masked(value, props.mask)}
         onChange={(event) => props.onChange?.(masked(event.currentTarget.value, props.mask!))}
@@ -191,7 +193,7 @@ export function Champ(props: ChampProps) {
       />
     ) : props.suggestions ? (
       <>
-        <input
+        <Input
           {...shared}
           {...liste.fieldProps()}
           type={type}
@@ -233,7 +235,7 @@ export function Champ(props: ChampProps) {
         )}
       </>
     ) : (
-      <input
+      <Input
         {...shared}
         type={type}
         placeholder={props.placeholder}
@@ -250,7 +252,7 @@ export function Champ(props: ChampProps) {
     <div className={css.root} style={props.layout}>
       {!props.hideLabel && (
         <span className={css.labelRow}>
-          <label htmlFor={id} className={css.label}>
+          <Label htmlFor={id} className={css.label}>
             {label}
             {props.required && (
               <span aria-hidden className={css.required}>
@@ -259,7 +261,7 @@ export function Champ(props: ChampProps) {
               </span>
             )}
             {props.optional && !props.required && <span className={css.optional}> (facultatif)</span>}
-          </label>
+          </Label>
           {props.info && <Information title={label}>{props.info}</Information>}
         </span>
       )}

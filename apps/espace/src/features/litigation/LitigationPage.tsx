@@ -1,5 +1,19 @@
 import { companyName, formatCents, formatDate, fullName, LITIGATION_STAGES, litigationData, type LitigationCase } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Champ, EtatListe, PageHeader, Pagination, Tableau, TexteIdentifiants, Toolbar, useConfirm, useToast } from '@legarec/ui';
+import {
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  EtatListe,
+  PageHeader,
+  Pagination,
+  Tableau,
+  TexteIdentifiants,
+  Toolbar,
+  useConfirm,
+  useToast,
+  BoutonLibre,
+} from '@legarec/ui';
 import { use, useRef, useState } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
 import { ApiError } from '../../app/api';
@@ -309,7 +323,7 @@ export function LitigationPage() {
                       </div>
                       <div className={css.cards}>
                         {cards.map((row) => (
-                          <button key={row.id} type="button" className={css.card} aria-pressed={row.id === current?.id} onClick={() => pick(row.id)}>
+                          <BoutonLibre key={row.id} className={css.card} aria-pressed={row.id === current?.id} onClick={() => pick(row.id)}>
                             <span className={layout.between}>
                               <strong>{debtorName(row)}</strong>
                               <strong className={layout.num}>{formatCents(row.amount, { decimals: 'never' })}</strong>
@@ -319,7 +333,7 @@ export function LitigationPage() {
                             {row.consent === 'WAITING' && (
                               <Badge label="Accord créancier attendu" tone="warning" icon="clock" layout={{ alignSelf: 'flex-start', whiteSpace: 'normal' }} />
                             )}
-                          </button>
+                          </BoutonLibre>
                         ))}
                         {stage < 0 && item.count > cards.length && !query && (
                           <Bouton
@@ -355,12 +369,12 @@ export function LitigationPage() {
                 key: 'debtor',
                 label: 'Débiteur',
                 render: (row) => (
-                  <button type="button" aria-pressed={row.id === current?.id} className={css.rowButton} onClick={() => pick(row.id)}>
+                  <BoutonLibre aria-pressed={row.id === current?.id} className={css.rowButton} onClick={() => pick(row.id)}>
                     <span className={layout.strong}>{debtorName(row)}</span>
                     <span className={layout.hint}>
                       {companyName(row.creditor)} · <TexteIdentifiants text={row.identifier} />
                     </span>
-                  </button>
+                  </BoutonLibre>
                 ),
               },
               { key: 'stage', label: 'Étape', sortValue: (row) => row.stage, value: (row) => labelOf(row.stage) },

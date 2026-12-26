@@ -5,6 +5,7 @@ import css from './Carte.module.css';
 import type { IconName } from './icons';
 import { TexteIdentifiants } from './Identifiant';
 import { Information } from './Information';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './shadcn/card';
 import type { LayoutProps, Tone } from './types';
 
 export interface CarteProps extends LayoutProps {
@@ -53,44 +54,50 @@ export function Carte({
   layout,
 }: CarteProps) {
   return (
-    <section className={css.root} data-tone={tone} data-fill={fill || undefined} style={layout}>
-      {title && (
-        <div className={css.head} data-open={children ? true : undefined} data-action={actionLabel ? actionVariant : undefined}>
-          <div className={css.text}>
-            <div className={css.heading}>
-              {/* The « i » stays beside its title, however many lines it takes. */}
-              <span className={css.named}>
-                <h2 className={css.title}>
-                  <TexteIdentifiants text={title} />
-                </h2>
-                {info && <Information title={title}>{info}</Information>}
-              </span>
-              {badge && <Badge label={badge} tone={badgeTone} />}
+    <Card asChild className={css.root} data-tone={tone} data-fill={fill || undefined} style={layout}>
+      <section>
+        {title && (
+          <CardHeader className={css.head} data-open={children ? true : undefined} data-action={actionLabel ? actionVariant : undefined}>
+            <div className={css.text}>
+              <div className={css.heading}>
+                {/* The « i » stays beside its title, however many lines it takes. */}
+                <span className={css.named}>
+                  <CardTitle asChild className={css.title}>
+                    <h2>
+                      <TexteIdentifiants text={title} />
+                    </h2>
+                  </CardTitle>
+                  {info && <Information title={title}>{info}</Information>}
+                </span>
+                {badge && <Badge label={badge} tone={badgeTone} />}
+              </div>
+              {description && (
+                <CardDescription asChild className={css.description}>
+                  <p>
+                    <TexteIdentifiants text={description} />
+                  </p>
+                </CardDescription>
+              )}
             </div>
-            {description && (
-              <p className={css.description}>
-                <TexteIdentifiants text={description} />
-              </p>
+            {actionLabel && (
+              <Bouton
+                label={actionLabel}
+                variant={actionVariant}
+                size="sm"
+                icon={actionIcon}
+                href={actionHref}
+                onPress={onAction}
+                soon={actionSoon}
+                loading={actionLoading}
+              />
             )}
-          </div>
-          {actionLabel && (
-            <Bouton
-              label={actionLabel}
-              variant={actionVariant}
-              size="sm"
-              icon={actionIcon}
-              href={actionHref}
-              onPress={onAction}
-              soon={actionSoon}
-              loading={actionLoading}
-            />
-          )}
-        </div>
-      )}
-      <div className={css.body} data-padding={padding}>
-        {children}
-      </div>
-      {footer && <div className={css.foot}>{footer}</div>}
-    </section>
+          </CardHeader>
+        )}
+        <CardContent className={css.body} data-padding={padding}>
+          {children}
+        </CardContent>
+        {footer && <CardFooter className={css.foot}>{footer}</CardFooter>}
+      </section>
+    </Card>
   );
 }

@@ -681,10 +681,10 @@ describe('case file', () => {
   it('greys the box of the cases one only reads, instead of ignoring the click (20/12/2026)', async () => {
     openAs('ad', '/debiteurs');
     const boxes = await screen.findAllByRole('checkbox', { name: /^Sélectionner /u });
-    expect(boxes.some((box) => (box as HTMLInputElement).disabled)).toBe(true);
-    const free = boxes.filter((box) => !(box as HTMLInputElement).disabled);
+    expect(boxes.some((box) => (box as HTMLButtonElement).disabled)).toBe(true);
+    const free = boxes.filter((box) => !(box as HTMLButtonElement).disabled);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Tout sélectionner' }));
-    expect(boxes.filter((box) => (box as HTMLInputElement).checked)).toEqual(free);
+    expect(boxes.filter((box) => box.getAttribute('aria-checked') === 'true')).toEqual(free);
   });
   it('rounds the amounts of the list to the euro, without cents (20/12/2026)', async () => {
     openAs('cl', '/debiteurs');

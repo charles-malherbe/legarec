@@ -1,5 +1,6 @@
 import { useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { Icone } from './Icone';
+import { Input } from './shadcn/input';
 import css from './ChampCases.module.css';
 import type { LayoutProps } from './types';
 
@@ -138,7 +139,8 @@ export function ChampCases({
           return (
             <span key={partIndex} className={css.run}>
               {run.map((index) => (
-                <input
+                <Input
+                  bare
                   key={index}
                   ref={(element) => {
                     boxes.current[index] = element;

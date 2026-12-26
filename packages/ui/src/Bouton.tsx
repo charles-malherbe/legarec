@@ -1,5 +1,6 @@
-import { UnstyledButton } from './shadcn/unstyled-button';
-import { useId, type MouseEvent, type ReactNode } from 'react';
+import { Button } from './shadcn/button';
+import { Kbd } from './shadcn/kbd';
+import { useId, type ComponentProps, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
@@ -42,6 +43,19 @@ export interface BoutonProps extends LayoutProps {
    */
   soon?: boolean | string;
 }
+/** The variant of shadcn/ui under each of ours, which adds its colours (Bouton.module.css). */
+const BASE = {
+  primary: 'default',
+  secondary: 'outline',
+  ghost: 'ghost',
+  danger: 'destructive',
+  'danger-outline': 'outline',
+  success: 'default',
+  dark: 'default',
+  link: 'link',
+  ai: 'outline',
+  'ai-solid': 'default',
+} as const;
 const ICON_SIZE = { xs: 14, sm: 16, md: 16, lg: 18 } as const;
 
 export function Bouton(props: BoutonProps) {
@@ -68,6 +82,7 @@ export function Bouton(props: BoutonProps) {
     'data-soon': soon ? true : undefined,
     'data-ph-key': kbd?.toUpperCase(),
   };
+  const base = { variant: BASE[variant], size: iconOnly ? ('icon' as const) : size === 'md' ? ('default' as const) : size };
   const content: ReactNode = (
     <>
       {loading && <span aria-hidden className={css.spinner} />}
@@ -85,7 +100,7 @@ export function Bouton(props: BoutonProps) {
           {soon}
         </span>
       )}
-      {kbd && <kbd className={css.kbd}>{kbd}</kbd>}
+      {kbd && <Kbd className={css.kbd}>{kbd}</Kbd>}
       {iconRight && <Icone icon={iconRight} size={ICON_SIZE[size]} />}
     </>
   );
@@ -94,19 +109,24 @@ export function Bouton(props: BoutonProps) {
   if (href && !disabled) {
     if (href.startsWith('/'))
       return (
-        <Link to={href} onClick={onPress} {...look} style={linkStyle}>
-          {content}
-        </Link>
+        <Button asChild {...look} {...base} style={linkStyle}>
+          <Link to={href} onClick={onPress}>
+            {content}
+          </Link>
+        </Button>
       );
     return (
-      <a href={href} onClick={onPress} {...look} style={linkStyle}>
-        {content}
-      </a>
+      <Button asChild {...look} {...base} style={linkStyle}>
+        <a href={href} onClick={onPress}>
+          {content}
+        </a>
+      </Button>
     );
   }
   return (
-    <UnstyledButton
+    <Button
       {...look}
+      {...base}
       type={props.type ?? 'button'}
       disabled={disabled}
       data-autofocus={props.autoFocus || undefined}
@@ -122,6 +142,11 @@ export function Bouton(props: BoutonProps) {
       }}
     >
       {content}
-    </UnstyledButton>
+    </Button>
   );
+}
+
+/** A button whose look is the screen's own (a line of a list, a card, a pill): the button of shadcn/ui, without its colours nor its sizes. */
+export function BoutonLibre(props: ComponentProps<'button'>) {
+  return <Button variant="bare" {...props} />;
 }

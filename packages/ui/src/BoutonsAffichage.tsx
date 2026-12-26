@@ -1,5 +1,6 @@
 import { nativeHost } from '@legarec/platform';
 import type { Affichage } from './affichage';
+import { Button } from './shadcn/button';
 import { BoutonMalvoyant } from './BoutonMalvoyant';
 import { Icone } from './Icone';
 import css from './PageConnexion.module.css';
@@ -20,8 +21,9 @@ export function BoutonsAffichage({ value, onChange }: BoutonsAffichageProps) {
   return (
     <span role="group" aria-label="Affichage" className={css.display}>
       <BoutonMalvoyant value={value} onChange={onChange} />
-      <button
-        type="button"
+      <Button
+        variant="bare"
+
         aria-pressed={dark}
         title="Mode sombre"
         aria-label="Mode sombre"
@@ -29,7 +31,7 @@ export function BoutonsAffichage({ value, onChange }: BoutonsAffichageProps) {
       >
         <Icone icon="moon" size={16} stroke={1.7} />
         <span data-icon-label>Mode sombre</span>
-      </button>
+      </Button>
     </span>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { FenetreModale } from './FenetreModale';
+import { Button } from './shadcn/button';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
 import css from './Information.module.css';
@@ -10,8 +11,9 @@ export function Information({ title, children }: { title: string; children: Reac
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="bare"
+
         className={css.button}
         aria-haspopup="dialog"
         aria-label={`Informations : ${title}`}
@@ -19,7 +21,7 @@ export function Information({ title, children }: { title: string; children: Reac
         onClick={() => setOpen(true)}
       >
         <Icone icon="info" size={18} />
-      </button>
+      </Button>
       <FenetreModale open={open} size="compact" icon="info" title={title} onClose={() => setOpen(false)}>
         <div className={css.text}>
           {typeof children === 'string' ? (

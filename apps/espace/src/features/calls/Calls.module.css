@@ -127,19 +127,18 @@ p.soft {
   border-radius: var(--r-md);
   background: var(--surface-dark-2);
 }
+/* The gold of what waits for an action, on the dark card. */
 .announce {
+  --case: var(--or);
+  position: relative;
   display: flex;
   gap: var(--sp-2h);
   font-size: var(--fs-sm);
   cursor: pointer;
 }
-.announce input {
-  width: 18px;
-  height: 18px;
+.announce [role='checkbox'] {
   flex-shrink: 0;
-  /* Centred on the first line, which is lower than the box. */
-  margin: calc(var(--sp-0h) * -1) 0 0;
-  accent-color: var(--or);
+  color: var(--surface-dark);
 }
 .script {
   list-style: none;

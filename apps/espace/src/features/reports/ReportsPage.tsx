@@ -11,7 +11,21 @@ import {
   shellData,
   writesCreditorReports,
 } from '@legarec/contracts';
-import { Bouton, Carte, Case, Champ, EtatListe, HistogrammeGroupe, Interrupteur, Onglets, Repartition, Tableau, useConfirm, useToast } from '@legarec/ui';
+import {
+  Bouton,
+  Carte,
+  Case,
+  Champ,
+  EtatListe,
+  HistogrammeGroupe,
+  Interrupteur,
+  Onglets,
+  Repartition,
+  Tableau,
+  useConfirm,
+  useToast,
+  Depliant,
+} from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -230,8 +244,7 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                   height={17}
                 />
                 {/* The same figures as a table, which can be enlarged and read without the colours (DECISIONS.md, 04/12/2026). */}
-                <details className={layout.details}>
-                  <summary>Voir les données</summary>
+                <Depliant className={layout.details} title="Voir les données">
                   <Tableau
                     caption="Créances confiées et montants recouvrés"
                     hideCaption
@@ -251,7 +264,7 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                     rows={bars}
                     rowId={(row) => row.label}
                   />
-                </details>
+                </Depliant>
               </Carte>
             </div>
             <aside className={layout.aside} aria-label="Issue des dossiers">

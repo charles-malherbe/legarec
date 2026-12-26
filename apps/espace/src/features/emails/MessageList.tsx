@@ -1,5 +1,5 @@
 import { companyName, EMAIL_CATEGORIES, type EmailThread } from '@legarec/contracts';
-import { Badge, EtatListe, Pagination, TexteIdentifiants, type EtatListeProps } from '@legarec/ui';
+import { Badge, EtatListe, Pagination, TexteIdentifiants, type EtatListeProps, BoutonLibre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import css from './Emails.module.css';
@@ -67,7 +67,7 @@ export function MessageList({ ref, title, summary, state, rows, currentId, pagin
 function MessageRow({ item, current, onOpen }: { item: EmailThread; current: boolean; onOpen: () => void }) {
   const unread = item.unread || undefined;
   return (
-    <button type="button" data-id={item.id} className={layout.rowButton} aria-current={current} onClick={onOpen}>
+    <BoutonLibre data-id={item.id} className={layout.rowButton} aria-current={current} onClick={onOpen}>
       {/* The accent of the mock-up, never the only sign: the name is bold, « non lu » is read. */}
       <span aria-hidden className={css.unreadDot} data-unread={unread} />
       <span className={css.item}>
@@ -97,6 +97,6 @@ function MessageRow({ item, current, onOpen }: { item: EmailThread; current: boo
           {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace paiement" tone="teal" />}
         </span>
       </span>
-    </button>
+    </BoutonLibre>
   );
 }

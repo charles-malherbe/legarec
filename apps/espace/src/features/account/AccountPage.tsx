@@ -41,6 +41,8 @@ import {
   Tableau,
   useConfirm,
   useToast,
+  BoutonRadio,
+  GroupeRadio,
 } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -53,6 +55,7 @@ import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
 import { MemberActivity } from '../team/MemberActivity';
 import css from './Account.module.css';
+import { MailSignatureCard } from './MailSignatureCard';
 import { MediaKit } from './MediaKit';
 import { PersonalVault } from './PersonalVault';
 
@@ -246,15 +249,12 @@ function Profile({ data }: { data: AccountData }) {
                 onChange={setMobile}
               />
             </div>
-            <div>
-              <span className={layout.hint}>Signature e-mail, ajoutée automatiquement à vos messages</span>
-              <p className={css.signature}>{data.signature.join('\n')}</p>
-            </div>
             <div className={layout.end}>
               <Bouton type="submit" label="Enregistrer" />
             </div>
           </form>
         </Carte>
+        <MailSignatureCard />
       </div>
       <div className={layout.aside}>
         {directs(user.role) && <Delegations />}
@@ -774,14 +774,16 @@ function Preferences() {
 
 function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (value: T) => void }) {
   return (
-    <fieldset className={css.choice}>
+    <fieldset role="presentation" className={css.choice}>
       <legend>{label}</legend>
-      {options.map(([id, text]) => (
-        <label key={id} data-checked={id === value || undefined}>
-          <input type="radio" name={label} checked={id === value} onChange={() => onChange(id)} />
-          {text}
-        </label>
-      ))}
+      <GroupeRadio label={label} value={value} onChange={onChange}>
+        {options.map(([id, text]) => (
+          <label key={id} data-checked={id === value || undefined}>
+            <BoutonRadio value={id} />
+            {text}
+          </label>
+        ))}
+      </GroupeRadio>
     </fieldset>
   );
 }

@@ -101,11 +101,6 @@
 .schedule {
   font-size: var(--fs-sm);
 }
-.schedule summary {
-  cursor: pointer;
-  color: var(--marine-text);
-  font-weight: 500;
-}
 .schedule ol {
   margin: var(--sp-2) 0 0;
   padding: 0;

@@ -1,5 +1,7 @@
 import { fromParisWallTime, parisWallTime } from '@legarec/contracts';
-import { Popover } from 'radix-ui';
+import { Popover, PopoverContent, PopoverTrigger } from './shadcn/popover';
+import { Input } from './shadcn/input';
+import { Button } from './shadcn/button';
 import { useId, useRef, useState } from 'react';
 import { DayPicker, type Matcher } from 'react-day-picker';
 import { fr } from 'react-day-picker/locale';
@@ -91,11 +93,11 @@ export function ChampDateHeure(props: ChampDateHeureProps) {
       )}
       <div className={css.row}>
         <div className={`${css.wrapper} ${own.wrapper}`}>
-          <Popover.Root open={open} onOpenChange={start}>
+          <Popover open={open} onOpenChange={start}>
             <span aria-hidden className={own.section}>
               <Icone icon="calendar" size={16} />
             </span>
-            <Popover.Trigger
+            <PopoverTrigger
               id={id}
               type="button"
               className={`${css.input} ${own.input}`}
@@ -106,9 +108,10 @@ export function ChampDateHeure(props: ChampDateHeureProps) {
               data-invalid={error ? true : undefined}
             >
               {value ? shown(value) : <span className={own.placeholder}>{props.placeholder ?? 'Choisir une date et une heure'}</span>}
-            </Popover.Trigger>
+            </PopoverTrigger>
             {/* Next to its field, not in a portal: Tab goes from the field into the calendar. */}
-            <Popover.Content
+            <PopoverContent
+              portal={false}
               className={calendar.calendar}
               aria-label={label}
               align="start"
@@ -159,7 +162,8 @@ export function ChampDateHeure(props: ChampDateHeureProps) {
               />
               <div className={own.time}>
                 <span className={own.timeLabel}>Heure</span>
-                <input
+                <Input
+                  bare
                   ref={hoursRef}
                   role="spinbutton"
                   aria-label="Heures"
@@ -179,7 +183,8 @@ export function ChampDateHeure(props: ChampDateHeureProps) {
                   }}
                 />
                 <span aria-hidden>:</span>
-                <input
+                <Input
+                  bare
                   ref={minutesRef}
                   role="spinbutton"
                   aria-label="Minutes"
@@ -196,16 +201,16 @@ export function ChampDateHeure(props: ChampDateHeureProps) {
                     if (event.key === 'Enter') validate();
                   }}
                 />
-                <button type="button" className={own.submit} aria-label="Valider la date et l’heure" disabled={!ready} onClick={validate}>
+                <Button variant="bare" className={own.submit} aria-label="Valider la date et l’heure" disabled={!ready} onClick={validate}>
                   <Icone icon="check" size={16} />
-                </button>
+                </Button>
               </div>
-            </Popover.Content>
-          </Popover.Root>
+            </PopoverContent>
+          </Popover>
           {value && !props.required && !props.disabled && (
-            <button type="button" className={own.clear} aria-label={`Effacer : ${label}`} onClick={() => props.onChange('')}>
+            <Button variant="bare" className={own.clear} aria-label={`Effacer : ${label}`} onClick={() => props.onChange('')}>
               <Icone icon="x" size={14} />
-            </button>
+            </Button>
           )}
         </div>
       </div>

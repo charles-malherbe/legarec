@@ -36,6 +36,8 @@ import {
   usePages,
   useToast,
   type Tone,
+  BoutonRadio,
+  GroupeRadio,
 } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type ReactNode } from 'react';
@@ -354,9 +356,9 @@ function Form({
             }`}
             onChange={pick}
           />
-          <fieldset className={css.fieldset}>
+          <fieldset role="presentation" className={css.fieldset}>
             <legend>3. Étendue</legend>
-            <div className={css.pair}>
+            <GroupeRadio label="Étendue" value={scope} onChange={setScope} className={css.pair}>
               {(
                 [
                   ['PARTIAL', 'Avoir partiel', 'Corrige une ou plusieurs lignes'],
@@ -365,13 +367,13 @@ function Form({
               ).map(([id, label, hint]) => (
                 <label key={id} className={css.choice} data-on={scope === id || undefined}>
                   <span className={layout.inline}>
-                    <input type="radio" name="etendue" checked={scope === id} onChange={() => setScope(id)} />
+                    <BoutonRadio value={id} />
                     <strong>{label}</strong>
                   </span>
                   <span className={layout.hint}>{hint}</span>
                 </label>
               ))}
-            </div>
+            </GroupeRadio>
           </fieldset>
           <fieldset className={css.fieldset}>
             <legend>4. Montants à créditer (HT)</legend>
@@ -422,7 +424,7 @@ function Form({
           <fieldset className={css.fieldset}>
             <legend>6. Suite</legend>
             {settled ? (
-              <div className={css.pair}>
+              <GroupeRadio label="Suite" value={followUp} onChange={setChosen} className={css.pair}>
                 {(
                   [
                     ['NEXT_REMITTANCE', data.nextRemittance ? `Ajouté au lot du ${formatDate(data.nextRemittance)}` : 'Ajouté au prochain lot'],
@@ -431,13 +433,13 @@ function Form({
                 ).map(([id, hint]) => (
                   <label key={id} className={css.choice} data-on={followUp === id || undefined}>
                     <span className={layout.inline}>
-                      <input type="radio" name="suite" checked={followUp === id} onChange={() => setChosen(id)} />
+                      <BoutonRadio value={id} />
                       <strong>{CREDIT_NOTE_FOLLOW_UP_LABELS[id]}</strong>
                     </span>
                     <span className={layout.hint}>{hint}</span>
                   </label>
                 ))}
-              </div>
+              </GroupeRadio>
             ) : (
               <span className={layout.text}>
                 <strong>Déduit de la facture</strong>

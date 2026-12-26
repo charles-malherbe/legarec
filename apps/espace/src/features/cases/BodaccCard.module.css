@@ -149,15 +149,6 @@
   border-radius: var(--r-full);
   background: var(--danger);
 }
-.quiet summary {
-  cursor: pointer;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--marine-text);
-}
-.quiet[open] summary {
-  margin-bottom: var(--sp-2);
-}
 .quiet .factors span:first-child {
   color: var(--text-2);
 }

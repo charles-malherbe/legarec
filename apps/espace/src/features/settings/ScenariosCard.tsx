@@ -12,7 +12,7 @@ import {
   type ReminderScenario,
   type ScenarioChannel,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, ChampNombre, EtatListe, Icone, Interrupteur, useToast, type IconName } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, ChampNombre, EtatListe, Icone, Interrupteur, useToast, type IconName, Depliant } from '@legarec/ui';
 import { useId, useState } from 'react';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -362,10 +362,9 @@ export function ScenariosCard() {
                 {draft?.id === item.id ? (
                   editor(draft)
                 ) : (
-                  <details className={css.details}>
-                    <summary>Voir l’intitulé des {plural(item.steps.length, 'étape', 'étapes')}</summary>
+                  <Depliant className={css.details} title={`Voir l’intitulé des ${plural(item.steps.length, 'étape', 'étapes')}`}>
                     <Steps item={item} />
-                  </details>
+                  </Depliant>
                 )}
               </li>
             ))}

@@ -1,4 +1,4 @@
-import { accountData, backupCodes, REQUEST_BODIES, totpSetup, webauthnOptions } from '@legarec/contracts';
+import { accountData, backupCodes, mailSignature, REQUEST_BODIES, totpSetup, webauthnOptions } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -27,6 +27,13 @@ export class AccountController {
   @ApiOkResponse({ standardSchema: accountData })
   data() {
     return this.account.data(me());
+  }
+
+  /** The signature of the messages one sends, to be copied into another mail program (26/12/2026). */
+  @Get('signature')
+  @ApiOkResponse({ standardSchema: mailSignature })
+  signature() {
+    return this.account.signature(me());
   }
 
   @Put('profile')

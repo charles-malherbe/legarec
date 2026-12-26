@@ -1,13 +1,19 @@
+/* As it is read in an e-mail, on white whatever the theme. */
 .signature {
-  margin: var(--sp-2) 0 0;
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-1);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  background: var(--surface-2);
-  font-size: var(--fs-sm);
-  line-height: 1.6;
-  white-space: pre-line;
+  background: var(--brand-blanc);
   overflow-wrap: anywhere;
+}
+/* Its links, 24 px high at least; with more contrast, its greys darker. The copy keeps what the e-mail has. */
+.signature a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+:global(:root:is([data-contrast='enhanced'], [data-contrast='high'])) .signature td {
+  color: var(--brand-marine) !important;
 }
 .pad {
   padding: var(--sp-4) var(--sp-5);
@@ -44,14 +50,6 @@
   border-color: var(--marine);
   background: var(--bleu-pale);
   color: var(--marine-text);
-}
-.choice input {
-  flex: none;
-  width: 1em;
-  height: 1em;
-  /* The browser's own margins pushed the circle down and to the right. */
-  margin: 0;
-  accent-color: var(--marine);
 }
 /* A password needs no more room than this: longer lines would push « Afficher » away from what it shows. */
 .password {

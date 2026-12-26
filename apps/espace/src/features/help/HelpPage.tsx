@@ -1,5 +1,5 @@
 import { emailText, supportTicket, ticketSent } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, Icone, LienEmail, useConfirm } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, Icone, LienEmail, useConfirm, BoutonLibre } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { ApiError } from '../../app/api';
@@ -67,9 +67,8 @@ export function HelpPage() {
         <div className={css.frequent}>
           <span>Recherches fréquentes :</span>
           {['Échéancier', 'Mise en demeure', 'Double authentification', 'Importer des factures'].map((label) => (
-            <button
+            <BoutonLibre
               key={label}
-              type="button"
               className={css.popular}
               onClick={() => {
                 setQuery(label);
@@ -77,7 +76,7 @@ export function HelpPage() {
               }}
             >
               {label}
-            </button>
+            </BoutonLibre>
           ))}
         </div>
       </section>
@@ -90,9 +89,8 @@ export function HelpPage() {
             </div>
             <div className={css.categories}>
               {CATEGORIES.map((item) => (
-                <button
+                <BoutonLibre
                   key={item.id}
-                  type="button"
                   aria-pressed={category === item.id}
                   className={css.category}
                   onClick={() => setCategory(category === item.id ? '' : item.id)}
@@ -105,7 +103,7 @@ export function HelpPage() {
                     <span>{item.text}</span>
                   </span>
                   <span className={layout.hint}>{count(item.id)}</span>
-                </button>
+                </BoutonLibre>
               ))}
             </div>
           </section>

@@ -25,6 +25,7 @@ import {
   useConfirm,
   useToast,
   type Tone,
+  BoutonLibre,
 } from '@legarec/ui';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
@@ -296,16 +297,15 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
         {reminderType.options.map((type) => {
           const on = !hidden.includes(type);
           return (
-            <button
+            <BoutonLibre
               key={type}
-              type="button"
               aria-pressed={on}
               className={layout.chip}
               onClick={() => setHidden(on ? [...hidden, type] : hidden.filter((item) => item !== type))}
             >
               <span aria-hidden className={css.swatch} data-tone={on ? TONE[type] : undefined} />
               {REMINDER_LABELS[type]} <span className={layout.hint}>{inScope.filter((item) => item.type === type && item.date.startsWith(month)).length}</span>
-            </button>
+            </BoutonLibre>
           );
         })}
       </div>

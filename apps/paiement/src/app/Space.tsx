@@ -1,6 +1,6 @@
 import { companyName, debtorCase, type DebtorCase } from '@legarec/contracts';
 import { signOut } from '@legarec/platform';
-import { Bouton, EtatListe, SessionExpiry, useConfirm, useIdle } from '@legarec/ui';
+import { Bouton, EtatListe, SessionExpiry, useConfirm, useIdle, BoutonLibre } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { Outlet, useNavigate, useOutletContext } from 'react-router';
@@ -67,9 +67,9 @@ export function Space() {
           {debtor.cases.length > 1 && (
             <div role="group" aria-label="Vos dossiers" className={css.chips}>
               {debtor.cases.map((item) => (
-                <button key={item.id} type="button" aria-pressed={item.id === caseId} onClick={() => setCaseId(item.id)}>
+                <BoutonLibre key={item.id} aria-pressed={item.id === caseId} onClick={() => setCaseId(item.id)}>
                   {item.reference} · {companyName(item.creditor)}
-                </button>
+                </BoutonLibre>
               ))}
             </div>
           )}

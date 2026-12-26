@@ -36,6 +36,7 @@ import {
   useConfirm,
   useToast,
   useDebouncedValue,
+  BoutonLibre,
 } from '@legarec/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { use, useState, type MouseEvent } from 'react';
@@ -376,9 +377,9 @@ export function CasesPage() {
       >
         {CasePane &&
           tabs.slice(TABS.length).map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={id === tab} className={layout.chip} onClick={() => setTab(id === tab ? 'all' : id)}>
+            <BoutonLibre key={id} aria-pressed={id === tab} className={layout.chip} onClick={() => setTab(id === tab ? 'all' : id)}>
               {label} <span className={layout.hint}>{countOf(id)}</span>
-            </button>
+            </BoutonLibre>
           ))}
       </Toolbar>
       {tab === 'deposits' && <DepositsTab data={deposits.data} pending={deposits.isPending} error={deposits.error} onRetry={() => void deposits.refetch()} />}

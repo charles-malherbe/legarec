@@ -1,9 +1,9 @@
-import { DropdownMenu } from 'radix-ui';
 import { useNavigate } from 'react-router';
 import boutons from './Bouton.module.css';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
 import css from './MenuActions.module.css';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './shadcn/dropdown-menu';
 
 export interface ActionDuMenu {
   label: string;
@@ -31,19 +31,19 @@ export interface MenuActionsProps {
 export function MenuActions({ label, items, size = 'md', variant = 'secondary', loading }: MenuActionsProps) {
   const navigate = useNavigate();
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger className={boutons.root} data-variant={variant} data-size={size} disabled={loading} aria-busy={loading || undefined}>
+    <DropdownMenu>
+      <DropdownMenuTrigger className={boutons.root} data-variant={variant} data-size={size} disabled={loading} aria-busy={loading || undefined}>
         <span>{label}</span>
         <Icone icon="chevron-down" size={16} />
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content className={css.dropdown} align="end" sideOffset={4} collisionPadding={8} style={{ zIndex: 300 }}>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className={css.dropdown} align="end">
         {items.map((item) => (
-          <DropdownMenu.Item key={item.label} className={css.item} onSelect={() => (item.href ? void navigate(item.href) : item.onPress?.())}>
+          <DropdownMenuItem key={item.label} className={css.item} onSelect={() => (item.href ? void navigate(item.href) : item.onPress?.())}>
             {item.icon && <Icone icon={item.icon} size={16} />}
             <span>{item.label}</span>
-          </DropdownMenu.Item>
+          </DropdownMenuItem>
         ))}
-      </DropdownMenu.Content>
-    </DropdownMenu.Root>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

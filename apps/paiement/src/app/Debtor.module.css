@@ -250,9 +250,6 @@
   border-color: var(--marine);
   background: var(--bleu-pale);
 }
-.choice input {
-  accent-color: var(--marine);
-}
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -330,12 +327,12 @@
   box-shadow: inset 0 0 0 1px var(--marine);
 }
 /* The radio stays for the keyboard and screen readers; the card shows the choice. */
-.who input {
+.who [role='radio'] {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
-.who label:has(input:focus-visible) {
+.who label:has([role='radio']:focus-visible) {
   outline: 2px solid var(--marine);
   outline-offset: 2px;
 }

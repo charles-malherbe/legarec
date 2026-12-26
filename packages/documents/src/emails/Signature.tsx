@@ -1,4 +1,3 @@
-import { Link } from '@react-email/components';
 import type { CSSProperties, ReactNode } from 'react';
 import type { EmailConfig, StaffMessageData } from '@legarec/contracts';
 import { colors, font } from './firm/theme';
@@ -23,7 +22,15 @@ const TABLE: EmailStyle = { borderCollapse: 'collapse', msoTableLspace: '0pt', m
 const exactly = (size: string, lineHeight: string): EmailStyle => ({ fontFamily: FONT, fontSize: size, lineHeight, msoLineHeightRule: 'exactly' });
 const LETTER: EmailStyle = { width: '22px', padding: 0, ...exactly('13px', '19px'), fontWeight: 'bold', color: COLORS.muted, verticalAlign: 'top' };
 const VALUE: EmailStyle = { padding: 0, ...exactly('13px', '19px'), color: '#16233B', verticalAlign: 'top' };
-const LINK: EmailStyle = { color: COLORS.navy, textDecoration: 'none' };
+const LINK: EmailStyle = { color: COLORS.navy, textDecorationLine: 'none', textDecoration: 'none' };
+/** As the link of React Email writes it, without its library: Mon compte draws this signature too (26/12/2026). */
+function Link({ href, style, children }: { href: string; style: EmailStyle; children: ReactNode }) {
+  return (
+    <a href={href} style={style} target="_blank">
+      {children}
+    </a>
+  );
+}
 
 function Frame({ children, background }: { children: ReactNode; background?: string }) {
   return (
@@ -51,12 +58,17 @@ function Line({ letter, children }: { letter: string; children: ReactNode }) {
   );
 }
 
+export interface SignatureProps {
+  sender: StaffMessageData['sender'];
+  config: Pick<EmailConfig, 'phone' | 'phone_href' | 'firm_address' | 'website_url' | 'website_label'>;
+}
+
 /**
  * The signature of a colleague (partial `signature` of the kit addition `staff-message`): the charte of the firm's mail
  * signatures, without what the e-mail already shows (logo, SIREN). The 3CX number stays: only the signature gives the
  * extension, dialled after a pause.
  */
-export function Signature({ sender, config }: { sender: StaffMessageData['sender']; config: EmailConfig }) {
+export function Signature({ sender, config }: SignatureProps) {
   const extension = sender.extension ? `,${sender.extension}` : '';
   return (
     <Frame background="#FFFFFF">

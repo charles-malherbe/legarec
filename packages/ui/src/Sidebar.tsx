@@ -2,6 +2,8 @@ import { companyName, sirenText } from '@legarec/contracts';
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { useFocusTrap } from './hooks';
+import { Input } from './shadcn/input';
+import { Button } from './shadcn/button';
 import { Logo } from './Logo';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
@@ -176,9 +178,9 @@ export function Sidebar({
     <SidebarProvider open={!collapsed} onOpenChange={toggleCollapsed} openMobile={drawer} onOpenMobileChange={setDrawer}>
       <div ref={root} className={css.root} data-desktop={desktop || undefined}>
         <section aria-label="Menu et créancier actif" className={css.mobile}>
-          <button ref={burger} type="button" className={css.burger} aria-label="Ouvrir le menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
+          <Button variant="bare" ref={burger} className={css.burger} aria-label="Ouvrir le menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
             <Icone icon="menu" size={18} />
-          </button>
+          </Button>
           <Link to="/" className={css.brand}>
             <Logo size="sm" label="Legarec, retour au tableau de bord" />
           </Link>
@@ -199,8 +201,9 @@ export function Sidebar({
                   <Logo iconOnly label="" />
                 )}
               </Link>
-              <button
-                type="button"
+              <Button
+                variant="bare"
+
                 className={css.close}
                 aria-label="Fermer le menu"
                 onClick={() => {
@@ -209,7 +212,7 @@ export function Sidebar({
                 }}
               >
                 <Icone icon="x" size={18} />
-              </button>
+              </Button>
             </div>
             {!desktop && switcher}
           </SidebarHeader>
@@ -358,9 +361,9 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
         if (open && event.relatedTarget && !box.current?.contains(event.relatedTarget)) close(false);
       }}
     >
-      <button
+      <Button
+        variant="bare"
         ref={button}
-        type="button"
         className={css.switch}
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -397,12 +400,13 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
             <Icone icon="selector" size={16} color="var(--text-3)" />
           </>
         )}
-      </button>
+      </Button>
       {open && (
         <div className={css.menu}>
           <span className={css.menuTitle}>Afficher les données de</span>
           {searchable && (
-            <input
+            <Input
+              bare
               ref={search}
               type="search"
               className={css.search}

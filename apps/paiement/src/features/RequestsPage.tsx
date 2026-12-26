@@ -1,5 +1,5 @@
 import { companyName, debtorRequest, DISPUTE_REASONS, formatCents, formatDate, parseCents, type DebtorRequest } from '@legarec/contracts';
-import { Alerte, Bouton, Champ, ChampNombre, ChampTelephone, DepotFichiers, Information, Onglets, useConfirm } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChampNombre, ChampTelephone, DepotFichiers, Information, Onglets, useConfirm, BoutonRadio, GroupeRadio } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import css from '../app/Debtor.module.css';
 import { useChange } from '../app/data';
@@ -117,17 +117,19 @@ function PlanForm({ onDone }: { onDone: OnDone }) {
           Vous ne pouvez pas tout régler d’un coup ? Votre demande sera examinée par un responsable, avec une réponse sous 48 heures ouvrées.
         </Information>
       </div>
-      <fieldset className={css.choice}>
+      <fieldset role="presentation" className={css.choice}>
         <legend>Nombre de mensualités</legend>
-        {([2, 3, 6] as const).map((value) => (
-          <label key={value} data-checked={value === months || undefined}>
-            <input type="radio" name="months" checked={value === months} onChange={() => setMonths(value)} />
-            <span className={css.text}>
-              {value} mois
-              <small>{formatCents(Math.ceil(item.balance / value), { decimals: 'always' })} par mois</small>
-            </span>
-          </label>
-        ))}
+        <GroupeRadio label="Nombre de mensualités" value={String(months)} onChange={(next) => setMonths(Number(next) as typeof months)}>
+          {([2, 3, 6] as const).map((value) => (
+            <label key={value} data-checked={value === months || undefined}>
+              <BoutonRadio value={String(value)} />
+              <span className={css.text}>
+                {value} mois
+                <small>{formatCents(Math.ceil(item.balance / value), { decimals: 'always' })} par mois</small>
+              </span>
+            </label>
+          ))}
+        </GroupeRadio>
       </fieldset>
       <Champ
         label="Votre situation"

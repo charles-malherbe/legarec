@@ -1,6 +1,7 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { Bouton } from './Bouton';
+import { Button } from './shadcn/button';
 import css from './Fenetres.module.css';
 
 export interface Fenetre {
@@ -174,8 +175,9 @@ function FenetreOuverte({ item, onClose, onPlace }: { item: Opened; onClose: () 
         </div>
       </div>
       {!narrow && (
-        <button
-          type="button"
+        <Button
+          variant="bare"
+
           className={css.resize}
           aria-label="Changer la taille de la fenêtre"
           title="Changer la taille de la fenêtre (flèches)"

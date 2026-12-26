@@ -1,6 +1,6 @@
-import { Progress } from 'radix-ui';
 import { Chiffre } from './Chiffre';
 import css from './Progression.module.css';
+import { Progress } from './shadcn/progress';
 import type { LayoutProps } from './types';
 
 export interface ProgressionProps extends LayoutProps {
@@ -16,9 +16,16 @@ export function Progression({ value, tone = 'marine', label = 'Progression', siz
   return (
     <div className={css.root} style={layout}>
       {/* The progress bar of Radix, as shadcn/ui draws it (19/12/2026), named by its label. */}
-      <Progress.Root value={now} max={100} getValueLabel={(current) => `${current} %`} aria-label={label} className={css.track} data-size={size}>
-        <Progress.Indicator className={css.bar} data-tone={tone} style={{ width: `${now}%` }} />
-      </Progress.Root>
+      <Progress
+        value={now}
+        max={100}
+        getValueLabel={(current) => `${current} %`}
+        aria-label={label}
+        className={css.track}
+        data-size={size}
+        barClass={css.bar}
+        tone={tone}
+      />
       {showValue && (
         <span className={css.value}>
           <Chiffre value={`${now} %`} />
