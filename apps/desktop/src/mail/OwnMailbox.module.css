@@ -245,22 +245,52 @@
   font-size: var(--fs-xs);
   color: var(--text-3);
 }
-/* « Créer ma signature »: what the correspondents will see stays in sight while the fields scroll. */
-.signature {
+/* « Créer ma signature »: the fields, and what the correspondents will see beside them, in sight while they scroll; above them
+   when the window is narrow. */
+.signaturePage,
+.settings section {
+  outline: none;
+}
+.signaturePage {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
+  container-type: inline-size;
 }
-.seenBy {
+.signature {
+  display: grid;
+  gap: var(--sp-4);
+}
+.signatureFields,
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.fields > p {
+  margin-bottom: 0;
+}
+.keepBar {
   position: sticky;
   z-index: 1;
-  top: 0;
-  padding-bottom: var(--sp-3);
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-3) 0;
   background: var(--surface);
 }
-.seenBy h3 {
-  margin: 0 0 var(--sp-2);
-  font-size: var(--fs-sm);
+@container (min-width: 56rem) {
+  .signature {
+    grid-template-columns: minmax(0, 1.25fr) minmax(24rem, 1fr);
+    align-items: start;
+  }
+  .seenBy {
+    position: sticky;
+    top: var(--sp-4);
+    order: 1;
+  }
 }
 .preview {
   display: block;

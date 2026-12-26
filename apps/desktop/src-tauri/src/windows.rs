@@ -10,7 +10,13 @@ use legarec_core::{
     letters::Letter,
     signals::Source,
 };
-use std::{sync::atomic::Ordering, time::Duration};
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicU32, Ordering},
+    },
+    time::Duration,
+};
 use tauri::{
     AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Url, UserAttentionType, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
     webview::{NewWindowResponse, PageLoadEvent},
@@ -24,6 +30,8 @@ const CASE: &str = "dossier-";
 /// Between a small window and the edge of the screen.
 const MARGIN: f64 = 16.0;
 const LATE: Duration = Duration::from_secs(5);
+/// The system has done moving a window.
+const STILL: Duration = Duration::from_millis(150);
 
 type Builder<'a> = WebviewWindowBuilder<'a, tauri::Wry, AppHandle>;
 
@@ -98,8 +106,10 @@ pub fn build(app: &AppHandle, discreet: bool) -> tauri::Result<()> {
     app.state::<App>().main_awaited.store(!discreet, Ordering::Relaxed);
     let main = framed(window(app, MAIN, "/"))
         .inner_size(1280.0, 800.0)
-        .min_inner_size(1040.0, 640.0)
         .center()
+        .maximized(true)
+        // On Windows it stays resizable for the system, or its frame would go over the taskbar: `whole` brings it back.
+        .resizable(!cfg!(target_os = "macos"))
         .on_page_load(|window, load| {
             if load.event() != PageLoadEvent::Finished {
                 return;
@@ -112,14 +122,51 @@ pub fn build(app: &AppHandle, discreet: bool) -> tauri::Result<()> {
         })
         .build()?;
     let app = app.clone();
-    main.on_window_event(move |event| {
-        if let WindowEvent::CloseRequested { api, .. } = event {
+    let (window, moves) = (main.clone(), Arc::new(AtomicU32::new(0)));
+    main.on_window_event(move |event| match event {
+        WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             hide(&app, MAIN);
             still_active(&app);
         }
+        WindowEvent::Moved(_) | WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
+            let (window, moves) = (window.clone(), Arc::clone(&moves));
+            let this = moves.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(STILL).await;
+                if moves.load(Ordering::Relaxed) == this {
+                    whole(&window);
+                }
+            });
+        }
+        _ => {}
     });
     Ok(())
+}
+
+/// The main window has one size, all of the screen it is on but the taskbar or the Dock (26/12/2026, request of the user).
+/// The keys of the system can still restore it, move it or put it aside: it comes back. It is reduced and closed as before.
+fn whole(window: &WebviewWindow) {
+    if window.is_minimized().unwrap_or(true) || window.is_fullscreen().unwrap_or(true) {
+        return;
+    }
+    #[cfg(not(target_os = "macos"))]
+    if !window.is_maximized().unwrap_or(true) {
+        let _ = window.maximize();
+    }
+    // The zoom of macOS goes back and forth: the place is given instead.
+    #[cfg(target_os = "macos")]
+    {
+        let Some(monitor) = window.current_monitor().ok().flatten().or_else(|| window.primary_monitor().ok().flatten()) else { return };
+        let (Ok(at), Ok(size)) = (window.outer_position(), window.outer_size()) else { return };
+        let area = monitor.work_area();
+        let far =
+            [at.x.abs_diff(area.position.x), at.y.abs_diff(area.position.y), size.width.abs_diff(area.size.width), size.height.abs_diff(area.size.height)];
+        if far.into_iter().any(|gap| gap > 2) {
+            let _ = window.set_size(area.size);
+            let _ = window.set_position(area.position);
+        }
+    }
 }
 
 fn build_search(app: &AppHandle) {
@@ -182,6 +229,9 @@ pub fn hide(app: &AppHandle, label: &str) {
 
 fn bring(window: &WebviewWindow) {
     let _ = window.unminimize();
+    if window.label() == MAIN {
+        whole(window);
+    }
     let _ = window.show();
     let _ = window.set_focus();
 }

@@ -243,7 +243,7 @@ export function DebtorContacts({ data, writeEmail }: { data: CaseDetail; writeEm
                 <span className={css.contactValue}>
                   <span className={css.struck}>{emailText(contact.value)}</span>
                   <Statut label="Adresse invalide" tone="danger" />
-                  <span>· {contact.note}</span>
+                  <span>{contact.note.replace(/^./u, (first) => first.toUpperCase())}</span>
                   {contact.cause === 'CHECK' && data.canAct && <UseAnyway caseId={data.id} address={contact} />}
                 </span>
               </li>

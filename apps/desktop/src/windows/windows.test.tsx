@@ -174,6 +174,12 @@ describe('the button « Agrandir » on Windows 11', () => {
     act(() => say('maximize', ''));
     expect(screen.getByRole('button', { name: 'Agrandir' })).not.toHaveAttribute('data-mouse');
   });
+  it('is not in the main window, which has one size: it is reduced and closed only (26/12/2026)', () => {
+    render(<WindowControls mac={false} whole />);
+    expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Réduire', 'Fermer']);
+    expect(document.querySelector('[data-tauri-drag-region]')).toBeNull();
+    expect(commands('place_maximize')).toHaveLength(0);
+  });
   it('is that of macOS on a Mac', () => {
     render(<WindowControls mac />);
     expect(commands('place_maximize')).toHaveLength(0);

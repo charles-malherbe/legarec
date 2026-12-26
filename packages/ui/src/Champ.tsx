@@ -135,7 +135,8 @@ export function Champ(props: ChampProps) {
     'aria-describedby': describedBy,
     'data-invalid': error ? true : undefined,
     'data-autofocus': props.autoFocus || undefined,
-    'data-mono': props.mono || undefined,
+    // An IBAN, a SIRET: figures in the typeface of the application. A code or a password shown: each sign told from the others.
+    'data-mono': (props.mono && !props.mask) || undefined,
     'data-size': size,
     'data-readonly': props.readOnly || undefined,
     'data-action': props.action ? true : undefined,

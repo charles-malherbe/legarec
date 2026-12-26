@@ -351,7 +351,7 @@ export function CasesPage() {
       <Toolbar
         label="Filtrer les débiteurs"
         tabsLabel="Statut"
-        placeholder="Débiteur, SIRET, n° de facture…"
+        placeholder="Débiteur, SIRET, facture…"
         query={query}
         onQuery={(value) => {
           setQuery(value);

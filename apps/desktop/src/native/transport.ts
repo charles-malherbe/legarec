@@ -46,6 +46,14 @@ export function askEarly(paths: readonly string[]): void {
   setTimeout(() => early.clear(), FRESH);
 }
 
+/**
+ * No session is kept on this computer: the first question, « who is there? », has its answer here, and the sign-in page
+ * is drawn at once, however slow the network (26/12/2026). Given once: every later question goes to the API.
+ */
+export function nobodyIsThere(): void {
+  early.set('/auth/session', Promise.resolve(Response.json({ code: 'UNAUTHENTICATED' }, { status: 401 })));
+}
+
 /** `fetch` for the screens (packages/platform): what was asked early is given once, to the first who reads it. */
 export async function send(path: string, init: RequestInit): Promise<Response> {
   const asked = (init.method ?? 'GET') === 'GET' ? early.get(path) : undefined;

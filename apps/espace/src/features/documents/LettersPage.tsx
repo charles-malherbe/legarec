@@ -177,7 +177,7 @@ export function LettersPage() {
       {imports && <PendingImports followedSince={askedAt} />}
       <Toolbar
         label="Filtrer les courriers"
-        placeholder="Débiteur, référence, numéro de suivi…"
+        placeholder="Débiteur, référence, suivi…"
         query={query}
         onQuery={reset(setQuery)}
         tabs={KINDS.map(([id, label]) => ({ label, selected: kind === id, pick: () => reset(setKind)(id) }))}

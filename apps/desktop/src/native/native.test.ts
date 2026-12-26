@@ -7,7 +7,7 @@ import { answerOf, answers, asked, forgetNative, say } from '../testing/native';
 import { WindowChannel } from './channel';
 import { caseOf, colourOf, followTheTheme, menuFor } from './feel';
 import { installHost, onSaved } from './host';
-import { askEarly, linkNow, send } from './transport';
+import { askEarly, nobodyIsThere, linkNow, send } from './transport';
 
 vi.mock('@tauri-apps/api/core', async () => ({ invoke: (await import('../testing/native')).invoke }));
 vi.mock('@tauri-apps/api/webviewWindow', async () => {
@@ -62,6 +62,16 @@ describe('the network, by the native side', () => {
     await expect((await send('/shell', {})).json()).resolves.toEqual([1]);
     await expect((await send('/shell', {})).json()).resolves.toEqual([2]);
     expect(asked).toHaveLength(2);
+  });
+  it('knows by itself that nobody is there, without the network, and only once', async () => {
+    answers.request = () => answerOf(200, { userId: 'u1' });
+    nobodyIsThere();
+    expect((await send('/auth/session', {})).status).toBe(401);
+    expect(asked).toHaveLength(0);
+    expect((await send('/auth/session', {})).status).toBe(200);
+    nobodyIsThere();
+    await send('/auth/login', { method: 'POST' });
+    expect((await send('/auth/session', {})).status).toBe(200);
   });
   it('forgets what was asked early once somebody signs in, or something changes', async () => {
     let answer = 0;
