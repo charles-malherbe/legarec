@@ -119,6 +119,7 @@ function Installments({ plan, withStatus = false }: { plan: Plan; withStatus?: b
     <Tableau
       caption="Mensualités"
       hideCaption
+      narrowCards
       rows={plan.installments}
       rowId={(row) => String(row.number)}
       columns={[
