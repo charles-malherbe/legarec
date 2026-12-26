@@ -7037,6 +7037,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         signature: string[];
+                        signatureHtml?: string | null;
                         absence: {
                             substituteId: string;
                             from: string;
@@ -14907,6 +14908,7 @@ export interface operations {
                             company: string;
                             phone: string;
                             reference: string;
+                            siret?: string | null;
                             creditor: string;
                             last: string;
                         } | null;

@@ -315,18 +315,24 @@
   line-height: 1.6;
   color: var(--text-2);
 }
-.dot {
+.corner {
+  /* The square of the icon, in the middle of the folded link. */
   position: absolute;
-  top: 7px;
-  right: 9px;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--r-full);
-  border: 2px solid var(--surface);
-  background: var(--or);
+  inset: 0;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  --pill-ring: var(--surface-2);
 }
-.dot[data-tone='new'] {
-  background: var(--marine);
+/* « 99+ » stays in the folded menu: there the pill grows to the left, over the top of the icon. */
+.nav .corner > [data-corner] {
+  bottom: calc(100% - 8px);
+  left: auto;
+  right: -11px;
+}
+/* The link does not cut it. */
+.nav[data-collapsed] a:has(.corner) {
+  overflow: visible;
 }
 .nav[data-collapsed] :is(.head, .switch) {
   justify-content: center;

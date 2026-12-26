@@ -432,7 +432,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Dans le menu, une pastille bleue à côté de « E-mails » compte les messages non lus de la messagerie du cabinet. « Mes messageries » a la sienne dans leur onglet.',
+              'Dans le menu, une pastille bleue compte les messages non lus à côté de « E-mails » (messagerie du cabinet) et de « Conversations SMS ». Menu réduit, elle reste sur l’icône. Au-delà de 99, elle affiche « 99+ », et elle disparaît quand tout est lu. « Mes messageries » a la sienne dans leur onglet.',
               'Une notification annonce les nouveaux e-mails de la messagerie du cabinet, sans montrer qui écrit. Cliquez dessus pour ouvrir [E-mails](/e-mails).',
               'Pour écrire : clic droit sur l’icône de Legarec dans la barre des tâches ou le Dock, puis « Écrire un e-mail ». Une adresse tapée dans la recherche rapide, ou sélectionnée puis cliquée à droite, ouvre aussi un nouveau message.',
               'Legarec peut s’ouvrir quand vous cliquez sur une adresse e-mail dans une autre application. Windows : Paramètres › Applications › Applications par défaut, puis Legarec. Mac : Mail › Réglages › Général, « Logiciel de courrier par défaut ». Le message est prêt, et ne part que si vous l’envoyez.',

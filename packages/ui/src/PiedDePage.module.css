@@ -26,7 +26,14 @@
 }
 .phone {
   font-variant-numeric: tabular-nums;
+}
+.phone,
+.credit {
   white-space: nowrap;
+}
+/* Not underlined (26/12/2026, request of the user): its weight tells the link from the text around it. */
+.credit {
+  font-weight: 600;
 }
 .root a.phone {
   text-decoration: underline;
@@ -40,6 +47,10 @@
 .root a {
   color: var(--text-2);
   text-decoration: none;
+}
+/* The row above it is already tall (24 px). */
+.last {
+  margin-top: calc(var(--sp-1) * -1);
 }
 /* A target of 24 px at least (WCAG 2.5.8). */
 .links a {

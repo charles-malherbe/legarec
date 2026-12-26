@@ -31,6 +31,7 @@ export * from './ChampTelephone';
 export * from './Interrupteur';
 export * from './Case';
 export * from './Reglage';
+export * from './NonLus';
 export * from './Onglets';
 export * from './Carte';
 export * from './Tuile';

@@ -498,6 +498,10 @@ it('only names the creditor in the footer when it is given', () => {
   renderUi(<PiedDePage />);
   expect(screen.queryByText(/pour le compte de/)).toBeNull();
   expect(document.body.textContent).not.toMatch(/carte/i);
+  expect(document.body).toHaveTextContent(/© 20\d\d Tous droits réservés \| Site réalisé par Charles MALHERBE/u);
+  const credit = screen.getByRole('link', { name: 'Charles MALHERBE, dans un nouvel onglet' });
+  expect(credit).toHaveAttribute('href', 'https://charles-malherbe.com');
+  expect(credit).toHaveAttribute('rel', expect.stringContaining('noopener'));
 });
 
 describe('Sidebar', () => {
@@ -589,10 +593,13 @@ describe('Sidebar', () => {
     ];
     renderUi(<Menu groups={[{ id: 'rec', label: 'Recouvrement', items }]} />);
     // The figure is part of the name of the link, whatever its look.
-    const badge = (name: RegExp) => within(nav()).getByRole('link', { name }).querySelector('[data-slot="sidebar-menu-badge"]');
+    const badge = (name: RegExp) => within(nav()).getByRole('link', { name }).querySelector('[data-slot="sidebar-menu-badge"] > [data-tone]');
     expect(badge(/^Relances\s*7\s*relances aujourd’hui$/u)).toHaveAttribute('data-tone', 'action');
-    expect(badge(/^Appels\s*24\s*appels en file$/u)).toHaveAttribute('data-tone', 'plain');
+    expect(badge(/^Appels\s*24\s*appels en file$/u)).toBeNull();
     await userEvent.click(within(nav()).getByRole('button', { name: 'Réduire le menu' }));
+    // Folded, the number stays over the icon (26/12/2026); a plain figure leaves.
+    expect(within(nav()).getByRole('link', { name: 'Relances, 7 relances aujourd’hui' })).toHaveTextContent('7');
+    expect(within(nav()).getByRole('link', { name: 'Appels, 24 appels en file' })).not.toHaveTextContent('24');
     // The same button, still with the focus, now unfolds.
     expect(within(nav()).getByRole('button', { name: 'Agrandir le menu' })).toHaveFocus();
     await userEvent.hover(within(nav()).getByRole('link', { name: 'Appels, 24 appels en file' }));

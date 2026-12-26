@@ -1,6 +1,7 @@
 import { UnstyledButton } from './shadcn/unstyled-button';
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import css from './Onglets.module.css';
+import { NonLus } from './NonLus';
 import type { LayoutProps } from './types';
 
 export interface OngletItem {
@@ -8,6 +9,8 @@ export interface OngletItem {
   count?: string | number;
   /** What the count is, for a screen reader: « non lus ». */
   countLabel?: string;
+  /** What is not read: a blue pill, whichever tab is open; nothing at 0. */
+  unread?: number;
   selected: boolean;
   tip?: string;
   controls?: string;
@@ -58,6 +61,7 @@ export function Onglets({ items, variant = 'segment', label = 'Filtrer', layout 
               {item.countLabel && <span className={css.hidden}> {item.countLabel}</span>}
             </span>
           )}
+          <NonLus count={item.unread} label={item.unread === 1 ? 'non lu' : 'non lus'} />
         </UnstyledButton>
       ))}
     </div>

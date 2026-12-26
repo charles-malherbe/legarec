@@ -10,7 +10,7 @@ import { NameFields, startingName, trimmed } from './NameFields';
 import css from './OwnMailbox.module.css';
 import { isMicrosoft, providerOf, troubleText } from './providers';
 import { isGood, TriedServers } from './Tried';
-import { countUnread, forgetUnread, oneRead, pill, useUnread } from './unread';
+import { countUnread, forgetUnread, oneRead, useUnread } from './unread';
 
 const today = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const day = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -389,8 +389,7 @@ function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesPro
           variant="underline"
           items={accounts.map((account) => ({
             label: account.address,
-            count: pill(unread[account.address]),
-            countLabel: unread[account.address] === 1 ? 'non lu' : 'non lus',
+            unread: unread[account.address],
             selected: account.address === address,
             pick: () => account.address !== address && leave(() => open(account.address)),
           }))}

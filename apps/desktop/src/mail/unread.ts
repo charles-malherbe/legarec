@@ -21,8 +21,6 @@ const listen = (tell: () => void) => {
 /** The messages not read of each personal mailbox, by its address (26/12/2026, request of the user). */
 export const useUnread = (): Counts => useSyncExternalStore(listen, () => counts);
 export const totalOf = (all: Counts) => Object.values(all).reduce((sum, count) => sum + count, 0);
-/** « 7 », « 99+ »; nothing at zero. */
-export const pill = (count: number | undefined) => (count ? (count > 99 ? '99+' : count) : undefined);
 
 /** Asks every mailbox; one that does not answer keeps its last count. */
 export async function countUnread(owner: string): Promise<void> {

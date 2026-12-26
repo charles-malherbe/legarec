@@ -2909,6 +2909,10 @@
                         "type": "string"
                       }
                     },
+                    "signatureHtml": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "absence": {
                       "type": "object",
                       "properties": {
@@ -23501,6 +23505,10 @@
                           "type": "string"
                         },
                         "reference": {
+                          "type": "string"
+                        },
+                        "siret": {
+                          "nullable": true,
                           "type": "string"
                         },
                         "creditor": {

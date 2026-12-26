@@ -48,8 +48,6 @@ interface Composer {
 
 /** The counters of the menu, already read by the shell. */
 const useCounters = () => useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false }).data;
-/** « 7 », « 99+ », as in the menu; nothing at zero. */
-const pill = (count: number | undefined) => (count ? { count: count > 99 ? '99+' : count, countLabel: count === 1 ? 'non lu' : 'non lus' } : {});
 
 /** An e-mail came while the page is open: the list is read again. Not an action of the person: it keeps no session alive. */
 function useNewEmails(unread: number | undefined) {
@@ -102,8 +100,8 @@ export function EmailsPage() {
         variant="underline"
         label="Messagerie"
         items={[
-          { label: 'Messagerie du cabinet', ...pill(unread), selected: !own, pick: () => setBox('firm') },
-          { label: 'Mes messageries', ...pill(ownUnread), selected: own, pick: () => setBox('own') },
+          { label: 'Messagerie du cabinet', unread, selected: !own, pick: () => setBox('firm') },
+          { label: 'Mes messageries', unread: ownUnread, selected: own, pick: () => setBox('own') },
         ]}
       />
       {own ? <OwnMailbox /> : <FirmMailbox />}

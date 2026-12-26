@@ -9,6 +9,7 @@ import { Badge } from './Badge';
 import { BandeauDelegation } from './BandeauDelegation';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
+import { NonLus, unreadText } from './NonLus';
 import { PaletteRecherche, type SearchHit } from './PaletteRecherche';
 import { toggledLowVision } from './BoutonMalvoyant';
 import type { IconName } from './icons';
@@ -290,7 +291,7 @@ export function Topbar(props: TopbarProps) {
                 type="button"
                 className={css.iconButton}
                 aria-expanded={panel === 'notif'}
-                aria-label={`Notifications, ${unread} non lues`}
+                aria-label={unread ? `Notifications, ${unreadText(unread)} non lue${unread > 1 ? 's' : ''}` : 'Notifications'}
                 onClick={toggle('notif')}
               >
                 {/* Two words in the text of the button, in this order: « Notifications 4 », found as such at the start of its
@@ -302,7 +303,7 @@ export function Topbar(props: TopbarProps) {
                 {/* The count of the unread on the bell (17/12/2026), hidden at 0, « 99+ » beyond. */}
                 <span className={css.indicator}>
                   <Icone icon="bell" size={20} />
-                  {unread > 0 && <span className={css.unread}>{unread > 99 ? '99+' : unread}</span>}
+                  <NonLus count={unread} tone="alert" corner />
                 </span>
               </button>
             </Named>
@@ -317,7 +318,7 @@ export function Topbar(props: TopbarProps) {
                     Toutes
                   </button>
                   <button type="button" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>
-                    Non lues ({unread})
+                    Non lues <NonLus count={unread} tone="alert" />
                   </button>
                 </div>
                 {shown.length === 0 && (
