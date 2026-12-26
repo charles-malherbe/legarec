@@ -47,6 +47,16 @@
   align-items: center;
   min-height: 24px;
 }
+.credit {
+  margin: 0;
+}
+/* Not underlined (request of the user, 26/12/2026): its weight tells the link from its sentence. A target of 24 px (WCAG 2.5.8). */
+.root .credit a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+  font-weight: 600;
+}
 .root a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;

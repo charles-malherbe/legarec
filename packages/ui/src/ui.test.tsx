@@ -500,6 +500,14 @@ it('only names the creditor in the footer when it is given', () => {
   expect(document.body.textContent).not.toMatch(/carte/i);
 });
 
+it('credits the creator in the footer, without giving away the page left', () => {
+  renderUi(<PiedDePage />);
+  expect(document.body.textContent).toContain(`© ${new Date().getFullYear()} Tous droits réservés | Site réalisé par Charles MALHERBE`);
+  const link = screen.getByRole('link', { name: 'Charles MALHERBE (nouvel onglet)' });
+  expect(link.getAttribute('href')).toBe('https://charles-malherbe.com');
+  expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+});
+
 describe('Sidebar', () => {
   const NAMES = [
     'Matériaux Delta',
