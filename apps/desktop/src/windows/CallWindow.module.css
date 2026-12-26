@@ -123,3 +123,9 @@
 .root button kbd {
   display: inline-block;
 }
+.root .pair button:has(kbd) {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: var(--sp-1);
+  padding-inline: var(--sp-2);
+}
