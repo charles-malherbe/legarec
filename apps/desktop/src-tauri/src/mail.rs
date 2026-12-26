@@ -165,7 +165,14 @@ fn ask<T>(app: &AppHandle, owner: &str, address: &str, question: impl Fn(&mut In
 
 #[tauri::command]
 pub async fn mail_accounts(owner: String) -> Vec<Shown> {
-    let shown = |(entry, Account { address, first_name, last_name, imap, smtp, .. }): (String, Account)| Shown { address, first_name, last_name, imap, smtp, signature: Signature::of(&entry) };
+    let shown = |(entry, Account { address, first_name, last_name, imap, smtp, .. }): (String, Account)| Shown {
+        address,
+        first_name,
+        last_name,
+        imap,
+        smtp,
+        signature: Signature::of(&entry),
+    };
     accounts(&owner).map(shown).collect()
 }
 
