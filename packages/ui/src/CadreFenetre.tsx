@@ -1,4 +1,6 @@
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import css from './CadreFenetre.module.css';
+import { cn } from './cn';
 import { PiegeFocus } from './hooks';
 import { Dialog, DialogContent, DialogOverlay, DialogPortal, DialogTitle } from './shadcn/dialog';
 
@@ -40,7 +42,7 @@ export function CadreFenetre({ role = 'dialog', label, described, busy, onEscape
     <Dialog open>
       <DialogPortal>
         <DialogOverlay
-          className={props.overlayClass}
+          className={cn(css.voile, props.overlayClass)}
           data-modal-open="true"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) onOutside?.();
