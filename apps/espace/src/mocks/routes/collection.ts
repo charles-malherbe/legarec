@@ -35,7 +35,7 @@ import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
 import { audit } from '../audit';
 import { done, exportResponse, forbidden, guarded, notFound, readsCases } from '../http';
-import { actsOn, OFFICERS, readable, readPlansWith, remindInstallment } from './cases';
+import { actsOn, OFFICERS, readable, readPlansWith, remindInstallment, siretOfCase } from './cases';
 import { contactCap, relancesText } from './settings';
 import { reportPlansWith } from './steering';
 
@@ -497,6 +497,7 @@ const seedUncertain = () => [
     id: 'u1',
     caseId: 'demo',
     reference: 'LGR-2026-00142',
+    siret: '51233487100088',
     debtor: 'Bâtiplus SAS',
     channel: 'EMAIL' as const,
     level: 2,
@@ -508,6 +509,7 @@ const seedUncertain = () => [
     id: 'u2',
     caseId: 'demo',
     reference: 'LGR-2026-00142',
+    siret: '51233487100088',
     debtor: 'Bâtiplus SAS',
     channel: 'REGISTERED_LETTER' as const,
     level: null,
@@ -610,7 +612,7 @@ export const collectionHandlers = [
       HttpResponse.json({
         items: readable(session)
           .filter((item) => actsOn(session, item.id))
-          .map(({ id, name, creditor, reference }) => ({ id, name, creditor, reference })),
+          .map((item) => ({ id: item.id, name: item.name, creditor: item.creditor, reference: item.reference, siret: siretOfCase(item) })),
       }),
     ),
   ),

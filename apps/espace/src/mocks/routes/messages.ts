@@ -15,7 +15,7 @@ import {
 import { http, HttpResponse } from 'msw';
 import { ACCOUNTS } from '../accounts';
 import { done, forbidden, guarded, notFound, readsCases } from '../http';
-import { actsOn, caseOfEmail, contactsOf, readable } from './cases';
+import { actsOn, caseOfEmail, contactsOf, readable, siretOfCase } from './cases';
 import { BILLING_CONTACTS, isBillingDocument, PROSPECT_QUOTES } from './creditNotes';
 import { creditorContactList } from './creditors';
 
@@ -607,11 +607,15 @@ export const messageHandlers = [
         },
         syncedMinutesAgo: Math.floor((Date.now() - Date.parse(mailState.syncedAt)) / 60_000),
         syncedAt: mailState.syncedAt,
-        threads: visible.map((item) => ({ ...item, canAct: mayAnswer(session, item.caseId) })),
+        threads: visible.map((item) => ({
+          ...item,
+          siret: siretOfCase(readable(session).find((entry) => entry.id === item.caseId)),
+          canAct: mayAnswer(session, item.caseId),
+        })),
         total: session.role === 'CLAIMS_OFFICER' ? visible.length : 128,
         drafts: draftsOf(session).map((item) => {
           const target = item.caseId && actsOn(session, item.caseId) ? readable(session).find((entry) => entry.id === item.caseId) : undefined;
-          return { ...item, recipient: target ? { name: target.name, reference: target.reference } : null };
+          return { ...item, recipient: target ? { name: target.name, reference: target.reference, siret: siretOfCase(target) } : null };
         }),
         templates: TEMPLATES,
         subjectAi: subjectAssistant.on,
@@ -688,7 +692,7 @@ export const messageHandlers = [
         .filter((item) => actsOn(session, item.id))
         .flatMap((item) =>
           contactsOf(item.id)
-            .filter((email) => [email, item.name, item.reference].some((text) => fold(text).includes(q)))
+            .filter((email) => [email, item.name, item.reference, item.identifier].some((text) => fold(text).includes(q)))
             .map((email) => ({
               kind: 'DEBTOR' as const,
               email,
@@ -696,6 +700,7 @@ export const messageHandlers = [
               label: item.name,
               caseId: item.id,
               reference: item.reference,
+              siret: siretOfCase(item),
               creditorId: item.creditorId,
             })),
         )
@@ -715,7 +720,7 @@ export const messageHandlers = [
       const withheld = new Set(
         readable(session)
           .filter((item) => !actsOn(session, item.id))
-          .flatMap((item) => contactsOf(item.id).filter((email) => [email, item.name, item.reference].some((text) => fold(text).includes(q)))),
+          .flatMap((item) => contactsOf(item.id).filter((email) => [email, item.name, item.reference, item.identifier].some((text) => fold(text).includes(q)))),
       ).size;
       return HttpResponse.json({ items: [...debtors, ...creditors], withheld });
     }),

@@ -13,6 +13,7 @@ import {
   type AskedTopic,
   type CaseDetail,
   type CreditorRequestItem,
+  caseLabel,
 } from '@legarec/contracts';
 import { Alerte, Badge, Bouton, Carte, Champ, FenetreModale, SuggestionIA, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
@@ -88,7 +89,7 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
         contact
           ? { k: 'Destinataire', v: `${contact.name} (${contact.email}), contact principal` }
           : { k: 'Espace créancier', v: `${accountsText(accounts)}, averti${accounts > 1 ? 's' : ''} par e-mail` },
-        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
+        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${caseLabel(data.identifier, data.reference)}` },
         { k: 'Demande', v: CREDITOR_REQUEST_TOPICS[topic] },
         { k: 'Message', v: text.trim().slice(0, 120) },
       ],
@@ -97,7 +98,13 @@ export function CreditorRequest({ data, onClose }: { data: CaseDetail; onClose: 
   };
   return (
     // In a window over the case (20/12/2026, « Demander au créancier dans un modal »): Escape or « Annuler » closes it.
-    <FenetreModale open size="form" title="Demander au créancier" description={`${companyName(data.creditor)} · dossier ${data.reference}`} onClose={onClose}>
+    <FenetreModale
+      open
+      size="form"
+      title="Demander au créancier"
+      description={`${companyName(data.creditor)} · ${caseLabel(data.identifier, data.reference)}`}
+      onClose={onClose}
+    >
       <div className={layout.stack}>
         {possible ? (
           <>
@@ -307,7 +314,7 @@ export function CreditorRequests({ data }: { data: CaseDetail }) {
       cancelLabel: 'Garder la demande',
       tone: 'danger',
       details: [
-        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
+        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${caseLabel(data.identifier, data.reference)}` },
         { k: 'Demande', v: CREDITOR_REQUEST_TOPICS[item.topic] },
         { k: 'Demandée le', v: formatDate(item.askedOn) },
         { k: 'Message', v: item.text.slice(0, 120) },

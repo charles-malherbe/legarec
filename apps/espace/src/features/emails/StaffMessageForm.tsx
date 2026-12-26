@@ -1,4 +1,14 @@
-import { companyName, emailText, fullName, phoneText, recipientSuggestions, type EmailDraft, type mailboxData, type MessageTemplate } from '@legarec/contracts';
+import {
+  companyName,
+  emailText,
+  fullName,
+  phoneText,
+  recipientSuggestions,
+  type EmailDraft,
+  type mailboxData,
+  type MessageTemplate,
+  caseLabel,
+} from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Case, Champ, EditeurTexte, useConfirm, useToast, useDebouncedValue } from '@legarec/ui';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -19,7 +29,7 @@ type Known = z.infer<typeof recipientSuggestions>['items'][number];
 const keyOf = (item: Known) => `${item.kind}:${item.caseId ?? item.creditorId}:${item.email}`;
 const hintOf = (item: Known) =>
   item.kind === 'DEBTOR'
-    ? `Débiteur · ${companyName(item.label)} · ${item.reference ?? ''}`
+    ? `Débiteur · ${companyName(item.label)} · ${caseLabel(item.siret, item.reference ?? '')}`
     : `Créancier · ${companyName(item.label)}${item.name ? ` · ${fullName(item.name)}` : ''}`;
 export interface MessageRecipient {
   email: string;
@@ -27,6 +37,7 @@ export interface MessageRecipient {
   isDebtor: boolean;
   caseId: string;
   reference: string;
+  siret?: string | null;
 }
 export interface StaffMessageFormProps {
   sender: Sender;
@@ -110,8 +121,8 @@ export function StaffMessageForm({ sender, recipient, templates = [], subjectAi 
     { k: 'De', v: `${fullName(sender.name)} <${emailText(sender.address)}>` },
     { k: 'À', v: emailText(to) },
     { k: 'Objet', v: subject },
-    ...(recipient ? [{ k: 'Dossier', v: `${companyName(recipient.name)} · ${recipient.reference}` }] : []),
-    ...(known?.kind === 'DEBTOR' ? [{ k: 'Dossier', v: `${companyName(known.label)} · ${known.reference ?? ''}` }] : []),
+    ...(recipient ? [{ k: 'Dossier', v: `${companyName(recipient.name)} · ${caseLabel(recipient.siret, recipient.reference)}` }] : []),
+    ...(known?.kind === 'DEBTOR' ? [{ k: 'Dossier', v: `${companyName(known.label)} · ${caseLabel(known.siret, known.reference ?? '')}` }] : []),
     ...(known?.kind === 'CREDITOR' ? [{ k: 'Créancier', v: companyName(known.label) }] : []),
     ...(caseId && statement ? [{ k: 'Pièce jointe', v: 'Relevé de compte' }] : []),
     ...(attachment ? [{ k: 'Pièce jointe', v: attachment.fileName }] : []),
@@ -243,9 +254,9 @@ export function StaffMessageForm({ sender, recipient, templates = [], subjectAi 
                   ? 'Adresse du contact du dossier. Choisissez un autre contact depuis la fiche débiteur.'
                   : known
                     ? known.kind === 'DEBTOR'
-                      ? `Rattaché au dossier ${companyName(known.label)} · ${known.reference ?? ''}.`
+                      ? `Rattaché au dossier ${companyName(known.label)} · ${caseLabel(known.siret, known.reference ?? '')}.`
                       : `Rattaché au créancier ${companyName(known.label)}.`
-                    : (nothing ?? 'Cherchez un débiteur, un créancier ou une référence de dossier, ou saisissez une adresse.')
+                    : (nothing ?? 'Cherchez un débiteur, un SIRET ou une référence de dossier, ou saisissez une adresse.')
               }
               fieldId="message-to"
               value={to}

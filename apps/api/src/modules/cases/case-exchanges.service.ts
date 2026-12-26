@@ -26,6 +26,7 @@ const DAY_MS = 86_400_000;
 interface CaseRow {
   id: string;
   reference: string;
+  siret: string | null;
   creditor: string;
   name: string;
   kind: 'COMPANY' | 'SOLE_TRADER' | 'INDIVIDUAL';
@@ -77,10 +78,10 @@ export class CaseExchangesService {
     const text = query.trim();
     // The cases the policies show, and those the search names by their debtor, reference or postal address.
     const cases = await tx.$queryRaw<CaseRow[]>`
-      SELECT c.id, c.reference, k.name AS creditor, d.name, d.kind,
+      SELECT c.id, c.reference, c.debtor_siret AS siret, k.name AS creditor, d.name, d.kind,
         ${
           text
-            ? sql`(unaccent(d.name) ILIKE ${containing(text)} OR c.reference ILIKE ${containing(text)} OR unaccent(c.external_reference) ILIKE ${containing(text)}
+            ? sql`(unaccent(d.name) ILIKE ${containing(text)} OR c.reference ILIKE ${containing(text)} OR c.debtor_siret LIKE ${containing(text.replace(/\s/gu, ''))} OR unaccent(c.external_reference) ILIKE ${containing(text)}
           OR unaccent(concat_ws(' ', c.debtor_address, c.debtor_postal_code, c.debtor_city)) ILIKE ${containing(text)})`
             : sql`true`
         } AS found
@@ -131,6 +132,7 @@ export class CaseExchangesService {
         thread: line.thread ?? null,
         caseId: line.caseId,
         reference: found.reference,
+        siret: found.siret,
         debtor: found.name,
         isIndividual: found.kind === 'INDIVIDUAL',
         creditor: found.creditor,

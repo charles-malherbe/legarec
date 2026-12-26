@@ -9,9 +9,10 @@ import {
   type LetterImportCase,
   type LetterImportItem,
   type LetterImportRun,
+  caseLabel,
 } from '@legarec/contracts';
 import { ApiError } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, useConfirm, useToast, useDebouncedValue } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, useConfirm, useToast, useDebouncedValue, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -261,7 +262,7 @@ function MatchPanel({ id, item }: { id: string; item: LetterImportItem }) {
   const matching = (data?.items ?? []).filter((one) => one.canAct);
   const found: LetterImportCase[] = matching
     .slice(0, FOUND_SHOWN)
-    .map((one) => ({ id: one.id, reference: one.reference, debtor: one.name, creditor: one.creditor }));
+    .map((one) => ({ id: one.id, reference: one.reference, siret: one.identifier, debtor: one.name, creditor: one.creditor }));
   const attach = (chosen: LetterImportCase) =>
     confirm({
       title: `Rattacher ce courrier au dossier ${chosen.debtor} ?`,
@@ -270,7 +271,7 @@ function MatchPanel({ id, item }: { id: string; item: LetterImportItem }) {
       details: [
         { k: 'Courrier', v: `${kindOf(item.channel)} du ${item.date}` },
         { k: 'Destinataire', v: [sentTo(item), [item.postalCode, item.city].filter(Boolean).join(' ')].filter(Boolean).join(' · ') },
-        { k: 'Dossier', v: `${chosen.debtor} · ${chosen.reference}` },
+        { k: 'Dossier', v: `${chosen.debtor} · ${caseLabel(chosen.siret, chosen.reference)}` },
         { k: 'Créancier', v: chosen.creditor },
       ],
       onConfirm: async () => {
@@ -292,14 +293,14 @@ function MatchPanel({ id, item }: { id: string; item: LetterImportItem }) {
           <span className={layout.text}>
             <strong className={layout.strong}>{one.debtor}</strong>
             <span className={layout.hint}>
-              {one.reference} · {one.creditor}
+              <TexteIdentifiants text={caseLabel(one.siret, one.reference)} /> · {one.creditor}
             </span>
           </span>
           <Bouton
             variant="secondary"
             size="sm"
             label="Rattacher"
-            ariaLabel={`Rattacher au dossier ${one.debtor}, ${one.reference}`}
+            ariaLabel={`Rattacher au dossier ${one.debtor}, ${caseLabel(one.siret, one.reference)}`}
             onPress={() => attach(one)}
           />
         </li>

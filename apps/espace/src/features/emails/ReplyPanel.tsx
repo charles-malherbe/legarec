@@ -1,4 +1,4 @@
-import { companyName, emailText, fullName, type EmailThread, type MessageTemplate } from '@legarec/contracts';
+import { companyName, emailText, fullName, type EmailThread, type MessageTemplate, caseLabel } from '@legarec/contracts';
 import { Alerte, Bouton, Case, Champ, ChampChoix, EditeurTexte, Icone, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -53,7 +53,7 @@ export function ReplyPanel({ mail, sender, templates, drafting, onDraftAsked }: 
   const quotaReached = !inSpace && quotaLeft <= 0;
   /** The account statement goes with an e-mail of a case only (question 240): never in the space, nor without a case. */
   const statementOffered = !portal && !!mail.caseId;
-  const caseText = mail.caseId ? `${companyName(mail.debtor)} · ${mail.reference}` : null;
+  const caseText = mail.caseId ? `${companyName(mail.debtor)} · ${caseLabel(mail.siret, mail.reference)}` : null;
 
   /** Sent, or refused with its reason said under the answer (the confirmation closes); an unknown failure keeps it open. */
   const post = async (text: string, capOverride?: string) => {

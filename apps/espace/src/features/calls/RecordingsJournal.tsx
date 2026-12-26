@@ -1,5 +1,5 @@
-import { companyName, fullName, handlesAsManager, phoneText, type CallTarget, directs } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Champ, Information, SuggestionIA, Tableau, Toolbar, useToast } from '@legarec/ui';
+import { companyName, fullName, handlesAsManager, phoneText, type CallTarget, directs, caseLabel } from '@legarec/contracts';
+import { Alerte, Badge, Bouton, Champ, Information, SuggestionIA, Tableau, Toolbar, useToast, TexteIdentifiants } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { useCurrentUser } from '../../app/session';
@@ -78,7 +78,7 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
     return (
       test(item) &&
       (extension === 'all' || item.extension === extension) &&
-      matches(query, item.phone, phoneText(item.phone), target?.debtor ?? '', target?.reference ?? '', `poste ${item.extension}`)
+      matches(query, item.phone, phoneText(item.phone), target?.debtor ?? '', target?.reference ?? '', target?.siret ?? '', `poste ${item.extension}`)
     );
   });
   // Always a call of the list: once it left the filter (attached, qualified), the panel goes on with the first one left.
@@ -139,9 +139,9 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
     const sheet = item.chips.map((chip) => SHEET_OF_CHIP[chip]).find((entry) => !!entry);
     if (sheet) onChange(recordings.map((entry) => (entry.id === item.id ? { ...entry, sheet } : entry)));
   };
-  const caseLabel = (item: DemoRecording) => {
+  const attachedTo = (item: DemoRecording) => {
     const found = caseOf(item);
-    return found ? `${companyName(found.debtor)}, ${found.reference}` : 'à rattacher';
+    return found ? `${companyName(found.debtor)}, ${caseLabel(found.siret, found.reference)}` : 'à rattacher';
   };
 
   return (
@@ -216,7 +216,9 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
                   return found ? (
                     <span className={layout.text}>
                       <strong>{companyName(found.debtor)}</strong>
-                      <span className={layout.hint}>{found.reference}</span>
+                      <span className={layout.hint}>
+                        <TexteIdentifiants text={caseLabel(found.siret, found.reference)} />
+                      </span>
                       <span className={`${layout.hint} ${css.number}`}>{phoneText(row.phone)}</span>
                     </span>
                   ) : (
@@ -246,7 +248,7 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
                         size="xs"
                         icon={isPlaying && selected?.id === row.id ? 'pause' : 'play'}
                         label={isPlaying && selected?.id === row.id ? 'Pause' : 'Écouter'}
-                        ariaLabel={`${isPlaying && selected?.id === row.id ? 'Pause' : 'Écouter'} : appel de ${row.time}, ${caseLabel(row)}`}
+                        ariaLabel={`${isPlaying && selected?.id === row.id ? 'Pause' : 'Écouter'} : appel de ${row.time}, ${attachedTo(row)}`}
                         pressed={isPlaying && selected?.id === row.id}
                         layout={{ alignSelf: 'flex-start' }}
                         onPress={() => listen(row.id)}
@@ -300,7 +302,7 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
                     extensionName(selected.extension),
                     clock(selected.seconds),
                     dayOf(selected),
-                    target?.reference,
+                    target && caseLabel(target.siret, target.reference),
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -329,7 +331,7 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
             </div>
             {listens && (
               <LecteurAppel
-                name={`appel de ${selected.time}, ${caseLabel(selected)}`}
+                name={`appel de ${selected.time}, ${attachedTo(selected)}`}
                 playing={isPlaying}
                 position={heard ? position : 0}
                 seconds={selected.seconds}
@@ -361,7 +363,7 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
                   help={known ? `Numéro connu : ${companyName(known.debtor)}. À vérifier avant de rattacher.` : 'Aucun débiteur n’a ce numéro.'}
                   options={[
                     { value: '', label: 'Choisir un dossier' },
-                    ...targets.map((item) => ({ value: item.caseId, label: `${companyName(item.debtor)} · ${item.reference}` })),
+                    ...targets.map((item) => ({ value: item.caseId, label: `${companyName(item.debtor)} · ${caseLabel(item.siret, item.reference)}` })),
                   ]}
                   onChange={(caseId) => setPicked((now) => ({ ...now, [selected.id]: caseId }))}
                 />

@@ -172,7 +172,16 @@ export const callTranscript = z.object({ text: z.string() });
 
 export const incomingCall = z.object({
   call: z
-    .object({ caseId: z.string(), name: z.string(), company: z.string(), phone: z.string(), reference: z.string(), creditor: z.string(), last: z.string() })
+    .object({
+      caseId: z.string(),
+      name: z.string(),
+      company: z.string(),
+      phone: z.string(),
+      reference: z.string(),
+      siret: z.string().nullable().optional(),
+      creditor: z.string(),
+      last: z.string(),
+    })
     .nullable(),
 });
 
@@ -267,6 +276,8 @@ export const emailThread = z.object({
   reference: z.string(),
   /** The SIREN of the debtor of the case, searched from the list; empty without a case or for an individual. */
   siren: z.string().optional(),
+  /** The SIRET of the debtor, shown before the number of the case (`caseLabel`); null for a person. */
+  siret: z.string().nullable().optional(),
   due: cents,
   time: z.string(),
   date: z.string(),
@@ -299,7 +310,7 @@ export const emailDraft = z.object({
   text: z.string(),
   caseId: z.string().nullable(),
   /** Case of the draft, as long as its author may still act on it. */
-  recipient: z.object({ name: z.string(), reference: z.string() }).nullable().optional(),
+  recipient: z.object({ name: z.string(), reference: z.string(), siret: z.string().nullable().optional() }).nullable().optional(),
   /** Outside any case, the creditor whose contact was picked (07/12/2026). */
   creditor: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
   updated: z.string(),
@@ -460,6 +471,7 @@ export const recipientSuggestions = z.object({
       label: z.string(),
       caseId: z.string().nullable(),
       reference: z.string().nullable(),
+      siret: z.string().nullable().optional(),
       creditorId: z.string(),
     }),
   ),

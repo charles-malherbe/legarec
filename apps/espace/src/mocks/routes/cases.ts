@@ -987,6 +987,9 @@ export const registerOfCase = (caseId: string): CaseDetail['register'] => {
   return item ? registerOf(item) : null;
 };
 /** Company behind a case of the mockup, or of one opened here. */
+/** The SIRET of a case as the API gives it: null for a person. */
+export const siretOfCase = (item: { identifier: string } | undefined) =>
+  item && /^SIRET \d/u.test(item.identifier) ? item.identifier.replace(/\D/gu, '') : null;
 const sirenOf = (item: Stored) => item.identifier.replace(/\D/gu, '').slice(0, 9);
 
 /** As the API: a case by its identifier, or by the SIRET of its company, with its reference when there are several. */
@@ -1446,6 +1449,7 @@ const exchangesFound = (session: Session, params: URLSearchParams, query: string
           id: `${item.id}-${line.id}`,
           caseId: item.id,
           reference: item.reference,
+          siret: siretOfCase(item),
           debtor: item.name,
           isIndividual: item.identifier === 'Particulier',
           creditor: item.creditor,

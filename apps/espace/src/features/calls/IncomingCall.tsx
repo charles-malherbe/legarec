@@ -1,7 +1,7 @@
-import { Bouton, useShortcut } from '@legarec/ui';
+import { Bouton, useShortcut, TexteIdentifiants } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { companyName, fullName, incomingCall as incoming, phoneText } from '@legarec/contracts';
+import { companyName, fullName, incomingCall as incoming, phoneText, caseLabel } from '@legarec/contracts';
 import { useApi } from '../../app/data';
 import { useCallsChange } from './callsDemo';
 import css from './Calls.module.css';
@@ -58,7 +58,7 @@ export function IncomingCall() {
       </div>
       <div className={css.box}>
         <span className={css.soft}>
-          Dossier {data.reference} · {companyName(data.creditor)}
+          <TexteIdentifiants text={caseLabel(data.siret, `Dossier ${data.reference}`)} /> · {companyName(data.creditor)}
         </span>
         <span className={css.muted}>{data.last}</span>
       </div>

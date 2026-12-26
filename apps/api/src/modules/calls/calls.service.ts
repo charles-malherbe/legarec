@@ -857,7 +857,16 @@ export class CallsService {
       select: {
         caseId: true,
         phone: true,
-        case: { select: { reference: true, contactName: true, depositedName: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } } },
+        case: {
+          select: {
+            reference: true,
+            debtorSiret: true,
+            contactName: true,
+            depositedName: true,
+            debtor: { select: { name: true } },
+            creditor: { select: { name: true } },
+          },
+        },
       },
     });
     if (!call) return { call: null };
@@ -870,6 +879,7 @@ export class CallsService {
         company,
         phone: formatPhone(call.phone ?? ''),
         reference: call.case.reference,
+        siret: call.case.debtorSiret,
         creditor: call.case.creditor.name,
         last: last ? `Dernier échange : ${last.title.toLowerCase()} le ${short(last.occurredAt)}, ${timeOf(last.occurredAt)}` : 'Aucun échange',
       },
