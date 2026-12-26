@@ -277,18 +277,22 @@ function FirmMailbox() {
         statsLabel="Indicateurs e-mails"
         stats={figures ? stats : undefined}
         statsSize="line"
-        actions={[
-          ...(stats ? [{ label: 'Statistiques', icon: 'chart' as const, expanded: figures, onPress: () => setFigures(!figures) }] : []),
-          { label: 'Actualiser', icon: 'refresh', small: true, loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
-          { label: 'Modèles', href: '/parametres/modeles' },
-          {
-            label: 'Rédiger',
-            primary: true,
-            kbd: 'N',
-            expanded: !!composer,
-            onPress: () => setComposer(composer ? null : { to: '' }),
-          },
-        ]}
+        // While a message is written, its own buttons alone.
+        actions={
+          composer
+            ? undefined
+            : [
+                ...(stats ? [{ label: 'Statistiques', icon: 'chart' as const, expanded: figures, onPress: () => setFigures(!figures) }] : []),
+                { label: 'Actualiser', icon: 'refresh', small: true, loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
+                { label: 'Modèles', href: '/parametres/modeles' },
+                {
+                  label: 'Rédiger',
+                  primary: true,
+                  kbd: 'N',
+                  onPress: () => setComposer({ to: '' }),
+                },
+              ]
+        }
       />
       {composer && data ? (
         // In the place of the list (26/12/2026): one thing at a time, with the whole width.

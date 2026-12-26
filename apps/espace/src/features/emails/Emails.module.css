@@ -497,6 +497,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-2);
+  margin-top: var(--sp-3);
   padding-top: var(--sp-4);
   border-top: 1px solid var(--border);
 }
@@ -517,5 +518,6 @@
 }
 /* The text has the room: a letter is seen whole while it is written. */
 .writing [role='textbox'][aria-multiline='true'] {
-  min-height: 18rem;
+  /* « Envoyer » stays in sight on a screen 768 px high. */
+  min-height: clamp(10rem, 100dvh - 37rem, 28rem);
 }

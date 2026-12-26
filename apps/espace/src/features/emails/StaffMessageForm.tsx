@@ -372,7 +372,6 @@ export function StaffMessageForm({
               help="Gras, italique, listes, tableau et lien avec la barre d’outils ; Entrée commence un nouveau paragraphe, Ctrl + Entrée envoie."
               onChange={setText}
             />
-            {!attachment && <SubjectAssistant on={subjectAi} caseId={caseId} text={text} subject={subject} onSubject={setSubject} onDraft={setSubjectDraft} />}
           </div>
           <aside aria-label="Ce qui part avec le message" className={css.beside}>
             {/* The account statement of the case the message is filed with (question 240). */}
@@ -403,6 +402,7 @@ export function StaffMessageForm({
                   : 'Vous pouvez répondre directement à ce message.'}
               </span>
             </div>
+            {!attachment && <SubjectAssistant on={subjectAi} caseId={caseId} text={text} subject={subject} onSubject={setSubject} onDraft={setSubjectDraft} />}
           </aside>
         </div>
         <div className={layout.stack}>
