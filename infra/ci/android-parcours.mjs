@@ -42,9 +42,9 @@ const evenLines = async (name, wanted) => {
     throw new Error(`Uneven lines, ${name}: ${JSON.stringify(lines.map(({ text, height }) => [text.slice(0, 40), height]))}`);
 };
 /** A choice of a row that slides sideways, pulled until it shows. */
-const swipeTo = async (wanted, beside = 'Profil') => {
+const swipeTo = async (wanted) => {
   for (let tries = 0; tries < 6 && !shows(wanted); tries += 1) {
-    const { y } = await see(beside);
+    const { y } = await see('Profil');
     shell('input', 'swipe', '900', String(Math.round(y)), '300', String(Math.round(y)), '400');
     await wait(800);
   }
@@ -134,9 +134,11 @@ const STEPS = {
         await see('Toutes ·');
         await see('Non lue');
         picture('notifications-ouvertes');
-        await swipeTo('Contentieux ·', 'Paiements ·');
+        // One subject alone: « Messages » is written on its choice only, a line says « Message ».
+        await tap('Messages ·');
         await wait(1500);
-        picture('notifications-contentieux');
+        if (shows('Nordis Logistique')) throw new Error('A payment is still there among the messages.');
+        picture('notifications-messages');
         await wait(1500);
         shell('cmd', 'statusbar', 'expand-notifications');
         await wait(2000);

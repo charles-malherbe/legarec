@@ -200,6 +200,12 @@ export default function Documents() {
   );
 }
 
+/** « Courrier simple · envoyé le 20/11/2026 »: here « Envoyé le 20/11/2026 », on one row; the whole of it is in the window of the document. */
+const stateOf = (tracking: string) => {
+  const state = tracking.slice(tracking.lastIndexOf(' · ') + 1).replace(/^· /u, '');
+  return state.charAt(0).toUpperCase() + state.slice(1);
+};
+
 const DocumentLine = memo(function DocumentLine(props: {
   item: DocumentItem;
   /** Null: nobody is choosing. */
@@ -240,7 +246,7 @@ const DocumentLine = memo(function DocumentLine(props: {
         <View style={css.wrap}>
           <Badge label={item.status} tone={item.tone} />
           <Txt kind="small" short style={css.fit}>
-            {item.tracking === '—' ? `${formatDate(item.date)} · ${item.size}` : item.tracking}
+            {item.tracking === '—' ? `${formatDate(item.date)} · ${item.size}` : stateOf(item.tracking)}
           </Txt>
         </View>
       </View>
