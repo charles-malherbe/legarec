@@ -16,6 +16,10 @@
 .root > li:last-child {
   padding-bottom: 0;
 }
+/* What follows in the card (« Voir tout l’historique », a note) keeps its distance. */
+.root:not(:last-child) {
+  margin-bottom: var(--sp-3);
+}
 .root > li::before {
   content: '';
   position: absolute;
