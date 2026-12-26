@@ -2894,20 +2894,21 @@ export const ARTICLES: Article[] = [
   {
     slug: 'coffre-personnel',
     category: 'security',
-    title: 'Ranger vos mots de passe dans le coffre',
-    summary: 'Garder les identifiants et mots de passe des sites que vous utilisez.',
+    title: 'Ranger vos mots de passe, codes et notes dans le coffre',
+    summary: 'Garder vos identifiants, mots de passe, codes et notes importantes, lus par vous seul.',
     audience: 'Tous',
     screens: [{ label: 'Coffre', href: '/compte?onglet=coffre' }],
     sections: [
       {
         id: 'ajouter',
-        title: 'Ajouter un accès',
+        title: 'Ajouter un élément',
         blocks: [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Mon compte › Coffre](/compte?onglet=coffre), puis cliquez sur « Ajouter un accès ».',
-              'Donnez un nom, puis l’adresse du site, l’identifiant et le mot de passe. Seuls le nom et le mot de passe sont obligatoires.',
+              'Ouvrez [Mon compte › Coffre](/compte?onglet=coffre), puis cliquez sur « Ajouter au coffre ».',
+              'Choisissez ce que vous rangez : « Site ou logiciel » (adresse, identifiant et mot de passe), « Code ou licence » (code d’accès, Wi-Fi, clé de licence) ou « Note importante » (un texte de 2 000 caractères au plus).',
+              'Donnez un nom, puis remplissez les champs. Pour un site, seuls le nom et le mot de passe sont obligatoires.',
               '« Générer un mot de passe » en propose un de 20 caractères : enregistrez-le aussi sur le site concerné.',
               'Cliquez sur « Enregistrer ».',
             ],
@@ -2916,15 +2917,16 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'retrouver',
-        title: 'Retrouver un mot de passe',
+        title: 'Retrouver un élément',
         blocks: [
           {
             kind: 'list',
             items: [
-              '« Voir » ouvre l’accès : « Copier » copie l’identifiant ou le mot de passe, « Afficher » montre le mot de passe, masqué de nouveau après 30 secondes.',
-              'Si votre dernière preuve d’identité date de plus de 10 minutes, Legarec redemande votre mot de passe ou votre double authentification avant « Voir » et « Modifier ».',
+              'Dans la liste, « Identifiant » et « Mot de passe » (ou « Numéro » et « Code ») copient la valeur sans l’afficher. Les onglets trient par sorte, et la recherche regarde le nom, l’adresse et l’identifiant, jamais le texte des notes.',
+              '« Voir » ouvre l’élément sous sa ligne : « Afficher » montre le mot de passe, masqué de nouveau après 30 secondes. Il se referme seul au bout de 5 minutes. « Modifier » et « Supprimer » s’y trouvent.',
+              'Si votre dernière preuve d’identité date de plus de 10 minutes, Legarec redemande votre mot de passe ou votre double authentification avant d’ouvrir un élément ou de copier son mot de passe.',
               'Un mot de passe copié reste dans le presse-papiers de l’ordinateur : sur un poste partagé, copiez ensuite un autre texte.',
-              'Dans l’application Android : Menu › Mon compte › Coffre, touchez l’accès, puis « Voir le mot de passe ». Il se masque aussi dès que vous changez d’application.',
+              'Dans l’application Android : Menu › Mon compte › Coffre, touchez l’élément, puis « Voir le mot de passe ». Il se masque aussi dès que vous changez d’application.',
             ],
           },
         ],
@@ -2937,16 +2939,16 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Vous seul : aucun collègue, Directeur ou Développeur compris, ne voit votre coffre dans Legarec. Il ne se partage pas.',
-              'Tout y est chiffré : nom, adresse, identifiant, mot de passe et note. Le journal d’audit note qu’un accès a été ajouté, ouvert, modifié ou supprimé, jamais lequel.',
+              'Tout y est chiffré : nom, adresse, identifiant, mot de passe et note. Le journal d’audit note qu’un élément a été ajouté, ouvert, modifié ou supprimé, jamais lequel.',
               'Le coffre est effacé quand votre compte est supprimé. Personne ne pourra le récupérer : transmettez avant votre départ les accès utiles au cabinet.',
-              'Il contient 300 accès au plus.',
+              'Il contient 300 éléments au plus. N’y rangez pas les informations d’un débiteur : leur place est dans son dossier.',
             ],
           },
         ],
       },
     ],
     related: ['double-authentification'],
-    updated: '24/12/2026',
+    updated: '26/12/2026',
   },
   {
     slug: 'double-authentification',
@@ -3056,7 +3058,7 @@ export const ARTICLES: Article[] = [
               'Directeur, carte « Mon rôle » du Profil : « Changer mon rôle » vous fait passer Responsable du recouvrement, Gestionnaire de créances ou Développeur, après confirmation et une nouvelle preuve d’identité. Refusé si vous êtes le seul Directeur actif, ou si le rôle de Responsable est déjà tenu. Vos dossiers reviennent sans gestionnaire, toutes vos sessions se ferment et vous vous reconnectez avec le nouveau rôle ; seul un autre Directeur pourra vous nommer de nouveau Directeur. Le journal d’audit le note. Aucun autre rôle ne change le sien.',
               'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
-              'Coffre : vos [identifiants et mots de passe de sites](/aide/coffre-personnel), visibles par vous seul.',
+              'Coffre : vos [mots de passe, codes et notes importantes](/aide/coffre-personnel), visibles par vous seul.',
               'Kit média : logos, icône des portails et couleurs du cabinet, à télécharger ou à partager. Il était dans Paramètres jusqu’au 24/12/2026.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',

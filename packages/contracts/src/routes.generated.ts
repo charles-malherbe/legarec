@@ -7446,6 +7446,11 @@ export interface operations {
                     "application/json": {
                         items: {
                             id: string;
+                            /**
+                             * @default LOGIN
+                             * @enum {string}
+                             */
+                            kind: "LOGIN" | "CODE" | "NOTE";
                             name: string;
                             site: string;
                             login: string;
