@@ -1,5 +1,9 @@
 import { emailText, fullName, issuedPassword, mailboxesData, newMailbox, redirectionTarget, type Mailbox } from '@legarec/contracts';
 import {
+  Chronologie,
+  Faits,
+  ListeElements,
+  ElementListe,
   LigneChiffres,
   Alerte,
   Badge,
@@ -78,9 +82,9 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
   };
   if (!data)
     return (
-      <div className={layout.card}>
+      <Carte padding="none">
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-      </div>
+      </Carte>
     );
   const current = data.items.find((item) => item.id === openId);
   const attention = data.items.filter((item) => trouble(item));
@@ -177,30 +181,29 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
       </LigneChiffres>
       {data.requests.length > 0 && (
         <Carte title="Demandes de boîte" description="Créées à l’invitation d’un collaborateur." padding="none">
-          <ul className={layout.list}>
+          <ListeElements>
             {data.requests.map((request) => (
-              <li key={request.id}>
-                <span className={`${layout.text} ${layout.grow}`}>
-                  <span className={layout.strong}>{request.local}@legarec.fr</span>
-                  <span className={layout.hint}>
-                    {fullName(request.holder)} · demandée par {fullName(request.requestedBy)}
-                  </span>
-                  {request.taken && (
-                    <span className={layout.hint}>Cette adresse existe déjà dans la liste des boîtes : la demande ne peut plus qu’être refusée.</span>
-                  )}
-                </span>
-                {request.taken && <Badge label="Adresse déjà prise" tone="warning" />}
-                {canEdit && (
+              <ElementListe
+                key={request.id}
+                title={`${request.local}@legarec.fr`}
+                description={[
+                  `${fullName(request.holder)} · demandée par ${fullName(request.requestedBy)}`,
+                  request.taken && 'Cette adresse existe déjà dans la liste des boîtes : la demande ne peut plus qu’être refusée.',
+                ]}
+                actions={
                   <>
-                    {!request.taken && (
+                    {request.taken && <Badge label="Adresse déjà prise" tone="warning" />}
+                    {canEdit && !request.taken && (
                       <Bouton size="sm" label="Créer la boîte" ariaLabel={`Créer la boîte ${request.local}@legarec.fr`} onPress={() => create(request)} />
                     )}
-                    <Bouton variant="ghost" size="sm" label="Refuser" ariaLabel={`Refuser : ${request.local}@legarec.fr`} onPress={() => refuse(request)} />
+                    {canEdit && (
+                      <Bouton variant="ghost" size="sm" label="Refuser" ariaLabel={`Refuser : ${request.local}@legarec.fr`} onPress={() => refuse(request)} />
+                    )}
                   </>
-                )}
-              </li>
+                }
+              />
             ))}
-          </ul>
+          </ListeElements>
         </Carte>
       )}
       <Carte
@@ -271,19 +274,13 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
       {current && <Manage key={current.id} item={current} canEdit={canEdit} attempt={attempt} onIssued={setIssued} onClose={() => setOpenId(null)} />}
       {data.history.length > 0 && (
         <Carte title="Historique des boîtes" description={`${data.history.length} action${data.history.length > 1 ? 's' : ''}, la plus récente en premier.`}>
-          <ul className={layout.list}>
-            {history.map((item) => (
-              <li key={item.id}>
-                <span className={layout.text}>
-                  <span className={layout.strong}>{item.what}</span>
-                  <span className={layout.hint}>
-                    {item.when} · {fullName(item.who)}
-                    {item.onBehalfOf && `, pour le compte de ${fullName(item.onBehalfOf)}`}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Chronologie
+            items={history.map((item) => ({
+              id: item.id,
+              title: item.what,
+              lines: [`${item.when} · ${fullName(item.who)}${item.onBehalfOf ? `, pour le compte de ${fullName(item.onBehalfOf)}` : ''}`],
+            }))}
+          />
           {data.history.length > HISTORY_SHOWN && (
             <Bouton
               variant="link"
@@ -551,26 +548,20 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
               <h3 id={idOf('state')} className={css.manageTitle}>
                 État de la boîte
               </h3>
-              <dl className={layout.facts}>
-                <div>
-                  <dt>Rattachée à</dt>
-                  <dd>{item.holder ? fullName(item.holder) : KIND[item.kind]}</dd>
-                </div>
-                <div>
-                  <dt>SMTP / IMAP</dt>
-                  <dd>{connection[0]}</dd>
-                </div>
-                <div>
-                  <dt>Mot de passe</dt>
-                  <dd>
-                    {item.protected
+              <Faits
+                items={[
+                  ['Rattachée à', item.holder ? fullName(item.holder) : KIND[item.kind]],
+                  ['SMTP / IMAP', connection[0]],
+                  [
+                    'Mot de passe',
+                    item.protected
                       ? 'Gardé dans le coffre'
                       : item.passwordChangedOn
                         ? `Changé le ${item.passwordChangedOn}`
-                        : 'Inconnu de l’application : à changer'}
-                  </dd>
-                </div>
-              </dl>
+                        : 'Inconnu de l’application : à changer',
+                  ],
+                ]}
+              />
               <Progression
                 value={share}
                 tone={spaceTone(share)}

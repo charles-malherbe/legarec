@@ -9,7 +9,22 @@ import {
   type TransactionalEmailDetail,
 } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, Case, DepotFichiers, Differences, EtatListe, PageHeader, useConfirm, useFenetre, useToast } from '@legarec/ui';
+import {
+  ListeElements,
+  ElementListe,
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Case,
+  DepotFichiers,
+  Differences,
+  EtatListe,
+  PageHeader,
+  useConfirm,
+  useFenetre,
+  useToast,
+} from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useParams } from 'react-router';
@@ -331,27 +346,30 @@ function Email({ item }: { item: TransactionalEmailDetail }) {
               </Carte>
             )}
             <Carte title="Historique des versions" padding="none">
-              <ol className={layout.list}>
+              <ListeElements>
                 {item.versions.map((version) => (
-                  <li key={version.number}>
-                    <span className={layout.strong}>v{version.number}</span>
-                    <span className={`${layout.text} ${layout.grow}`}>
-                      <span>{version.what}</span>
-                      <span className={layout.hint}>{version.who}</span>
-                    </span>
-                    <Badge label={version.state === 'PUBLISHED' ? 'En service' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
-                    {version.state === 'ARCHIVED' && item.canImport && item.status === 'PUBLISHED' && (
-                      <Bouton
-                        variant="ghost"
-                        size="sm"
-                        label={version.number === 1 ? 'Revenir au modèle du kit' : 'Restaurer'}
-                        ariaLabel={version.number === 1 ? 'Revenir au modèle du kit' : `Restaurer : v${version.number}`}
-                        onPress={() => restore(version.number)}
-                      />
-                    )}
-                  </li>
+                  <ElementListe
+                    key={version.number}
+                    media={`v${version.number}`}
+                    title={version.what}
+                    description={version.who}
+                    actions={
+                      <>
+                        <Badge label={version.state === 'PUBLISHED' ? 'En service' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
+                        {version.state === 'ARCHIVED' && item.canImport && item.status === 'PUBLISHED' && (
+                          <Bouton
+                            variant="ghost"
+                            size="sm"
+                            label={version.number === 1 ? 'Revenir au modèle du kit' : 'Restaurer'}
+                            ariaLabel={version.number === 1 ? 'Revenir au modèle du kit' : `Restaurer : v${version.number}`}
+                            onPress={() => restore(version.number)}
+                          />
+                        )}
+                      </>
+                    }
+                  />
                 ))}
-              </ol>
+              </ListeElements>
             </Carte>
           </div>
           <section aria-labelledby="apercu-titre" className={layout.stack}>

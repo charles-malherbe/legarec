@@ -9,11 +9,13 @@ import {
   ChampNombre,
   ChampTelephone,
   DepotFichiers,
-  Onglets,
+  ElementListe,
   emailChecker,
+  ListeElements,
+  Onglets,
+  PageHeader,
   useConfirm,
   useToast,
-  PageHeader,
 } from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Portal.module.css';
@@ -246,14 +248,13 @@ function Batch() {
             )}
             {report.errors.length > 0 && <Badge label={`${report.errors.length} à corriger`} tone="warning" />}
           </div>
-          <ul className={css.errors}>
-            {report.errors.map((item) => (
-              <li key={item.line}>
-                <strong>Ligne {item.line}</strong>
-                {item.message}
-              </li>
-            ))}
-          </ul>
+          {report.errors.length > 0 && (
+            <ListeElements framed dense label="Lignes à corriger">
+              {report.errors.map((item) => (
+                <ElementListe key={item.line} title={`Ligne ${item.line}`} description={item.message} />
+              ))}
+            </ListeElements>
+          )}
         </div>
       )}
       {result && (

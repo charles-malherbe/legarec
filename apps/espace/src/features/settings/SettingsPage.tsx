@@ -1,5 +1,5 @@
 import { settingsHub, directs } from '@legarec/contracts';
-import { Alerte, Bouton, Champ, EtatListe, Onglets, PageHeader, Tuile, type IconName } from '@legarec/ui';
+import { Carte, Alerte, Bouton, Champ, EtatListe, Onglets, PageHeader, Tuile, type IconName } from '@legarec/ui';
 import { useState, type CSSProperties } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useApi } from '../../app/data';
@@ -70,9 +70,9 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
         }
       />
       {!data ? (
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-        </div>
+        </Carte>
       ) : !section ? (
         <div className={css.hub}>
           <div className={css.search}>
@@ -122,7 +122,7 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
           </div>
         </div>
       ) : !current || !group ? (
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe
             kind="empty"
             title="Paramètre introuvable"
@@ -130,7 +130,7 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
             actionLabel="Tous les paramètres"
             onAction={() => void navigate(base)}
           />
-        </div>
+        </Carte>
       ) : (
         <>
           {group.tiles.length > 1 && (
@@ -141,7 +141,7 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
             />
           )}
           {waiting ? (
-            <div className={layout.card}>
+            <Carte padding="none">
               <EtatListe
                 kind="empty"
                 title="Bientôt disponible"
@@ -149,7 +149,7 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
                 actionLabel={`Tous les ${header.title.toLowerCase()}`}
                 onAction={() => void navigate(base)}
               />
-            </div>
+            </Carte>
           ) : (
             <>
               {/* Nothing to change on Comptes utilisateurs, which says its own rights, nor on Rôles et permissions. */}

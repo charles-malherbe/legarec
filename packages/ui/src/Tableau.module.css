@@ -204,6 +204,13 @@
 .root[data-narrow-cards] {
   container: tableau / inline-size;
 }
+/* The height is limited to keep the header in sight (tokens.css): a phone shows cards, without header, and the limit
+   would only hide the last ones. A container cannot style itself by its own query, hence the width of the screen. */
+@media (max-width: 40rem) {
+  .root[data-narrow-cards] {
+    max-height: none;
+  }
+}
 @container tableau (max-width: 40rem) {
   .root[data-narrow-cards] .table {
     display: block;
