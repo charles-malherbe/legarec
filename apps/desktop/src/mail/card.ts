@@ -52,12 +52,13 @@ export function cardHtml(who: Signatory, card: MailCard, logo: string | null, so
   const link = (href: string, text: string) => `<a href="${escaped(href)}" style="color:${card.main};text-decoration:none">${escaped(text)}</a>`;
   const line = (content: string, style = '') => `<div style="${style}">${content}</div>`;
   const phone = phoneE164(card.phone);
+  const number = escaped(formatPhone(card.phone.trim()));
   const calls = escaped(phoneLine(card));
   const site = siteUrl(card.site);
   const lines = [
     nameOf(who) && line(escaped(nameOf(who)), `font-size:16px;font-weight:bold;color:${card.main}`),
     card.role.trim() && line(escaped(card.role.trim()), 'color:#555555'),
-    calls && line(phone ? `<a href="tel:${phone}" style="color:#333333;text-decoration:none">${calls}</a>` : calls),
+    calls && line(phone ? calls.replace(number, () => link(`tel:${phone}`, formatPhone(card.phone.trim()))) : calls),
     line(link(`mailto:${who.address}`, who.address)),
     site && line(link(site, shownSite(card.site))),
   ].filter(Boolean);

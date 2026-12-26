@@ -31,7 +31,7 @@ describe('the signature with a logo and colours', () => {
       'width="160" height="50"',
       'color:#112233">Camille LAURENT',
       'border-left:3px solid #AABBCC',
-      'href="tel:+33639981234"',
+      'Tél. <a href="tel:+33639981234" style="color:#112233;text-decoration:none">06 39 98 12 34</a>, poste 12',
       'href="mailto:moi@exemple.fr"',
       'href="https://www.exemple.fr/"',
     ])
