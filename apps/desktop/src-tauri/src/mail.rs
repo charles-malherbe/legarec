@@ -2,6 +2,7 @@
 //! in this application only. The computer speaks to the provider directly: nothing goes through the API of Legarec, and
 //! nothing but the accounts is kept, by the vault of the system. Closed with the session.
 use crate::{
+    card::{self, Card},
     commands::{Saved, store},
     notices::{self, Notice, OWN_EMAILS},
     signals,
@@ -42,6 +43,9 @@ pub struct Shown {
     smtp: String,
     #[serde(flatten)]
     signature: Signature,
+    card: Option<Card>,
+    /// As the screens show it: a text.
+    logo: Option<String>,
 }
 
 /// What a person signs the messages of a mailbox with, set beside its account in the vault, under a name of its own: the
@@ -84,6 +88,9 @@ pub struct Change {
     password: Option<String>,
     #[serde(flatten)]
     signature: Signature,
+    /// The signature with a logo and colours, whose words are those of `signature`; none, a plain one.
+    card: Option<Card>,
+    logo: Option<String>,
 }
 
 /// How many mailboxes one person may add (`MOST` of the screens): the vault takes a short text under each name, not a list.
@@ -164,14 +171,16 @@ fn ask<T>(app: &AppHandle, owner: &str, address: &str, question: impl Fn(&mut In
 }
 
 #[tauri::command]
-pub async fn mail_accounts(owner: String) -> Vec<Shown> {
-    let shown = |(entry, Account { address, first_name, last_name, imap, smtp, .. }): (String, Account)| Shown {
-        address,
-        first_name,
-        last_name,
-        imap,
-        smtp,
+pub async fn mail_accounts(app: AppHandle, owner: String) -> Vec<Shown> {
+    let shown = |(entry, account): (String, Account)| Shown {
+        address: account.address,
+        first_name: account.first_name,
+        last_name: account.last_name,
+        imap: account.imap,
+        smtp: account.smtp,
         signature: Signature::of(&entry),
+        card: Card::of(&entry),
+        logo: card::logo_text(&app, &entry),
     };
     accounts(&owner).map(shown).collect()
 }
@@ -222,11 +231,12 @@ pub async fn mail_add(app: AppHandle, owner: String, account: Account) -> Result
 pub async fn mail_change(app: AppHandle, owner: String, address: String, change: Change) -> Result<Tried, Trouble> {
     away(&app, move |app| {
         let (entry, known) = accounts(&owner).find(|(_, known)| known.address == address).ok_or(Trouble::Invalid)?;
-        let Change { first_name, last_name, imap, smtp, password, signature } = change;
+        let Change { first_name, last_name, imap, smtp, password, signature, card, logo } = change;
         let moved = password.is_some() || imap != known.imap || smtp != known.smtp;
         let account =
             Account { first_name, last_name, imap, smtp, password: password.unwrap_or_else(|| known.password.clone()), address: known.address.clone() };
-        if !account.is_valid() || !signature.is_valid() {
+        let picture = logo.as_deref().filter(|_| card.is_some()).map(card::picture);
+        if !account.is_valid() || !signature.is_valid() || !card.as_ref().is_none_or(Card::is_valid) || picture == Some(None) {
             return Err(Trouble::Invalid);
         }
         let (tried, inbox) = if moved { try_out(&account)? } else { Default::default() };
@@ -234,7 +244,8 @@ pub async fn mail_change(app: AppHandle, owner: String, address: String, change:
             return Ok(tried);
         }
         let text = serde_json::to_string(&account).map_err(|_| Trouble::Failed)?;
-        if !signature.keep(&entry) || !vault::keep(&entry, Some(&text)) {
+        let signed = signature.keep(&entry) && card::keep(&entry, card.as_ref()) && card::keep_logo(app, &entry, picture.flatten().as_deref());
+        if !signed || !vault::keep(&entry, Some(&text)) {
             return Err(Trouble::Failed);
         }
         if let Some(inbox) = inbox {
@@ -250,9 +261,10 @@ pub async fn mail_change(app: AppHandle, owner: String, address: String, change:
 pub async fn mail_remove(app: AppHandle, owner: String, address: String) -> bool {
     hang_up(taken(&app, &owner, &address).into_iter().collect());
     lock(&app.state::<App>().watched).remove(&address);
-    accounts(&owner)
-        .find(|(_, account)| account.address == address)
-        .is_some_and(|(entry, _)| vault::keep(&Signature::name(&entry), None) && vault::keep(&entry, None))
+    accounts(&owner).find(|(_, account)| account.address == address).is_some_and(|(entry, _)| {
+        let unsigned = vault::keep(&Signature::name(&entry), None) && card::keep(&entry, None) && card::keep_logo(&app, &entry, None);
+        unsigned && vault::keep(&entry, None)
+    })
 }
 
 #[derive(Serialize)]
@@ -338,9 +350,12 @@ fn came_from_outside(_: &std::path::Path) {}
 
 /// Sent after the confirmation of the screen. Gmail files what it sends by itself; the others are given a copy.
 #[tauri::command]
-pub async fn mail_send(app: AppHandle, owner: String, address: String, outgoing: Outgoing) -> Result<(), Trouble> {
+pub async fn mail_send(app: AppHandle, owner: String, address: String, mut outgoing: Outgoing) -> Result<(), Trouble> {
     away(&app, move |app| {
-        let account = account(&owner, &address)?;
+        let (entry, account) = accounts(&owner).find(|(_, account)| account.address == address).ok_or(Trouble::Invalid)?;
+        if outgoing.shows_logo() {
+            outgoing.logo = card::logo(app, &entry);
+        }
         let sent = send(&account, &outgoing)?;
         if !account.smtp.ends_with(".gmail.com") {
             // It has left: a copy that cannot be filed is not a refusal.

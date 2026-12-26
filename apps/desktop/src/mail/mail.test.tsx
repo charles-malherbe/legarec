@@ -27,6 +27,8 @@ const account = (address: string, more: object = {}) => ({
   smtp: `smtp.${address.split('@')[1]!}`,
   signature: '',
   signReplies: false,
+  card: null,
+  logo: null,
   ...more,
 });
 const row = (uid: number, unread = false) => ({
@@ -263,7 +265,16 @@ describe('the personal mailbox', () => {
     await userEvent.type(screen.getByLabelText(/Nouveau mot de passe/), 'abcd');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Objet 9')).toBeVisible();
-    const change = { firstName: 'Camille', lastName: 'LAURENT', imap: 'imap.exemple.fr', smtp: 'mail.exemple.fr', signature: 'Camille', signReplies: true };
+    const change = {
+      firstName: 'Camille',
+      lastName: 'LAURENT',
+      imap: 'imap.exemple.fr',
+      smtp: 'mail.exemple.fr',
+      signature: 'Camille',
+      signReplies: true,
+      card: null,
+      logo: null,
+    };
     expect(asked('mail_change')).toEqual([
       { owner: 'u-1', address: 'moi@exemple.fr', change: { ...change, password: null } },
       { owner: 'u-1', address: 'moi@exemple.fr', change: { ...change, password: 'abcd' } },
@@ -271,6 +282,59 @@ describe('the personal mailbox', () => {
     // What was kept serves at once.
     await userEvent.click(screen.getByRole('button', { name: /^Rédiger/ }));
     expect(screen.getByRole('textbox', { name: /Message/ })).toHaveValue('\n\nCamille');
+  });
+
+  it('makes a signature with colours, seen before it is kept, and sends it drawn', async () => {
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Réglages de la boîte' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Créer une signature avec logo' }));
+    const window = within(await screen.findByRole('dialog', { name: 'Créer ma signature' }));
+    const seen = () => window.getByTitle<HTMLIFrameElement>('Aperçu de la signature').srcdoc;
+    expect(seen()).toContain('Camille LAURENT');
+    await userEvent.type(window.getByLabelText(/^Téléphone/), '0639');
+    expect(window.getByText('Ce numéro n’est pas complet.')).toBeVisible();
+    expect(window.getByRole('button', { name: 'Enregistrer la signature' })).toBeDisabled();
+    await userEvent.type(window.getByLabelText(/^Téléphone/), '981234');
+    await userEvent.type(window.getByLabelText(/^Poste/), 'n° 12');
+    await userEvent.type(window.getByLabelText(/^Site web/), 'www.exemple.fr');
+    await userEvent.clear(window.getByRole('textbox', { name: 'Couleur principale' }));
+    await userEvent.type(window.getByRole('textbox', { name: 'Couleur principale' }), 'fcbe03');
+    expect(window.getByText(/^Trop claire/)).toBeVisible();
+    expect(seen()).toContain('color:#FCBE03">Camille LAURENT');
+    // A file that is not a picture is said, and adds nothing.
+    await userEvent.upload(window.getByLabelText('Logo'), new File(['x'], 'logo.png', { type: 'image/png' }));
+    expect(await window.findByText('Logo non ajouté')).toBeVisible();
+    await userEvent.click(window.getByRole('button', { name: 'Enregistrer la signature' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const signature = 'Camille LAURENT\nTél. 06 39 98 12 34, poste 12\nmoi@exemple.fr\nwww.exemple.fr';
+    expect(asked('mail_change')).toMatchObject([
+      { address: 'moi@exemple.fr', change: { signature, card: { extension: '12', main: '#FCBE03', accent: '#FCBE03' }, logo: null, password: null } },
+    ]);
+    // The settings stay open, with the signature drawn.
+    expect(screen.getByTitle('Aperçu de la signature')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Rédiger/ }));
+    await userEvent.type(screen.getByLabelText(/Destinataire/), 'ami@exemple.fr');
+    await userEvent.type(screen.getByLabelText(/Objet/), 'Dimanche');
+    const text = screen.getByRole('textbox', { name: /Message/ });
+    expect(text).toHaveValue(`\n\n${signature}`);
+    await userEvent.type(text, 'À midi.', { initialSelectionStart: 0, initialSelectionEnd: 0 });
+    expect(screen.getByText('Votre signature partira avec son logo et ses couleurs.')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /Envoyer/ }));
+    await waitFor(() => expect(asked('mail_send')).toHaveLength(1));
+    expect(asked('mail_send')).toMatchObject([{ outgoing: { text: `À midi.\n\n${signature}`, html: expect.stringContaining('À midi.<br><br><table') } }]);
+  });
+
+  it('goes back to a signature in words', async () => {
+    const card = { role: '', phone: '', extension: '', site: '', main: '#002B74', accent: '#FCBE03' };
+    answers.mail_accounts = () => [account('moi@exemple.fr', { signature: 'Camille LAURENT\nmoi@exemple.fr', card })];
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Réglages de la boîte' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Revenir à une signature en texte' }));
+    expect(screen.getByLabelText(/^Signature/)).toHaveValue('Camille LAURENT\nmoi@exemple.fr');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(asked('mail_change')).toMatchObject([{ change: { signature: 'Camille LAURENT\nmoi@exemple.fr', card: null, logo: null } }]));
   });
 
   it('counts what is not read on each mailbox, and brings what has just come', async () => {

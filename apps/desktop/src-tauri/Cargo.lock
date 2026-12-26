@@ -2118,6 +2118,7 @@ name = "legarec-desktop"
 version = "1.0.3"
 dependencies = [
  "arboard",
+ "base64 0.22.1",
  "keyring",
  "legarec-core",
  "legarec-mail",

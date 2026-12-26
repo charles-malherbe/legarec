@@ -55,6 +55,19 @@ export interface MailAccount {
   /** Under what is written from this mailbox; empty without one. */
   signature: string;
   signReplies: boolean;
+  /** The signature with a logo and two colours, whose words are `signature`; null for a plain one. */
+  card: MailCard | null;
+  /** A PNG, written in its address. */
+  logo: string | null;
+}
+export interface MailCard {
+  role: string;
+  phone: string;
+  extension: string;
+  site: string;
+  /** « #002B74 » */
+  main: string;
+  accent: string;
 }
 export interface MailRow {
   uid: number;
@@ -139,7 +152,7 @@ export const native = {
   mailPage: (owner: string, address: string, page: number) => invoke<{ total: number; rows: MailRow[] }>('mail_page', { owner, address, page }),
   mailMessage: (owner: string, address: string, uid: number) => invoke<MailMessage>('mail_message', { owner, address, uid }),
   mailPiece: (owner: string, address: string, uid: number, at: number) => invoke<Saved | null>('mail_piece', { owner, address, uid, at }),
-  mailSend: (owner: string, address: string, outgoing: { to: string; subject: string; text: string; inReplyTo: string | null }) =>
+  mailSend: (owner: string, address: string, outgoing: { to: string; subject: string; text: string; html: string | null; inReplyTo: string | null }) =>
     invoke<void>('mail_send', { owner, address, outgoing }),
   choosePhoneApp: () => tell('choose_phone_app'),
   checkUpdate: () => invoke<{ version: string } | null>('check_update'),

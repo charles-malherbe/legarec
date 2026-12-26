@@ -86,6 +86,8 @@ function mailbox(count: number) {
     smtp: `smtp.${address.split('@')[1]!}`,
     signature: 'Camille Laurent\n06 00 00 00 00',
     signReplies: false,
+    card: null as object | null,
+    logo: null as string | null,
   }));
   const now = Math.round(Date.now() / 1000);
   const people = ['Hélène Martin', 'Bibliothèque du quartier', 'Paul Renaud', 'Club de randonnée', 'Agence des Lilas'];
@@ -119,6 +121,8 @@ function mailbox(count: number) {
             smtp: asked.smtp,
             signature: '',
             signReplies: false,
+            card: null,
+            logo: null,
           },
         ];
         return tried;

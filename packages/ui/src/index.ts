@@ -25,6 +25,7 @@ export * from './ChoixCartes';
 export * from './Bulle';
 export * from './ChampCases';
 export * from './ChampCode';
+export * from './ChampCouleur';
 export * from './ChampNombre';
 export * from './ChampTelephone';
 export * from './Interrupteur';

@@ -4,6 +4,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { native, type MailAccount, type MailLogin, type MailMessage, type MailRow, type Tried } from '../native/bridge';
 import { savedHere } from '../native/host';
+import { messageHtml } from './card';
 import { MailSettings } from './MailSettings';
 import { NameFields, startingName, trimmed } from './NameFields';
 import css from './OwnMailbox.module.css';
@@ -102,7 +103,7 @@ export function OwnMailbox() {
         // Already there, it keeps its signature.
         if (accounts.some((known) => known.address === account.address))
           change({ ...accounts.find((known) => known.address === account.address)!, ...account });
-        else setAccounts([...accounts, { ...account, signature: '', signReplies: false }]);
+        else setAccounts([...accounts, { ...account, signature: '', signReplies: false, card: null, logo: null }]);
         setAdded(account.address);
         void countUnread(userId);
         setAdding(false);
@@ -362,6 +363,10 @@ function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesPro
           // Other servers may hold other messages.
           if (next.imap !== account.imap) open(address);
         }}
+        onSigned={(next) => {
+          onChanged(next);
+          toast({ message: 'Signature enregistrée.' });
+        }}
         onRemove={remove}
         onClose={() => setSetting(false)}
       />
@@ -595,6 +600,9 @@ function Write({
     else if (!before && after && text.endsWith(draft.text)) setText(text.slice(0, text.length - draft.text.length) + after + draft.text);
   };
   const [failure, setFailure] = useState<{ sure: boolean; text: string } | null>(null);
+  const sender = accounts.find((account) => account.address === from)!;
+  /** With its colours and its logo, as long as its words are those of the signature. */
+  const drawn = messageHtml(text, sender);
   const ready = !!providerOf(to) && !!subject.trim() && !!text.replace(signatureOf(from), '').trim();
   const send = () =>
     confirm({
@@ -609,7 +617,7 @@ function Write({
       onConfirm: async () => {
         setFailure(null);
         try {
-          await native.mailSend(owner, from, { to: to.trim(), subject: subject.trim(), text, inReplyTo: draft.inReplyTo });
+          await native.mailSend(owner, from, { to: to.trim(), subject: subject.trim(), text, html: drawn, inReplyTo: draft.inReplyTo });
         } catch (error) {
           setFailure({ sure: error !== 'FAILED', text: troubleText(error) });
           return;
@@ -637,6 +645,13 @@ function Write({
       <Champ label="Destinataire" type="email" required value={to} onChange={change(setTo)} autocomplete="off" />
       <Champ label="Objet" required value={subject} maxLength={250} onChange={change(setSubject)} />
       <Champ label="Message" type="textarea" rows={12} required value={text} onChange={change(setText)} />
+      {sender.card && signatureOf(from) && (
+        <p className={css.seen}>
+          {drawn
+            ? 'Votre signature partira avec son logo et ses couleurs.'
+            : 'La signature a été modifiée ou retirée de ce message : il partira en texte simple, sans logo ni couleurs.'}
+        </p>
+      )}
       {failure && (
         <Alerte
           tone="danger"

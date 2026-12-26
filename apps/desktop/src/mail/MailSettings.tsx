@@ -2,9 +2,11 @@ import { Alerte, Bouton, Case, Champ, PageHeader } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type FormEvent } from 'react';
 import { native, type MailAccount, type Tried } from '../native/bridge';
+import { cardHtml, cardText } from './card';
 import { NameFields, trimmed } from './NameFields';
 import css from './OwnMailbox.module.css';
 import { providerOf, troubleText } from './providers';
+import { SignaturePreview, SignatureWindow, type Signed } from './SignatureWindow';
 import { isGood, TriedServers } from './Tried';
 
 /** `SIGNATURE` of mail.rs. */
@@ -21,17 +23,23 @@ export function MailSettings({
   owner,
   account,
   onSaved,
+  onSigned,
   onRemove,
   onClose,
 }: {
   owner: string;
   account: MailAccount;
   onSaved: (account: MailAccount) => void;
+  /** The signature is kept by itself, these settings stay open. */
+  onSigned: (account: MailAccount) => void;
   onRemove: () => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState({ firstName: account.firstName, lastName: account.lastName });
   const [signature, setSignature] = useState(account.signature);
+  const [card, setCard] = useState(account.card);
+  const [logo, setLogo] = useState(account.logo);
+  const [signing, setSigning] = useState(false);
   const [signReplies, setSignReplies] = useState(account.signReplies);
   const [imap, setImap] = useState(account.imap);
   const [smtp, setSmtp] = useState(account.smtp);
@@ -47,13 +55,35 @@ export function MailSettings({
   const usual = providerOf(account.address);
   const moved = !!usual && (host(imap) !== usual.imap || host(smtp) !== usual.smtp);
   const ready = !!host(imap) && !!host(smtp);
+  const who = { ...trimmed(name), address: account.address };
+  const words = card ? cardText(who, card) : signature.trimEnd();
+  /** Kept at once, with the settings as they were: those being typed wait for « Enregistrer ». */
+  const sign = async (signed: Signed) => {
+    const next = {
+      ...account,
+      ...signed.name,
+      signature: cardText({ ...signed.name, address: account.address }, signed.card),
+      signReplies,
+      card: signed.card,
+      logo: signed.logo,
+    };
+    const { address, ...change } = next;
+    const kept = await native.mailChange(owner, address, { ...change, password: null }).then(isGood, () => false);
+    if (!kept) return false;
+    setName(signed.name);
+    setCard(signed.card);
+    setLogo(signed.logo);
+    setSigning(false);
+    onSigned(next);
+    return true;
+  };
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!ready || pending) return;
     setFailure(null);
     setTried(null);
     setPending('save');
-    const next = { ...trimmed(name), imap: host(imap), smtp: host(smtp), signature: signature.trimEnd(), signReplies };
+    const next = { ...trimmed(name), imap: host(imap), smtp: host(smtp), signature: words, signReplies, card, logo: card && logo };
     try {
       const answer = await native.mailChange(owner, account.address, { ...next, password: password.trim() || null });
       if (isGood(answer)) return onSaved({ address: account.address, ...next });
@@ -82,15 +112,39 @@ export function MailSettings({
         <section className={layout.card} aria-labelledby="boite-envoi">
           <h2 id="boite-envoi">Nom et signature</h2>
           <NameFields value={name} onChange={setName} />
-          <Champ
-            label="Signature"
-            type="textarea"
-            rows={5}
-            value={signature}
-            onChange={setSignature}
-            maxLength={SIGNATURE}
-            help="Placée sous chaque nouveau message de cette boîte. Vous pouvez la modifier avant l’envoi."
-          />
+          {card ? (
+            <>
+              <SignaturePreview html={cardHtml(who, card, logo)} />
+              <div className={css.actions}>
+                <Bouton variant="secondary" size="sm" icon="edit" label="Modifier ma signature" onPress={() => setSigning(true)} />
+                <Bouton
+                  variant="secondary"
+                  size="sm"
+                  label="Revenir à une signature en texte"
+                  onPress={() => {
+                    setSignature(words);
+                    setCard(null);
+                    setLogo(null);
+                  }}
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <Champ
+                label="Signature"
+                type="textarea"
+                rows={5}
+                value={signature}
+                onChange={setSignature}
+                maxLength={SIGNATURE}
+                help="Placée sous chaque nouveau message de cette boîte. Vous pouvez la modifier avant l’envoi."
+              />
+              <div>
+                <Bouton variant="secondary" size="sm" icon="edit" label="Créer une signature avec logo" onPress={() => setSigning(true)} />
+              </div>
+            </>
+          )}
           <Case label="Ajouter aussi la signature aux réponses" checked={signReplies} onToggle={setSignReplies} />
         </section>
         <section className={layout.card} aria-labelledby="boite-serveurs">
@@ -142,6 +196,8 @@ export function MailSettings({
           <Bouton variant="danger-outline" label="Retirer cette boîte" disabled={pending !== null} onPress={onRemove} />
         </div>
       </form>
+      {/* Outside the form of the settings: its own must not send this one. */}
+      {signing && <SignatureWindow address={account.address} start={{ name, card, logo }} onSave={sign} onClose={() => setSigning(false)} />}
     </>
   );
 }
