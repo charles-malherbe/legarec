@@ -1,6 +1,7 @@
 import type { ImportReport, PartnerSession, PlanApproval, PortalCase, PortalRequest, PortalStatus } from '@legarec/contracts';
 import {
   acceptsBody,
+  legalNoticeOf,
   loginRequest,
   monthlyReportName,
   monthlyReports,
@@ -286,6 +287,7 @@ const gone = (token: unknown) =>
 
 export const handlers = [
   checkBody,
+  http.get('/api/legal-notice', () => HttpResponse.json(legalNoticeOf({}))),
   http.get('/api/auth/session', () => {
     const user = current();
     return user ? HttpResponse.json(user) : unauthorized();

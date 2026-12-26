@@ -1,5 +1,9 @@
+import { legalNotice, sirenGroups, vatText, type LegalNotice } from '@legarec/contracts';
+import { api } from '@legarec/platform';
+import { useQuery } from '@tanstack/react-query';
 import { Bouton } from './Bouton';
 import { LienEmail, LienTelephone } from './Contact';
+import { TexteIdentifiants } from './Identifiant';
 import { PageConnexion } from './PageConnexion';
 import page from './PageConnexion.module.css';
 import css from './PageLegale.module.css';
@@ -13,12 +17,6 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
     title: 'Mentions légales',
     intro: 'Qui édite cette application web, qui l’héberge, et le cadre de l’activité du cabinet.',
     sections: [
-      [
-        'Éditeur',
-        'Legarec, [FORME JURIDIQUE ET CAPITAL], cabinet de recouvrement amiable de créances pour le compte d’autrui. Siège : [ADRESSE DU CABINET]. SIREN : [SIREN]. RCS : [RCS]. TVA intracommunautaire : [N° TVA]. Téléphone : 01 87 88 02 98.',
-      ],
-      ['Directeur de la publication', '[DIRECTEUR DE LA PUBLICATION].'],
-      ['Hébergeur', '[NOM DE L’HÉBERGEUR], [ADRESSE DE L’HÉBERGEUR]. Téléphone : [TÉLÉPHONE DE L’HÉBERGEUR].'],
       [
         'Activité',
         'Legarec exerce une activité de recouvrement amiable (articles L124-1 et R124-1 et suivants du Code des procédures civiles d’exécution). Le cabinet n’est ni commissaire de justice ni avocat et ne prend aucune mesure d’exécution forcée.',
@@ -91,6 +89,39 @@ const PAGES: Record<'mentions' | 'confidentialite' | 'cookies', { title: string;
   },
 };
 
+/** A sentence ends with one full stop, also after a value that brings its own (« S.A.R.L. »). */
+const ended = (text: string) => (text.endsWith('.') ? text : `${text}.`);
+
+/**
+ * Who publishes and who hosts the site, from Paramètres › Cabinet, filled there from the SIREN (26/12/2026). A value the
+ * firm has not typed yet keeps its name between brackets, as approved: never invented, and seen to be missing.
+ */
+export function editorSections(notice: LegalNotice): Section[] {
+  const { name, legalForm, address, siren, rcs, vat, publisher, host, hostAddress, hostPhone } = notice;
+  // The field may hold « RCS Paris 123 456 789 »: the label is not said twice.
+  const registry = rcs === null ? 'RCS : [RCS]' : /RCS/iu.test(rcs) ? rcs : `RCS : ${rcs}`;
+  return [
+    [
+      'Éditeur',
+      [
+        `${name ?? 'Legarec'}, ${legalForm ?? '[FORME JURIDIQUE ET CAPITAL]'}, cabinet de recouvrement amiable de créances pour le compte d’autrui`,
+        `Siège : ${address ?? '[ADRESSE DU CABINET]'}`,
+        `SIREN : ${siren === null ? '[SIREN]' : sirenGroups(siren)}`,
+        registry,
+        `TVA intracommunautaire : ${vat === null ? '[N° TVA]' : vatText(vat)}`,
+        'Téléphone : 01 87 88 02 98',
+      ]
+        .map(ended)
+        .join(' '),
+    ],
+    ['Directeur de la publication', ended(publisher ?? '[DIRECTEUR DE LA PUBLICATION]')],
+    [
+      'Hébergeur',
+      `${ended(`${host ?? '[NOM DE L’HÉBERGEUR]'}, ${hostAddress ?? '[ADRESSE DE L’HÉBERGEUR]'}`)} ${ended(`Téléphone : ${hostPhone ?? '[TÉLÉPHONE DE L’HÉBERGEUR]'}`)}`,
+    ],
+  ];
+}
+
 const CONTACT = 'Legarec, cabinet de recouvrement amiable, Paris · 01 87 88 02 98 · dpo@legarec.fr';
 
 /** The phone number and the e-mail addresses written in the texts become links (05/12/2026). */
@@ -98,14 +129,53 @@ const linked = (text: string) =>
   text
     .split(/(01 87 88 02 98|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/u)
     .map((part, index) =>
-      index % 2 === 0 ? part : part.includes('@') ? <LienEmail key={index} address={part} /> : <LienTelephone key={index} number={part} />,
+      index % 2 === 0 ? (
+        <TexteIdentifiants key={index} text={part} />
+      ) : part.includes('@') ? (
+        <LienEmail key={index} address={part} />
+      ) : (
+        <LienTelephone key={index} number={part} />
+      ),
     );
+
+function Partie({ heading, text }: { heading: string; text: string }) {
+  return (
+    <section className={css.section}>
+      <h2>{heading}</h2>
+      <p>{linked(text)}</p>
+    </section>
+  );
+}
+
+function Editeur({ path }: { path: string }) {
+  const { data, isPending } = useQuery({ queryKey: ['legal-notice'], queryFn: () => api(legalNotice, path), staleTime: 60_000 });
+  if (data) return editorSections(data).map(([heading, text]) => <Partie key={heading} heading={heading} text={text} />);
+  return (
+    <section className={css.section} aria-busy={isPending}>
+      <h2>Éditeur</h2>
+      <p role="status">
+        {isPending ? 'Chargement…' : linked('Ces informations ne peuvent pas être affichées pour le moment. Le cabinet vous les donne au 01 87 88 02 98.')}
+      </p>
+    </section>
+  );
+}
 
 /**
  * Public legal pages. `connexion`: inside the frame of the sign-in pages, laid out like « Aide à la connexion » (espace and
- * partenaires); otherwise a page of its own (paiement, whose sign-in has another frame).
+ * partenaires); otherwise a page of its own (paiement, whose sign-in has another frame). `noticePath`: where the portal
+ * reads its legal notice, its own prefix being already in the address of the API but on paiement.
  */
-export function PageLegale({ page: name, homeHref = '/', connexion = false }: { page: keyof typeof PAGES; homeHref?: string; connexion?: boolean }) {
+export function PageLegale({
+  page: name,
+  homeHref = '/',
+  connexion = false,
+  noticePath = '/legal-notice',
+}: {
+  page: keyof typeof PAGES;
+  homeHref?: string;
+  connexion?: boolean;
+  noticePath?: string;
+}) {
   const { title, intro, sections } = PAGES[name];
   const content = (
     <div className={page.step}>
@@ -121,11 +191,9 @@ export function PageLegale({ page: name, homeHref = '/', connexion = false }: { 
         <h1>{title}</h1>
         <p>{intro}</p>
       </div>
+      {name === 'mentions' && <Editeur path={noticePath} />}
       {sections.map(([heading, text]) => (
-        <section key={heading} className={css.section}>
-          <h2>{heading}</h2>
-          <p>{linked(text)}</p>
-        </section>
+        <Partie key={heading} heading={heading} text={text} />
       ))}
       {/* The credit of the maker of the sites, on this page only (asked by the user, 26/12/2026). Plain text: charles-malherbe.com
           does not answer; the name links there again once it does. */}
