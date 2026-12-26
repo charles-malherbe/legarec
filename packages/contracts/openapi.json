@@ -3488,6 +3488,15 @@
                           "id": {
                             "type": "string"
                           },
+                          "kind": {
+                            "default": "LOGIN",
+                            "type": "string",
+                            "enum": [
+                              "LOGIN",
+                              "CODE",
+                              "NOTE"
+                            ]
+                          },
                           "name": {
                             "type": "string"
                           },
@@ -3503,6 +3512,7 @@
                         },
                         "required": [
                           "id",
+                          "kind",
                           "name",
                           "site",
                           "login",
@@ -13312,6 +13322,897 @@
           "delegations": [
             "TECHNICAL"
           ]
+        }
+      }
+    },
+    "/staff/api-keys": {
+      "get": {
+        "operationId": "ApiKeysController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "docsUrl": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "createdBy": {
+                            "type": "string"
+                          },
+                          "created": {
+                            "type": "string"
+                          },
+                          "expires": {
+                            "type": "string"
+                          },
+                          "used": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "createdBy",
+                          "created",
+                          "expires",
+                          "used"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "docsUrl",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "api-keys"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "DEVELOPER"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "ApiKeysController_create",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "expires": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "expires"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "api-keys"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "DEVELOPER"
+          ]
+        }
+      }
+    },
+    "/staff/api-keys/{id}/revoke": {
+      "post": {
+        "operationId": "ApiKeysController_revoke",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "api-keys"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "DEVELOPER"
+          ]
+        }
+      }
+    },
+    "/open/account": {
+      "get": {
+        "description": "Répond avec le nom de la clé et son dernier jour de validité. À appeler en premier.",
+        "operationId": "OpenController_account",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "firm": {
+                      "type": "string",
+                      "description": "Nom du cabinet"
+                    },
+                    "key": {
+                      "type": "string",
+                      "description": "Nom donné à la clé"
+                    },
+                    "expires": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "description": "Dernier jour de validité de la clé (AAAA-MM-JJ)"
+                    },
+                    "owner": {
+                      "type": "string",
+                      "description": "Personne qui a créé la clé : la clé lit ce que cette personne lit"
+                    }
+                  },
+                  "required": [
+                    "firm",
+                    "key",
+                    "expires",
+                    "owner"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Vérifier sa clé",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/open/cases/search": {
+      "post": {
+        "description": "La recherche voyage dans le corps de la requête, jamais dans l’adresse : un nom ne doit pas rester dans un journal.",
+        "operationId": "OpenController_search",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de dossiers trouvés"
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Page rendue"
+                    },
+                    "pages": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de pages"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Identifiant du dossier"
+                          },
+                          "reference": {
+                            "type": "string",
+                            "description": "Référence du dossier"
+                          },
+                          "debtor": {
+                            "type": "string",
+                            "description": "Nom du débiteur"
+                          },
+                          "identifier": {
+                            "type": "string",
+                            "description": "SIRET du débiteur, ou « Particulier »"
+                          },
+                          "creditorId": {
+                            "type": "string",
+                            "description": "Identifiant du créancier"
+                          },
+                          "creditor": {
+                            "type": "string",
+                            "description": "Nom du créancier"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OVERDUE",
+                              "PROMISE",
+                              "REMINDER",
+                              "DISPUTE",
+                              "SETTLED",
+                              "PLAN",
+                              "FORMAL_NOTICE",
+                              "LITIGATION",
+                              "NEW",
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
+                            ],
+                            "description": "Statut du dossier"
+                          },
+                          "statusLabel": {
+                            "type": "string",
+                            "description": "Statut, tel qu’affiché dans l’espace"
+                          },
+                          "principalLeft": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Principal restant dû, en centimes d’euro"
+                          },
+                          "daysLate": {
+                            "nullable": true,
+                            "description": "Jours de retard, ou null si rien n’est échu",
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "officer": {
+                            "nullable": true,
+                            "description": "Gestionnaire, ou null",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reference",
+                          "debtor",
+                          "identifier",
+                          "creditorId",
+                          "creditor",
+                          "status",
+                          "statusLabel",
+                          "principalLeft",
+                          "daysLate",
+                          "officer"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Dossiers de la page"
+                    }
+                  },
+                  "required": [
+                    "total",
+                    "page",
+                    "pages",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Chercher des dossiers",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/open/cases/{id}": {
+      "get": {
+        "description": "Le dossier, ses montants et ses factures. Chaque lecture est notée dans le journal d’audit du cabinet.",
+        "operationId": "OpenController_case",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Identifiant du dossier"
+                    },
+                    "reference": {
+                      "type": "string",
+                      "description": "Référence du dossier"
+                    },
+                    "debtor": {
+                      "type": "string",
+                      "description": "Nom du débiteur"
+                    },
+                    "identifier": {
+                      "type": "string",
+                      "description": "SIRET du débiteur, ou « Particulier »"
+                    },
+                    "creditorId": {
+                      "type": "string",
+                      "description": "Identifiant du créancier"
+                    },
+                    "creditor": {
+                      "type": "string",
+                      "description": "Nom du créancier"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "OVERDUE",
+                        "PROMISE",
+                        "REMINDER",
+                        "DISPUTE",
+                        "SETTLED",
+                        "PLAN",
+                        "FORMAL_NOTICE",
+                        "LITIGATION",
+                        "NEW",
+                        "LOST",
+                        "INSOLVENCY",
+                        "UNREACHABLE",
+                        "ON_HOLD"
+                      ],
+                      "description": "Statut du dossier"
+                    },
+                    "statusLabel": {
+                      "type": "string",
+                      "description": "Statut, tel qu’affiché dans l’espace"
+                    },
+                    "principalLeft": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Principal restant dû, en centimes d’euro"
+                    },
+                    "daysLate": {
+                      "nullable": true,
+                      "description": "Jours de retard, ou null si rien n’est échu",
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "officer": {
+                      "nullable": true,
+                      "description": "Gestionnaire, ou null",
+                      "type": "string"
+                    },
+                    "creditorRef": {
+                      "type": "string",
+                      "description": "Référence chez le créancier"
+                    },
+                    "amounts": {
+                      "type": "object",
+                      "properties": {
+                        "principal": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Principal, en centimes d’euro"
+                        },
+                        "interest": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Intérêts, en centimes d’euro"
+                        },
+                        "fees": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Frais, en centimes d’euro"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Total, en centimes d’euro"
+                        },
+                        "paid": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Déjà payé, en centimes d’euro"
+                        },
+                        "left": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Reste à payer, en centimes d’euro"
+                        }
+                      },
+                      "required": [
+                        "principal",
+                        "interest",
+                        "fees",
+                        "total",
+                        "paid",
+                        "left"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Montants"
+                    },
+                    "invoices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Identifiant de la facture"
+                          },
+                          "number": {
+                            "type": "string",
+                            "description": "Numéro de la facture"
+                          },
+                          "issued": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                            "description": "Date d’émission (AAAA-MM-JJ)"
+                          },
+                          "due": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                            "description": "Échéance (AAAA-MM-JJ)"
+                          },
+                          "state": {
+                            "type": "string",
+                            "description": "État de la facture"
+                          },
+                          "daysLate": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Jours de retard"
+                          },
+                          "amounts": {
+                            "type": "object",
+                            "properties": {
+                              "principal": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Principal, en centimes d’euro"
+                              },
+                              "interest": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Intérêts, en centimes d’euro"
+                              },
+                              "fees": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Frais, en centimes d’euro"
+                              },
+                              "total": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Total, en centimes d’euro"
+                              },
+                              "paid": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Déjà payé, en centimes d’euro"
+                              },
+                              "left": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Reste à payer, en centimes d’euro"
+                              }
+                            },
+                            "required": [
+                              "principal",
+                              "interest",
+                              "fees",
+                              "total",
+                              "paid",
+                              "left"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Montants"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "issued",
+                          "due",
+                          "state",
+                          "daysLate",
+                          "amounts"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Factures du dossier, la plus ancienne d’abord"
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "Adresse du dossier dans l’espace"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "reference",
+                    "debtor",
+                    "identifier",
+                    "creditorId",
+                    "creditor",
+                    "status",
+                    "statusLabel",
+                    "principalLeft",
+                    "daysLate",
+                    "officer",
+                    "creditorRef",
+                    "amounts",
+                    "invoices",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lire un dossier",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/open/creditors": {
+      "get": {
+        "description": "Tous les créanciers actifs, avec leurs chiffres.",
+        "operationId": "OpenController_creditorList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Identifiant du créancier"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Nom du créancier"
+                          },
+                          "siren": {
+                            "type": "string",
+                            "description": "SIREN"
+                          },
+                          "debtors": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Nombre de débiteurs"
+                          },
+                          "invoices": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Nombre de factures impayées"
+                          },
+                          "outstanding": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Encours confié, en centimes d’euro"
+                          },
+                          "recovered": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Montant recouvré, en centimes d’euro"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "siren",
+                          "debtors",
+                          "invoices",
+                          "outstanding",
+                          "recovered"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Créanciers"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lister les créanciers",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/open/creditors/{id}": {
+      "get": {
+        "description": "Le créancier, ses chiffres et la date de son mandat.",
+        "operationId": "OpenController_creditor",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Identifiant du créancier"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nom du créancier"
+                    },
+                    "siren": {
+                      "type": "string",
+                      "description": "SIREN"
+                    },
+                    "debtors": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de débiteurs"
+                    },
+                    "invoices": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de factures impayées"
+                    },
+                    "outstanding": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Encours confié, en centimes d’euro"
+                    },
+                    "recovered": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Montant recouvré, en centimes d’euro"
+                    },
+                    "mandateSince": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "description": "Date du mandat (AAAA-MM-JJ)"
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "Adresse du créancier dans l’espace"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "siren",
+                    "debtors",
+                    "invoices",
+                    "outstanding",
+                    "recovered",
+                    "mandateSince",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lire un créancier",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/open/figures": {
+      "get": {
+        "description": "Les chiffres du tableau de bord du cabinet.",
+        "operationId": "OpenController_figures",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "description": "Jour des chiffres (AAAA-MM-JJ)"
+                    },
+                    "outstanding": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Encours, en centimes d’euro"
+                    },
+                    "debtors": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de débiteurs"
+                    },
+                    "invoices": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de factures"
+                    },
+                    "overdue30": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Échu depuis plus de 30 jours, en centimes d’euro"
+                    },
+                    "recoveredWeek": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Recouvré cette semaine, en centimes d’euro"
+                    },
+                    "recoveredMonth": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Recouvré ce mois, en centimes d’euro"
+                    },
+                    "recoveredYear": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Recouvré cette année, en centimes d’euro"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "outstanding",
+                    "debtors",
+                    "invoices",
+                    "overdue30",
+                    "recoveredWeek",
+                    "recoveredMonth",
+                    "recoveredYear"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lire les chiffres du jour",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/docs": {
+      "get": {
+        "operationId": "DocsController_page",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Page de la documentation (HTML)."
+          }
+        },
+        "tags": [
+          "docs"
+        ],
+        "x-access": {
+          "portal": "docs"
+        }
+      }
+    },
+    "/docs/openapi.json": {
+      "get": {
+        "operationId": "DocsController_json",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Description des routes ouvertes par une clé d’API (OpenAPI)."
+          }
+        },
+        "tags": [
+          "docs"
+        ],
+        "x-access": {
+          "portal": "docs"
         }
       }
     },

@@ -32,10 +32,10 @@ export const AUDIT_ACTIONS = {
   UNLOCK_CODE_SET: 'Code de verrouillage choisi dans Mon compte',
   UNLOCK_CODE_REMOVED: 'Code de verrouillage retiré dans Mon compte',
   // One's own vault (24/12/2026): that a line was touched, never its site, its login nor its password.
-  VAULT_ENTRY_ADDED: 'Accès ajouté à son coffre personnel',
-  VAULT_ENTRY_CHANGED: 'Accès modifié dans son coffre personnel',
-  VAULT_ENTRY_REVEALED: 'Mot de passe ouvert dans son coffre personnel',
-  VAULT_ENTRY_REMOVED: 'Accès supprimé de son coffre personnel',
+  VAULT_ENTRY_ADDED: 'Élément ajouté à son coffre personnel',
+  VAULT_ENTRY_CHANGED: 'Élément modifié dans son coffre personnel',
+  VAULT_ENTRY_REVEALED: 'Élément ouvert dans son coffre personnel',
+  VAULT_ENTRY_REMOVED: 'Élément supprimé de son coffre personnel',
   SESSION_LOCKED: 'Espace verrouillé',
   SESSION_UNLOCKED: 'Espace déverrouillé par le code',
   UNLOCK_REFUSED: 'Code de verrouillage refusé',
@@ -208,6 +208,10 @@ export const AUDIT_ACTIONS = {
   SERVICE_ACCOUNT_CREATED: 'Compte de service créé : {count} portées',
   SERVICE_ACCOUNT_RENEWED: 'Jeton d’un compte de service renouvelé',
   SERVICE_ACCOUNT_REVOKED: 'Compte de service révoqué',
+  // API keys (26/12/2026): the name of a key is read from it, never written here; the case by its link.
+  API_KEY_CREATED: 'Clé d’API créée',
+  API_KEY_REVOKED: 'Clé d’API révoquée',
+  API_KEY_CASE_READ: 'Dossier lu avec une clé d’API',
   // Claude by MCP, from 21 to 23/12/2026: nothing writes these lines any more, the journal still shows those it holds.
   PERSONAL_TOKEN_CREATED: 'Jeton de Claude (MCP) créé',
   PERSONAL_TOKEN_REVOKED: 'Jeton de Claude (MCP) révoqué',

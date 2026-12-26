@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { newApiKey, openCaseSearch } from './apiKeys';
 import { changedReminderScenario, newReminderScenario, reminderScenarioVisibility } from './scenarios';
 import { absenceForm, passwordForm, profileForm, supportTicket } from './account';
 import { vaultEntryBody } from './personalVault';
@@ -394,6 +395,8 @@ export const claimBody = newClaim.and(z.object({ attachments: z.array(id).max(20
 
 /** Paths as the simulations write them; the API adds the prefix of the portal. */
 export const REQUEST_BODIES = {
+  /** With an API key (26/12/2026). */
+  open: { 'POST /cases/search': openCaseSearch },
   staff: {
     'POST /auth/login': staffLoginBody,
     'POST /auth/two-factor': twoFactorBody,
@@ -579,6 +582,7 @@ export const REQUEST_BODIES = {
     'POST /secrets': newSecret,
     'POST /secrets/:id/rotate': renewedSecret,
     'POST /service-accounts': newServiceAccount,
+    'POST /api-keys': newApiKey,
     'POST /mailboxes': mailboxBody,
     'POST /mailboxes/:id/redirections': redirectionBody,
     'PUT /mailboxes/:id/redirections/:redirectionId': redirectionBody,

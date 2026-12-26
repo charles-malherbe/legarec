@@ -10,7 +10,7 @@ import {
   type Role,
   directs,
 } from '@legarec/contracts';
-import { Faits, Alerte, Badge, Bouton, Carte, Champ, useConfirm, useToast, ChampEmail } from '@legarec/ui';
+import { Faits, Alerte, Badge, Bouton, Carte, Champ, useConfirm, useToast, ChampEmail, lignesEgales } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useRef, useState } from 'react';
@@ -385,7 +385,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
                 {title('activity')}
               </h3>
               {item.activity.length > 0 ? (
-                <ul className={css.manageList}>
+                <ul ref={lignesEgales} className={css.manageList}>
                   {item.activity.map((entry) => (
                     <li key={entry.what + entry.when}>
                       <span>{entry.what}</span>

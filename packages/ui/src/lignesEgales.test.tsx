@@ -1,55 +1,42 @@
-import { render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useLignesEgales } from './lignesEgales';
+import { act, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { ElementListe, ListeElements } from './ListeElements';
+import { Tableau } from './Tableau';
 
-function List({ heights, keep }: { heights: (number | 'under' | 'spacer')[]; keep?: boolean }) {
-  const lines = useLignesEgales<HTMLUListElement>(keep);
-  return (
-    <ul ref={lines}>
-      {heights.map((height, index) => (
-        <li
-          key={index}
-          data-height={typeof height === 'number' ? height : 300}
-          data-hors-ligne={height === 'under' ? '' : undefined}
-          aria-hidden={height === 'spacer' || undefined}
-        />
-      ))}
-    </ul>
-  );
+/* jsdom lays nothing out: a line is as high as its text is long, and never under the height given to it. */
+const natural = (row: HTMLElement) => (row.textContent?.length ?? 0) * 10;
+function heights() {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return { height: Math.max(natural(this), parseFloat(this.style.height || this.style.minHeight || '0')) } as DOMRect;
+  });
 }
-const heightOf = (view: ReturnType<typeof render>) => view.container.querySelector('ul')!.style.getPropertyValue('--ligne');
-let wide = true;
+afterEach(() => vi.restoreAllMocks());
+const given = (rows: HTMLElement[]) => rows.map((row) => row.style.height || row.style.minHeight);
 
-describe('rows of one height (26/12/2026)', () => {
-  beforeEach(() => {
-    wide = true;
-    vi.stubGlobal('matchMedia', () => ({ matches: wide }));
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      return { height: Number(this.dataset.height ?? 0) } as DOMRect;
-    });
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
-  it('gives every row the height of the tallest, and follows the list', () => {
-    const view = render(<List heights={[40, 61.2, 40]} />);
-    expect(heightOf(view)).toBe('62px');
-    view.rerender(<List heights={[40, 48]} />);
-    expect(heightOf(view)).toBe('48px');
-    view.rerender(<List heights={[40, 40]} />);
-    expect(heightOf(view)).toBe('');
-  });
-  it('counts neither what opens under a row nor the room of the rows not drawn', () => {
-    expect(heightOf(render(<List heights={[40, 'under', 50, 'spacer']} />))).toBe('50px');
-  });
-  it('never shrinks a long table, whose rows come and go as it scrolls', () => {
-    const view = render(<List keep heights={[40, 60]} />);
-    view.rerender(<List keep heights={[40, 40]} />);
-    expect(heightOf(view)).toBe('60px');
-  });
-  it('leaves the cards of a phone as tall as what they hold', () => {
-    wide = false;
-    expect(heightOf(render(<List heights={[40, 90]} />))).toBe('');
-  });
+it('gives every row of a table the height of its highest, again when the rows change', async () => {
+  heights();
+  const table = (names: string[]) => (
+    <Tableau
+      columns={[{ key: 'name', label: 'Nom', value: (row: { name: string }) => row.name }]}
+      rows={names.map((name) => ({ name }))}
+      rowId={(row) => row.name}
+    />
+  );
+  const { rerender } = render(table(['Nordis', 'Garage Valmont']));
+  const rows = () => screen.getAllByRole('row').slice(1);
+  expect(given(rows())).toEqual(['140px', '140px']);
+  await act(async () => rerender(table(['Nordis', 'Delta'])));
+  expect(given(rows())).toEqual(['60px', '60px']);
+});
+
+it('leaves out of it a line that opens on more', () => {
+  heights();
+  render(
+    <ListeElements>
+      <ElementListe title="Courte" />
+      <ElementListe title="Moyenne" />
+      <ElementListe title="Ouverte">Un long texte sous la ligne</ElementListe>
+    </ListeElements>,
+  );
+  expect(given(screen.getAllByRole('listitem'))).toEqual(['70px', '70px', '']);
 });

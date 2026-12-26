@@ -15,6 +15,7 @@ import {
   type AvatarProps,
   type Tone,
   BoutonLibre,
+  lignesEgales,
 } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router';
@@ -192,7 +193,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
           {/* What needs acting on first (17/12/2026), above the managers and their detail. */}
           {data.alerts.length > 0 && (
             <Carte title="Points d'attention" padding="none">
-              <ul className={css.alerts}>
+              <ul ref={lignesEgales} className={css.alerts}>
                 {data.alerts.map((text) => (
                   <li key={text}>
                     <span aria-hidden className={layout.dot} data-tone="warning" />

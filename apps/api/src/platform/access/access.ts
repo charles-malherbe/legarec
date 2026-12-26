@@ -18,7 +18,7 @@ export type AccessRule =
       whileLocked?: boolean;
     }
   | { portal: 'partner' | 'debtor'; anonymous?: boolean }
-  | { portal: 'public' | 'hook' | 'health' }
+  | { portal: 'public' | 'hook' | 'health' | 'docs' | 'open' }
   | { portal: 'service'; scope: string };
 
 export const ACCESS = Symbol('legarec:access');
@@ -61,6 +61,10 @@ export const Hook = () => rule({ portal: 'hook' });
 /** n8n, with a token of a service account holding this scope of the closed list (lot X). */
 export const ServiceAccount = (scope: ServiceScope) => rule({ portal: 'service', scope });
 export const Health = () => rule({ portal: 'health' });
+/** A tool of the firm, with an API key (26/12/2026): read only, with the rights of whoever made the key. */
+export const Open = () => rule({ portal: 'open' });
+/** The documentation of the `/open` routes, for anyone. */
+export const Docs = () => rule({ portal: 'docs' });
 
 /** Finds out who is calling, from the cookie of the portal. */
 export interface ActorResolver {
@@ -70,18 +74,25 @@ export const ACTOR_RESOLVER = Symbol('ACTOR_RESOLVER');
 
 /** Nobody has to be signed in. */
 export const isOpen = (access: AccessRule) =>
-  access.portal === 'public' || access.portal === 'hook' || access.portal === 'health' || ('anonymous' in access && access.anonymous === true);
+  access.portal === 'public' ||
+  access.portal === 'hook' ||
+  access.portal === 'health' ||
+  access.portal === 'docs' ||
+  ('anonymous' in access && access.anonymous === true);
 
-const KIND: Partial<Record<Portal, Actor['kind']>> = { staff: 'staff', partner: 'partner', debtor: 'debtor', service: 'service' };
+const KIND: Partial<Record<Portal, Actor['kind']>> = { staff: 'staff', partner: 'partner', debtor: 'debtor', service: 'service', open: 'staff' };
 
 /** Actor allowed by a rule: `null` when the caller must sign in, `false` when they may not. */
 export function allow(access: AccessRule, actor: Actor | null): Actor | null | false {
-  if (access.portal === 'public' || access.portal === 'health') return { kind: 'public' };
+  if (access.portal === 'public' || access.portal === 'health' || access.portal === 'docs') return { kind: 'public' };
   if (access.portal === 'hook') return { kind: 'hook' };
   if ('anonymous' in access && access.anonymous) return { kind: 'anonymous' };
   if (!actor) return null;
   if (actor.kind !== KIND[access.portal]) return false;
   if (access.portal === 'service') return actor.kind === 'service' && actor.scopes.includes(access.scope) ? actor : false;
+  // An API key opens the `/open` routes, and nothing else opens them; it opens no other route (26/12/2026).
+  if (access.portal === 'open') return actor.kind === 'staff' && actor.apiKey ? actor : false;
+  if (actor.kind === 'staff' && actor.apiKey) return false;
   if (access.portal !== 'staff' || actor.kind !== 'staff') return actor;
   if (!access.roles || access.roles.includes(actor.role)) return actor;
   // The Developer has every right of the Director, in his own name (19/12/2026), and keeps what a delegation opened him.
