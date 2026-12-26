@@ -261,6 +261,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
         />
       )}
       <Toolbar
+        main
         label="Naviguer dans l'agenda"
         placeholder="Débiteur, SIRET…"
         query={query}

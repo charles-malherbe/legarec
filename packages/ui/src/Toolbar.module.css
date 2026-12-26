@@ -255,3 +255,24 @@
     height: calc(var(--control-md) - 2 * var(--sp-0h));
   }
 }
+/* The bar of the page in the desktop application (26/12/2026): it stays at the top while the page goes by under it. */
+.main {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-6)) calc(-1 * var(--sp-2));
+  padding: var(--sp-3) var(--sp-6) var(--sp-2);
+  background: var(--surface);
+}
+.pageActions:empty,
+.pageFigures:empty {
+  display: none;
+}
+/* At the right end, on the line of the filters or on the next one; the lists stand just before them. */
+.pageActions {
+  margin-left: auto;
+}
+.main .right {
+  flex: 1 0 auto;
+  justify-content: flex-end;
+}

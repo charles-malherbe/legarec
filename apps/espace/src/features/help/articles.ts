@@ -350,6 +350,20 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'pages',
+        title: 'Se repérer dans une page',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Le menu de gauche montre la page ouverte : son nom n’est pas répété au-dessus.',
+              'Les filtres, la recherche et les boutons sont réunis dans une barre, qui reste en haut quand vous faites défiler la page.',
+              'Le nombre de dossiers ou de factures et l’heure de la dernière synchronisation se lisent tout en bas de la fenêtre.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'widget',
         title: 'Garder les chiffres du jour à l’écran',
         blocks: [

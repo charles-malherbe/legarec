@@ -101,6 +101,13 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - Dossiers et liste gardent la largeur dont ils ont besoin (`html[data-frame]`, `Emails.module.css`) : le reste va au message.
 - Barre du haut : sous 900 px, la recherche prend la place entre « L. » et la cloche au lieu du milieu ; sous 480 px, sa loupe seule. La fenêtre principale n'est jamais aussi étroite, sauf très fort agrandissement de l'écran.
 
+## Tête des pages (26/12/2026)
+- `EcranApplication` (`packages/ui`) entoure la page dans `DesktopFrame` et dit à `PageHeader` quelle entrée du menu est choisie. Une page du menu n'écrit ni titre ni sous-titre ; son `h1` reste lu par les lecteurs d'écran. Une étape à l'intérieur d'une page du menu garde le sien avec `titled`.
+- Un sous-titre qui contient un nombre et l'état d'un service vont dans la barre d'état (`FaitsDePage`). Sans barre de filtres, le nombre reste à gauche des boutons (Tous les documents).
+- `Toolbar main` reçoit les boutons de la page et, dessous, ses chiffres en bande fine. Elle reste en haut quand la page défile. Une nouvelle page met `main` sur sa barre principale, une seule par page.
+- `small` sur une action : son icône seule dans la barre.
+- L'application web garde ses titres : rien ne change sans `EcranApplication`.
+
 ## Verrouillage (26/12/2026)
 - Règles de l'API inchangées : 30 minutes sans activité verrouillent la session (code à 4 chiffres) ou la ferment (sans code) ; 12 heures au plus après la connexion. « Rester connecté » garde seulement le cookie après la fermeture.
 - **Délai de cet ordinateur** : 5, 10, 15 ou 30 minutes (`preferences.json`, `lock_after` ; `PortalHost.lockAfter`, `useIdle`), seulement avec un code : personne n'est déconnecté après quelques minutes. Un clic, une touche ou le défilement comptent.

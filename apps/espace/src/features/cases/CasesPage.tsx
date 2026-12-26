@@ -349,6 +349,7 @@ export function CasesPage() {
         ]}
       />
       <Toolbar
+        main
         label="Filtrer les débiteurs"
         tabsLabel="Statut"
         placeholder="Débiteur, SIRET, facture…"

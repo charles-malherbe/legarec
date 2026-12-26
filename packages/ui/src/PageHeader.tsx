@@ -1,4 +1,7 @@
+import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Bouton, type BoutonProps } from './Bouton';
+import { useEcranApplication } from './EcranApplication';
 import { Indicateur, type IndicateurProps } from './Indicateur';
 import { LigneChiffres } from './LigneChiffres';
 import { MenuActions, type ActionDuMenu } from './MenuActions';
@@ -10,6 +13,8 @@ export type PageAction = Omit<BoutonProps, 'variant'> & {
   primary?: boolean;
   /** One button that opens a menu, for the forms of a same action (« Exporter »: Excel or CSV, 22/12/2026). */
   items?: ActionDuMenu[];
+  /** Its icon alone in the bar of the desktop application, where the filters need the room. */
+  small?: boolean;
 };
 export interface PageHeaderProps {
   title: string;
@@ -22,13 +27,25 @@ export interface PageHeaderProps {
   /** `line`: a thin row, for figures opened on demand above what the page is for. */
   statsSize?: IndicateurProps['size'];
   loading?: boolean;
+  /** A step inside a page of the menu (the settings of a mailbox): the desktop application writes its title too. */
+  titled?: boolean;
 }
 
 /**
  * The head of a page, the same everywhere (24/12/2026): the title and, at the right end of its line, the buttons; under
  * them, on the whole width, the subtitle and the state of a service. On a phone, one under the other.
  */
-export function PageHeader({ title, description, stats = [], actions = [], status, statsLabel = 'Chiffres clés', statsSize, loading }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  description,
+  stats = [],
+  actions = [],
+  status,
+  statsLabel = 'Chiffres clés',
+  statsSize,
+  loading,
+  titled,
+}: PageHeaderProps) {
   useShortcut((event) => {
     if (!/^[a-z]$/i.test(event.key)) return;
     const target = document.querySelector<HTMLElement>(`[data-ph-key="${event.key.toUpperCase()}"]`);
@@ -37,6 +54,29 @@ export function PageHeader({ title, description, stats = [], actions = [], statu
       target.click();
     }
   });
+  const screen = useEcranApplication();
+  const buttons = actions.length > 0 && (
+    <div className={css.actions}>
+      {actions.map(({ primary, items, small, ...action }) =>
+        items ? (
+          <MenuActions key={action.label} label={action.label} items={items} loading={action.loading} />
+        ) : (
+          <Bouton key={action.label} {...action} iconOnly={action.iconOnly ?? (small && !!screen?.bar)} variant={primary ? 'primary' : 'secondary'} />
+        ),
+      )}
+    </div>
+  );
+  if (screen)
+    return (
+      <TeteApplication
+        title={title}
+        titled={titled}
+        description={description.trim()}
+        status={status}
+        buttons={buttons}
+        figures={stats.length > 0 && <ChiffresCles label={statsLabel} stats={stats} size="line" loading={loading} />}
+      />
+    );
   return (
     <div className={css.root}>
       <header className={css.header}>
@@ -47,20 +87,58 @@ export function PageHeader({ title, description, stats = [], actions = [], statu
           </p>
           {status && <Statut live {...status} />}
         </div>
-        {actions.length > 0 && (
-          <div className={css.actions}>
-            {actions.map(({ primary, items, ...action }) =>
-              items ? (
-                <MenuActions key={action.label} label={action.label} items={items} loading={action.loading} />
-              ) : (
-                <Bouton key={action.label} {...action} variant={primary ? 'primary' : 'secondary'} />
-              ),
-            )}
-          </div>
-        )}
+        {buttons}
       </header>
       {stats.length > 0 && <ChiffresCles label={statsLabel} stats={stats} size={statsSize} loading={loading} />}
     </div>
+  );
+}
+
+interface TeteApplicationProps extends Pick<PageHeaderProps, 'title' | 'description' | 'status' | 'titled'> {
+  buttons: ReactNode;
+  figures: ReactNode;
+}
+
+/**
+ * The same head in the desktop application (26/12/2026). A page of the menu writes neither its name, which the menu shows,
+ * nor what it is for; the subtitle that counts something goes to the status bar. The buttons join the bar of the page and
+ * the figures come under it, in a thin row. Any other page keeps its title, with its subtitle on the same line.
+ */
+function TeteApplication({ title, titled, description, status, buttons, figures }: TeteApplicationProps) {
+  const { menu, bar, figures: under, onFacts } = useEcranApplication()!;
+  const named = !titled && (menu.exact || title === menu.label);
+  // Words alone explain the page; with a number, they say where the work stands.
+  const facts = named && /\d/.test(description) ? description : '';
+  const beside = !bar && buttons ? facts : '';
+  const text = beside ? '' : facts;
+  const { label, tone } = (named && status) || {};
+  useEffect(() => {
+    onFacts(text || label ? { text, status: label ? { label, tone } : undefined } : null);
+    return () => onFacts(null);
+  }, [onFacts, text, label, tone]);
+  return (
+    <>
+      {named ? (
+        <h1 className={css.hidden}>{title}</h1>
+      ) : (
+        <header className={css.line}>
+          <h1 className={css.title}>{title}</h1>
+          <p className={css.description} title={description || undefined}>
+            {description}
+          </p>
+          {status && <Statut live {...status} />}
+          {!bar && buttons}
+        </header>
+      )}
+      {named && !bar && buttons && (
+        <div className={css.line}>
+          <p className={css.description}>{beside}</p>
+          {buttons}
+        </div>
+      )}
+      {bar && buttons && createPortal(buttons, bar)}
+      {figures && (under ? createPortal(figures, under) : figures)}
+    </>
   );
 }
 

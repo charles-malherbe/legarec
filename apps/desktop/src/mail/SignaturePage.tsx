@@ -101,7 +101,7 @@ export function SignaturePage({
   const title = start.card ? 'Modifier ma signature' : 'Créer ma signature';
   return (
     <div ref={page} role="group" aria-label={title} tabIndex={-1} className={css.signaturePage}>
-      <PageHeader title={title} description={`${address}, sur cet ordinateur seulement`} />
+      <PageHeader titled title={title} description={`${address}, sur cet ordinateur seulement`} />
       <form
         className={css.signature}
         aria-label="Signature"

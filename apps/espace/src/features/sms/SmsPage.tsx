@@ -248,6 +248,7 @@ export function SmsPage() {
         ]}
       />
       <Toolbar
+        main
         label="Filtrer les conversations"
         placeholder="Débiteur, SIRET, numéro…"
         query={query}

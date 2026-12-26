@@ -57,7 +57,8 @@ export function Indicateur({
           {trend.text}
         </span>
       )}
-      {bar !== undefined && <Progression value={bar} tone={barTone} label={label} />}
+      {/* No room for a bar on a thin row: the figure says the same. */}
+      {bar !== undefined && size !== 'line' && <Progression value={bar} tone={barTone} label={label} />}
       {sub && (
         <span className={css.sub} data-tone={subTone}>
           {wholeEuros(sub)}

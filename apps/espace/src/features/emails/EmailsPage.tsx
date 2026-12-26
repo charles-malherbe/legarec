@@ -248,7 +248,7 @@ function FirmMailbox() {
         statsSize="line"
         actions={[
           ...(stats ? [{ label: 'Statistiques', icon: 'chart' as const, expanded: figures, onPress: () => setFigures(!figures) }] : []),
-          { label: 'Actualiser', icon: 'refresh', loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
+          { label: 'Actualiser', icon: 'refresh', small: true, loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
           { label: 'Modèles', href: '/parametres/modeles' },
           {
             label: 'Rédiger',
@@ -260,6 +260,7 @@ function FirmMailbox() {
         ]}
       />
       <Toolbar
+        main
         label="Filtrer les e-mails"
         placeholder="Débiteur, SIRET, objet…"
         query={query}

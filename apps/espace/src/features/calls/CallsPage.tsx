@@ -464,6 +464,7 @@ function Workspace({
         )
       )}
       <Toolbar
+        main
         label="Filtrer la file d'appels"
         tabsLabel="File d'appels"
         placeholder="Débiteur, SIRET, numéro…"

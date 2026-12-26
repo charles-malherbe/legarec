@@ -15,6 +15,7 @@ import {
   useConfirm,
   useToast,
   BoutonLibre,
+  AffichageCompact,
 } from '@legarec/ui';
 import { use, useRef, useState } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -58,6 +59,7 @@ function FollowUp({ item, onSave }: { item: LitigationCase; onSave: (court: stri
 }
 
 export function LitigationPage() {
+  const compact = use(AffichageCompact);
   const scope = useCreditorScope();
   const { SidePane } = use(HostContext);
   const change = useChange();
@@ -255,6 +257,7 @@ export function LitigationPage() {
         actions={[{ label: 'Transférer un dossier', primary: true, kbd: 'N', onPress: () => setTransferring(true) }]}
       />
       <Toolbar
+        main
         label="Filtrer les procédures"
         tabsLabel="Étape de la procédure"
         placeholder="Débiteur, juridiction…"
@@ -280,7 +283,11 @@ export function LitigationPage() {
         ]}
       />
       {view === 'board' ? (
-        <Carte title="Avancement des procédures" description={`Sélectionnez un dossier pour afficher son suivi${SidePane ? '' : ' ci-dessous'}`} padding="none">
+        <Carte
+          title={compact ? undefined : 'Avancement des procédures'}
+          description={compact ? undefined : `Sélectionnez un dossier pour afficher son suivi${SidePane ? '' : ' ci-dessous'}`}
+          padding="none"
+        >
           {state ? (
             <EtatListe {...state} />
           ) : (

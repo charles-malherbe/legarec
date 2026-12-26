@@ -11,8 +11,8 @@ import {
   type PlanDueFilter,
   type PlanTab,
 } from '@legarec/contracts';
-import { Carte, EtatListe, lazyPart, PageHeader, Toolbar } from '@legarec/ui';
-import { Suspense, useRef, useState } from 'react';
+import { AffichageCompact, Carte, EtatListe, lazyPart, PageHeader, Toolbar } from '@legarec/ui';
+import { Suspense, use, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi } from '../../app/data';
@@ -137,6 +137,7 @@ export function PlansPage() {
       />
       {data && <PlanRequests data={data} onPropose={(caseId) => setAsking({ caseId, revising: null })} />}
       <Toolbar
+        main
         label="Filtrer les échéanciers"
         tabsLabel="État des plans"
         placeholder="Débiteur, SIRET, n° de plan…"
@@ -186,7 +187,7 @@ export function PlansPage() {
         ]}
         views={VIEWS.map(([id, label]) => ({ label, selected: view === id, pick: () => setView(id) }))}
       />
-      <Carte title="Plans de paiement" padding="none">
+      <Carte title={use(AffichageCompact) ? undefined : 'Plans de paiement'} padding="none">
         {view === 'calendar' && !state ? (
           <Suspense fallback={<EtatListe kind="loading" compact />}>
             <PlansCalendar
