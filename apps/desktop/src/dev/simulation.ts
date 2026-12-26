@@ -18,7 +18,13 @@ export async function simulate(): Promise<void> {
     (command, args) => {
       calls.push({ command, args });
       if (command === 'about')
-        return { version: '1.0.3', mac, preferences: { doNotDisturb: false, startup: true }, identifier: asked.get('identifiant'), signed_in: true };
+        return {
+          version: '1.0.3',
+          mac,
+          preferences: { doNotDisturb: false, startup: true, lockAfter: 30, locksWithComputer: true },
+          identifier: asked.get('identifiant'),
+          signed_in: true,
+        };
       if (command === 'current_call') return call;
       if (command === 'check_update') return null;
       if (command === 'notify') return true;

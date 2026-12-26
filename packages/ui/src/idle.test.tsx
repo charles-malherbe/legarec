@@ -109,3 +109,16 @@ it('works where nothing has to be told', () => {
   pass(IDLE_LOGOUT_MS);
   expect(onLogout).toHaveBeenCalled();
 });
+
+it('ends sooner where a computer asks for it, scrolling then counting as an activity', () => {
+  const onLogout = vi.fn();
+  const { result } = renderHook(() => useIdle(onLogout, undefined, 5 * MINUTE));
+  pass(3 * MINUTE);
+  act(() => void document.dispatchEvent(new WheelEvent('wheel')));
+  pass(3 * MINUTE);
+  expect(result.current.warning).toBe(false);
+  pass(MINUTE);
+  expect(result.current).toMatchObject({ warning: true, secondsLeft: 60 });
+  pass(MINUTE);
+  expect(onLogout).toHaveBeenCalled();
+});

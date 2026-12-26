@@ -79,6 +79,12 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - Menu du système au clic droit, double-clic, Ctrl + O et Suppr (`useDocumentActions.ts`) : `NativeHost.menu` (commande `choose`, `menus::choice`) dessine le menu dont un écran donne les lignes et rend celle choisie ; `NativeHost.openFile` enregistre le fichier puis l'ouvre avec le programme de l'ordinateur. Rien de tout cela dans un navigateur.
 - **Rédiger un courrier** : la barre d'envoi reste au bas des étapes ; `?dossier=<id>` choisit le débiteur, sans jamais le remplacer par un autre s'il manque à la liste. L'aperçu vient de l'API (`POST /documents/compose/preview`, `letterWriter`) : la page même qui devient le PDF, sans le code d'accès ni l'image de la signature. La recherche du destinataire porte sur tous les dossiers (`POST /documents/compose/recipients`). Les deux demandent l'API déployée ; sans elle, l'envoi reste possible.
 
+## Verrouillage (26/12/2026)
+- Règles de l'API inchangées : 30 minutes sans activité verrouillent la session (code à 4 chiffres) ou la ferment (sans code) ; 12 heures au plus après la connexion. « Rester connecté » garde seulement le cookie après la fermeture.
+- **Délai de cet ordinateur** : 5, 10, 15 ou 30 minutes (`preferences.json`, `lock_after` ; `PortalHost.lockAfter`, `useIdle`), seulement avec un code : personne n'est déconnecté après quelques minutes. Un clic, une touche ou le défilement comptent.
+- **Avec l'ordinateur** (`presence.rs`) : l'état de l'écran du système est lu toutes les 3 secondes (`WTSSessionInfoEx` ; `CGSSessionScreenIsLocked`). La fenêtre principale verrouille alors la session par l'API ; un appel suivi par Legarec se termine d'abord. Sans code, rien.
+- « Verrouiller » : Ctrl + L, ⌘ L, menu de l'icône, menu du compte. Réglages : Mon compte › Sécurité et connexion (`LockSettings`).
+
 ## Couleurs, icône et nom (26/12/2026)
 - Jamais de texte bleu sur un fond bleu pâle : badges bleus et gris blancs avec un filet, ligne choisie blanche avec un trait à gauche, entrée active du menu neutre.
 - Barre de l'application, fenêtre d'un dossier et recherche rapide : « L. » écrit en texte (`Initiale`), sans logo.

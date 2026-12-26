@@ -47,7 +47,7 @@ function useRefresh(): () => void {
 }
 
 /** The keys of a software on Windows; on a Mac, the menu bar has them. */
-function useKeys(mac: boolean): void {
+function useKeys(mac: boolean, lock: () => void): void {
   const navigate = useNavigate();
   const run = useRef<(event: KeyboardEvent) => boolean>(() => false);
   useEffect(() => {
@@ -56,6 +56,7 @@ function useKeys(mac: boolean): void {
       if (altKey && !ctrlKey && !shiftKey && (key === 'ArrowLeft' || key === 'ArrowRight')) void navigate(key === 'ArrowLeft' ? -1 : 1);
       else if (ctrlKey && !altKey && !shiftKey && key.toLowerCase() === 'w') void appWindow().close();
       else if (ctrlKey && !altKey && !shiftKey && key === ',') native.openPage('/compte?onglet=preferences');
+      else if (ctrlKey && !altKey && !shiftKey && key.toLowerCase() === 'l') lock();
       else return false;
       return true;
     };
@@ -68,6 +69,18 @@ function useKeys(mac: boolean): void {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [mac]);
+}
+
+/** « Verrouiller »; without a code of four digits, the page where it is chosen, as in the menu of the account. */
+const lockOf = ({ onLock, lockHref = '/compte?onglet=securite' }: FrameProps['topbar']) => onLock ?? (() => native.openPage(lockHref));
+
+/** The computer was locked (presence.rs): so is Legarec, when a code can open it again. */
+function useLockWithComputer(onLock: (() => void) | undefined): void {
+  const run = useRef(onLock);
+  useEffect(() => {
+    run.current = onLock;
+  });
+  useEffect(() => onNative('lock', () => run.current?.()), []);
 }
 
 function useSavedFiles(): void {
@@ -104,7 +117,7 @@ function Page({ children }: { children: ReactNode }) {
 }
 
 /** What the menus of the system and the notifications ask of the main window. */
-function useMenus(refresh: () => void): void {
+function useMenus(refresh: () => void, lock: () => void): void {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const act = useRef<(action: string) => void>(() => undefined);
@@ -115,6 +128,7 @@ function useMenus(refresh: () => void): void {
       else if (action === 'back') void navigate(-1);
       else if (action === 'forward') void navigate(1);
       else if (action === 'reload') refresh();
+      else if (action === 'lock') lock();
       else if (action === 'keys') document.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
       else if (action === 'window' && key) native.openCase(key);
     };
@@ -137,9 +151,11 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
   const { mac } = use(AboutContext);
   const { delegation, ...bar } = topbar;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const lock = lockOf(topbar);
   useFrame(44);
-  useMenus(useRefresh());
-  useKeys(mac);
+  useMenus(useRefresh(), lock);
+  useKeys(mac, lock);
+  useLockWithComputer(topbar.onLock);
   useSavedFiles();
   const lead = (
     <span data-dark data-tauri-drag-region="deep" className={css.brand} data-mac={mac || undefined}>
@@ -169,7 +185,7 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
 }
 
 /** A case in its own window: its name and reference in the title bar, and nothing around the page. */
-export function CaseFrame({ density, children }: FrameProps) {
+export function CaseFrame({ topbar, density, children }: FrameProps) {
   const { mac } = use(AboutContext);
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -178,7 +194,7 @@ export function CaseFrame({ density, children }: FrameProps) {
   const { data } = useApi(caseDetail, `/cases/${key}`, { enabled: !!key });
   useFrame(36);
   useRefresh();
-  useKeys(mac);
+  useKeys(mac, lockOf(topbar));
   useSavedFiles();
   // Another page belongs to the main window; the case stays in this one.
   useEffect(() => {

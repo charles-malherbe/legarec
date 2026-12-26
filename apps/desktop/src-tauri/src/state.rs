@@ -15,16 +15,27 @@ use tauri_plugin_updater::Update;
 use tokio::sync::oneshot;
 
 /// Kept from one start to the next: the switches of the menu, and who signs in here. Nothing else.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Preferences {
-    #[serde(default)]
     pub do_not_disturb: bool,
     /// Each file asks where it goes, in place of « Téléchargements ».
-    #[serde(default)]
     pub ask_where: bool,
     /// The « Identifiant » of whoever chose « Rester connecté », as typed.
-    #[serde(default)]
     pub identifier: Option<String>,
+    /// Minutes without activity before the lock screen: never more than the API allows.
+    pub lock_after: u8,
+    /// Legarec locks when the computer does.
+    pub locks_with_computer: bool,
+}
+
+/// The API closes or locks a session by itself after this long.
+pub const LONGEST: u8 = 30;
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self { do_not_disturb: false, ask_where: false, identifier: None, lock_after: LONGEST, locks_with_computer: true }
+    }
 }
 
 #[derive(Default)]

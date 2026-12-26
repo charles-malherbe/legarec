@@ -43,6 +43,10 @@ export interface PortalHost {
   SidePane?: ComponentType<{ label: string; children: ReactNode }>;
   /** « Ma boîte personnelle », beside that of the firm in E-mails: the application alone can reach it. */
   OwnMailbox?: ComponentType;
+  /** Minutes without activity before the lock screen, chosen on this computer: 30 in a browser, as the API. */
+  lockAfter?: number;
+  /** That choice, in Mon compte › Sécurité et connexion, under the code; `code`: whether one is set. */
+  LockSettings?: ComponentType<{ code: boolean }>;
   /** The window of an incoming call is drawn by the application, above the other ones. */
   ownIncomingCall?: boolean;
   /** A window that is not the main one: what has just been received is said there. */
