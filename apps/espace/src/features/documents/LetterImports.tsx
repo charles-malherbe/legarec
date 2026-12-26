@@ -12,7 +12,20 @@ import {
   caseLabel,
 } from '@legarec/contracts';
 import { ApiError } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, Champ, EtatListe, useConfirm, useToast, useDebouncedValue, TexteIdentifiants } from '@legarec/ui';
+import {
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  ElementListe,
+  EtatListe,
+  ListeElements,
+  useConfirm,
+  useToast,
+  useDebouncedValue,
+  TexteIdentifiants,
+} from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -178,11 +191,11 @@ function PendingList({ data }: { data: { items: LetterImportItem[]; total: numbe
       info="Envoyés par MySendingBox en dehors de Legarec : rattachez chacun au dossier de son destinataire, ou ignorez-le. Un courrier rattaché ne vaut pas premier courrier."
       padding="none"
     >
-      <ul className={layout.list} aria-label="Courriers importés à rattacher">
+      <ListeElements label="Courriers importés à rattacher">
         {data.items.map((item) => (
           <PendingLetter key={item.id} item={item} />
         ))}
-      </ul>
+      </ListeElements>
       {data.total > data.items.length && <p className={`${layout.hint} ${css.importsMore}`}>Les {data.items.length} plus récents sont listés.</p>}
     </Carte>
   );
@@ -206,39 +219,41 @@ function PendingLetter({ item }: { item: LetterImportItem }) {
     toast({ message: `Courrier à ${sentTo(item)} ignoré : il n’est plus proposé.`, undo: () => void decide(false).catch(() => undefined) });
   };
   return (
-    <li className={css.imported}>
-      <Badge label={CHANNEL[item.channel].label} tone={CHANNEL[item.channel].tone} />
-      <span className={`${layout.text} ${layout.grow}`}>
-        <strong className={layout.strong}>{item.recipient ?? 'Destinataire non précisé'}</strong>
-        {item.company && <span className={layout.muted}>{item.company}</span>}
-        <span className={layout.muted}>{place || 'Adresse non précisée'}</span>
-        <span className={layout.hint}>
-          <TexteSuivi
-            text={[
-              `Envoyé le ${item.date}`,
-              item.delivered ? `distribué le ${item.delivered}` : null,
-              item.tracking ? `N° de suivi ${item.tracking}` : null,
-              item.simulated ? 'courrier simulé' : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+    <ElementListe
+      media={<Badge label={CHANNEL[item.channel].label} tone={CHANNEL[item.channel].tone} />}
+      title={item.recipient ?? 'Destinataire non précisé'}
+      description={[
+        item.company,
+        place || 'Adresse non précisée',
+        <TexteSuivi
+          key="suivi"
+          text={[
+            `Envoyé le ${item.date}`,
+            item.delivered ? `distribué le ${item.delivered}` : null,
+            item.tracking ? `N° de suivi ${item.tracking}` : null,
+            item.simulated ? 'courrier simulé' : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        />,
+      ]}
+      actions={
+        <span className={layout.inline}>
+          <Bouton
+            variant="secondary"
+            size="sm"
+            label="Rattacher à…"
+            ariaLabel={`Rattacher à un dossier : ${about}`}
+            expanded={open}
+            controls={panel}
+            onPress={() => setOpen((value) => !value)}
           />
+          <Bouton variant="ghost" size="sm" label="Ignorer" ariaLabel={`Ignorer : ${about}`} onPress={() => void ignore()} />
         </span>
-      </span>
-      <span className={layout.inline}>
-        <Bouton
-          variant="secondary"
-          size="sm"
-          label="Rattacher à…"
-          ariaLabel={`Rattacher à un dossier : ${about}`}
-          expanded={open}
-          controls={panel}
-          onPress={() => setOpen((value) => !value)}
-        />
-        <Bouton variant="ghost" size="sm" label="Ignorer" ariaLabel={`Ignorer : ${about}`} onPress={() => void ignore()} />
-      </span>
+      }
+    >
       {open && <MatchPanel id={panel} item={item} />}
-    </li>
+    </ElementListe>
   );
 }
 
@@ -287,25 +302,24 @@ function MatchPanel({ id, item }: { id: string; item: LetterImportItem }) {
       },
     });
   const choices = (cases: LetterImportCase[], label: string) => (
-    <ul className={css.cases} aria-label={label}>
+    <ListeElements framed dense label={label}>
       {cases.map((one) => (
-        <li key={one.id} className={layout.between}>
-          <span className={layout.text}>
-            <strong className={layout.strong}>{one.debtor}</strong>
-            <span className={layout.hint}>
-              <TexteIdentifiants text={caseLabel(one.siret, one.reference)} /> · {one.creditor}
-            </span>
-          </span>
-          <Bouton
-            variant="secondary"
-            size="sm"
-            label="Rattacher"
-            ariaLabel={`Rattacher au dossier ${one.debtor}, ${caseLabel(one.siret, one.reference)}`}
-            onPress={() => attach(one)}
-          />
-        </li>
+        <ElementListe
+          key={one.id}
+          title={one.debtor}
+          description={<TexteIdentifiants text={`${caseLabel(one.siret, one.reference)} · ${one.creditor}`} />}
+          actions={
+            <Bouton
+              variant="secondary"
+              size="sm"
+              label="Rattacher"
+              ariaLabel={`Rattacher au dossier ${one.debtor}, ${caseLabel(one.siret, one.reference)}`}
+              onPress={() => attach(one)}
+            />
+          }
+        />
       ))}
-    </ul>
+    </ListeElements>
   );
   return (
     <div id={id} className={`${css.panel} ${layout.stack}`}>

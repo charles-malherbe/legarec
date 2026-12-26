@@ -90,7 +90,9 @@
 .media:not([data-icon]) {
   background: none;
 }
+/* Without room for a readable text beside them, the actions go under it. */
 .content {
+  flex: 1 1 8rem;
   gap: var(--sp-0h);
 }
 .title {
