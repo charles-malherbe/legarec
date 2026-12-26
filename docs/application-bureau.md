@@ -74,6 +74,10 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 ## Mots de passe copiés (26/12/2026)
 `copySecret` (`packages/platform`) : dans l'application, un mot de passe ou un jeton copié n'entre ni dans l'historique du presse-papiers (Windows + V) ni dans celui partagé entre appareils, et s'efface après une minute s'il y est encore. Dans un navigateur, la copie reste ordinaire.
 
+## Documents (26/12/2026)
+- **Tous les documents** : à la taille courante (contenu de 62 à 84 rem), les catégories passent au-dessus et l'aperçu se place à côté de la liste (`html[data-frame]`, `Documents.module.css`) ; le site garde l'aperçu dessous. Flèches, Début et Fin dans la liste ; un fichier déposé n'importe où rejoint l'import (`DepotFichiers`, `wholePage`).
+- **Rédiger un courrier** : la barre d'envoi reste au bas des étapes ; `?dossier=<id>` choisit le débiteur, sans jamais le remplacer par un autre s'il manque à la liste.
+
 ## Démarrage et rapidité (26/12/2026)
 - **Au démarrage, tout part ensemble** (`src/main.tsx`) : les fichiers de l'écran, la réponse de la partie native et, si une session est gardée, `/auth/session`, `/shell` et la première page (`askEarly`, `src/native/transport.ts`). Une réponse demandée d'avance sert une fois, dans les 10 secondes, et s'oublie à la connexion ou à la moindre modification.
 - **Une page dont le fichier est déjà lu s'affiche aussitôt** (`lazyPage`, `lazyPart`) : `lazy` de React laissait la place vide 300 ms. Les autres pages et les graphiques sont lus en arrière-plan après l'ouverture ; seule la visionneuse de documents attend d'être demandée (`heavy`).

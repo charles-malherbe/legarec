@@ -119,7 +119,7 @@ export function DocumentsPage() {
         loading={isPending}
         description={data ? `${data.total.toLocaleString('fr-FR')} documents · ${data.size}` : ' '}
         actions={[
-          { label: 'Importer des fichiers', onPress: () => document.querySelector<HTMLElement>('#import-documents button')?.focus() },
+          { label: 'Importer des fichiers', onPress: () => document.querySelector<HTMLElement>('#import-documents button')?.click() },
           { label: 'Nouveau courrier', primary: true, kbd: 'N', href: '/documents/rediger', soon: soonAt('/documents/rediger') },
         ]}
       />
@@ -169,6 +169,7 @@ export function DocumentsPage() {
                   state={state}
                   current={current}
                   onPick={pick}
+                  onBrowse={setSelected}
                   selection={groups ? { selected: chosen, onChange: setChosen } : undefined}
                 />
                 <GroupActions picked={picked} onChosen={setChosen} />

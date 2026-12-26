@@ -47,8 +47,8 @@ import {
   type IconName,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fragment, use, useState, type KeyboardEvent } from 'react';
-import { Link } from 'react-router';
+import { Fragment, use, useRef, useState, type KeyboardEvent } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
@@ -65,6 +65,8 @@ const contactName = (contact: string) => (/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(con
 type Data = z.infer<typeof composeData>;
 
 const RECIPIENTS_SHOWN = 6;
+const LOST =
+  'Le débiteur de ce dossier n’est pas dans la liste (les 50 dossiers les plus récents) : choisissez-en un autre, ou revenez au dossier pour lui envoyer une lettre recommandée.';
 /** Lower case, without accents, cut on anything that is not a letter or a digit. */
 const searchWords = (text: string) =>
   text
@@ -181,7 +183,14 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
     (id) => id === 'FORMAL_NOTICE' || !list || list.some((item) => item.id === LETTER_TEMPLATES[id].slug && !item.hidden),
   );
   const [mode, setMode] = useState<'single' | 'batch'>('single');
-  const [index, setIndex] = useState(0);
+  /** « Nouveau courrier » of a case (26/12/2026): its debtor is the one chosen. Absent from the list, nobody is in its place. */
+  const [params] = useSearchParams();
+  const from = params.get('dossier');
+  const asked = data.recipients.findIndex((item) => item.caseId === from);
+  const [index, setIndex] = useState(Math.max(0, asked));
+  const [replaced, setReplaced] = useState(false);
+  const lost = !!from && asked < 0 && !replaced && mode === 'single';
+  const reasons = useRef<HTMLDivElement>(null);
   const [channel, setChannel] = useState(LETTER_TEMPLATES.FORMAL_NOTICE.channel);
   const [delay, setDelay] = useState(8);
   const [table, setTable] = useState(true);
@@ -234,8 +243,9 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const count = batch ? batch.debtors - excluded : 1;
   const fileCount = batch ? batch.debtors - fileExcluded : 1;
   const downloadOnly = channel === COMPOSE_CHANNELS.DOWNLOAD;
-  const blocked = missingFirstLetter || notSettled || (!!batch && (!filters.fresh || count <= 0));
-  const fileBlocked = fileMissing || notSettled || (!!batch && (!filters.fresh || fileCount <= 0));
+  const blocked = lost || missingFirstLetter || notSettled || (!!batch && (!filters.fresh || count <= 0));
+  const stopped = lost || missingFirstLetter || notSettled || (!!batch && (filters.failed || (filters.fresh && count <= 0)));
+  const fileBlocked = lost || fileMissing || notSettled || (!!batch && (!filters.fresh || fileCount <= 0));
   const AGES: Record<string, string> = { '31-60': '31 – 60 jours', '0-30': '0 – 30 jours', '60+': '+ 60 jours' };
   const selection = batch
     ? [
@@ -350,24 +360,26 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
           <Carte>
             <StepTitle number={1} label="Modèle" />
             <div className={layout.stack}>
-              <div role="radiogroup" aria-label="Modèle" className={css.choices} onKeyDown={move}>
-                {offered.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    tabIndex={template === id ? 0 : -1}
-                    aria-checked={template === id}
-                    className={css.choice}
-                    onClick={() => pick(id)}
-                  >
-                    <span className={css.choiceHead}>
-                      <Icone icon={TEMPLATE_ICONS[id]} size={18} />
-                      <strong>{LETTER_TEMPLATES[id].label}</strong>
-                    </span>
-                    <span className={layout.hint}>{LETTER_TEMPLATES[id].hint}</span>
-                  </button>
-                ))}
+              <div className={css.models}>
+                <div role="radiogroup" aria-label="Modèle" className={css.choices} onKeyDown={move}>
+                  {offered.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      tabIndex={template === id ? 0 : -1}
+                      aria-checked={template === id}
+                      className={css.choice}
+                      onClick={() => pick(id)}
+                    >
+                      <span className={css.choiceHead}>
+                        <Icone icon={TEMPLATE_ICONS[id]} size={18} />
+                        <strong>{LETTER_TEMPLATES[id].label}</strong>
+                      </span>
+                      <span className={layout.hint}>{LETTER_TEMPLATES[id].hint}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
               <Link to={`/parametres/modeles/${definition.slug}`} className={layout.link}>
                 Voir le modèle et son fichier HBS →
@@ -431,6 +443,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
               ) : (
                 <>
                   {/* Up to fifty debtors (19/12/2026): found by name, creditor, reference or invoice, six shown at once. */}
+                  {lost && <Alerte tone="warning" compact text={LOST} />}
                   <Champ
                     label="Rechercher un débiteur"
                     hideLabel
@@ -444,10 +457,11 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                       <button
                         key={item.caseId}
                         type="button"
-                        aria-pressed={position === index}
+                        aria-pressed={position === index && !lost}
                         className={`${css.choice} ${css.row}`}
                         onClick={() => {
                           setIndex(position);
+                          setReplaced(true);
                           setDone(null);
                         }}
                       >
@@ -471,7 +485,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                         ? `${shownRecipients.length} sur ${matches.length} débiteurs : précisez la recherche pour voir les autres.`
                         : null}
                   </p>
-                  <dl className={`${layout.facts} ${css.addressed}`} aria-label="Destinataire choisi">
+                  <dl hidden={lost} className={`${layout.facts} ${css.addressed}`} aria-label="Destinataire choisi">
                     <div>
                       <dt>Adressé à</dt>
                       <dd>{[contactName(recipient.contact), ...recipient.address].filter(Boolean).join(', ') || 'Adresse non renseignée'}</dd>
@@ -553,11 +567,11 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
               <dl className={layout.facts} aria-label="Récapitulatif">
                 {[
                   { k: 'Modèle', v: definition.label },
-                  { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : debtorName(recipient) },
+                  { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : lost ? 'À choisir' : debtorName(recipient) },
                   ...selection,
                   { k: 'Envoi', v: channel },
                   ...options,
-                  ...(batch ? [] : [{ k: 'Montant réclamé', v: formatCents(letterAmount(template, recipient, indemnity && allowsIndemnity)) }]),
+                  ...(batch || lost ? [] : [{ k: 'Montant réclamé', v: formatCents(letterAmount(template, recipient, indemnity && allowsIndemnity)) }]),
                 ].map((line) => (
                   <div key={line.k}>
                     <dt>{line.k}</dt>
@@ -565,6 +579,8 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   </div>
                 ))}
               </dl>
+              <div ref={reasons} />
+              {lost && <Alerte tone="danger" compact text="Choisissez d’abord un débiteur." />}
               {batch && filters.failed && (
                 <Alerte
                   tone="danger"
@@ -609,18 +625,34 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   text="Aucun premier courrier n’est enregistré pour ce dossier. Le premier courrier est toujours la relance amiable en lettre recommandée avec AR : rien ne part par e-mail ni par courrier simple avant lui, et chaque relance suivante rappelle sa référence et sa date."
                 />
               )}
-              <div className={css.actions}>
-                {!batch && <Bouton variant="secondary" label="Enregistrer le brouillon" onPress={() => void draft()} />}
-                {!downloadOnly && <Bouton variant="secondary" label="Générer le PDF" disabled={fileBlocked} onPress={generate} />}
-                <Bouton
-                  label={downloadOnly ? 'Générer le PDF' : batch ? `Générer et envoyer (${count})` : 'Générer et envoyer'}
-                  disabled={blocked}
-                  loading={comparing}
-                  onPress={() => void send()}
-                />
-              </div>
             </div>
           </Carte>
+          {/* In sight whatever the step (26/12/2026): what leaves, to whom, and its buttons. */}
+          <div role="region" aria-label="Envoi du courrier" className={css.sendBar}>
+            <span className={layout.text}>
+              <strong>
+                {definition.label} · {batch ? `${count} débiteurs` : lost ? 'débiteur à choisir' : debtorName(recipient)}
+              </strong>
+              {stopped ? (
+                <Bouton variant="link" size="sm" label="Pourquoi l’envoi est bloqué" onPress={() => reasons.current?.scrollIntoView({ block: 'center' })} />
+              ) : (
+                <span className={layout.hint}>
+                  {channel}
+                  {!batch && ` · ${formatCents(letterAmount(template, recipient, indemnity && allowsIndemnity))}`}
+                </span>
+              )}
+            </span>
+            {!batch && !lost && <Bouton variant="link" size="sm" label="Enregistrer le brouillon" onPress={() => void draft()} />}
+            <div className={css.actions}>
+              {!downloadOnly && <Bouton variant="secondary" label="Générer le PDF" disabled={fileBlocked} onPress={generate} />}
+              <Bouton
+                label={downloadOnly ? 'Générer le PDF' : batch ? `Générer et envoyer (${count})` : 'Générer et envoyer'}
+                disabled={blocked}
+                loading={comparing}
+                onPress={() => void send()}
+              />
+            </div>
+          </div>
         </div>
         <section aria-label="Aperçu du document" className={css.preview}>
           <div className={css.previewHead}>
@@ -653,8 +685,8 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
             <Case label="Surligner les champs remplis automatiquement" checked={marked} onToggle={setMarked} />
           </div>
           <div className={css.paper} tabIndex={compact ? 0 : undefined}>
-            {examples.length === 0 ? (
-              <Alerte tone="info" compact text="Aucun exemple à afficher pour cette sélection." />
+            {examples.length === 0 || lost ? (
+              <Alerte tone="info" compact text={lost ? 'Choisissez un débiteur pour voir son courrier.' : 'Aucun exemple à afficher pour cette sélection.'} />
             ) : (
               <Letter
                 firm={data.firm}

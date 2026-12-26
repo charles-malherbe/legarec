@@ -1,7 +1,7 @@
 import { letterAmount, letterTotals, type LetterRecipient } from '@legarec/contracts';
 import { PUBLIC_DATA } from '@legarec/platform';
 import { http, HttpResponse } from 'msw';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { axeViolations, wholeText } from '../../../../../packages/ui/src/testing';
@@ -534,4 +534,52 @@ it('downloads from the line and opens the case from the debtor (22/12/2026)', as
   expect(list.getByRole('button', { name: 'Télécharger BL-2026-10-02 (contestation).pdf' })).toBeEnabled();
   // Not before the antivirus has read it.
   expect(list.getByRole('button', { name: 'Télécharger Avis de virement 20-11-2026.pdf' })).toBeDisabled();
+});
+it('writes to the debtor of the case one comes from (26/12/2026)', async () => {
+  openAs('cl', '/documents/rediger?dossier=helio');
+  expect(await screen.findByRole('button', { name: /Groupe Hélio/ })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(screen.getByRole('radio', { name: /Relance amiable/ }));
+  expect(within(screen.getByRole('region', { name: 'Envoi du courrier' })).getByText(/Relance amiable · Groupe Hélio/)).toBeVisible();
+});
+it('puts nobody in the place of a debtor the list does not hold', async () => {
+  openAs('cl', '/documents/rediger?dossier=ancien');
+  expect(await screen.findByText(/n’est pas dans la liste/)).toBeVisible();
+  expect(screen.queryByRole('button', { pressed: true, name: /Bâtiplus SAS/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Générer le PDF' })).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: /Bâtiplus SAS/ }));
+  expect(screen.queryByText(/n’est pas dans la liste/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeEnabled();
+});
+it('goes from one document to the next with the arrows, the preview following', async () => {
+  openAs('cl', '/documents');
+  const list = within(await screen.findByRole('table', { name: 'Documents' }));
+  const rows = () => list.getAllByRole('button').filter((item) => item.dataset.document);
+  await waitFor(() => expect(rows().length).toBeGreaterThan(2));
+  rows()[0]!.focus();
+  await userEvent.keyboard('{ArrowDown}');
+  expect(rows()[1]).toHaveFocus();
+  expect(rows()[1]).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.keyboard('{End}');
+  expect(rows().at(-1)).toHaveFocus();
+  await userEvent.keyboard('{Home}{ArrowUp}');
+  expect(rows()[0]).toHaveAttribute('aria-pressed', 'true');
+});
+it('takes a file dropped anywhere on the page, once', async () => {
+  openAs('cl', '/documents');
+  const title = await screen.findByRole('heading', { name: 'Documents', level: 1 });
+  const file = new File(['%PDF-1.4'], 'facture.pdf', { type: 'application/pdf' });
+  const carried = { dataTransfer: { files: [file], types: ['Files'] } };
+  fireEvent.dragOver(title, carried);
+  expect(screen.getByText('Relâchez pour ajouter les fichiers')).toBeInTheDocument();
+  fireEvent.drop(title, carried);
+  expect(screen.queryByText('Relâchez pour ajouter les fichiers')).toBeNull();
+  expect(await screen.findByRole('button', { name: 'Importer (1)' })).toBeVisible();
+  // Over the zone, the zone receives it: never twice.
+  const second = new File(['%PDF-1.4 b'], 'facture-2.pdf', { type: 'application/pdf' });
+  fireEvent.drop(screen.getByText('Déposez vos fichiers ici'), {
+    dataTransfer: { files: [second], items: [{ kind: 'file', type: second.type, getAsFile: () => second }], types: ['Files'] },
+  });
+  expect(await screen.findByRole('button', { name: 'Importer (2)' })).toBeVisible();
+  expect(screen.queryByRole('alert')).toBeNull();
 });

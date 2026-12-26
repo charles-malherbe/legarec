@@ -1,5 +1,5 @@
 import { useDropzone } from 'react-dropzone';
-import { useId, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useState } from 'react';
 import { Bouton } from './Bouton';
 import css from './DepotFichiers.module.css';
 import { Icone } from './Icone';
@@ -27,6 +27,8 @@ export interface DepotFichiersProps {
   states?: (EtatFichier | undefined)[];
   /** While the files are sent: nothing is added nor removed. */
   busy?: boolean;
+  /** A file dropped anywhere on the page is added too, as in a software (26/12/2026). */
+  wholePage?: boolean;
 }
 
 /** « 820 Ko », « 2,4 Mo »: as the file explorer says it. */
@@ -43,7 +45,7 @@ const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size &&
  * files are only listed here: the API reads and checks them (real type, ClamAV). Each refused file says why, a file
  * already listed is not added twice, and the page may show where each file stands once sent (03/12/2026).
  */
-export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files, onChange, states, busy }: DepotFichiersProps) {
+export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files, onChange, states, busy, wholePage }: DepotFichiersProps) {
   const [problems, setProblems] = useState<string[]>([]);
   const hintId = useId();
   const extensions = accept.split(',').map((item) => item.trim().toLowerCase());
@@ -69,13 +71,50 @@ export function DepotFichiers({ label, hint, accept, multiple, maxMb = 10, files
     noClick: true,
     noKeyboard: true,
     useFsAccessApi: false,
+    preventDropOnDocument: !wholePage,
     onDrop: (accepted, rejected) => add([...accepted, ...rejected.map((item) => item.file)]),
   });
+  const [over, setOver] = useState(false);
+  const inZone = useEffectEvent((event: DragEvent) => !!zone.rootRef.current?.contains(event.target as Node));
+  const dropped = useEffectEvent((event: DragEvent) => {
+    setOver(false);
+    // Over the zone, the zone receives it.
+    if (!inZone(event)) add([...(event.dataTransfer?.files ?? [])]);
+  });
+  useEffect(() => {
+    if (!wholePage) return;
+    const stop = new AbortController();
+    const listen = (type: 'dragover' | 'dragleave' | 'drop', act: (event: DragEvent) => void) =>
+      window.addEventListener(
+        type,
+        (event) => {
+          if (event.dataTransfer?.types.includes('Files')) act(event);
+        },
+        { signal: stop.signal },
+      );
+    listen('dragover', (event) => {
+      event.preventDefault();
+      setOver(!inZone(event));
+    });
+    // Out of the window, never from one element of the page to the next.
+    listen('dragleave', (event) => void (event.relatedTarget === null && setOver(false)));
+    listen('drop', (event) => {
+      event.preventDefault();
+      dropped(event);
+    });
+    return () => stop.abort();
+  }, [wholePage]);
   const shown = zone.isDragReject ? 'reject' : zone.isDragAccept ? 'accept' : 'idle';
   const total = files.reduce((sum, file) => sum + file.size, 0);
   const removable = files.filter((_file, index) => !states?.[index]?.locked);
   return (
     <div className={css.root}>
+      {over && !busy && (
+        <div aria-hidden className={css.page}>
+          <Icone icon="upload" size={22} />
+          Relâchez pour ajouter {multiple ? 'les fichiers' : 'le fichier'}
+        </div>
+      )}
       <div
         {...zone.getRootProps({ className: css.drop })}
         data-accept={shown === 'accept' || undefined}

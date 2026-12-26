@@ -177,10 +177,24 @@
   gap: var(--sp-6);
   align-items: start;
 }
+.models {
+  container: models / inline-size;
+}
+/* Two by two, or all on one line: never one model alone on the second (26/12/2026). */
 .choices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-2);
+}
+@container models (max-width: 19rem) {
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container models (min-width: 42rem) {
+  .choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .choice {
   display: flex;
@@ -238,6 +252,32 @@
 /* As in the mockup, the main action takes the rest of the line, beside the others while they fit. */
 .actions > :last-child {
   flex: 1 1 auto;
+}
+/* What leaves and its buttons, at the foot of the steps: it stays there while they scroll, where the window leaves room. */
+.sendBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+.sendBar > :first-child {
+  flex: 1 1 11rem;
+}
+.sendBar > .actions {
+  flex: 1 1 17rem;
+}
+@media (min-width: 768px) and (min-height: 540px) {
+  .sendBar {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+  }
 }
 .previewHead {
   display: flex;
@@ -589,6 +629,10 @@
     max-height: calc(100dvh - 2 * var(--sp-5));
     overflow-y: auto;
   }
+  /* The title bar and the status bar of the application. */
+  :global(html[data-frame]) .aside {
+    max-height: calc(100dvh - 2 * var(--sp-5) - 4.5rem);
+  }
   .aside .back {
     display: none;
   }
@@ -628,5 +672,70 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+}
+
+/*
+ * « Tous les documents » in the desktop application, at its usual size (26/12/2026): the categories on their own lines above,
+ * so that the preview stands beside the list and follows the document chosen, as in any software. On the site, it stays under.
+ */
+@container library (min-width: 62rem) and (max-width: 83.99rem) {
+  :global(html[data-frame]) .grid3 {
+    grid-template-columns: minmax(0, 1fr) 18.5rem;
+    gap: var(--sp-4);
+    --tableau-gutter: var(--sp-3);
+  }
+  :global(html[data-frame]) .pick {
+    gap: var(--sp-2);
+  }
+  :global(html[data-frame]) .pick > :first-child {
+    min-width: 2.75rem;
+    padding-inline: var(--sp-1);
+  }
+  :global(html[data-frame]) .side {
+    display: contents;
+  }
+  :global(html[data-frame]) .nav,
+  :global(html[data-frame]) .side > :global(#import-documents) {
+    grid-column: 1 / -1;
+  }
+  :global(html[data-frame]) .side > :global(#import-documents) {
+    order: 2;
+  }
+  :global(html[data-frame]) .nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-1);
+  }
+  :global(html[data-frame]) .nav .category {
+    flex: 0 0 auto;
+    width: auto;
+    padding-inline: var(--sp-2);
+    white-space: nowrap;
+  }
+  :global(html[data-frame]) .nav .trashEntry {
+    margin-top: 0;
+    border-top: 0;
+    border-radius: var(--r-sm);
+  }
+  :global(html[data-frame]) .grid3 > .aside,
+  :global(html[data-frame]) .grid3 > :nth-child(3) {
+    grid-column: auto;
+  }
+  :global(html[data-frame]) .grid3 > .trash {
+    grid-column: 1 / -1;
+  }
+  :global(html[data-frame]) .aside {
+    display: block;
+    position: sticky;
+    top: var(--sp-5);
+    max-height: calc(100dvh - 2 * var(--sp-5) - 4.5rem);
+    overflow-y: auto;
+  }
+  :global(html[data-frame]) .aside .viewer {
+    margin-right: var(--sp-5);
+  }
+  :global(html[data-frame]) .aside .back {
+    display: none;
   }
 }

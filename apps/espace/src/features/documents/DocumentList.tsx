@@ -11,7 +11,7 @@ import {
 import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { ApiError } from '../../app/api';
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { useChange } from '../../app/data';
 import { counted, eachOf, isBigGroup, namesOf } from '../../shared/groupAction';
@@ -29,6 +29,8 @@ interface Props {
   state: EtatListeProps | undefined;
   current: DocumentItem | undefined;
   onPick: (id: string) => void;
+  /** The arrows, Home and End go from one document to the next, its preview following (26/12/2026); the focus stays in the list. */
+  onBrowse?: (id: string) => void;
   /** The Director's checkboxes (06/12/2026). */
   selection?: { selected: string[]; onChange: (ids: string[]) => void };
 }
@@ -91,10 +93,21 @@ function TrashButton({ item }: { item: DocumentItem }) {
 }
 
 /** The documents of the page, as a table or as tiles: picking one shows it in the detail. */
-export function DocumentList({ items, view, state, current, onPick, selection, inCase }: Props) {
+export function DocumentList({ items, view, state, current, onPick, onBrowse, selection, inCase }: Props) {
+  const browse = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[event.key];
+    if (!onBrowse || !step || event.altKey || event.ctrlKey || event.metaKey) return;
+    const rows = [...(event.currentTarget.closest('table, [data-tiles]')?.querySelectorAll<HTMLElement>('[data-document]') ?? [])];
+    const next = rows[Math.max(0, Math.min(rows.length - 1, rows.indexOf(event.currentTarget) + step))];
+    if (!next?.dataset.document) return;
+    event.preventDefault();
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: 'nearest' });
+    onBrowse(next.dataset.document);
+  };
   if (view === 'grid' && !state)
     return (
-      <div className={css.tiles}>
+      <div data-tiles className={css.tiles}>
         {items.map((item) => (
           <button
             key={item.id}
@@ -103,6 +116,7 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
             data-document={item.id}
             aria-pressed={item.id === current?.id}
             onClick={() => onPick(item.id)}
+            onKeyDown={browse}
           >
             <span aria-hidden className={css.thumb}>
               <Badge label={item.kind} tone={CATEGORY_TONE[item.category]} />
@@ -138,7 +152,14 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
           width: '38%',
           card: 'title',
           render: (row) => (
-            <button type="button" className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)}>
+            <button
+              type="button"
+              className={css.pick}
+              data-document={row.id}
+              aria-pressed={row.id === current?.id}
+              onClick={() => onPick(row.id)}
+              onKeyDown={browse}
+            >
               <Badge label={row.kind} tone={CATEGORY_TONE[row.category]} />
               <span className={layout.text}>
                 <span className={layout.strong}>
