@@ -93,7 +93,7 @@ Sur un poste avec Android Studio :
 pnpm --filter @legarec/mobile run prebuild
 ```
 
-puis `./gradlew :app:assembleRelease` dans `apps/mobile/android`. Icône : `node scripts/icones-android.mjs`.
+puis `./gradlew :app:assembleRelease` dans `apps/mobile/android`. Icône : `node scripts/icones-android.mjs` (emblème couleur sur fond blanc, version d'une seule couleur pour les icônes à thème d'Android 13, emblème négatif pour l'écran d'ouverture).
 
 ## Firebase (notifications)
 Sans lui, l'application se construit et marche : elle répond seulement « Les notifications ne sont pas encore disponibles sur ce téléphone. » Une seule fois, le cabinet :
