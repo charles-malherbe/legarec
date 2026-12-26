@@ -185,7 +185,6 @@ describe('e-mails', () => {
   });
   it('shows the signature at the end of the message being written, without any mobile number nor link', async () => {
     openAs('cl', '/e-mails');
-    await userEvent.click(await screen.findByRole('button', { name: /Rédiger/ }));
     // Under the text, in the frame of the editor: of an answer, then of a new message, which takes the place of the list.
     for (const name of [/^Votre réponse/, /^Message/]) {
       if (name.test('Message')) await userEvent.click(screen.getByRole('button', { name: /Rédiger/ }));

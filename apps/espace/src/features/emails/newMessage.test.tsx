@@ -175,7 +175,8 @@ describe('the writing and the search of the e-mails (26/12/2026)', () => {
     await userEvent.type(screen.getByPlaceholderText('Débiteur, SIRET, objet…'), 'mistral contestons');
     expect(await list.findByText(/dans toute la messagerie$/)).toBeVisible();
     expect(asked).toEqual([{ query: 'mistral contestons' }]);
-    expect(list.getAllByRole('listitem')).toHaveLength(1);
+    // The rows alone: the pages under them are a list too.
+    expect(within(list.getByRole('list', { name: 'Messages' })).getAllByRole('listitem')).toHaveLength(1);
     expect(await axeViolations(container)).toEqual([]);
   });
 });
