@@ -125,6 +125,9 @@ describe('what a route receives', () => {
       'POST /staff/cases/reminders/preview',
       'POST /staff/cases/search',
       'POST /staff/documents/:id/cases',
+      // The letter as it would leave, and whom it may go to (26/12/2026): readings, nothing is kept.
+      'POST /staff/documents/compose/preview',
+      'POST /staff/documents/compose/recipients',
       'POST /staff/documents/search',
       // An address checked as it is typed (19/12/2026): a reading, the address in the body.
       'POST /staff/email-check',
