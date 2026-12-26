@@ -1,5 +1,5 @@
 import { companyName, fullName, handlesAsManager, phoneText, type CallTarget, directs } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Champ, SuggestionIA, Tableau, Toolbar, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Champ, Information, SuggestionIA, Tableau, Toolbar, useToast } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { useCurrentUser } from '../../app/session';
@@ -405,17 +405,19 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
                 </div>
               </SuggestionIA>
             )}
-            <details className={layout.details}>
-              <summary>Écoute, fichier et conservation</summary>
-              <p className={layout.hint}>
-                Écoute réservée au Directeur et au Responsable du recouvrement ; chaque écoute est notée au journal d’audit. Démonstration : aucun son n’est lu
-                et rien n’est noté.
-              </p>
-              <p className={layout.hint}>
-                Fichier déposé par 3CX dans /enregistrements/{selected.extension} : son nom donne le poste, le numéro, la date et l’identifiant de l’appel. Le
-                fichier reste sur le serveur, 6 mois ; Legarec garde son chemin.
-              </p>
-            </details>
+            <div className={layout.inline}>
+              <span className={layout.hint}>Écoute, fichier et conservation</span>
+              <Information title="Écoute, fichier et conservation">
+                <p>
+                  Écoute réservée au Directeur et au Responsable du recouvrement ; chaque écoute est notée au journal d’audit. Démonstration : aucun son n’est
+                  lu et rien n’est noté.
+                </p>
+                <p>
+                  Fichier déposé par 3CX dans /enregistrements/{selected.extension} : son nom donne le poste, le numéro, la date et l’identifiant de l’appel. Le
+                  fichier reste sur le serveur, 6 mois ; Legarec garde son chemin.
+                </p>
+              </Information>
+            </div>
           </aside>
         )}
       </div>

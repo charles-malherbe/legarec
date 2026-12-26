@@ -18,7 +18,11 @@ describe('the score BODACC', () => {
     expect(within(figures as HTMLElement).getByText(/\/100$/u)).toBeVisible();
     expect(within(figures as HTMLElement).getByText('Élevé')).toBeVisible();
     const shown = await card();
-    expect(shown.getByText(/Risque de ne pas recouvrer la créance d’après le BODACC : 0 = aucun signe, 100 = risque maximal/u)).toBeVisible();
+    expect(shown.getByText(/^Indicatif, aucune décision automatique\./u)).toBeVisible();
+    // What the scale means is behind the « i » of the card (26/12/2026).
+    await userEvent.click(shown.getByRole('button', { name: 'Informations : Score de risque' }));
+    expect(screen.getByRole('dialog', { name: 'Score de risque' })).toHaveTextContent('0 = aucun signe, 100 = risque maximal');
+    await userEvent.keyboard('{Escape}');
     for (const factor of ['Procédure collective', 'Radiation', 'Comptes non déposés', 'Changements récents', 'Ancienneté de l’entreprise'])
       expect(shown.getAllByText(factor)[0]).toBeInTheDocument();
     expect(shown.getByText('60 / 90')).toBeVisible();

@@ -110,7 +110,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'La page [Applications Legarec](/app) (espace.legarec.fr/app) réunit les téléchargements. Android : scannez le QR code avec le téléphone, ou touchez « Télécharger sur Google Play » ; si la page est introuvable, demandez votre invitation au support. iPhone et iPad : application en attente de développement. Windows et Mac : application en développement.',
+            text: 'La page [Applications Legarec](/app) (espace.legarec.fr/app) réunit les téléchargements. Android : scannez le QR code avec le téléphone, ou touchez « Télécharger sur Google Play » ; si la page est introuvable, demandez votre invitation au support. Windows et Mac : téléchargez l’application avec le bouton de votre ordinateur ; le bouton « i » dit quoi faire si Windows ou Mac affiche un avertissement.',
           },
         ],
       },
@@ -151,6 +151,7 @@ export const ARTICLES: Article[] = [
               '« Créer » range ses actions comme le menu : débiteur, créancier ou import de factures ; relance planifiée ou échéancier ; courrier, selon vos droits. La lettre affichée à droite ouvre l’action quand la liste est ouverte.',
               'Au survol, le point d’interrogation (« Centre d’aide ») et la cloche disent leur nom. La cloche affiche les notifications, chacune avec l’icône de son sujet (paiement, message, échéance, créancier, système) ; la pastille rouge compte celles non lues (« 99+ » au-delà). Un message d’information ou de réussite se ferme avec sa croix « Masquer le message » ; il revient s’il change. Un avertissement, une erreur ou un message qui demande une action reste affiché. Votre avatar, tout à droite, suivi de votre nom sur un grand écran (1440 px et plus), ouvre le menu du compte, dans cet ordre : votre nom et « Voir mon profil » ; le statut 3CX si vous avez un poste (« Disponible », « En pause », « Absent », côte à côte, le détail du statut choisi en dessous) ; « Affichage », avec « Mode malvoyant » (voir [régler l’affichage](/aide/regler-l-affichage)) et le thème ; « Raccourcis clavier » ; puis, en bas, « Verrouiller » et « Se déconnecter ».',
               'Le menu de votre compte mène à votre profil par le bouton « Voir mon profil », en haut à droite ; Sécurité et connexion, Notifications et Préférences sont des onglets de [Mon compte](/compte). « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
+              'Un petit « i » à côté d’un titre ou d’un champ ouvre une fenêtre avec les explications complémentaires. Fermez-la avec la croix, la touche Échap ou un clic à côté.',
             ],
           },
         ],

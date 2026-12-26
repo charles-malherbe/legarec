@@ -9,7 +9,7 @@ import {
   type SettingsHub,
   type SettingsSection,
 } from '@legarec/contracts';
-import { LigneChiffres, Bouton, Carte, Icone, Indicateur, Reglage, type IconName, type IndicateurProps } from '@legarec/ui';
+import { LigneChiffres, Bouton, Carte, Icone, Indicateur, Reglage, type IconName, type IndicateurProps, explained } from '@legarec/ui';
 import { useId } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { useApi } from '../../app/data';
@@ -206,7 +206,7 @@ function AiFeaturesCard({ block, ...rest }: CardProps) {
   };
   const on = block.fields.filter((field) => isChoice(field) && rest.checkedOf(field.id, field.checked)).length;
   return (
-    <Carte title={block.title} description={block.description} badge={count(block.fields)} badgeTone={on > 0 ? 'violet' : 'neutral'} padding="none">
+    <Carte title={block.title} {...explained(block.description)} badge={count(block.fields)} badgeTone={on > 0 ? 'violet' : 'neutral'} padding="none">
       {groups.map((group, index) => (
         <section key={group.label} aria-labelledby={`${id}-${index}`} className={css.group}>
           <div className={css.groupHead}>
@@ -232,7 +232,7 @@ function AiGuardsCard({ block, ...rest }: CardProps) {
   const fixed = block.fields.filter((field) => field.kind === 'switch' && field.locked && field.checked);
   const others = block.fields.filter((field) => !fixed.includes(field));
   return (
-    <Carte title={block.title} description={block.description} badge={fixed.length > 0 ? 'Toujours actifs' : undefined} badgeTone="success" padding="none">
+    <Carte title={block.title} {...explained(block.description)} badge={fixed.length > 0 ? 'Toujours actifs' : undefined} badgeTone="success" padding="none">
       {fixed.length > 0 && (
         <ul className={css.guards}>
           {fixed.map((field) => (

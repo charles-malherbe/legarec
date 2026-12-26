@@ -423,7 +423,7 @@ function Template({ item }: { item: TemplateDetail }) {
             </Carte>
             <Carte
               title="Texte du modèle"
-              description="Le cabinet écrit le texte, partie par partie ; la mise en page, les listes et les mentions imposées sont ajoutées par Legarec. Modifiez le texte dans l’espace, contrôlé à mesure que vous écrivez ; ou téléchargez le fichier texte, modifiez-le sans toucher aux titres « ## … », puis importez-le. Les champs de fusion s’écrivent {{debiteur.raison_sociale}}."
+              info="Le cabinet écrit le texte, partie par partie ; la mise en page, les listes et les mentions imposées sont ajoutées par Legarec. Modifiez le texte dans l’espace, contrôlé à mesure que vous écrivez ; ou téléchargez le fichier texte, modifiez-le sans toucher aux titres « ## … », puis importez-le. Les champs de fusion s’écrivent {{debiteur.raison_sociale}}."
             >
               <div className={layout.stack}>
                 <div className={css.file}>
@@ -511,7 +511,7 @@ function Template({ item }: { item: TemplateDetail }) {
             </Carte>
             <Carte
               title="Mentions imposées"
-              description={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} Le texte du modèle ne les contient pas : Legarec les place.`}
+              info={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} Le texte du modèle ne les contient pas : Legarec les place.`}
               footer="Textes validés par le cabinet."
             >
               <ul className={layout.body}>

@@ -39,7 +39,7 @@ export function InvoiceProposals({ query }: { query: ProposalsView }) {
   return (
     <Carte
       title="Propositions"
-      description="Virements reçus que les règles de pointage rapprochent des factures d’un débiteur. Rien n’est enregistré sans votre validation."
+      info="Virements reçus que les règles de pointage rapprochent des factures d’un débiteur. Rien n’est enregistré sans votre validation."
       padding="none"
     >
       <Tableau

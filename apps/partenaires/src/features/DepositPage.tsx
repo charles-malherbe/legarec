@@ -215,7 +215,8 @@ function Batch() {
     <section aria-label="Import en lot" className={css.panel}>
       <DepotFichiers
         label="Déposez votre fichier CSV ou Excel"
-        hint="Une ligne par facture · Plusieurs e-mails ou téléphones d’un débiteur : sur ses différentes lignes, ou dans la même case séparés par « | » · Les PDF des factures peuvent être joints dans un fichier .zip"
+        hint="Une ligne par facture · PDF des factures dans un fichier .zip"
+        info="Plusieurs e-mails ou téléphones d’un débiteur : sur ses différentes lignes, ou dans la même case séparés par « | »."
         accept=".csv,.xlsx,.zip"
         files={files}
         onChange={(next) => void analyse(next)}

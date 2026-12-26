@@ -353,7 +353,7 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
       }}
     >
       <PageHeader title="Nouveau créancier" description="Fiche, contacts, mandat et compte bancaire" />
-      <Carte title="1. Identité" description="Reprise sur les courriers, les factures et dans l’espace créancier">
+      <Carte title="1. Identité" info="Reprise sur les courriers, les factures et dans l’espace créancier">
         <IdentityFields
           value={identity}
           onChange={(next) => {
@@ -374,13 +374,13 @@ function Create({ managers, bankAccess, rate }: { managers: { id: string; name: 
           }}
         />
       </Carte>
-      <Carte title="2. Interlocuteurs" description="Le principal reçoit les relevés, les factures et les demandes d’accord">
+      <Carte title="2. Interlocuteurs" info="Le principal reçoit les relevés, les factures et les demandes d’accord">
         <ContactFields value={contacts} onChange={setContacts} errors={errors} />
       </Carte>
       <Carte title="3. Mandat" description="Conditions appliquées aux dossiers confiés" badge="Convention à déposer" badgeTone="warning">
         <MandateFields value={mandate} onChange={setMandate} errors={errors} />
       </Carte>
-      <Carte title="4. Compte de reversement" description="Directeur et, par délégation, Responsable du recouvrement. IBAN chiffré.">
+      <Carte title="4. Compte de reversement" info="Directeur et, par délégation, Responsable du recouvrement. IBAN chiffré.">
         {bankAccess ? (
           <div className={layout.form}>
             <Champ
@@ -574,7 +574,7 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
           void save();
         }}
       >
-        <Carte title="1. Identité" description="Reprise sur les courriers, les factures et dans l’espace créancier">
+        <Carte title="1. Identité" info="Reprise sur les courriers, les factures et dans l’espace créancier">
           <IdentityFields
             value={identity}
             onChange={setIdentity}
@@ -591,7 +591,7 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
             }}
           />
         </Carte>
-        <Carte title="2. Interlocuteurs" description="Le principal reçoit les relevés, les factures et les demandes d’accord">
+        <Carte title="2. Interlocuteurs" info="Le principal reçoit les relevés, les factures et les demandes d’accord">
           <ContactFields value={contacts} onChange={setContacts} errors={errors} />
         </Carte>
         <Carte title="5. Espace créancier">

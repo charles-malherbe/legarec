@@ -16,7 +16,7 @@ import {
 } from '@legarec/contracts';
 import { searchCompanies, vatNumberOf, type CompanyHit } from '@legarec/platform';
 import { useEffect, useState } from 'react';
-import { Badge, Bouton, Carte, Champ, ChampAdresse, ChampTelephone, FicheSirene, Identifiant, Reglage, useDebouncedValue } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, ChampAdresse, ChampTelephone, FicheSirene, Identifiant, Reglage, useDebouncedValue, explained } from '@legarec/ui';
 import css from './Settings.module.css';
 
 type Block = SettingsSection['blocks'][number];
@@ -250,7 +250,7 @@ export function FirmCard({ block, fields, valueOf, problems, disabled: locked, o
     }
   };
   return (
-    <Carte title={block.title} description={block.description} padding="none">
+    <Carte title={block.title} {...explained(block.description)} padding="none">
       {block.id === 'legal' && (
         <LegalFromSiren
           siren={value('siren')}
@@ -350,7 +350,7 @@ function HostName({
       error={error}
       disabled={disabled}
       placeholder="OVH, Scaleway, o2switch…"
-      help="Le répertoire Sirene propose les entreprises de ce nom ; en choisir une remplit aussi l’adresse de son siège."
+      info="Le répertoire Sirene propose les entreprises de ce nom ; en choisir une remplit aussi l’adresse de son siège."
       suggestions={{
         label: 'Entreprises du répertoire Sirene',
         items: hits.map((hit) => ({ value: hit.siren, label: hit.name, hint: [hit.postalCode, hit.city].filter(Boolean).join(' ') })),

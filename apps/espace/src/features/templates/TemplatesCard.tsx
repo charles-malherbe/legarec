@@ -113,7 +113,7 @@ export function TemplatesCard() {
   return (
     <Carte
       title="Modèles de documents"
-      description="Courriers, LRAR, e-mails et SMS de recouvrement, factures, devis, contrats et avoirs du cabinet. Chaque modification est validée par le Directeur avant d’être utilisée."
+      info="Courriers, LRAR, e-mails et SMS de recouvrement, factures, devis, contrats et avoirs du cabinet. Chaque modification est validée par le Directeur avant d’être utilisée."
       padding="none"
       // Facturation has one template for each of its documents (24/12/2026): none is added there.
       actionLabel={edits && !transactional && tab !== 'BILLING' ? 'Ajouter un modèle' : undefined}

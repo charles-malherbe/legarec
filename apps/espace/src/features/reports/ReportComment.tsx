@@ -61,7 +61,7 @@ export function ReportComment({ creditor, period }: { creditor: string; period: 
   const decide = (id: string, decision: 'ACCEPTED' | 'IGNORED' | 'PENDING') => change(`/reports/ai-comment/${id}`, { method: 'PUT', body: { decision } });
 
   return (
-    <Carte title="Commentaire de la période" description="Quelques phrases sur les chiffres de la période, à valider avant d’entrer dans le PDF.">
+    <Carte title="Commentaire de la période" info="Quelques phrases sur les chiffres de la période, à valider avant d’entrer dans le PDF.">
       <div className={layout.stack}>
         {waiting ? (
           <p role="status" className={layout.muted}>
