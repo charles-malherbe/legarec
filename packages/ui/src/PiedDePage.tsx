@@ -32,13 +32,6 @@ export function PiedDePage({ variant = 'barre', mandant, note, helpHref, maxWidt
             {helpHref && <Link to={helpHref}>Aide</Link>}
           </nav>
         </div>
-        {/* The credit of the maker of the sites (asked by the user, 26/12/2026). */}
-        <p className={css.credit}>
-          Tous droits réservés · Site réalisé par{' '}
-          <a href="https://charles-malherbe.com" target="_blank" rel="noopener">
-            Charles MALHERBE
-          </a>
-        </p>
       </div>
     </footer>
   );
