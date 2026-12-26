@@ -252,14 +252,14 @@ describe('the display, once signed in', () => {
     const mine = { ...currentSession()!.preferences, theme: 'light' as const, display: LOW_VISION_PRESET, displayChosen: true };
     state.preferences.set(userId, mine);
     await open('/compte?onglet=preferences');
-    const theme = within(await screen.findByRole('group', { name: 'Thème' }));
+    const theme = within(await screen.findByRole('radiogroup', { name: 'Thème' }));
     expect(screen.queryByText('Mode malvoyant')).toBeNull();
     expect(document.documentElement.dataset.textSize).toBe('100');
     await userEvent.click(theme.getByRole('radio', { name: 'Sombre' }));
     await waitFor(() => expect(state.preferences.get(userId)).toMatchObject({ theme: 'dark', display: LOW_VISION_PRESET }));
     expect(document.documentElement.dataset.theme).toBe('dark');
     await userEvent.click(screen.getByRole('button', { name: /^Compte de/u }));
-    expect(screen.getByRole('radiogroup', { name: 'Thème' })).toBeVisible();
+    expect(within(screen.getByRole('region', { name: 'Compte' })).getByRole('radiogroup', { name: 'Thème' })).toBeVisible();
     expect(screen.queryByRole('button', { name: /Mode malvoyant/u })).toBeNull();
   });
 });
