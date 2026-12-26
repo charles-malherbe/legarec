@@ -1,5 +1,6 @@
 // Walks through the application on the emulator, as a finger would, and keeps a picture of each step. Usage: node infra/ci/android-parcours.mjs demo|real <directory>
 import { writeFileSync } from 'node:fs';
+import { sameMark } from './android-marque.mjs';
 import { adb, look, see, shell, tap, wait } from './android-ecran.mjs';
 
 const [, , kind, screens] = process.argv;
@@ -808,6 +809,19 @@ const STEPS = {
         await see('248 débiteurs');
         await tap('Menu');
         await see('Mon compte');
+      },
+    ],
+    [
+      // « L. » at the same place on every page, on a phone and on a tablet (request of the user, 26/12/2026).
+      'marque',
+      () => {
+        const pictures = (...names) => names.map((name) => `${screens}/${kind}-${name}.png`);
+        const dark = ['accueil', 'debiteurs', 'relances', 'e-mails', 'rapports', 'fiche'].map((name) => `sombre-${name}`);
+        const enlarged = ['accueil', 'debiteurs', 'fiche'].map((name) => `grand-texte-${name}`);
+        sameMark(
+          pictures('accueil', 'debiteurs', 'creanciers', 'menu', 'fiche', 'relances', 'documents', 'compte', 'parametres', 'aide', ...dark, ...enlarged),
+        );
+        sameMark(pictures('tablette', 'tablette-debiteurs', 'tablette-fiche'));
       },
     ],
   ],

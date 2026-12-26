@@ -1,10 +1,12 @@
 import { Tabs } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BellAndMark } from '../../features/Bell';
 import { useShell } from '../../lib/data';
 import { hasActions, menuOf } from '../../lib/menu';
 import { useUser } from '../../lib/session';
 import type { IconName } from '../../ui/icons';
+import { useBarHeight } from '../../ui/bar';
 import { useGutter } from '../../ui/gutter';
 import { Icon } from '../../ui/kit';
 import { Mark } from '../../ui/Mark';
@@ -16,9 +18,11 @@ const TABS: [name: string, title: string, icon: IconName][] = [
   ['creanciers', 'Créanciers', 'building'],
   ['menu', 'Menu', 'menu'],
 ];
+const HomeEnd = () => <BellAndMark />;
 export default function TabsLayout() {
   const colors = useColors();
   const gutter = useGutter();
+  const barHeight = useBarHeight();
   const { bottom } = useSafeAreaInsets();
   const user = useUser();
   const waiting = hasActions(menuOf(user, useShell({ live: true }).data?.counts));
@@ -27,7 +31,7 @@ export default function TabsLayout() {
       // The pages keep to the middle of a large screen, never the blue bar above them. The home page sees to it by itself.
       screenLayout={({ route, children }) => (route.name === 'index' ? children : <View style={{ flex: 1, paddingHorizontal: gutter }}>{children}</View>)}
       screenOptions={{
-        headerStyle: { backgroundColor: colors.nuit },
+        headerStyle: { backgroundColor: colors.nuit, height: barHeight },
         headerTintColor: '#FFFFFF',
         headerTitleStyle: { fontWeight: '700' },
         headerRight: Mark,
@@ -46,7 +50,8 @@ export default function TabsLayout() {
             name={name}
             options={{
               title,
-              headerShown: name !== 'index',
+              // The home page greets in the same bar, which goes on below it: no line between the two.
+              ...(name === 'index' && { headerTitle: `Bonjour ${user.firstName}`, headerRight: HomeEnd, headerShadowVisible: false }),
               sceneStyle: { backgroundColor: colors['surface-2'] },
               tabBarAccessibilityLabel: dot ? `${title}, des actions vous attendent` : title,
               tabBarIcon: ({ focused }) => (
