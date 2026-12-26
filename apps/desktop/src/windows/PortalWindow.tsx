@@ -11,6 +11,7 @@ import { hasCasePane } from '../frame/pane';
 import { SidePane } from '../frame/SidePane';
 import { AboutContext } from '../frame/about';
 import type { About } from '../native/bridge';
+import { OwnMailbox } from '../mail/OwnMailbox';
 import { UpdateWindow } from './UpdateWindow';
 
 /** The portal itself, every screen of it, in the frame of the application; `detached`: a case in its own window. */
@@ -19,7 +20,7 @@ export function PortalWindow({ about, detached }: { about: About; detached: bool
     () => ({
       Frame: detached ? CaseFrame : DesktopFrame,
       pageClassName: frame.page,
-      ...(detached ? {} : { CasePane, SidePane, hasCasePane }),
+      ...(detached ? {} : { CasePane, SidePane, hasCasePane, OwnMailbox }),
       ownIncomingCall: true,
       // The notifications of the system say it, whatever window is in front.
       quiet: true,

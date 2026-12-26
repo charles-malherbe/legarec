@@ -1,5 +1,5 @@
 [workspace]
-members = ["core"]
+members = ["core", "mail"]
 
 [workspace.package]
 edition = "2024"
@@ -30,6 +30,7 @@ tauri-build = { version = "2.8.1", default-features = false }
 
 [dependencies]
 legarec-core = { path = "core" }
+legarec-mail = { path = "mail" }
 tauri = { version = "2.13.1", default-features = false, features = ["wry", "compression", "common-controls-v6", "tray-icon", "image-png", "macos-private-api"] }
 tauri-plugin-autostart = "2.7.0"
 tauri-plugin-dialog = "2.9.0"

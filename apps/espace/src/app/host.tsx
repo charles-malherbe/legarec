@@ -41,6 +41,8 @@ export interface PortalHost {
   hasCasePane?: () => boolean;
   /** What is chosen in a page, beside it where the window is wide enough, else where the page draws it. */
   SidePane?: ComponentType<{ label: string; children: ReactNode }>;
+  /** « Ma boîte personnelle », beside that of the firm in E-mails: the application alone can reach it. */
+  OwnMailbox?: ComponentType;
   /** The window of an incoming call is drawn by the application, above the other ones. */
   ownIncomingCall?: boolean;
   /** A window that is not the main one: what has just been received is said there. */
