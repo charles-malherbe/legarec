@@ -414,7 +414,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Appuyez sur « / » ou Ctrl K (Cmd K sur Mac), ou cliquez dans le champ de recherche en haut.',
-              'Tapez un nom, un numéro SIRET ou SIREN, ou un numéro de facture.',
+              'Tapez un nom, un numéro SIRET ou SIREN, un numéro de facture, ou un numéro de téléphone entier pour savoir quel débiteur appelle.',
               'Avant de taper : vos dossiers récents, les actions permises à votre rôle (« Nouveau débiteur », « Nouveau créancier »…) et toutes les pages qui vous sont ouvertes. Une action se trouve aussi en la tapant : « nouveau deb ».',
               'Les résultats sont groupés : Débiteurs, Créanciers, Factures, puis Pages, Paramètres (chaque section, par son titre ou son contenu) et Aide (les articles) ; le nom du groupe reste en haut de la liste quand elle défile. Les mots tapés sont en gras dans chaque résultat. Choisissez avec les flèches ↑ ↓ ou la souris, ouvrez avec Entrée ou un clic ; Échap, ou un clic à côté de la fenêtre, la ferme.',
               'Accents et majuscules ne comptent pas, et chaque mot tapé est cherché, dans n’importe quel ordre : « param tech » trouve « Paramètres techniques », « durand fromagerie » trouve « Fromagerie Durand », et le nom du créancier ajouté à celui du débiteur réduit la liste. Une référence de dossier tapée en entier vient en premier. Tant que la réponse n’est pas arrivée, une roue tourne à la place de la loupe, et « Recherche… » s’affiche si rien n’est encore trouvé.',

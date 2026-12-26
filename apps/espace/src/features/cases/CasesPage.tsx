@@ -194,7 +194,7 @@ export function CasesPage() {
     query,
     empty: 'Aucun débiteur dans ce statut',
     emptyText: 'Les débiteurs apparaissent ici dès que leurs factures sont importées.',
-    noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro SIRET, SIREN ou de facture.',
+    noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro SIRET, SIREN, de facture ou de téléphone.',
     errorTitle: 'Impossible de charger les débiteurs',
     onRetry: () => void refetch(),
     onClear: () => setQuery(''),
