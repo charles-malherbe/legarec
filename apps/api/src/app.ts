@@ -1,6 +1,8 @@
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule, type AppParts } from './app.module';
+import { ApiDescription } from './modules/open/docs.controller';
+import { describeApi } from './openapi';
 import { openRequest } from './platform/http/context';
 import { portalOf } from './platform/http/origin';
 import { currentAppOnly, jsonOnly, portalsOnly, securityHeaders } from './platform/http/security';
@@ -40,6 +42,7 @@ export async function createApp(parts: AppParts): Promise<NestExpressApplication
   app.useBodyParser('json', { limit: '1mb', type: 'application/json' });
   // A file is the whole body, up to 15 Mo, on the routes that expect one.
   app.useBodyParser('raw', { limit: FILE_MAX_BYTES, type: (request) => UPLOADS.some((pattern) => pattern.test((request as { path?: string }).path ?? '')) });
+  app.get(ApiDescription, { strict: false }).source = () => describeApi(app);
   app.enableShutdownHooks();
   return app;
 }

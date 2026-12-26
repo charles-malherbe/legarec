@@ -273,6 +273,8 @@ describe('rights of the roles inside', () => {
       // Scheduled reports (lot U): set by the Director and the manager, read by their recipients (policies).
       // Service accounts of n8n (lot X): read in Paramètres techniques, never the digest of the token; written by their functions.
       'service_accounts SELECT (created_at, created_by, id, last_used_at, name, renewed_at, revoked_at, revoked_by, scopes)',
+      // API keys (26/12/2026): everything but the digest, for the Director and the Developer (policy).
+      'api_keys SELECT (created_at, created_by, expires_at, id, last_used_at, name, revoked_at, revoked_by)',
       'scheduled_reports INSERT (active, frequency, recipients, template_id, title)',
       'scheduled_reports SELECT (active, created_at, created_by, frequency, id, last_run_on, recipients, template_id, title, updated_at)',
       'scheduled_reports UPDATE (active, frequency, recipients, template_id, title, updated_at)',
@@ -892,6 +894,9 @@ describe('rights of the roles inside', () => {
       'service_accounts INSERT (created_by, id, name, scopes, token_hash)',
       'service_accounts SELECT (id, last_used_at, name, revoked_at, scopes, token_hash)',
       'service_accounts UPDATE (last_used_at, renewed_at, revoked_at, revoked_by, token_hash)',
+      'api_keys INSERT (created_by, expires_at, id, name, token_hash)',
+      'api_keys SELECT (created_by, expires_at, id, last_used_at, name, revoked_at, token_hash)',
+      'api_keys UPDATE (last_used_at, revoked_at, revoked_by, token_hash)',
       // Remittances and invoices of the firm: their functions only.
       'billing_documents INSERT (*)',
       'billing_documents SELECT (*)',
@@ -1423,6 +1428,9 @@ describe('rights on the functions', () => {
     // Service accounts (lot X): managed by the team, resumed by the sign-in of /service alone.
     ...['create_service_account', 'renew_service_account', 'revoke_service_account'].map((name) => [name, ['staff']] as [string, string[]]),
     ['resume_service_account', ['auth']],
+    // API keys (26/12/2026): made and revoked by the team, resumed by the sign-in of /open alone.
+    ...['create_api_key', 'revoke_api_key'].map((name) => [name, ['staff']] as [string, string[]]),
+    ['resume_api_key', ['auth']],
     // A dispute said on the phone (06/12/2026): the case in dispute, and back with the sheet while its toast lasts.
     ...['dispute_by_call', 'undo_call_dispute'].map((name) => [name, ['staff']] as [string, string[]]),
     // « Lever la contestation » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
@@ -1618,6 +1626,7 @@ describe('rights on the functions', () => {
       'calls_over_cap record_incoming_call take_incoming_call note_incoming_call telephony_ready telephony_key',
       'record_presence colleague_presence',
       'create_service_account renew_service_account revoke_service_account resume_service_account',
+      'create_api_key revoke_api_key resume_api_key',
       'dispute_by_call undo_call_dispute lift_dispute hold_case resume_case end_hold',
       'partner_file partner_agreement',
       // « Directeur signataire » (question 378).

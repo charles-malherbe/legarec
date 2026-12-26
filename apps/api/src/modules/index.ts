@@ -107,7 +107,11 @@ import { ServicesStatusController } from './support/services-status.controller';
 import { SupportController } from './support/support.controller';
 import { SecretsController } from './vault/secrets.controller';
 import { ServiceAccountsController, ServiceController } from './service-accounts/service-accounts.controller';
+import { ApiKeys } from './auth/api-keys';
 import { ServiceTokens } from './auth/service-tokens';
+import { ApiKeysController } from './open/api-keys.controller';
+import { ApiDescription, DocsController } from './open/docs.controller';
+import { OpenController } from './open/open.controller';
 import { MailboxesController } from './mailboxes/mailboxes.controller';
 import { EmailsController } from './emails/emails.controller';
 import { SmsController } from './sms/sms.controller';
@@ -151,6 +155,9 @@ export const controllers: Type[] = [
   TeamController,
   SecretsController,
   ServiceAccountsController,
+  ApiKeysController,
+  OpenController,
+  DocsController,
   ServiceController,
   MailboxesController,
   EmailsController,
@@ -192,6 +199,8 @@ export const providers: Provider[] = [
   Sessions,
   SessionResolver,
   ServiceTokens,
+  ApiKeys,
+  ApiDescription,
   SecondFactors,
   SessionViews,
   SignIn,

@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { readFileSync } from 'node:fs';
 import { act, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -35,7 +36,7 @@ it('says the return first, then the time left second by second, days included (1
   show('2026-12-16T08:30:00.000Z');
   const countdown = screen.getByText('Retour prévu le 16/12/2026 vers 09 h 30').closest('div')!;
   // The sentence comes before the figures, which a screen reader does not read every second.
-  expect(countdown.textContent).toMatch(/^Retour prévu le 16\/12\/2026 vers 09 h 30Temps restant/u);
+  expect(countdown.textContent).toMatch(/^Retour prévu le 16\/12\/2026 vers 09\u00a0h\u00a030Temps restant/u);
   const left = within(countdown).getByText('Temps restant').parentElement!;
   expect(left).toHaveAttribute('aria-hidden', 'true');
   expect(left.querySelector('ul')).toHaveTextContent('01jour16heures30minutes00seconde');
@@ -78,4 +79,26 @@ it('says the message of the firm as plain text, when the scheduled maintenance s
   expect(document.body.textContent?.indexOf('Message du cabinet')).toBeLessThan(document.body.textContent?.indexOf('Retour prévu') ?? 0);
   vi.useRealTimers();
   expect(await axeViolations(document.body)).toEqual([]);
+});
+
+it('draws the page served by Caddy in the dark theme of the portals, not in navy on navy (26/12/2026)', () => {
+  const root = `${import.meta.dirname}/../../..`;
+  const page = readFileSync(`${root}/infra/caddy/maintenance/index.html`, 'utf8');
+  const styles = readFileSync(`${root}/packages/tokens/src/styles.css`, 'utf8');
+  const dark = /:root\[data-theme='dark'\] \{[^}]*--encre:[^}]*\}/u.exec(styles)![0];
+  const drawn = /prefers-color-scheme: dark\) \{[\s\S]*?:root \{([^}]*)\}/u.exec(page)![1]!;
+  const names = {
+    page: 'surface-2',
+    card: 'surface',
+    line: 'border',
+    'badge-bg': 'warning-bg',
+    'badge-fg': 'warning-fg',
+    fill: 'marine',
+    'fill-hover': 'marine-hover',
+  };
+  for (const [here, token] of Object.entries(names)) {
+    const value = new RegExp(`--${here}: (#\\w{6});`, 'u').exec(drawn)?.[1];
+    expect(value, here).toBeDefined();
+    expect(dark, here).toContain(`--${token}: ${value};`);
+  }
 });
