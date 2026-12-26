@@ -50,20 +50,23 @@ function Horloge() {
 
 /**
  * The navy of the firm all around a card (14/12/2026, the lock screen; 25/12/2026, the sign-in screens of the desktop
- * application): on a wide screen, the brand, the portal, and with `clock` the time and the date on the left, the card on the right. In the
+ * application). With `clock`, the lock screen: on a wide screen, the brand, the portal, the time and the date on the left, the card
+ * on the right. Without it, to sign in: one column in the middle, the brand over the card (26/12/2026). In the
  * application, the window is moved by any empty place of it, as by a title bar.
  */
 export function CadreMarine({ children, clock }: { children: ReactNode; clock?: boolean }) {
   const native = !!nativeHost();
   const drag = { 'data-tauri-drag-region': native ? '' : undefined };
   return (
-    <div data-brand data-application={native || undefined} {...drag} className={css.root}>
-      <header className={css.side} data-clock={clock || undefined} data-dark {...drag}>
+    <div data-brand data-application={native || undefined} data-clock={clock || undefined} {...drag} className={css.root}>
+      <header className={css.side} data-dark {...drag}>
         <Marque size="lg" />
-        <div className={css.moment} {...drag}>
-          <span className={css.kicker}>Portail interne Legarec</span>
-          {clock && <Horloge />}
-        </div>
+        {clock && (
+          <div className={css.moment} {...drag}>
+            <span className={css.kicker}>Portail interne Legarec</span>
+            <Horloge />
+          </div>
+        )}
       </header>
       {children}
     </div>
