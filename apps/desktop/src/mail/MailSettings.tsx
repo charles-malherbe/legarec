@@ -1,12 +1,12 @@
 import { Alerte, Bouton, Case, Champ, PageHeader } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { native, type MailAccount, type Tried } from '../native/bridge';
 import { cardHtml, cardText, isOfFirm } from './card';
 import { NameFields, trimmed } from './NameFields';
 import css from './OwnMailbox.module.css';
 import { providerOf, troubleText } from './providers';
-import { SignaturePreview, SignatureWindow, type Signed } from './SignatureWindow';
+import { SignaturePage, SignaturePreview, type Signed } from './SignaturePage';
 import { isGood, TriedServers } from './Tried';
 
 /** `SIGNATURE` of mail.rs. */
@@ -39,6 +39,13 @@ export function MailSettings({
   const [signature, setSignature] = useState(account.signature);
   const [card, setCard] = useState(account.card);
   const [signing, setSigning] = useState(false);
+  const names = useRef<HTMLElement>(null);
+  const signed = useRef(false);
+  // Back from the page of the signature: the keyboard is where it was left.
+  useEffect(() => {
+    if (!signing && signed.current) names.current?.focus();
+    signed.current = signing;
+  }, [signing]);
   const [signReplies, setSignReplies] = useState(account.signReplies);
   const [imap, setImap] = useState(account.imap);
   const [smtp, setSmtp] = useState(account.smtp);
@@ -102,11 +109,13 @@ export function MailSettings({
     }
     setPending(null);
   };
+  // What is typed in the settings waits here meanwhile.
+  if (signing) return <SignaturePage address={account.address} start={{ name, card }} onSave={sign} onClose={() => setSigning(false)} />;
   return (
     <>
       <PageHeader title="Réglages de la boîte" description={`${account.address}, sur cet ordinateur seulement`} />
       <form className={css.settings} aria-label="Réglages de la boîte" onSubmit={(event) => void save(event)}>
-        <section className={layout.card} aria-labelledby="boite-envoi">
+        <section ref={names} tabIndex={-1} className={layout.card} aria-labelledby="boite-envoi">
           <h2 id="boite-envoi">Nom et signature</h2>
           <NameFields value={name} onChange={setName} />
           {card ? (
@@ -192,8 +201,6 @@ export function MailSettings({
           <Bouton variant="danger-outline" label="Retirer cette boîte" disabled={pending !== null} onPress={onRemove} />
         </div>
       </form>
-      {/* Outside the form of the settings: its own must not send this one. */}
-      {signing && <SignatureWindow address={account.address} start={{ name, card }} onSave={sign} onClose={() => setSigning(false)} />}
     </>
   );
 }

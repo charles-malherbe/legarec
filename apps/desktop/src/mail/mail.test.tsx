@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answers, asked as commands, forgetNative } from '../testing/native';
 import { OwnMailbox } from './OwnMailbox';
 import { isMicrosoft, providerOf } from './providers';
-import { SignatureWindow } from './SignatureWindow';
+import { SignaturePage } from './SignaturePage';
 import { useWatchUnread } from './unread';
 
 vi.mock('@legarec/espace/src/app/session', () => ({ useCurrentUser: () => ({ userId: 'u-1', firstName: 'Camille', lastName: 'Laurent' }) }));
@@ -297,7 +297,11 @@ describe('the personal mailbox', () => {
     show();
     await userEvent.click(await screen.findByRole('button', { name: 'Réglages de la boîte' }));
     await userEvent.click(screen.getByRole('button', { name: 'Créer ma signature' }));
-    const window = within(await screen.findByRole('dialog', { name: 'Créer ma signature' }));
+    // A page, not a window over the settings: these leave the screen, and come back.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Créer ma signature' })).toBeVisible();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Réglages de la boîte' })).toBeNull();
+    const window = within(screen.getByRole('form', { name: 'Signature' }));
     const seen = () => window.getByTitle<HTMLIFrameElement>('Aperçu de la signature').srcdoc;
     expect(seen()).toContain('Camille LAURENT');
     // A function of the list, or one that is written.
@@ -338,12 +342,12 @@ describe('the personal mailbox', () => {
     expect(seen()).not.toContain('<img');
     expect(window.queryByLabelText('Logo')).toBeNull();
     await userEvent.click(window.getByRole('button', { name: 'Enregistrer la signature' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Réglages de la boîte' })).toBeVisible();
     const signature = 'Camille LAURENT\nTél. 06 39 98 12 34, poste 12\nmoi@exemple.fr\n20 Avenue de Segur, 75007 Paris\nSIREN 130 025 265';
     expect(asked('mail_change')).toMatchObject([
       { address: 'moi@exemple.fr', change: { signature, card: { extension: '12', siren: '130025265', main: '#FCBE03', accent: '#FCBE03' }, password: null } },
     ]);
-    // The settings stay open, with the signature drawn.
+    // Back in the settings, with the signature drawn.
     expect(screen.getByTitle('Aperçu de la signature')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     await userEvent.click(await screen.findByRole('button', { name: /^Rédiger/ }));
@@ -372,12 +376,7 @@ describe('the personal mailbox', () => {
     const onSave = vi.fn(() => Promise.resolve(true));
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <SignatureWindow
-          address="cl@legarec.fr"
-          start={{ name: { firstName: 'Camille', lastName: 'LAURENT' }, card: null }}
-          onSave={onSave}
-          onClose={vi.fn()}
-        />
+        <SignaturePage address="cl@legarec.fr" start={{ name: { firstName: 'Camille', lastName: 'LAURENT' }, card: null }} onSave={onSave} onClose={vi.fn()} />
       </QueryClientProvider>,
     );
     const seen = () => screen.getByTitle<HTMLIFrameElement>('Aperçu de la signature').srcdoc;
