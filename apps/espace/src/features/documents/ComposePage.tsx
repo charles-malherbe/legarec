@@ -25,6 +25,7 @@ import {
   type SendingOutcome,
   type LetterRecipient,
   type ComposedTemplate,
+  caseLabel,
 } from '@legarec/contracts';
 import {
   AffichageCompact,
@@ -203,7 +204,9 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
     .map((item, at) => ({ item, position: at }))
     .filter(({ item }) =>
       words.every((word) =>
-        searchWords([item.name, item.creditor, item.reference, ...item.invoices.map((one) => one.number)].join(' ')).some((part) => part.startsWith(word)),
+        searchWords([item.name, item.creditor, item.reference, item.register?.siret ?? '', ...item.invoices.map((one) => one.number)].join(' ')).some((part) =>
+          part.startsWith(word),
+        ),
       ),
     );
   const shownRecipients = matches.slice(0, RECIPIENTS_SHOWN);
@@ -456,7 +459,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                             <strong>{debtorName(item)}</strong>
                             <span className={layout.hint}>
                               {companyName(item.creditor)} · {`${item.invoices.length}\u00a0${item.invoices.length > 1 ? 'factures' : 'facture'}`} ·{' '}
-                              {item.reference}
+                              <TexteIdentifiants text={caseLabel(item.register?.siret, item.reference)} />
                             </span>
                           </span>
                           <strong className={layout.num}>{formatCents(letterTotals(item, false).principal)}</strong>

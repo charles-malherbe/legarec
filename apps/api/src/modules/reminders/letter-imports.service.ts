@@ -128,9 +128,9 @@ export class LetterImportsService {
     const sought = rows.filter((row) => row.recipient_postal_code !== null).map((row) => row.id);
     if (sought.length)
       for (const found of await tx.$queryRaw<(LetterImportCase & { letter: string })[]>`
-        SELECT i.id AS letter, s.id, s.reference, s.debtor, s.creditor
+        SELECT i.id AS letter, s.id, s.reference, s.siret, s.debtor, s.creditor
         FROM letter_imports i CROSS JOIN LATERAL (
-          SELECT c.id, c.reference, coalesce(c.deposited_name, d.name) AS debtor, k.name AS creditor
+          SELECT c.id, c.reference, c.debtor_siret AS siret, coalesce(c.deposited_name, d.name) AS debtor, k.name AS creditor
           FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
           WHERE c.anonymized_at IS NULL AND replace(c.debtor_postal_code, ' ', '') = replace(i.recipient_postal_code, ' ', '')
             AND app.can_act_on_case(c.officer_id)

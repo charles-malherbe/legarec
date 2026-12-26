@@ -25,6 +25,8 @@ export const letterImportAsk = z.object({ since: z.iso.date() });
 export const letterImportCase = z.object({
   id: z.string(),
   reference: z.string(),
+  /** The SIRET of the debtor, shown before the number of the case (`caseLabel`); null for a person. */
+  siret: z.string().nullable().optional(),
   debtor: z.string(),
   creditor: z.string(),
 });

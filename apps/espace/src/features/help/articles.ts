@@ -110,7 +110,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'La page [Applications Legarec](/app) (espace.legarec.fr/app) réunit les téléchargements. Android : scannez le QR code avec le téléphone, ou touchez « Télécharger sur Google Play » ; si la page est introuvable, demandez votre invitation au support. iPhone et iPad : application en attente de développement. Windows et Mac : application en développement.',
+            text: 'La page [Applications Legarec](/app) (espace.legarec.fr/app) réunit les téléchargements. Android : scannez le QR code avec le téléphone, ou touchez « Télécharger sur Google Play » ; si la page est introuvable, demandez votre invitation au support. Windows et Mac : téléchargez l’application avec le bouton de votre ordinateur ; le bouton « i » dit quoi faire si Windows ou Mac affiche un avertissement.',
           },
         ],
       },
@@ -151,6 +151,7 @@ export const ARTICLES: Article[] = [
               '« Créer » range ses actions comme le menu : débiteur, créancier ou import de factures ; relance planifiée ou échéancier ; courrier, selon vos droits. La lettre affichée à droite ouvre l’action quand la liste est ouverte.',
               'Au survol, le point d’interrogation (« Centre d’aide ») et la cloche disent leur nom. La cloche affiche les notifications, chacune avec l’icône de son sujet (paiement, message, échéance, créancier, système) ; la pastille rouge compte celles non lues (« 99+ » au-delà). Un message d’information ou de réussite se ferme avec sa croix « Masquer le message » ; il revient s’il change. Un avertissement, une erreur ou un message qui demande une action reste affiché. Votre avatar, tout à droite, suivi de votre nom sur un grand écran (1440 px et plus), ouvre le menu du compte, dans cet ordre : votre nom et « Voir mon profil » ; le statut 3CX si vous avez un poste (« Disponible », « En pause », « Absent », côte à côte, le détail du statut choisi en dessous) ; « Affichage », avec « Mode malvoyant » (voir [régler l’affichage](/aide/regler-l-affichage)) et le thème ; « Raccourcis clavier » ; puis, en bas, « Verrouiller » et « Se déconnecter ».',
               'Le menu de votre compte mène à votre profil par le bouton « Voir mon profil », en haut à droite ; Sécurité et connexion, Notifications et Préférences sont des onglets de [Mon compte](/compte). « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
+              'Un petit « i » à côté d’un titre ou d’un champ ouvre une fenêtre avec les explications complémentaires. Fermez-la avec la croix, la touche Échap ou un clic à côté.',
             ],
           },
         ],
@@ -595,7 +596,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Débiteurs](/debiteurs) et cliquez sur « Nouveau débiteur » (touche N), ou passez par « Créer › Débiteur ».',
-              'Dans la liste, chaque débiteur tient sur trois lignes : son nom, la référence du dossier (LGR-…), puis son SIRET (ou « Particulier »).',
+              'Dans la liste, sous le nom de chaque débiteur : son SIRET. Un particulier, ou une entreprise dont le SIRET manque, garde la référence du dossier (LGR-…). La même règle vaut dans tout l’espace ; la fiche du débiteur montre toujours les deux.',
               '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
               '2. Débiteur : entreprise ou particulier. Pour une entreprise, saisissez son SIRET (14 chiffres) : la recherche dans les registres pré-remplit la fiche.',
               '3. Coordonnées : téléphones, e-mails et adresses (« Ajouter un numéro », « Ajouter une adresse »). Une adresse e-mail est contrôlée quand vous quittez le champ : voir [Adresse e-mail contrôlée à la saisie](/aide/enrichir-un-fichier#adresse-saisie).',
@@ -951,7 +952,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, sur deux lignes, la référence du dossier puis le SIRET, ou « SIRET à compléter » ; la même liste que dans [Débiteurs](/debiteurs) : un clic sur un titre de colonne trie, un clic sur « 3 factures » ouvre une bulle avec, pour chaque facture, son numéro, sa référence Legarec, celle du créancier, son échéance, son retard, ce qui reste à payer et son statut ; sur un écran étroit, chaque débiteur s’affiche en fiche), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
+            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, son SIRET ; la référence du dossier pour un particulier ou tant que le SIRET est à compléter ; la même liste que dans [Débiteurs](/debiteurs) : un clic sur un titre de colonne trie, un clic sur « 3 factures » ouvre une bulle avec, pour chaque facture, son numéro, sa référence Legarec, celle du créancier, son échéance, son retard, ce qui reste à payer et son statut ; sur un écran étroit, chaque débiteur s’affiche en fiche), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
           },
           { kind: 'p', text: 'Le Gestionnaire de créances consulte les créanciers sans pouvoir les modifier.' },
         ],
@@ -1276,7 +1277,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« Planifier une relance » ajoute une relance manuelle : tapez le nom du débiteur, de son créancier ou la référence du dossier, puis choisissez-le dans la liste ; choisissez le canal (Appel, E-mail, SMS, Courrier) et le jour, au besoin d’un clic (« Aujourd’hui », « Demain », « Dans 3 jours », « Dans une semaine ») ; l’objet est proposé selon le canal tant que vous n’en tapez pas un autre, et une phrase redit ce qui sera planifié. Rien ne part avant sa propre confirmation ; un dépassement de plafond ou des heures de contact est signalé à l’enregistrement. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
+            text: '« Planifier une relance » ajoute une relance manuelle : tapez le nom du débiteur, de son créancier, son SIRET ou la référence du dossier, puis choisissez-le dans la liste ; choisissez le canal (Appel, E-mail, SMS, Courrier) et le jour, au besoin d’un clic (« Aujourd’hui », « Demain », « Dans 3 jours », « Dans une semaine ») ; l’objet est proposé selon le canal tant que vous n’en tapez pas un autre, et une phrase redit ce qui sera planifié. Rien ne part avant sa propre confirmation ; un dépassement de plafond ou des heures de contact est signalé à l’enregistrement. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
           },
         ],
       },
@@ -1401,7 +1402,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Rédiger un courrier](/documents/rediger) (« Créer › Courrier », en haut de l’écran).',
-              'Choisissez le modèle et le mode d’envoi : un débiteur (« Rechercher un débiteur » le trouve par son nom, son créancier, la référence du dossier ou un numéro de facture ; six sont montrés à la fois), ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur, sur tous les dossiers).',
+              'Choisissez le modèle et le mode d’envoi : un débiteur (« Rechercher un débiteur » le trouve par son nom, son créancier, son SIRET, la référence du dossier ou un numéro de facture ; six sont montrés à la fois), ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur, sur tous les dossiers).',
               'Le document se remplit avec les données du dossier ; « Surligner les champs remplis automatiquement » aide à relire.',
               'Pour un seul débiteur, « Adressé à » montre sous la liste le contact et l’adresse où part le courrier, son premier courrier et sa dernière relance : vérifiez-les avant l’envoi.',
               'Choisissez l’envoi parmi les cartes : e-mail avec PDF joint, e-mail avec lien vers l’espace paiement, lettre recommandée avec AR, courrier simple ou téléchargement seul. Celui que le modèle prévoit porte la mention « conseillé ».',
@@ -2195,7 +2196,7 @@ export const ARTICLES: Article[] = [
               'Dans [E-mails](/e-mails), filtrez (À traiter, Non lus, étiquette) et ouvrez le message.',
               'Écrivez « Votre réponse », avec un modèle si besoin. « Joindre le relevé de compte » n’est proposé que pour un e-mail rattaché à un dossier.',
               'Cliquez sur « Envoyer » et confirmez. Dans l’espace paiement, la réponse s’y affiche (texte simple, 5 000 caractères au plus) et un e-mail avertit le débiteur sans reprendre le contenu. « Rédiger » écrit un nouveau message.',
-              'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · LGR-… ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; dès que le destinataire répond, la conversation apparaît dans E-mails avec son dossier, ou avec « Créancier lié ». Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
+              'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier, un SIRET ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · SIRET … ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; dès que le destinataire répond, la conversation apparaît dans E-mails avec son dossier, ou avec « Créancier lié ». Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
               'Si aucune adresse ne s’affiche, l’aide sous « Destinataire » dit pourquoi : aucune adresse connue pour cette recherche, ou des adresses trouvées dans des dossiers que vous ne suivez pas, auxquelles seul leur gestionnaire peut écrire.',
               '« Modèles proposés » : un clic remplit l’objet et le message. Les modèles suivent le destinataire, débiteur ou créancier ; un objet que vous avez écrit vous-même est gardé.',
               '« Tableau récapitulatif » ajoute à votre message, sans l’effacer, les montants du dossier : montant principal, intérêts, frais, total à payer, total payé et reste à payer, avec les factures concernées. Il apparaît dès qu’un débiteur est choisi, et dans la liste « Modèle » d’une réponse. Les montants sont ceux du moment : relisez-les si vous reprenez un brouillon.',

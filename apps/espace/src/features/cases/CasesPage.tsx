@@ -20,6 +20,7 @@ import {
   type CaseListItem,
   type ReminderPreview,
   directs,
+  caseLabel,
 } from '@legarec/contracts';
 import { euros } from './amounts';
 import {
@@ -429,17 +430,17 @@ export function CasesPage() {
                     {debtorName(row)}
                   </Link>
                   {row.companyCeased && <Badge label="Entreprise cessée" tone="danger" layout={{ alignSelf: 'flex-start' }} />}
-                  {/* Three lines (14/12/2026): the name, our reference, then the SIRET (or « Particulier »). */}
+                  {/* The name, then the SIRET; the number of the case for a person, or while the SIRET is missing (26/12/2026). */}
                   {CasePane ? (
                     <span className={layout.hint}>
-                      {row.reference} · {row.invoicesLabel}
+                      <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} /> · {row.invoicesLabel}
                     </span>
                   ) : (
                     <>
-                      <span className={layout.hint}>{row.reference}</span>
                       <span className={layout.hint}>
-                        <TexteIdentifiants text={row.identifier} />
+                        <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} />
                       </span>
+                      {caseLabel(row.identifier, '') === '' && <span className={layout.hint}>{row.identifier}</span>}
                     </>
                   )}
                   {/* Said only when the blanks are looked for (23/12/2026): the list stays as light as it was. */}

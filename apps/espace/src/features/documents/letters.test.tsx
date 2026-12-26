@@ -71,7 +71,7 @@ it('matches a letter with a case proposed, after a confirmation, and ignores ano
   const dialog = await inDialog();
   expect(dialog.getByText('Courrier simple du 04/11/2026')).toBeVisible();
   expect(dialog.getByText('Ets Valmont · 69007 Lyon')).toBeVisible();
-  expect(dialog.getByText('Garage Valmont · LGR-2026-00098')).toBeVisible();
+  expect(dialog.getByText(wholeText('Garage Valmont · SIRET 193 786 571 00094'))).toBeVisible();
   await userEvent.click(dialog.getByRole('button', { name: 'Rattacher' }));
   expect(await screen.findByText('Courrier rattaché au dossier Garage Valmont.')).toBeVisible();
   expect(await screen.findByRole('heading', { name: 'Courriers importés à rattacher (1)' })).toBeVisible();

@@ -1,5 +1,5 @@
 import { AI_JOURNAL_PAGE, aiBudgetMicro, aiJournal, canAccessTechnicalSettings, formatEuros, type SettingsSection } from '@legarec/contracts';
-import { Bouton, Carte, ChampNombre, Progression, Reglage } from '@legarec/ui';
+import { Bouton, Carte, ChampNombre, Progression, Reglage, explained } from '@legarec/ui';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import css from './Settings.module.css';
@@ -40,7 +40,7 @@ export function AiBudgetCard({ block, valueOf, problems, disabled, onChange }: A
   // The same page of the journal as the card below: one request for both.
   const { data } = useApi(aiJournal, `/ai/journal?page=1&size=${AI_JOURNAL_PAGE}`, { enabled: technical });
   return (
-    <Carte title={block.title} description={block.description} padding="none">
+    <Carte title={block.title} {...explained(block.description)} padding="none">
       {block.fields.map((field, index) => {
         const current = valueOf(field.id, field.value);
         // « Choisis dans Paramètres techniques › Assistant IA » leads there, for whoever may open it (13/12/2026).

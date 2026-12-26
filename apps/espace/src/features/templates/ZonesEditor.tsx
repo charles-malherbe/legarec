@@ -140,7 +140,7 @@ export function ZonesEditor<D extends DraftAnswer>({
   return (
     <Carte
       title="Modifier le texte dans l’espace"
-      description="Écrivez le texte de chaque partie ; la mise en page, les listes et les mentions imposées sont ajoutées par Legarec. Chaque modification est contrôlée comme un import ; « Enregistrer et contrôler » importe le texte, puis soumission et validation, comme un fichier déposé."
+      info="Écrivez le texte de chaque partie ; la mise en page, les listes et les mentions imposées sont ajoutées par Legarec. Chaque modification est contrôlée comme un import ; « Enregistrer et contrôler » importe le texte, puis soumission et validation, comme un fichier déposé."
     >
       <div className={layout.stack}>
         <div className={css.editorBar}>

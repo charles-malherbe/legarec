@@ -109,7 +109,7 @@ export function EmailsPage() {
   const inFolder = threadsOf(threads, folder).filter(inScope);
   const filtered = inFolder.filter((item) => test(item) && (label === 'all' || item.category === label));
   const rows = filtered.filter((item) =>
-    matches(query, item.from, item.email, item.subject, item.body, item.debtor, item.reference, item.siren, item.creditor),
+    matches(query, item.from, item.email, item.subject, item.body, item.debtor, item.reference, item.siren, item.siret ?? undefined, item.creditor),
   );
   const paged = pageOf(rows, page, size);
   const current = rows.find((item) => item.id === selected) ?? paged.shown[0];
@@ -226,6 +226,7 @@ export function EmailsPage() {
                   email: composer.draft.to,
                   name: composer.draft.recipient.name,
                   reference: composer.draft.recipient.reference,
+                  siret: composer.draft.recipient.siret,
                   caseId: composer.draft.caseId,
                   isDebtor: true,
                 }

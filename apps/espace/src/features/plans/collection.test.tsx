@@ -304,7 +304,7 @@ describe('uncertain sendings', () => {
     expect(await screen.findByText('2 envois incertains', {}, { timeout: 5000 })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Partie : Bâtiplus SAS, Relance par e-mail, niveau 2' }));
     const dialog = await inDialog();
-    expect(dialog.getByText('LGR-2026-00142')).toBeVisible();
+    expect(dialog.getByText(wholeText('SIRET 512 334 871 00088'))).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Noter comme parti' }));
     expect(await screen.findByText('Envoi à Bâtiplus SAS noté comme parti.')).toBeVisible();
     expect(await screen.findByText('1 envoi incertain')).toBeVisible();

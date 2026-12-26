@@ -4,11 +4,14 @@ import { Bouton } from './Bouton';
 import css from './Carte.module.css';
 import type { IconName } from './icons';
 import { TexteIdentifiants } from './Identifiant';
+import { Information } from './Information';
 import type { LayoutProps, Tone } from './types';
 
 export interface CarteProps extends LayoutProps {
   title?: string;
   description?: string;
+  /** How it works, for who needs it: behind an « i » beside the title. */
+  info?: ReactNode;
   badge?: string;
   badgeTone?: Tone;
   actionLabel?: string;
@@ -32,6 +35,7 @@ export interface CarteProps extends LayoutProps {
 export function Carte({
   title,
   description,
+  info,
   badge,
   badgeTone = 'neutral',
   actionLabel,
@@ -54,9 +58,13 @@ export function Carte({
         <div className={css.head} data-open={children ? true : undefined} data-action={actionLabel ? actionVariant : undefined}>
           <div className={css.text}>
             <div className={css.heading}>
-              <h2 className={css.title}>
-                <TexteIdentifiants text={title} />
-              </h2>
+              {/* The « i » stays beside its title, however many lines it takes. */}
+              <span className={css.named}>
+                <h2 className={css.title}>
+                  <TexteIdentifiants text={title} />
+                </h2>
+                {info && <Information title={title}>{info}</Information>}
+              </span>
               {badge && <Badge label={badge} tone={badgeTone} />}
             </div>
             {description && (

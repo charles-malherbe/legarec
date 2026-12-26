@@ -3,6 +3,7 @@ import { useId, useState, type ChangeEvent, type HTMLInputAutoCompleteAttribute,
 import { ChampDate } from './ChampDate';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
+import { Information } from './Information';
 import { useListe } from './liste';
 import css from './Champ.module.css';
 import selection from './Selection.module.css';
@@ -62,6 +63,8 @@ export interface ChampProps extends LayoutProps {
   value: string;
   placeholder?: string;
   help?: string;
+  /** Why it is asked or who sees it, behind an « i » beside the label. What must be typed stays in `help`. */
+  info?: string;
   error?: string;
   options?: Option[];
   required?: boolean;
@@ -246,16 +249,19 @@ export function Champ(props: ChampProps) {
   return (
     <div className={css.root} style={props.layout}>
       {!props.hideLabel && (
-        <label htmlFor={id} className={css.label}>
-          {label}
-          {props.required && (
-            <span aria-hidden className={css.required}>
-              {' '}
-              *
-            </span>
-          )}
-          {props.optional && !props.required && <span className={css.optional}> (facultatif)</span>}
-        </label>
+        <span className={css.labelRow}>
+          <label htmlFor={id} className={css.label}>
+            {label}
+            {props.required && (
+              <span aria-hidden className={css.required}>
+                {' '}
+                *
+              </span>
+            )}
+            {props.optional && !props.required && <span className={css.optional}> (facultatif)</span>}
+          </label>
+          {props.info && <Information title={label}>{props.info}</Information>}
+        </span>
       )}
       <div className={css.row}>
         {prefix && <span className={css.affix}>{prefix}</span>}

@@ -58,35 +58,6 @@
   color: var(--on-dark);
   text-wrap: balance;
 }
-.visual {
-  display: none;
-}
-/* The picture stands at the right of the title and of the features, where both have the room. */
-@media (min-width: 1280px) and (min-height: 700px) {
-  .pitch[data-visual] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 1fr auto auto 1fr;
-    column-gap: var(--sp-6);
-    max-width: 620px;
-  }
-  .pitch[data-visual] .headline {
-    grid-area: 2 / 1;
-  }
-  .pitch[data-visual] .features {
-    grid-area: 3 / 1;
-  }
-  .pitch[data-visual] .visual {
-    display: block;
-    grid-area: 1 / 2 / -1 / 3;
-    align-self: center;
-  }
-}
-@media (min-width: 1280px) and (max-width: 1399px) and (min-height: 700px) {
-  .pitch[data-visual] .tagline {
-    font-size: var(--fs-2xl);
-  }
-}
 .features {
   list-style: none;
   margin: 0;
@@ -201,9 +172,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-6);
-}
-.form[data-wide] {
-  max-width: 520px;
 }
 .step {
   display: flex;

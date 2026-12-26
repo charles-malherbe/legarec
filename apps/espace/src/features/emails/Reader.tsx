@@ -1,4 +1,4 @@
-import { companyName, EMAIL_CATEGORIES, emailText, formatCents, fullName, type EmailThread, type MessageTemplate } from '@legarec/contracts';
+import { companyName, EMAIL_CATEGORIES, emailText, formatCents, fullName, type EmailThread, type MessageTemplate, caseLabel } from '@legarec/contracts';
 import { Alerte, Avatar, Badge, Bouton, Icone, TexteIdentifiants, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -153,7 +153,10 @@ function LinkedCase({ mail }: { mail: EmailThread }) {
           <span className={layout.hint}>Dossier lié</span>
           <Link to={`/debiteurs/${mail.caseId}`} className={layout.strong}>
             {/* The reference stays whole on its line, underlined with the link when links are. */}
-            {companyName(mail.debtor)} · <span className={css.caseRef}>{mail.reference}</span>
+            {companyName(mail.debtor)} ·{' '}
+            <span className={css.caseRef}>
+              <TexteIdentifiants text={caseLabel(mail.siret, mail.reference)} />
+            </span>
           </Link>
           <span className={layout.hint}>Créancier : {companyName(mail.creditor)}</span>
         </span>

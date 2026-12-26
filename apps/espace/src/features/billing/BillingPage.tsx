@@ -766,7 +766,7 @@ function DocumentCreator({
   return (
     <Carte
       title="Créer depuis un modèle"
-      description="Choisissez le type et le client : l’aperçu se met à jour au fur et à mesure."
+      info="Choisissez le type et le client : l’aperçu se met à jour au fur et à mesure."
       actionLabel="Fermer"
       onAction={onClose}
     >

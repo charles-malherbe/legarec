@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  caseLabel,
   bicText,
   companyName,
   emailText,
@@ -74,5 +75,12 @@ describe('how people, companies and identifiers are shown', () => {
     expect(vatText('BE0123456789')).toBe('BE0123456789');
     expect(ibanText('fr7630006000011234567890189')).toBe('FR76 3000 6000 0112 3456 7890 189');
     expect(bicText('bnpa fr pp xxx')).toBe('BNPAFRPPXXX');
+  });
+
+  it('tells a case by the SIRET of its debtor, else its SIREN, else its number (26/12/2026)', () => {
+    expect(caseLabel('51238492000027', 'LGR-2026-00142')).toBe('SIRET 512 384 920 00027');
+    expect(caseLabel('SIRET 512 384 920 00027', 'LGR-2026-00142')).toBe('SIRET 512 384 920 00027');
+    expect(caseLabel('512384920', 'LGR-2026-00142')).toBe('SIREN 512 384 920');
+    for (const none of [null, undefined, '', 'Particulier', 'SIRET à compléter']) expect(caseLabel(none, 'LGR-2026-00142')).toBe('LGR-2026-00142');
   });
 });
