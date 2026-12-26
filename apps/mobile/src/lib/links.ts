@@ -40,27 +40,23 @@ const CHOICE = 'legarec.calls';
 export const callsWith = async (): Promise<CallsWith> => ((await Vault.getItemAsync(CHOICE).catch(() => null)) === 'phone' ? 'phone' : 'tcx');
 export const chooseCallsWith = (choice: CallsWith) => Vault.setItemAsync(CHOICE, choice);
 
-const withoutTcx = () =>
-  new Promise<'cancel' | 'tcx' | 'phone'>((answer) => {
-    const installed = hasTcx();
-    Alert.alert(
-      installed ? '3CX n’a pas pris le numéro' : '3CX n’est pas installé',
-      'Avec le téléphone, l’appel part de votre propre ligne : votre correspondant voit votre numéro, et 3CX ne garde aucune trace de l’appel.',
-      [
-        { text: 'Annuler', style: 'cancel', onPress: () => answer('cancel') },
-        { text: installed ? 'Ouvrir 3CX' : 'Installer 3CX', onPress: () => answer('tcx') },
-        { text: 'Utiliser le téléphone', onPress: () => answer('phone') },
-      ],
-      { cancelable: true, onDismiss: () => answer('cancel') },
-    );
-  });
+/** What the person answers when 3CX does not take the number: `WithoutTcx` asks, over any page. */
+export type WithoutTcxAnswer = 'cancel' | 'tcx' | 'phone';
+type Ask = (installed: boolean) => Promise<WithoutTcxAnswer>;
+let ask: Ask | null = null;
+export function askWith(window: Ask): () => void {
+  ask = window;
+  return () => {
+    if (ask === window) ask = null;
+  };
+}
 
 /** Hands the number over, and says whether an application took it: the call itself is then up to the person. */
 export async function call(phone: string): Promise<boolean> {
   const number = phoneE164(phone) ?? phone.replace(/[^\d+]/gu, '');
   if (knowsTcx && (await callsWith()) === 'tcx') {
     if (quietly(() => native?.dialWithTcx(number))) return true;
-    const answer = await withoutTcx();
+    const answer = (await ask?.(hasTcx())) ?? 'cancel';
     if (answer === 'tcx' && !openTcx()) await installTcx();
     if (answer !== 'phone') return false;
   }

@@ -35,6 +35,15 @@ const swipeTo = async (wanted) => {
   }
   await tap(wanted);
 };
+/** Scrolls down until it shows well above the bottom of the screen: at the very edge, a finger would touch the bar of the phone. */
+const reveal = async (wanted) => {
+  for (let tries = 0; tries < 10; tries += 1) {
+    if (look().some(({ text, y }) => text.includes(wanted) && y < 2000)) return;
+    shell('input', 'swipe', '500', '1500', '500', '900', '400');
+    await wait(800);
+  }
+  await see(wanted);
+};
 /** The home screen of the phone, on its first page or the next one. */
 const home = async (wanted) => {
   for (let tries = 0; tries < 3 && !shows(wanted); tries += 1) {
@@ -597,10 +606,7 @@ const STEPS = {
         await swipeTo('Préférences');
         await see('Appeler avec');
         picture('3cx-preference');
-        for (let tries = 0; tries < 8 && !shows('Ajouter le widget'); tries += 1) {
-          shell('input', 'swipe', '500', '1500', '500', '900', '400');
-          await wait(800);
-        }
+        await reveal('Ajouter le widget');
         picture('widget-propose');
         await tap('Ajouter le widget');
         await tap('Add to home screen');
