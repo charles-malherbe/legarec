@@ -5,7 +5,7 @@ import { onCentsSeparator } from '@legarec/platform';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
-import { App } from './app/App';
+import { App, loadPageAt } from './app/App';
 
 async function start() {
   // « Séparateur des centimes » of the firm (14/12/2026), as the API tells it with each answer.
@@ -15,6 +15,7 @@ async function start() {
     const { worker } = await import('./mocks/browser');
     await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
   }
+  void loadPageAt(window.location.pathname);
   const container = document.getElementById('root');
   if (container)
     createRoot(container).render(

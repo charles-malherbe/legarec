@@ -4,19 +4,22 @@ use crate::{
     net::{self, Ask, Refusal},
     notices::{self, Notice},
     preferences::{self, Shown},
-    state::{App, lock},
+    signals,
+    state::{App, Goal, lock},
     windows,
 };
 use legarec_core::{
-    addresses::{is_external, portal_page},
+    addresses::{is_external, is_phone, portal_page},
     files::{numbered, safe_name},
-    signals::Call,
+    letters::{Letter, is_email},
+    signals::{Call, Source},
 };
 use serde::Serialize;
 use std::{
     fs::OpenOptions,
     io::Write,
     path::{Path, PathBuf},
+    time::Duration,
 };
 use tauri::{
     AppHandle, Emitter, Manager, WebviewWindow,
@@ -24,6 +27,9 @@ use tauri::{
 };
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
+
+/// How long a copied password may be pasted.
+const FORGOTTEN: Duration = Duration::from_secs(60);
 
 fn header(request: &Request<'_>, name: &str) -> Option<String> {
     request.headers().get(name)?.to_str().ok().map(str::to_owned)
@@ -67,6 +73,8 @@ pub struct About {
     preferences: Shown,
     /// Whoever chose « Rester connecté » here last.
     identifier: Option<String>,
+    /// Somebody may be signed in: the first answers are asked while the screens are read.
+    signed_in: bool,
 }
 #[tauri::command]
 pub fn about(app: AppHandle) -> About {
@@ -75,6 +83,7 @@ pub fn about(app: AppHandle) -> About {
         mac: cfg!(target_os = "macos"),
         preferences: preferences::shown(&app),
         identifier: lock(&app.state::<App>().preferences).identifier.clone(),
+        signed_in: lock(&app.state::<App>().session).jar.header(crate::state::now()).is_some(),
     }
 }
 
@@ -120,7 +129,7 @@ pub fn keep_identifier(app: AppHandle, identifier: Option<String>) {
 /// A file just written: its place among the others, and whether it went to « Téléchargements ».
 #[derive(Serialize)]
 pub struct Saved {
-    id: usize,
+    pub id: usize,
     downloads: bool,
 }
 
@@ -129,21 +138,26 @@ pub struct Saved {
 pub async fn save_file(app: AppHandle, window: WebviewWindow, request: Request<'_>) -> Result<Option<Saved>, &'static str> {
     let name = safe_name(&decoded(&header(&request, "x-name").unwrap_or_default()));
     let content = bytes(&request);
+    store(&app, &window, &name, &content).await
+}
+
+/// Writes a file where the person wants it, and remembers it for « Ouvrir ».
+pub async fn store(app: &AppHandle, window: &WebviewWindow, name: &str, content: &[u8]) -> Result<Option<Saved>, &'static str> {
     let folder = app.path().download_dir().map_err(|_| "FOLDER")?;
     let ask = lock(&app.state::<App>().preferences).ask_where;
     let path = if ask {
         let (answer, chosen) = tokio::sync::oneshot::channel();
-        let mut dialog = app.dialog().file().set_parent(&window).set_title("Enregistrer sous").set_directory(&folder).set_file_name(&name);
+        let mut dialog = app.dialog().file().set_parent(window).set_title("Enregistrer sous").set_directory(&folder).set_file_name(name);
         if let Some((_, extension)) = name.rsplit_once('.') {
             dialog = dialog.add_filter(extension.to_uppercase(), &[extension]);
         }
         dialog.save_file(move |path| drop(answer.send(path)));
         let Some(path) = chosen.await.ok().flatten().and_then(|path| path.into_path().ok()) else { return Ok(None) };
         // The system has asked before writing over another file.
-        std::fs::write(&path, &content).map_err(|_| "DISK")?;
+        std::fs::write(&path, content).map_err(|_| "DISK")?;
         path
     } else {
-        write_beside(&folder, &name, &content)?
+        write_beside(&folder, name, content)?
     };
     let downloads = path.parent() == Some(folder.as_path());
     let state = app.state::<App>();
@@ -215,7 +229,7 @@ pub fn open_external(app: AppHandle, url: String) {
 
 #[tauri::command]
 pub fn notify(app: AppHandle, title: String, body: String) -> bool {
-    notices::show(&app, &Notice { title, body, page: None, silent: false })
+    notices::show(&app, &Notice { title, body, ..Notice::default() })
 }
 
 #[tauri::command]
@@ -235,7 +249,7 @@ pub fn open_page(app: AppHandle, window: WebviewWindow, page: String) {
 
 /// The page asked for, once.
 #[tauri::command]
-pub fn take_page(app: AppHandle) -> Option<String> {
+pub fn take_page(app: AppHandle) -> Option<Goal> {
     lock(&app.state::<App>().page).take()
 }
 
@@ -244,6 +258,52 @@ pub fn dismiss(window: WebviewWindow) {
     if window.label() == windows::SEARCH {
         let _ = window.hide();
     }
+}
+
+/// « Écrire à … » of the quick search: the form opens in the main window, with the address.
+#[tauri::command]
+pub fn write_to(app: AppHandle, address: String) {
+    if is_email(&address) {
+        windows::write(&app, Letter { to: address, ..Letter::default() });
+    }
+}
+
+/// Copied, never listed by the clipboard history of the system nor sent to its other devices, and gone after a minute unless
+/// something else was copied since: a password, a key.
+#[tauri::command]
+pub fn copy_secret(value: String) -> bool {
+    if value.is_empty() || value.len() > 4096 || !secret(value.clone()) {
+        return false;
+    }
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(FORGOTTEN).await;
+        if let Ok(mut clipboard) = arboard::Clipboard::new()
+            && clipboard.get_text().is_ok_and(|now| now == value)
+        {
+            let _ = clipboard.clear();
+        }
+    });
+    true
+}
+
+fn secret(value: String) -> bool {
+    #[cfg(target_os = "macos")]
+    use arboard::SetExtApple;
+    #[cfg(windows)]
+    use arboard::SetExtWindows;
+    let Ok(mut clipboard) = arboard::Clipboard::new() else { return false };
+    let set = clipboard.set();
+    #[cfg(windows)]
+    let set = set.exclude_from_monitoring();
+    #[cfg(target_os = "macos")]
+    let set = set.exclude_from_history();
+    set.text(value).is_ok()
+}
+
+/// The quick search, for a number that no case has.
+#[tauri::command]
+pub fn search(app: AppHandle) {
+    windows::toggle_search(&app);
 }
 
 #[tauri::command]
@@ -262,22 +322,26 @@ pub fn current_call(app: AppHandle) -> Option<Call> {
     lock(&app.state::<App>().signals).call.clone()
 }
 
-/// « Décrocher » keeps the window until the result of the call; « Refuser » closes it.
+/// « Décrocher » keeps the window until the result of the call; « Refuser » closes it. A call told by the extension is answered
+/// in 3CX: the API only notes it on its case.
 #[tauri::command]
 pub async fn take_call(app: AppHandle, answered: bool) -> Result<(), &'static str> {
-    {
+    let call = {
         let state = app.state::<App>();
         let mut signals = lock(&state.signals);
         signals.answered = answered;
-        if !answered {
-            signals.call = None;
-        }
-    }
+        signals.call.clone()
+    };
     if !answered {
-        windows::hide(&app, windows::CALL);
-        let _ = app.emit("call", None::<Call>);
+        signals::over(&app);
     }
-    let body = if answered { br#"{"answered":true}"#.to_vec() } else { br#"{"answered":false}"#.to_vec() };
+    let told = call.filter(|call| call.source != Source::Pbx);
+    let body = match told {
+        Some(call) if answered && !call.case_id.is_empty() => serde_json::json!({ "answered": true, "caseId": call.case_id }),
+        Some(_) => return Ok(()),
+        None => serde_json::json!({ "answered": answered }),
+    };
+    let body = body.to_string().into_bytes();
     let ask = Ask { method: "PUT".into(), path: "/calls/incoming".into(), kind: Some("application/json".into()), body, ..Ask::default() };
     match net::ask(&app, ask).await {
         Ok((head, _)) if head.status < 400 => Ok(()),
@@ -286,14 +350,19 @@ pub async fn take_call(app: AppHandle, answered: bool) -> Result<(), &'static st
 }
 #[tauri::command]
 pub fn end_call(app: AppHandle) {
-    {
-        let state = app.state::<App>();
-        let mut signals = lock(&state.signals);
-        signals.answered = false;
-        signals.call = None;
+    signals::over(&app);
+}
+
+/// Gives a number to the telephone of this computer. From a case, the window of the call follows it.
+#[tauri::command]
+pub fn dial(app: AppHandle, phone: String, call: Option<Call>) {
+    if !is_phone(&phone) {
+        return;
     }
-    let _ = app.emit("call", None::<Call>);
-    windows::hide(&app, windows::CALL);
+    let _ = app.opener().open_url(format!("tel:{phone}"), None::<&str>);
+    if let Some(call) = call {
+        signals::placed(&app, call);
+    }
 }
 
 #[tauri::command]
@@ -304,9 +373,29 @@ pub fn toggle_quiet(app: AppHandle) {
 pub fn toggle_startup(app: AppHandle) {
     preferences::toggle_startup(&app);
 }
+/// When this computer locks Legarec: after so many minutes without activity, and with the computer itself.
+#[tauri::command]
+pub fn lock_after(app: AppHandle, minutes: u8, with_computer: bool) {
+    preferences::lock_after(&app, minutes, with_computer);
+}
+
+/// The widget: open or not, in front of the other windows or not, with its amounts or not.
+#[tauri::command]
+pub fn widget(app: AppHandle, shown: bool, on_top: bool, amounts: bool) {
+    preferences::widget(&app, shown, on_top, amounts);
+}
 
 /// The menu of a right click, that of the system: on a text, in a field, or on a case.
 #[tauri::command]
 pub fn context_menu(window: WebviewWindow, kind: String, key: Option<String>) {
     let _ = menus::context(&window, &kind, key.as_deref());
+}
+
+/// The menu of what a screen shows, that of the system: the line chosen, or nothing.
+#[tauri::command]
+pub async fn choose(app: AppHandle, window: WebviewWindow, entries: Vec<menus::Entry>) -> Option<String> {
+    let (answer, chosen) = tokio::sync::oneshot::channel();
+    *lock(&app.state::<App>().menu) = Some(answer);
+    menus::choice(&window, &entries).ok()?;
+    chosen.await.ok()
 }

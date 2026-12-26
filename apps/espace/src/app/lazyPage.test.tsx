@@ -18,7 +18,8 @@ it('shows the page once its file is there, and fetches each file once for all', 
       <Page />
     </Suspense>,
   );
-  expect(await screen.findByText('La page')).toBeVisible();
+  // At once: its file is read, nothing stands for the page, even for an instant.
+  expect(screen.getByText('La page')).toBeVisible();
 });
 
 it('reads the page again, once, when its file left the server with an update', async () => {

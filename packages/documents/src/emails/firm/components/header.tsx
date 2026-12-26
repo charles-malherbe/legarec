@@ -1,11 +1,11 @@
 import type { FirmConfig } from '../config';
-import { colors, font, hidden, margin, RECOVERY_LOGO_URL } from '../theme';
+import { colors, font, hidden, margin, nameFont, padding, RECOVERY_LOGO_URL } from '../theme';
 import { has } from './utils';
 
 /**
  * En-tête des 22 e-mails de l'application (ancien partiel `en_tete`) :
  * logo si `config.logo_url` est renseigné, avec le nom du cabinet comme texte de remplacement ;
- * sinon nom et sous-titre du cabinet en texte.
+ * sinon nom du cabinet en texte.
  */
 export function FirmHeader({ config }: { config: FirmConfig }) {
   if (has(config.logo_url)) {
@@ -51,40 +51,43 @@ export function FirmHeader({ config }: { config: FirmConfig }) {
       </>
     );
   }
+  // Legarec (26/12/2026, requests of the user): the name alone, at the left as the text below, over a short gold line.
   return (
     <>
       <p
         style={{
           ...margin(0, 0, 0, 0),
-          fontFamily: font,
-          fontSize: 34,
-          lineHeight: 1.1,
+          fontFamily: nameFont,
+          fontSize: 28,
+          lineHeight: '34px',
           fontWeight: 'bold',
-          letterSpacing: 3,
+          letterSpacing: 1,
           textTransform: 'uppercase',
           color: colors.navy,
-          textAlign: 'center',
+          textAlign: 'left',
         }}
       >
         {config.firm_name}
       </p>
-      {has(config.firm_tagline) ? (
-        <p
-          style={{
-            ...margin(8, 0, 0, 0),
-            fontFamily: font,
-            fontSize: 12,
-            lineHeight: 1.4,
-            fontWeight: 'bold',
-            letterSpacing: 3,
-            textTransform: 'uppercase',
-            color: colors.muted,
-            textAlign: 'center',
-          }}
-        >
-          {config.firm_tagline}
-        </p>
-      ) : null}
+      <table role="presentation" cellSpacing={0} cellPadding={0} border={0} style={{ borderCollapse: 'collapse' }}>
+        <tbody>
+          <tr>
+            <td data-skip-in-text style={{ ...padding(0, 0, 0, 0), height: 8, fontSize: 0, lineHeight: 0 }}>
+              {'\u00A0'}
+            </td>
+          </tr>
+          <tr>
+            <td
+              data-skip-in-text
+              width="44"
+              bgcolor={colors.yellow}
+              style={{ ...padding(0, 0, 0, 0), width: 44, height: 4, fontSize: 0, lineHeight: 0, backgroundColor: colors.yellow }}
+            >
+              {'\u00A0'}
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </>
   );
 }

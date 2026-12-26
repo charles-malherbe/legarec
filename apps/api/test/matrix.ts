@@ -1572,6 +1572,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: withCases(404),
   },
   'PUT /staff/calls/incoming': { body: () => ({ answered: false }), expect: staffOf(204) },
+  // The number that rings, told by the desktop application (26/12/2026): nothing is written.
+  'POST /staff/calls/incoming': { body: () => ({ phone: '0999999999' }), expect: staffOf(200) },
   'POST /staff/calls/:id/hangup': {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/hangup`,
     expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
@@ -1767,6 +1769,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: withCases(403, { manager: 409, managerAlone: 409 }),
   },
   // A case nobody holds: not found for whoever acts on cases.
+  'POST /staff/documents/compose/preview': {
+    body: () => ({ template: 'FRIENDLY', caseId: '00000000-0000-4000-8000-000000000000', channel: 'LETTER', delay: 8, highlight: false }),
+    expect: withCases(404),
+  },
+  'POST /staff/documents/compose/recipients': { body: () => ({ query: 'aucun débiteur' }), expect: withCases(200) },
   'POST /staff/documents/compose/draft': { body: () => ({ template: 'FRIENDLY', caseId: '00000000-0000-4000-8000-000000000000' }), expect: withCases(404) },
   'POST /staff/documents/:id/share': {
     path: (test) => documentPath(test, '/share'),
@@ -2211,6 +2218,8 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/documents/:id/trash': 204,
   'POST /staff/documents/compose': 409,
   'POST /staff/documents/compose/draft': 404,
+  'POST /staff/documents/compose/preview': 404,
+  'POST /staff/documents/compose/recipients': 200,
   'POST /staff/documents/import': 200,
   'POST /staff/documents/search': 200,
   'POST /staff/emails/:id/ai-draft': 409,

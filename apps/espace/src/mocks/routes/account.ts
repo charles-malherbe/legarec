@@ -105,8 +105,6 @@ export const accountHandlers = [
         phone: '01 87 88 02 98',
         phoneHref: '+33187880298',
         firmAddress: '[ADRESSE DU CABINET]',
-        website: 'www.legarec.fr',
-        websiteUrl: 'https://www.legarec.fr',
       } satisfies MailSignature),
     ),
   ),

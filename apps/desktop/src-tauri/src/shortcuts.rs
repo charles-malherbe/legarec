@@ -2,9 +2,10 @@
 //! Each entry is a `legarec://` link: on Windows it works while the application is closed too.
 use tauri::AppHandle;
 
-const ENTRIES: [(&str, &str); 4] = [
+const ENTRIES: [(&str, &str); 5] = [
     ("Rechercher", "legarec://rechercher"),
     ("Nouveau débiteur", "legarec://debiteurs/nouveau"),
+    ("Écrire un e-mail", "legarec://ecrire"),
     ("Appels", "legarec://appels"),
     ("Relances", "legarec://relances"),
 ];

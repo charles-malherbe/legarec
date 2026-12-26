@@ -43,8 +43,6 @@ export const mailSignature = z.object({
   phone: z.string(),
   phoneHref: z.string(),
   firmAddress: z.string(),
-  website: z.string(),
-  websiteUrl: z.string(),
 });
 export type MailSignature = z.infer<typeof mailSignature>;
 export const profileForm = z.object({

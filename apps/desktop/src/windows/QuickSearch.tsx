@@ -1,13 +1,41 @@
-import { searchHit } from '@legarec/contracts';
+import { caseLabel, companyName, formatPhone, incomingCall, phoneE164, searchHit } from '@legarec/contracts';
 import { api, ApiError } from '@legarec/platform';
-import { Bouton, Logo, TexteIdentifiants, useDebouncedValue } from '@legarec/ui';
+import { Bouton, Initiale, TexteIdentifiants, useDebouncedValue } from '@legarec/ui';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { z } from 'zod';
-import { native, onNative } from '../native/bridge';
+import { native, onNative, type Call } from '../native/bridge';
+import { EMAIL } from '../native/feel';
 import { useFit } from './fit';
 import css from './QuickSearch.module.css';
 
-type SearchHit = z.infer<typeof searchHit>;
+type SearchHit = Pick<z.infer<typeof searchHit>, 'id' | 'title' | 'sub'> & { href?: string; write?: string; call?: { phone: string; from: Call | null } };
+/** A number typed or pasted: the case that has it, and the call itself (26/12/2026). */
+async function byNumber(phone: string): Promise<SearchHit[]> {
+  // An API that does not know this question yet, or a role without calls: the number can still be dialled.
+  const answer = await api(incomingCall, '/calls/incoming', { method: 'POST', body: { phone } }).catch((error: unknown) => {
+    if (error instanceof ApiError && [403, 404].includes(error.status)) return { call: null };
+    throw error;
+  });
+  const { call } = answer;
+  return [
+    ...(call
+      ? [
+          {
+            id: call.caseId,
+            title: companyName(call.company),
+            sub: `${caseLabel(call.siret, call.reference)} · ${companyName(call.creditor)}`,
+            href: `/debiteurs/${call.caseId}`,
+          },
+        ]
+      : []),
+    {
+      id: 'appeler',
+      title: `Appeler le ${formatPhone(phone)}`,
+      sub: call ? 'Avec 3CX, et le résultat noté dans ce dossier' : 'Avec 3CX. Aucun dossier ne porte ce numéro',
+      call: { phone, from: call && { ...call, source: 'placed' as const } },
+    },
+  ];
+}
 const SHOWN = 5;
 
 /** « Recherche rapide » (mock-up): above any application, by Ctrl + Alt + L or ⌥ ⌘ L. What it finds opens in the main window. */
@@ -31,8 +59,14 @@ export function QuickSearch({ mac }: { mac: boolean }) {
   useEffect(() => {
     if (!asked) return;
     let current = true;
-    api(z.array(searchHit), '/search', { method: 'POST', body: { query: asked } })
-      .then((hits) => hits.filter((hit) => hit.kind !== 'CREDITOR').slice(0, SHOWN))
+    const phone = phoneE164(asked);
+    const search = async (): Promise<SearchHit[]> =>
+      phone
+        ? byNumber(phone)
+        : EMAIL.test(asked)
+          ? [{ id: 'ecrire', title: `Écrire à ${asked}`, sub: 'Un nouveau message, dans E-mails', write: asked }]
+          : (await api(z.array(searchHit), '/search', { method: 'POST', body: { query: asked } })).filter((hit) => hit.kind !== 'CREDITOR').slice(0, SHOWN);
+    search()
       .catch((error: unknown) => {
         // Signed out or locked meanwhile: the main window says so.
         if (error instanceof ApiError && (error.status === 401 || error.status === 423)) native.openPage('/');
@@ -49,7 +83,13 @@ export function QuickSearch({ mac }: { mac: boolean }) {
   }, [asked]);
   const hits = query.trim() ? (found.hits ?? []) : [];
   const answered = !!query.trim() && found.query === query.trim();
-  const open = (hit: SearchHit | undefined) => hit && native.openPage(hit.href);
+  const open = (hit: SearchHit | undefined) => {
+    if (hit?.href) native.openPage(hit.href);
+    if (hit?.write) native.writeTo(hit.write);
+    if (!hit?.call) return;
+    native.dial(hit.call.phone, hit.call.from);
+    native.dismiss();
+  };
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') native.dismiss();
     else if (event.key === 'ArrowDown' && hits.length) setAt((at + 1) % hits.length);
@@ -61,7 +101,7 @@ export function QuickSearch({ mac }: { mac: boolean }) {
   return (
     <div ref={box} role="dialog" aria-label="Recherche rapide" className={css.root} onKeyDown={onKey}>
       <div className={css.head}>
-        <Logo size="md" iconOnly label="" />
+        <Initiale size="lg" label="" />
         <input
           ref={field}
           autoFocus
@@ -73,7 +113,7 @@ export function QuickSearch({ mac }: { mac: boolean }) {
           aria-activedescendant={hits[at] ? `resultat-${at}` : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder="Nom, SIRET ou dossier"
+          placeholder="Nom, SIRET, téléphone ou e-mail"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />

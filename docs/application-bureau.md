@@ -1,27 +1,32 @@
 # Application de bureau (Windows et Mac)
 
-`apps/desktop` : l'espace des collaborateurs dans une application pour ordinateur (`fr.legarec.bureau`), faite avec Tauri 2, d'après la maquette « Application de bureau (Tauri) ». Elle affiche **les mêmes écrans que l'espace** (`apps/espace`, le vrai `App`) : tout changement du site y arrive avec la version suivante.
+`apps/desktop` : l'espace des collaborateurs dans une application pour ordinateur (`fr.legarec.bureau`), faite avec Tauri 2, d'après la maquette « Application de bureau (Tauri) ». Elle affiche **les mêmes écrans que l'espace** (`apps/espace`, le vrai `App`) : tout changement de l'application web y arrive avec la version suivante.
 
 ## Qui fait quoi
-- **Partie écran** (`apps/desktop/src`) : la fenêtre (barre de titre, menu, volet du dossier, barre d'état), la recherche rapide, la fenêtre d'appel, la mise à jour. Elle entoure l'espace par `HostContext` (`apps/espace/src/app/host.tsx`) ; le site, lui, n'a pas d'hôte et ne change pas.
+- **Partie écran** (`apps/desktop/src`) : la fenêtre (barre de titre, menu, volet du dossier, barre d'état), la recherche rapide, la fenêtre d'appel, la mise à jour. Elle entoure l'espace par `HostContext` (`apps/espace/src/app/host.tsx`) ; l'application web, lui, n'a pas d'hôte et ne change pas.
 - **Partie native** (`apps/desktop/src-tauri`, Rust) : réseau, session, notifications, fenêtres, menus, zone de notification, fichiers, mises à jour. Les règles sans système (adresses permises, cookie, noms de fichiers, nouveautés) sont dans `core`, avec leurs tests.
 
 ## Lien avec le serveur
 - Une seule adresse : `https://api.legarec.fr/staff` (`net.rs`). La page ne parle jamais elle-même à l'API : elle demande à la partie native, qui refuse toute autre adresse.
-- **Session** : le cookie de l'API reste dans la partie native, jamais lisible par la page. En mémoire, donc oublié à la fermeture ; avec « Rester connecté », dans le gestionnaire d'identification de Windows ou le trousseau de macOS. Durées et verrouillage du site.
+- **Session** : le cookie de l'API reste dans la partie native, jamais lisible par la page. En mémoire, donc oublié à la fermeture ; avec « Rester connecté », dans le gestionnaire d'identification de Windows ou le trousseau de macOS. Durées et verrouillage de l'application web.
 - Chaque requête porte `LegarecDesktop/<version>` : la session s'appelle « Application Legarec · Windows » ou « · macOS » dans Mon compte.
 - **Version minimale** : `DESKTOP_MINIMUM` (`packages/contracts/src/desktop.ts`) ; une version plus ancienne reçoit 426. À augmenter après la mise à disposition de la nouvelle version, jamais avant.
 
-## Une application, pas un site
+## Une vraie application de bureau
 - **Notifications** : celles du système (centre de notifications de Windows, de macOS), au nom et à l'icône de Legarec. Un clic, ou « Ouvrir le dossier », ouvre la page, même plus tard. « Ne pas déranger » les range sans bruit. Retirées à la déconnexion et au verrouillage.
+- **Une notification par sujet** (26/12/2026) : celles des e-mails, de « Mes messageries » et « n nouvelles notifications » portent un nom (`tag`) ; sur Windows, la suivante prend la place de la précédente, et celle des e-mails est reprise quand tout est lu. macOS garde chacune : la bibliothèque employée ne sait pas les nommer. Windows les oublie au redémarrage.
+- **Son** : celui du système ; les e-mails ont le leur (`Notification.Mail` sur Windows, « Glass » sur macOS). « Son des notifications », dans le menu de l'icône, le coupe et garde les bannières (`sounds`). Aucun avec « Ne pas déranger » ni pendant un appel.
+- **Messages de l'application** (`Toast`) : au-dessus de la barre d'état (`--status-bar`), icône dans une pastille ronde, entrée glissée sauf « réduire les animations ». Le même message répété est compté (« 2 fois ») ; un message avec un bouton reste seul.
 - Pastille du nombre de notifications sur l'icône de la barre des tâches ou du Dock.
 - Fermer la fenêtre laisse Legarec dans la zone de notification ; « Quitter Legarec » arrête l'application.
 - Ni menu du navigateur au clic droit, ni zoom, ni rechargement de page, ni adresse au survol, ni sélection des menus et des boutons. Clic droit : menu du système (Copier, Coller, ou « Ouvrir le dossier » sur une ligne). F5 ou Ctrl+R relit les données.
 - **Ouverture** : une fenêtre reste cachée jusqu'à son premier écran dessiné (`ready`), et prend la couleur du thème (`paint`). Seule la fenêtre principale est créée au démarrage ; la recherche rapide est préparée cinq secondes après, la fenêtre d'appel au premier appel.
-- **Connexion** : le cadre de l'écran verrouillé (`CadreMarine` : logo, heure et date à gauche, carte à droite), sans la présentation, l'autre portail ni le pied de page du site (`PagePresentation`, quand un hôte natif est là). Le curseur est dans le premier champ vide ; la fenêtre se déplace par tout le fond marine. Une carte plus haute que la fenêtre défile seule.
+- **Connexion** : le cadre de l'écran verrouillé (`CadreMarine`) sur une seule colonne : logo, carte, aide et règles de sécurité. L'heure et la date, sous le logo (à côté dans une fenêtre basse), restent propres à l'écran verrouillé, sans la présentation, l'autre portail ni le pied de page de l'application web (`PagePresentation`, quand un hôte natif est là). Le curseur est dans le premier champ vide ; la fenêtre se déplace par tout le fond marine. Une carte plus haute que la fenêtre défile seule.
 - **Identifiant retenu** : avec « Rester connecté », l'identifiant (jamais le mot de passe) est gardé dans `preferences.json`, le fichier de réglages de l'application, et proposé à la connexion suivante ; une connexion sans la case l'efface.
 - **Mot de passe oublié** : l'identifiant déjà saisi suit d'un écran à l'autre, dans l'état de la page et jamais dans l'adresse. Après l'envoi, l'écran donne les trois étapes à faire et propose un nouvel envoi au bout d'une minute ; il ne dit jamais si le compte existe.
-- **Affichage** : pas de « Mode malvoyant » ni de lune avant la connexion. Le thème se choisit une fois connecté ; il est donné au système (`theme`), dont les menus suivent, et « Système » suit Windows ou macOS sans rien recharger (`followTheTheme`). Un profil en Mode malvoyant garde ce mode sur le site ; l'application montre l'affichage standard (`affichageVisible`).
+- **Taille des textes** : celle de l'application web, avec des grands titres un peu plus petits (`natif.css`, en `rem`). « Taille du texte » s'applique par-dessus.
+- **Pas de « Mode malvoyant »** (demande du 26/12/2026) : ni dans le menu du compte ni dans Mon compte › Préférences. Celui choisi dans l'application web reste dans le profil, sans s'appliquer ici (`affichageVisible`). La taille du texte, le contraste et le reste se règlent un par un.
+- **Affichage** : ni « Mode malvoyant » ni lune avant la connexion ; le dernier affichage de l'ordinateur est gardé. Le thème se choisit une fois connecté ; il est donné au système (`theme`), dont les menus suivent, et « Système » suit Windows ou macOS sans rien recharger (`followTheTheme`).
 - La barre des tâches et Alt + Tab portent le nom de la page ; l'icône signale un appel et l'avancée d'une mise à jour.
 - Touches sur Windows : Alt + ← et → (page précédente, suivante), Ctrl + W (fermer la fenêtre), Ctrl + , (préférences). Sur Mac, elles sont dans la barre des menus.
 - Edge ne garde ni ne propose ce qui est tapé dans un formulaire.
@@ -40,22 +45,86 @@
 ## Pages dans l'application (25/12/2026)
 **Référence visuelle**, choisie par l'utilisateur le 25/12/2026 : [`application-bureau-reference.png`](application-bureau-reference.png) (Débiteurs, 1280 × 800, données de démonstration). En cas de doute ou de défaut d'affichage, revenir à elle : une seule barre et un seul logo, menu à gauche, liste au centre, dossier choisi à droite, barre d'état en bas. Sous 1024 px (à la taille du texte), faute de place, le menu se replie derrière son bouton et le volet du dossier disparaît.
 
-Les écrans restent ceux de l'espace ; le site n'est pas modifié. Quatre moyens, à reprendre pour un nouvel écran :
+Les écrans restent ceux de l'espace ; l'application web n'est pas modifié. Quatre moyens, à reprendre pour un nouvel écran :
 - `AffichageCompact` (`packages/ui`), vrai dans l'application : `Toolbar` réunit trois filtres ou plus sous « Filtres » et ne répète pas « Tous les créanciers » ; `Pagination` n'écrit que le compte quand tout tient sur une page ; une page y choisit `Avis` (une ligne) à la place d'une grande alerte.
 - `data-panes` sur le conteneur des volets d'une page : ils remplissent la fenêtre et défilent chacun (`any` : toujours ; `wide` : à partir de 1280 px). Les styles de la page sont sous `:global(html[data-frame])`.
 - `SidePane` de l'hôte : le détail d'une ligne au bord de la fenêtre dès 87,5rem, à sa place dans la page sinon.
 - Bandeau « Pour le compte du Directeur » : au-dessus de la page, le menu ne descend plus.
 
+## Appels avec 3CX (26/12/2026)
+La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applications du poste se parlent directement.
+- **Appel entrant** : l'application 3CX de Windows lance un programme quand un appel sonne. Programme : `Legarec.exe` ; paramètres : `legarec://appel/%CallerNumber%`. `Link::Call` ne garde que 6 à 20 chiffres (un `+` devant) : numéro masqué ou poste interne, rien ne se passe. Le lien ne fait jamais passer la fenêtre principale devant.
+- `signals::told` demande le dossier à `POST /staff/calls/incoming` (droits de la personne connectée ; numéro dans le corps, jamais dans une adresse web ni un journal). Dossier trouvé : fenêtre d'appel en haut à droite, celle de 3CX étant en bas. Numéro inconnu : « Rechercher » ou « Fermer ». API plus ancienne, rôle sans appels, session fermée ou écran verrouillé : rien.
+- « Ouvrir le dossier » note l'appel (`PUT /staff/calls/incoming` avec `caseId`, `app.note_incoming_call`). Sans réponse de votre part, une notification silencieuse « Appel reçu » reste dans le centre de notifications. « Ne pas déranger » : cette notification seulement.
+- **Appel sortant** depuis un dossier : `startCall(numéro, dossier)` ouvre `tel:` puis la fenêtre d'appel, son chronomètre et son résultat. La page Appels garde les siens.
+- **Réglages** : clic sur « 3CX » dans la barre d'état (Mac : menu Appel). `phone.rs` lit l'application qui ouvre `tel:` ; « Essayer » suit le même chemin qu'un vrai appel.
+- Les notifications sont silencieuses pendant un appel suivi par Legarec.
+- **Résultat de l'appel** (`CallSheet.tsx`) : les huit résultats se notent dans la fenêtre d'appel, par clic ou par leur touche, avec la même route que la page « Appels ». Les factures d'une promesse sont lues dans le dossier. Aucun envoi depuis cette fenêtre.
+- **Page « Appels »** (réécrite) : l'appel en cours en haut, la fiche à droite sur toute la hauteur, la file et le script dessous. L'état suit le débiteur par son dossier, jamais par sa place dans une file relue pendant l'appel ; la fin du compte à rebours compose vraiment le numéro ; quitter une fiche non enregistrée demande une confirmation. Clic droit de la file : menu du système (`nativeHost().menu`).
+- Le nom exact des réglages de 3CX reste à vérifier sur un vrai poste.
+
+## E-mails (26/12/2026)
+- **Liens `mailto:`** : `core/src/letters.rs` lit la première adresse, l'objet et le texte (longueurs du formulaire) ; copies et fichiers demandés par le lien sont ignorés. `windows::write` ouvre le formulaire dans E-mails : le contenu passe par `take_page` puis l'état de l'historique, jamais par une adresse. Rien ne part sans « Envoyer » et sa confirmation. Un message en cours n'est jamais remplacé.
+- Legarec est **proposé** pour les adresses e-mail, jamais imposé : `installer.nsh` l'inscrit dans « Applications par défaut » de Windows (utilisateur courant), `tauri.macos.conf.json` parmi les logiciels de courrier du Mac. Ne pas ajouter `mailto` aux schémas de `tauri.conf.json` : l'installateur Windows le prendrait d'office.
+- **Nouveaux e-mails** : le compteur `unreadEmails` de `/shell` qui augmente donne une notification, sans expéditeur ni objet (elle se voit sur l'écran verrouillé de l'ordinateur). Elle compte tous ceux arrivés et pas encore vus (`Unread`, dans `core`) ; rien si la page E-mails est devant (`reads_emails`), dont la liste est relue.
+- « Écrire un e-mail » : icône de la barre des tâches ou du Dock, menu Fichier du Mac ; clic droit sur une adresse ; adresse tapée dans la recherche rapide.
+
+## Mes messageries (26/12/2026)
+- E-mails › « Mes messageries » (d'abord « Boîtes personnelles »), **dans l'application seulement** (`HostContext.OwnMailbox`) : un navigateur ne sait pas parler à un serveur de messagerie. Jusqu'à huit adresses par collaborateur et par ordinateur ; l'adresse ouverte n'entre jamais dans l'URL.
+- `src-tauri/mail` (`legarec-mail`, testé sans système face à un faux serveur) : lecture par IMAP (993), envoi par SMTP (465, sinon 587), toujours chiffrés, certificat toujours vérifié. L'ordinateur parle **directement au fournisseur** : rien ne passe par l'API, rien n'est rattaché à un dossier ni donné à l'IA, aucun message n'est écrit sur le disque.
+- Le compte et son mot de passe sont dans le coffre du système (`courrier:<identifiant du collaborateur>:<1 à 8>`, un nom par boîte : le coffre de Windows limite la taille d'un texte), jamais rendus à l'écran. Ajouter une adresse déjà là remplace son mot de passe et garde sa signature. La connexion se ferme avec la session ou l'écran verrouillé.
+- Un message s'affiche **en texte simple** : ni image distante, ni lien actif, ni script. Une pièce jointe est marquée « venue d'Internet » (contrôle de Windows et de macOS) ; un programme reçoit `.txt`.
+- L'envoi passe par `Confirm`. Sans confirmation du fournisseur, rien n'est renvoyé : l'écran demande de regarder les messages envoyés.
+- **Réglages de la boîte** (`MailSettings.tsx`, commande `mail_change`) : nom (en majuscules) et prénom, forcés à la frappe (`NameFields.tsx`), signature (800 caractères, `courrier:…:signature` dans le coffre), signature aussi dans les réponses, serveurs, nouveau mot de passe. Les serveurs ne sont essayés que s'ils changent, ou le mot de passe ; un refus ne garde rien. Une réponse place la signature au-dessus du message cité ; changer « De » change la signature, sauf si elle a été réécrite.
+- **Signature en couleurs** (`SignatureWindow.tsx`, « Créer ma signature » dans les réglages) : nom, prénom, fonction (liste `RoleField.tsx`, ou écrite avec « Autre… »), téléphone, poste, adresse postale (d'après un SIREN : `FicheSirene`, écrit et gardé seulement si « Afficher le SIREN dans la signature » est coché) et deux couleurs, sans aucune image, avec l'aperçu en haut de la fenêtre. `card.ts` dessine l'aperçu **et** le message envoyé : tableau et styles en ligne, les seuls que toutes les messageries affichent de même. Téléphone (`tel:`) et adresse (`mailto:`) sont des liens, dans la couleur principale. Tout ce qui est saisi est échappé. L'aperçu est un cadre sans script (`sandbox`).
+  - Un message signé ainsi part en deux versions (`multipart/alternative`) : texte simple, et mise en forme. Dans le message, la signature reste du texte ; si elle est retouchée, il part en texte simple, et l'écran le dit.
+  - Une adresse @legarec.fr a **le modèle du cabinet**, dessiné une seule fois (`firmSignatureHtml`, `packages/contracts/src/signature.ts`) pour l'application, les e-mails de l'espace et « Mon compte › Profil » : trait or, couleurs et mention de confidentialité fixes, ni image ni site. Fonction, téléphone, poste et adresse du cabinet viennent de `GET /emails` et se corrigent.
+  - Ce qu'elle dit est dans le coffre (`courrier:…:carte`). « Retirer cette boîte » l'efface.
+- **Tester la connexion** (commande `mail_test`, `try_out` dans `legarec-mail`) : les deux serveurs en même temps, une réponse pour chacun (`Tried`), rien d'envoyé ni de gardé. L'ajout et le changement de serveur passent par le même essai. Dans les réglages, sans nouveau mot de passe, celui du coffre sert, sans passer par l'écran.
+- **Messages non lus** (commande `mail_unread`, `mail/unread.ts`) : demandés à chaque serveur toutes les deux minutes par la fenêtre principale, tant que la session est ouverte. Une boîte dont le mot de passe est refusé n'est plus essayée d'elle-même jusqu'à ce qu'on l'ouvre ou qu'on la règle : un fournisseur bloque un compte qui insiste. Le menu ne compte que la messagerie du cabinet.
+- Fournisseurs connus : `apps/desktop/src/mail/providers.ts`. Gmail, iCloud et Yahoo demandent un mot de passe d'application. **Outlook, Hotmail et Live** n'acceptent plus de mot de passe : il faut déclarer Legarec chez Microsoft (question 535).
+- Pas encore : suppression, classement, recherche, autres dossiers que la boîte de réception, pièce jointe à l'envoi.
+
+## Mots de passe copiés (26/12/2026)
+`copySecret` (`packages/platform`) : dans l'application, un mot de passe ou un jeton copié n'entre ni dans l'historique du presse-papiers (Windows + V) ni dans celui partagé entre appareils, et s'efface après une minute s'il y est encore. Dans un navigateur, la copie reste ordinaire.
+
+## Documents (26/12/2026)
+- **Tous les documents** : à la taille courante (contenu de 62 à 84 rem), les catégories passent au-dessus et l'aperçu se place à côté de la liste (`html[data-frame]`, `Documents.module.css`) ; l'application web garde l'aperçu dessous. Flèches, Début et Fin dans la liste ; un fichier déposé n'importe où rejoint l'import (`DepotFichiers`, `wholePage`).
+- Menu du système au clic droit, double-clic, Ctrl + O et Suppr (`useDocumentActions.ts`) : `NativeHost.menu` (commande `choose`, `menus::choice`) dessine le menu dont un écran donne les lignes et rend celle choisie ; `NativeHost.openFile` enregistre le fichier puis l'ouvre avec le programme de l'ordinateur. Rien de tout cela dans un navigateur.
+- **Rédiger un courrier** : la barre d'envoi reste au bas des étapes ; `?dossier=<id>` choisit le débiteur, sans jamais le remplacer par un autre s'il manque à la liste. L'aperçu vient de l'API (`POST /documents/compose/preview`, `letterWriter`) : la page même qui devient le PDF, sans le code d'accès ni l'image de la signature. La recherche du destinataire porte sur tous les dossiers (`POST /documents/compose/recipients`). Les deux demandent l'API déployée ; sans elle, l'envoi reste possible.
+
+## Verrouillage (26/12/2026)
+- Règles de l'API inchangées : 30 minutes sans activité verrouillent la session (code à 4 chiffres) ou la ferment (sans code) ; 12 heures au plus après la connexion. « Rester connecté » garde seulement le cookie après la fermeture.
+- **Délai de cet ordinateur** : 5, 10, 15 ou 30 minutes (`preferences.json`, `lock_after` ; `PortalHost.lockAfter`, `useIdle`), seulement avec un code : personne n'est déconnecté après quelques minutes. Un clic, une touche ou le défilement comptent.
+- **Avec l'ordinateur** (`presence.rs`) : l'état de l'écran du système est lu toutes les 3 secondes (`WTSSessionInfoEx` ; `CGSSessionScreenIsLocked`). La fenêtre principale verrouille alors la session par l'API ; un appel suivi par Legarec se termine d'abord. Sans code, rien.
+- « Verrouiller » : Ctrl + L, ⌘ L, menu de l'icône, menu du compte. Réglages : Mon compte › Sécurité et connexion (`LockSettings`).
+
+## Couleurs, icône et nom (26/12/2026)
+- Jamais de texte bleu sur un fond bleu pâle : badges bleus et gris blancs avec un filet, ligne choisie blanche avec un trait à gauche, entrée active du menu neutre.
+- Barre de l'application, fenêtre d'un dossier et recherche rapide : « L. » écrit en texte (`Initiale`), sans logo.
+
+## Widget (26/12/2026)
+- Fenêtre `widget` (`DayWidget.tsx`) : `/dashboard` et `/shell`, demandés chaque minute comme questions d'arrière-plan (elles ne prolongent pas la session). L'API choisit les chiffres selon le rôle : cabinet, équipe ou dossiers de la personne.
+- Fond gris clair neutre, comme les messages affichés dans l'application (`Toast`, `data-application`) ; ceux des trois applications web restent marine.
+- Montants masqués au départ, aucun nom de débiteur, rien sur le disque. `preferences.json` garde seulement : ouvert ou non, devant ou non, montants ou non, position.
+- `windows::widget` l'ouvre quand la session s'ouvre ; `signals::close` le détruit au verrouillage et à la déconnexion, au lieu de le cacher. La position gardée est ramenée sur un écran présent.
+
+## Démarrage et rapidité (26/12/2026)
+- **Au démarrage, tout part ensemble** (`src/main.tsx`) : les fichiers de l'écran, la réponse de la partie native et, si une session est gardée, `/auth/session`, `/shell` et la première page (`askEarly`, `src/native/transport.ts`). Une réponse demandée d'avance sert une fois, dans les 10 secondes, et s'oublie à la connexion ou à la moindre modification.
+- **Une page dont le fichier est déjà lu s'affiche aussitôt** (`lazyPage`, `lazyPart`) : `lazy` de React laissait la place vide 300 ms. Les autres pages et les graphiques sont lus en arrière-plan après l'ouverture ; seule la visionneuse de documents attend d'être demandée (`heavy`).
+- Une page quittée depuis moins de 30 minutes revient telle quelle, puis se met à jour. Tout s'efface au verrouillage et à la déconnexion.
+- Mesures sur la version compilée, réponses à 120 ms : tableau de bord complet en 0,58 s au lieu de 1,00 s, première ouverture de Facturation en 0,4 s au lieu de 1,6 s (son graphique mesurait chaque étiquette dans la page : `BillingCharts.tsx` les écrit sans mesure). Ce temps ne compte ni l'ouverture de la fenêtre par le système ni la lenteur propre du serveur.
+
 ## Limites connues
 - **Clé de sécurité** : non proposée. À la connexion, prendre le code de l'application d'authentification ou un code de secours.
-- **Fenêtre d'appel** : elle dépend de l'API de 3CX, que la licence actuelle ne donne pas. « Muet » et « Attente » de la maquette n'existent pas dans l'API : absents. Le montant et le retard de l'appelant non plus : la fenêtre montre la référence et le créancier.
-- Après 30 minutes sans activité, la session se ferme comme sur le site : ni appel ni notification jusqu'à la reconnexion (question 533).
+- **Appels** : sans l'API de 3CX, Legarec ne décroche ni ne raccroche, et ne sait pas quand un appel cesse de sonner (la fenêtre se ferme après 45 secondes). « Muet » et « Attente » de la maquette n'existent pas dans l'API : absents. Le montant et le retard de l'appelant non plus : la fenêtre montre la référence et le créancier.
+- Après 30 minutes sans activité, la session se ferme comme sur l'application web : ni appel ni notification jusqu'à la reconnexion (question 533).
 - **Windows et macOS avertissent à l'installation** tant que les fichiers ne sont pas signés par un certificat du cabinet (question 532).
 
 ## Travailler dessus
 - Écrans sans Rust : `pnpm --filter @legarec/desktop exec vite` (http://localhost:5176), partie native et API simulées ; `?fenetre=recherche` et `?fenetre=appel` pour les petites fenêtres, `?mac` pour l'aspect de macOS.
 - Application réelle, sur un poste Windows ou Mac avec Rust : `pnpm --filter @legarec/desktop tauri build`.
-- Icônes : `node scripts/icones-bureau.mjs` les redessine depuis l'emblème du kit.
+- Icônes : `node scripts/icones-bureau.mjs` les redessine depuis l'emblème du kit, sur un carré marine ; jusqu'à 40 px, les flèches seules.
 - GitHub Actions (`.github/workflows/bureau.yml`) construit les deux applications, les installe, les ouvre et garde une image de l'écran. Fichiers à prendre dans l'exécution pendant 14 jours : `legarec-windows`, `legarec-windows-arm`, `legarec-mac`, et les installateurs sans connexion. Aucun secret.
 
 ## Publier une version

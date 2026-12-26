@@ -1,0 +1,22 @@
+.row {
+  display: flex;
+  gap: var(--sp-2);
+}
+.swatch {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--control-md);
+  height: var(--control-md);
+  padding: var(--sp-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+.swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.swatch::-webkit-color-swatch {
+  border: 0;
+  border-radius: var(--r-xs);
+}

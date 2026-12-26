@@ -88,7 +88,7 @@ export function ElementListe({ icon, tone = 'neutral', media, title, description
   );
 }
 
-export interface ElementChoixProps extends Pick<ComponentProps<'button'>, 'aria-current' | 'aria-pressed' | 'onClick'> {
+export interface ElementChoixProps extends Pick<ComponentProps<'button'>, 'aria-current' | 'aria-pressed' | 'onClick' | 'onContextMenu'> {
   /** Before the text: the initials, a dot. */
   media?: ReactNode;
   title: ReactNode;
@@ -102,6 +102,7 @@ export interface ElementChoixProps extends Pick<ComponentProps<'button'>, 'aria-
   actions?: ReactNode;
   /** Found by the arrows of the list. */
   'data-id'?: string;
+  'data-line'?: boolean;
 }
 /** A row to pick: the page shows beside the list what it holds (a call, a message, a conversation; 26/12/2026). */
 export function ElementChoix({ media, title, aside, children, end, actions, ...button }: ElementChoixProps) {

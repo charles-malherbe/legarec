@@ -136,7 +136,10 @@ export const accountPreferencesBody = z
   })
   .partial();
 
-export const incomingCallBody = z.object({ answered: z.boolean() });
+/** `caseId`: the case found by `POST /calls/incoming`, when the extension told the call rather than the API of 3CX (26/12/2026). */
+export const incomingCallBody = z.object({ answered: z.boolean(), caseId: id.optional() });
+/** The number that rings on the extension, as 3CX writes it: « +33612345678 », « 0612345678 ». */
+export const ringingBody = z.object({ phone: z.string().regex(/^\+?\d{6,20}$/u) });
 export const aiDecisionBody = z.object({ decision: z.enum(['ACCEPTED', 'IGNORED']) });
 export const newCoordinateBody = z.object({
   kind: coordinateKind,
@@ -251,9 +254,20 @@ export const composeBody = z.object({
   delay: z.number().int().min(0).max(90),
   /** Sent by the applications installed before 24/12/2026, read by nobody. */
   months: z.number().int().min(1).max(60).optional(),
-  options: z.object({ table: z.boolean(), pay: z.boolean(), indemnity: z.boolean() }),
+  /** Read by nobody: the letter is its published template (26/12/2026). Sent for the servers that still ask for it. */
+  options: z.object({ table: z.boolean(), pay: z.boolean(), indemnity: z.boolean() }).optional(),
 });
 export const letterDraftBody = z.object({ template: letterTemplate, caseId: id });
+export const letterPreviewBody = z.object({
+  template: letterTemplate,
+  caseId: id,
+  channel: composeChannel,
+  delay: z.number().int().min(0).max(90),
+  /** The values of the case, marked in the page. */
+  highlight: z.boolean(),
+});
+/** By name, creditor, reference or invoice, in the body as every search; or the one case, by its identifier. */
+export const letterRecipientSearch = z.union([z.object({ caseId: id }), z.object({ query: z.string().trim().min(2).max(100) })]);
 
 export const emailDraftBody = z.object({
   id: id.optional(),
@@ -409,6 +423,7 @@ export const REQUEST_BODIES = {
     'PUT /delegations/:holder/:kind': activeBody,
     'POST /support-tickets': supportTicket,
     'PUT /calls/incoming': incomingCallBody,
+    'POST /calls/incoming': ringingBody,
     'POST /calls/:id/qualification': callQualification,
     'POST /calls/:id/ai-decision': aiDecisionBody,
     // Campaigns of calls (question 242): created and archived by the Director and the Responsable du recouvrement.
@@ -501,6 +516,8 @@ export const REQUEST_BODIES = {
     'POST /interest-rates/removal': interestRateRemoval,
     'POST /documents/compose': composeBody,
     'POST /documents/compose/draft': letterDraftBody,
+    'POST /documents/compose/preview': letterPreviewBody,
+    'POST /documents/compose/recipients': letterRecipientSearch,
     'POST /emails/messages': outgoingMessage,
     'POST /emails/recipients': recipientSearch,
     'POST /emails/ai-subject': emailSubjectAsk,

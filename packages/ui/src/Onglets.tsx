@@ -1,11 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { Tabs, TabsList, TabsTrigger } from './shadcn/tabs';
 import css from './Onglets.module.css';
+import { NonLus } from './NonLus';
 import type { LayoutProps } from './types';
 
 export interface OngletItem {
   label: string;
   count?: string | number;
+  /** What the count is, for a screen reader: « non lus ». */
+  countLabel?: string;
+  /** What is not read: a blue pill, whichever tab is open; nothing at 0. */
+  unread?: number;
   selected: boolean;
   tip?: string;
   controls?: string;
@@ -34,7 +39,13 @@ export function Onglets({ items, variant = 'segment', label = 'Filtrer', layout 
           // Its panel is the page itself unless `controls` names it: Radix would name one that does not exist.
           <TabsTrigger key={item.label} value={item.label} aria-controls={item.controls} title={item.tip} className={css.tab}>
             {item.label}
-            {item.count !== undefined && item.count !== '' && <span className={css.count}>{item.count}</span>}
+            {item.count !== undefined && item.count !== '' && (
+              <span className={css.count}>
+                {item.count}
+                {item.countLabel && <span className={css.hidden}> {item.countLabel}</span>}
+              </span>
+            )}
+            <NonLus count={item.unread} label={item.unread === 1 ? 'non lu' : 'non lus'} />
           </TabsTrigger>
         ))}
       </TabsList>

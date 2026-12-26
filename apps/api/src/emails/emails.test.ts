@@ -34,10 +34,6 @@ for (const sample of Object.values(SAMPLES)) {
 // Fictitious configuration: the firm's values stay out of the repository's code.
 const config = emailConfig.parse({
   firm_name: 'LEGAREC',
-  firm_tagline: 'Cabinet de recouvrement',
-  logo_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png',
-  logo_width: 260,
-  logo_dark_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete-negatif.png',
   firm_siren: '[SIREN]',
   phone: '01 87 88 02 98',
   phone_href: '+33187880298',
@@ -272,7 +268,10 @@ describe('the additions to the kit and the messages of colleagues, rendered with
     const { subject, html } = await (render as (data: object, config: EmailConfig) => Promise<{ subject: string; html: string }>).call(kit, data, config);
     const kitted = reference(name, data);
     expect(subject).toBe(kitted.subject);
-    expect(visibleText(html)).toBe(visibleText(kitted.html));
+    // The signature of a colleague follows the model of the user since 26/12/2026: everything around it stays the kit's.
+    const body = (text: string) => (name === 'staff-message' ? text.replace(/Camille LAURENT[\s\S]*?le supprimer\./u, '[signature]') : text);
+    if (name === 'staff-message') expect(visibleText(html)).not.toBe(body(visibleText(html)));
+    expect(body(visibleText(html))).toBe(body(visibleText(kitted.html)));
   });
 });
 
@@ -426,6 +425,9 @@ describe('staff message', () => {
     expect(full).toContain('Responsable du recouvrement');
     expect(full).toContain('poste 101');
     expect(full).toContain('tel:+33187880298,101');
+    expect(full).toContain('href="mailto:cl@legarec.fr"');
+    // Neither picture nor site in what is sent (26/12/2026, requests of the user).
+    expect(full).not.toMatch(/<img|www\.legarec\.fr/u);
     const bare = (await service.build({ ...sender, role: null, extension: null, phone: null }, input)).html;
     expect(bare).not.toContain('Responsable du recouvrement');
     expect(bare).not.toContain('poste');
@@ -493,7 +495,7 @@ it('reads the configuration from the settings of the firm, what it has not typed
     firm_siren: '[À COMPLÉTER]',
     plan_approval_threshold: '6 mois',
     portal_label: 'paiement.legarec.fr',
-    logo_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png',
   });
+  expect(emailConfigOf(values(known), portals).logo_url).toBeUndefined();
   expect(() => emailConfigOf(values({ ...known, 'cabinet.phone': 'bientôt' }), portals)).toThrow();
 });

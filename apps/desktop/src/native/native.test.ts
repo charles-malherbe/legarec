@@ -1,5 +1,5 @@
 import { STANDARD_DISPLAY } from '@legarec/contracts';
-import { api, setNativeHost } from '@legarec/platform';
+import { api, nativeHost, setNativeHost } from '@legarec/platform';
 import { applyDisplay } from '@legarec/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -7,7 +7,7 @@ import { answerOf, answers, asked, forgetNative, say } from '../testing/native';
 import { WindowChannel } from './channel';
 import { caseOf, colourOf, followTheTheme, menuFor } from './feel';
 import { installHost, onSaved } from './host';
-import { linkNow, send } from './transport';
+import { askEarly, linkNow, send } from './transport';
 
 vi.mock('@tauri-apps/api/core', async () => ({ invoke: (await import('../testing/native')).invoke }));
 vi.mock('@tauri-apps/api/webviewWindow', async () => {
@@ -54,6 +54,21 @@ describe('the network, by the native side', () => {
     const waiting = send('/x', { signal: left.signal });
     left.abort();
     await expect(waiting).rejects.toMatchObject({ name: 'AbortError' });
+  });
+  it('gives what was asked early once, then asks again', async () => {
+    let answer = 0;
+    answers.request = () => answerOf(200, [++answer]);
+    askEarly(['/shell']);
+    await expect((await send('/shell', {})).json()).resolves.toEqual([1]);
+    await expect((await send('/shell', {})).json()).resolves.toEqual([2]);
+    expect(asked).toHaveLength(2);
+  });
+  it('forgets what was asked early once somebody signs in, or something changes', async () => {
+    let answer = 0;
+    answers.request = () => answerOf(200, [++answer]);
+    askEarly(['/auth/session', '/shell']);
+    await send('/auth/login', { method: 'POST' });
+    await expect((await send('/shell', {})).json()).resolves.toEqual([4]);
   });
 });
 
@@ -107,6 +122,26 @@ describe('the theme', () => {
 });
 
 describe('files', () => {
+  it('open with the program of the computer once written, and say so when the disk refuses', async () => {
+    installHost();
+    answers.save_file = () => ({ id: 7, downloads: true });
+    await nativeHost()!.openFile(new Blob(['a']), 'courrier.pdf');
+    expect(asked.at(-1)).toEqual({ command: 'open_file', args: { id: 7 } });
+    // Whoever gives up in « Enregistrer sous » opens nothing.
+    answers.save_file = () => null;
+    asked.length = 0;
+    await nativeHost()!.openFile(new Blob(['a']), 'courrier.pdf');
+    expect(asked.map((item) => item.command)).toEqual(['save_file']);
+    const told = new Promise((resolve) => onSaved(resolve));
+    answers.save_file = () => Promise.reject(new Error('DISK'));
+    await nativeHost()!.openFile(new Blob(['a']), 'courrier.pdf');
+    await expect(told).resolves.toBeNull();
+  });
+  it('answers with the line chosen in the menu of the system', async () => {
+    installHost();
+    answers.choose = () => 'open';
+    await expect(nativeHost()!.menu([{ id: 'open', label: 'Ouvrir' }])).resolves.toBe('open');
+  });
   it('are written by the system, which gives the name taken', async () => {
     installHost();
     answers.save_file = () => ({ id: 3, downloads: true });
@@ -136,6 +171,9 @@ describe('a right click', () => {
   it.each([
     ['#field', '', ['edit']],
     ['#text', 'Texte', ['text']],
+    ['#text', '04 72 18 45 90', ['phone', '+33472184590']],
+    ['#text', 'compta@batiplus.fr', ['email', 'compta@batiplus.fr']],
+    ['#text', '51233487100088', ['text']],
     ['#text', '', null],
     ['#cell', '', ['case', '0193-ab']],
     ['#new', '', null],

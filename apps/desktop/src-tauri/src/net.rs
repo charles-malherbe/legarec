@@ -124,7 +124,11 @@ fn follow(app: &AppHandle, path: &str, status: u16, body: &[u8]) {
             windows::close_cases(app);
         }
     } else if (200..300).contains(&status) && !signing {
-        lock(&app.state::<App>().session).open = true;
+        // In a statement of its own: the lock is given back before the widget asks for it.
+        let known = std::mem::replace(&mut lock(&app.state::<App>().session).open, true);
+        if !known {
+            windows::widget(app);
+        }
         if route == "/shell" {
             signals::shell(app, body);
         }

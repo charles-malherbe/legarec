@@ -44,7 +44,6 @@
 }
 .card[data-state='checked'] {
   border-color: var(--data-3);
-  background: var(--bleu-pale);
   box-shadow: inset 0 0 0 1px var(--data-3);
 }
 :root[data-theme='dark'] .card[data-state='checked'] {

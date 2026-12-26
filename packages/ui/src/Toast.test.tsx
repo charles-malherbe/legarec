@@ -67,3 +67,14 @@ it('offers two actions about the same thing', async () => {
   expect(show).toHaveBeenCalledOnce();
   expect(open).not.toHaveBeenCalled();
 });
+
+it('counts the same words said again, and keeps apart what can be undone', async () => {
+  renderUi(
+    <>
+      <Say message="Copié" />
+      <Say message="Rangé" undo={() => undefined} />
+    </>,
+  );
+  for (const message of ['Copié', 'Copié', 'Copié', 'Rangé', 'Rangé']) await press(message);
+  await waitFor(() => expect(screen.getAllByRole('status').map((item) => item.textContent)).toEqual(['Copié 3 fois', 'RangéAnnuler', 'RangéAnnuler']));
+});

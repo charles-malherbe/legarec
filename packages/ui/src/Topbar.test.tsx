@@ -30,7 +30,7 @@ const payment = { id: 'n1', text: 'Nordis a versé 12 500 €', meta: 'il y a 10
 describe('the top bar (20/12/2026)', () => {
   it('draws each notification with the icon of its kind, never a letter', async () => {
     show([payment]);
-    await userEvent.click(screen.getByRole('button', { name: 'Notifications, 1 non lues' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications, 1 non lue' }));
     const item = screen.getByRole('link', { name: /Nordis a versé/u });
     expect(item.querySelector('[data-icone="euro"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Tout marquer comme lu' })).toBeVisible();

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 // Legarec: from @react-email/components (already in the lockfile) in place of the package react-email.
 import { Body, Head, Html, Preview } from '@react-email/components';
-import { colors, font, hidden, margin, padding } from '../theme';
+import { colors, font, hidden, margin, NAME_FONT_CSS, padding } from '../theme';
 
 /** Empêche l'iPhone de styler les numéros, dates et adresses qu'il transforme en liens. */
 const APPLE_LINKS_CSS =
@@ -57,6 +57,8 @@ export function EmailLayout({ subject, preview, barColor, header, footer, darkLo
         <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no" />
         <style type="text/css" dangerouslySetInnerHTML={{ __html: APPLE_LINKS_CSS }} />
         <style type="text/css" dangerouslySetInnerHTML={{ __html: CLIENT_LINKS_CSS }} />
+        {/* Legarec: on its own, for the mailboxes that drop a whole style over a rule they refuse. */}
+        <style type="text/css" dangerouslySetInnerHTML={{ __html: NAME_FONT_CSS }} />
         {darkLogo ? <style dangerouslySetInnerHTML={{ __html: DARK_LOGO_CSS }} /> : null}
       </Head>
       <Body
@@ -88,21 +90,9 @@ export function EmailLayout({ subject, preview, barColor, header, footer, darkLo
                       </td>
                     </tr>
                     <tr>
-                      <td align="center" style={{ ...padding(28, 40, 20, 40), textAlign: 'center' }}>
+                      {/* Legarec (26/12/2026): at the left, without the grey line that crossed the page under it. */}
+                      <td align="left" style={{ ...padding(26, 40, 4, 40), textAlign: 'left' }}>
                         {header}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style={padding(0, 40, 0, 40)}>
-                        <table {...presentation} width="100%" style={{ borderCollapse: 'collapse' }}>
-                          <tbody>
-                            <tr>
-                              <td data-skip-in-text style={{ borderTop: `1px solid ${colors.border}`, fontSize: 0, lineHeight: 0 }}>
-                                {'\u00A0'}
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
                       </td>
                     </tr>
                     {children}

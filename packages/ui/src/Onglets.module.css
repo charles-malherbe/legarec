@@ -61,6 +61,13 @@
   background: var(--bleu-200);
   color: var(--text-2);
 }
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .tab[aria-selected='true'] .count {
   background: var(--marine);
   color: var(--on-primary);

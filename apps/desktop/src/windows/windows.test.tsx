@@ -3,7 +3,7 @@ import { HostContext } from '@legarec/espace/src/app/host';
 import { LOW_VISION_PRESET } from '@legarec/contracts';
 import { currentSession, setAccount, state } from '@legarec/espace/src/mocks/state';
 import { mockApi } from '@legarec/espace/src/testing';
-import { setNativeHost } from '@legarec/platform';
+import { copySecret, setNativeHost, startCall } from '@legarec/platform';
 import { AffichageCompact } from '@legarec/ui';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,7 +12,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CasePane } from '../frame/CasePane';
 import { DesktopFrame } from '../frame/DesktopFrame';
 import { hasCasePane } from '../frame/pane';
+import type { Goal } from '../native/bridge';
+import { LockSettings } from '../frame/LockSettings';
 import { SidePane } from '../frame/SidePane';
+import { StatusBar } from '../frame/StatusBar';
 import { WindowControls } from '../frame/WindowControls';
 import { installHost } from '../native/host';
 import { answerOf, answers, asked, forgetNative, say } from '../testing/native';
@@ -27,10 +30,11 @@ vi.mock('@tauri-apps/api/webviewWindow', async () => {
   return { getCurrentWebviewWindow: () => main };
 });
 mockApi();
+const goal = (page: string | undefined, letter: Goal['letter'] = null) => (page ? { page, letter } : null);
 /** A menu, a notification or a link asks for a page: it waits on the native side until the window takes it. */
-const lead = (page: string) => {
+const lead = (page: string, letter?: Goal['letter']) => {
   const pages = [page];
-  answers.take_page = () => pages.shift() ?? null;
+  answers.take_page = () => goal(pages.shift(), letter);
   act(() => say('go'));
 };
 const commands = (command: string) => asked.filter((item) => item.command === command).map((item) => item.args);
@@ -50,6 +54,41 @@ const openApplication = (path: string) =>
       </HostContext>
     </MemoryRouter>,
   );
+
+describe('the lock of the application (26/12/2026)', () => {
+  const locks = () => screen.findByRole('heading', { name: /verrouillé/u });
+  afterEach(() => state.unlockCodes.clear());
+  it('locks with the computer, once a code is set', async () => {
+    state.unlockCodes.set(currentSession()!.userId, '2580');
+    openApplication('/debiteurs');
+    await screen.findByText(/espace\.legarec\.fr · connecté/u);
+    act(() => say('lock'));
+    expect(await locks()).toBeVisible();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+  it('locks by Ctrl + L', async () => {
+    state.unlockCodes.set(currentSession()!.userId, '2580');
+    openApplication('/debiteurs');
+    await screen.findByText(/espace\.legarec\.fr · connecté/u);
+    await userEvent.keyboard('{Control>}l{/Control}');
+    expect(await locks()).toBeVisible();
+  });
+  it('never signs out with the computer when no code is set, and leads to its choice when asked', async () => {
+    openApplication('/debiteurs');
+    await screen.findByText(/espace\.legarec\.fr · connecté/u);
+    act(() => say('lock'));
+    expect(screen.getByText(/espace\.legarec\.fr · connecté/u)).toBeVisible();
+    act(() => say('do', 'lock'));
+    expect(commands('open_page')).toEqual([{ page: '/compte?onglet=securite' }]);
+  });
+  it('is set on this computer, once a code can open it again', async () => {
+    const { rerender } = render(<LockSettings code={false} />);
+    expect(screen.getByRole('switch')).toBeDisabled();
+    rerender(<LockSettings code />);
+    await userEvent.click(screen.getByRole('switch', { name: /en même temps que l’ordinateur/u }));
+    expect(commands('lock_after')).toEqual([{ minutes: 30, withComputer: false }]);
+  });
+});
 
 describe('the main window', () => {
   it('shows the debtor chosen beside the list, and opens it in its own window', async () => {
@@ -84,7 +123,7 @@ describe('the main window', () => {
 describe('a link that starts the application', () => {
   it('opens its page once the window is there to show it', async () => {
     const pages = ['/creanciers'];
-    answers.take_page = () => pages.shift() ?? null;
+    answers.take_page = () => goal(pages.shift());
     openApplication('/debiteurs');
     expect(await screen.findByRole('heading', { level: 1, name: 'Créanciers' })).toBeVisible();
   });
@@ -169,6 +208,8 @@ describe('the sign-in', () => {
     expect(screen.queryByText(/partenaires\.legarec\.fr/u)).toBeNull();
     expect(screen.queryByText('Appels, relances et dossiers, au même endroit.')).toBeNull();
     expect(screen.queryByText('Mentions légales')).toBeNull();
+    // The time and the date belong to the lock screen.
+    expect(document.querySelector('time')).toBeNull();
   });
   const signedOut = (path: string, known: string | null = null) => {
     setAccount('none');
@@ -226,7 +267,7 @@ describe('the sign-in', () => {
     expect(sent.filter(([route]) => route === '/auth/forgot-password')).toHaveLength(1);
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getByRole('button', { name: /^Renvoyer le lien dans \d+ s$/u })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'corrigez l’identifiant' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Corriger l’identifiant' }));
     expect(screen.getByLabelText(/^Identifiant/u)).toHaveFocus();
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Revenir à la connexion' }));
@@ -295,11 +336,10 @@ describe('the window of a call', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Décrocher' }));
     expect(commands('take_call')).toEqual([{ answered: true }]);
     await userEvent.click(screen.getByRole('button', { name: 'Raccrocher' }));
-    expect(screen.getByRole('button', { name: 'Absent' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Absent/u })).toBeDisabled();
     await userEvent.click(screen.getByRole('checkbox', { name: /Annonce de l’enregistrement/u }));
-    expect(screen.getByRole('button', { name: 'Absent' })).toBeEnabled();
-    // A promise is detailed in the case.
-    await userEvent.click(screen.getByRole('button', { name: 'Promesse de paiement' }));
+    expect(screen.getByRole('button', { name: /^Absent/u })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Noter dans le dossier' }));
     expect(commands('open_page')).toEqual([{ page: '/debiteurs/1' }]);
     expect(commands('end_call')).toHaveLength(1);
   });
@@ -308,6 +348,180 @@ describe('the window of a call', () => {
     render(<CallWindow />);
     await userEvent.click(await screen.findByRole('button', { name: 'Refuser' }));
     expect(commands('take_call')).toEqual([{ answered: false }]);
+  });
+});
+
+describe('the calls with the 3CX of this computer', () => {
+  const told = {
+    caseId: '1',
+    name: 'Julien Ferrand',
+    company: 'Bâtiplus SAS',
+    phone: '04 72 18 45 90',
+    reference: 'LGR-1',
+    creditor: 'Delta',
+    last: 'Aucun échange',
+  };
+  beforeEach(() => installHost());
+
+  it('opens the case of a number that rings, answered in 3CX', async () => {
+    answers.current_call = () => ({ ...told, source: 'extension' });
+    render(<CallWindow />);
+    expect(await screen.findByRole('alertdialog', { name: 'Bâtiplus SAS' })).toHaveTextContent('Décrochez dans 3CX');
+    expect(screen.queryByRole('button', { name: 'Décrocher' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvrir le dossier' }));
+    expect(commands('open_page')).toEqual([{ page: '/debiteurs/1' }]);
+    expect(commands('take_call')).toEqual([{ answered: true }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Appel terminé' }));
+    expect(screen.getByRole('button', { name: /^Promesse/u })).toBeEnabled();
+  });
+  it('leaves a call alone without telling 3CX anything', async () => {
+    answers.current_call = () => ({ ...told, source: 'extension' });
+    render(<CallWindow />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Ignorer' }));
+    expect(commands('take_call')).toHaveLength(0);
+    expect(commands('end_call')).toHaveLength(1);
+  });
+  it('says a number that no case has, and looks for it', async () => {
+    answers.current_call = () => ({ ...told, caseId: '', company: '', name: '', phone: '+33612345678', source: 'extension' });
+    render(<CallWindow />);
+    expect(await screen.findByRole('alertdialog', { name: '06 12 34 56 78' })).toHaveTextContent('Aucun dossier ne porte ce numéro.');
+    await userEvent.click(screen.getByRole('button', { name: 'Rechercher' }));
+    expect(commands('search')).toHaveLength(1);
+  });
+  it('follows a call placed from a case, from its first second', async () => {
+    answers.current_call = () => ({ ...told, source: 'placed' });
+    answers.request = () => answerOf(204);
+    render(<CallWindow />);
+    expect(await screen.findByRole('alertdialog', { name: 'Bâtiplus SAS' })).toHaveTextContent('Appel sortant');
+    await userEvent.click(screen.getByRole('button', { name: 'Appel terminé' }));
+    // Nobody answered: nothing could be announced. A wrong number did answer.
+    expect(screen.getByRole('button', { name: /^Mauvais numéro/u })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: /^Pas de réponse/u }));
+    await waitFor(() => expect(commands('end_call')).toHaveLength(1));
+  });
+  it('notes any result from its own window, by its key, and sends nothing', async () => {
+    const sent: unknown[] = [];
+    answers.current_call = () => ({ ...told, source: 'placed' });
+    answers.request = (body: Uint8Array, options) => {
+      if (!options?.headers['x-path']?.endsWith('/qualification')) return answerOf(204);
+      sent.push(JSON.parse(new TextDecoder().decode(body)));
+      return answerOf(204);
+    };
+    render(<CallWindow />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Appel terminé' }));
+    await userEvent.keyboard('3');
+    const sheet = within(await screen.findByRole('form', { name: 'Rappel demandé' }));
+    expect(sheet.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('checkbox', { name: /Annonce de l’enregistrement/u }));
+    // A figure typed in the notes chooses no other result.
+    await userEvent.type(sheet.getByRole('textbox', { name: "Notes d'appel" }), 'Après 14 h');
+    await userEvent.click(sheet.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(commands('end_call')).toHaveLength(1));
+    expect(sent).toEqual([expect.objectContaining({ outcome: 'CALLBACK', recall: 'tomorrow', notes: 'Après 14 h', announced: true, sendRecap: false })]);
+  });
+  it('notes a promise with the invoices of the case, and keeps what is typed when it is refused', async () => {
+    let status = 500;
+    answers.current_call = () => ({ ...told, caseId: 'demo', source: 'placed' });
+    answers.request = async (_: Uint8Array, options) => {
+      const path = options?.headers['x-path'] ?? '';
+      if (path === '/cases/demo') return answerOf(200, await (await fetch('/api/cases/demo')).json());
+      return answerOf(path.endsWith('/qualification') ? status : 204);
+    };
+    render(<CallWindow />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Appel terminé' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Annonce de l’enregistrement/u }));
+    await userEvent.click(screen.getByRole('button', { name: /^Promesse/u }));
+    const amount = await screen.findByRole('textbox', { name: /Montant promis/u });
+    expect(within(screen.getByRole('group', { name: 'Factures concernées' })).getAllByRole('checkbox', { checked: true })).toHaveLength(1);
+    await userEvent.clear(amount);
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    await userEvent.type(amount, '500');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('n’a pas été enregistré');
+    expect(amount).toHaveValue('500');
+    status = 204;
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(commands('end_call')).toHaveLength(1));
+  });
+  it('gives the number and its case to the native side', () => {
+    const from = { caseId: '1', name: 'Julien Ferrand', company: 'Bâtiplus SAS', reference: 'LGR-1', creditor: 'Delta' };
+    startCall('04 72 18 45 90', from);
+    startCall('0612345678');
+    expect(commands('dial')).toEqual([
+      { phone: '+33472184590', call: { ...from, phone: '04 72 18 45 90', last: '', source: 'placed' } },
+      { phone: '+33612345678', call: null },
+    ]);
+  });
+  it('finds a case by its number, and dials it', async () => {
+    answers.request = (_, options) =>
+      options?.headers['x-path'] === '/calls/incoming' ? answerOf(200, { call: { ...told, reference: 'LGR-2026-00142' } }) : answerOf(200, []);
+    render(<QuickSearch mac={false} />);
+    await userEvent.type(screen.getByRole('combobox'), '0472184590');
+    expect(await screen.findByRole('option', { name: /Bâtiplus SAS/u, selected: true })).toBeVisible();
+    await userEvent.click(screen.getByRole('option', { name: /Appeler le 04 72 18 45 90/u }));
+    expect(commands('dial')).toMatchObject([{ phone: '+33472184590', call: { caseId: '1', source: 'placed' } }]);
+    expect(commands('dismiss')).toHaveLength(1);
+  });
+  it('dials a number no case has, even when the API does not know the question', async () => {
+    answers.request = () => answerOf(404, { code: 'NOT_FOUND' });
+    render(<QuickSearch mac={false} />);
+    await userEvent.type(screen.getByRole('combobox'), '0612345678');
+    expect(await screen.findByRole('option', { name: /Appeler le 06 12 34 56 78/u, selected: true })).toBeVisible();
+    await userEvent.keyboard('{Enter}');
+    expect(commands('dial')).toEqual([{ phone: '+33612345678', call: null }]);
+  });
+  it('says what 3CX needs, and tries a number', async () => {
+    const program = String.raw`C:\Users\Accueil\AppData\Local\Legarec\Legarec.exe`;
+    answers.phone = () => ({ handler: 'Microsoft Teams', program, toldAt: null });
+    answers.try_call = () => 'unknown';
+    render(<StatusBar extension="104" presence="dispo" />);
+    await userEvent.click(screen.getByRole('button', { name: /3CX · poste 104/u }));
+    const settings = await screen.findByRole('dialog', { name: 'Appels avec 3CX' });
+    expect(await within(settings).findByText('Vos appels s’ouvrent avec « Microsoft Teams »')).toBeVisible();
+    expect(within(settings).getByText(program)).toBeVisible();
+    expect(within(settings).getByText('legarec://appel/%CallerNumber%')).toBeVisible();
+    await userEvent.click(within(settings).getByRole('button', { name: 'Ouvrir les réglages de Windows' }));
+    expect(commands('choose_phone_app')).toHaveLength(1);
+    await userEvent.type(within(settings).getByLabelText(/Numéro d’un débiteur/u), '0612345678');
+    await userEvent.click(within(settings).getByRole('button', { name: 'Essayer' }));
+    expect(await within(settings).findByText(/Aucun dossier ouvert ne porte ce numéro/u)).toBeVisible();
+    expect(commands('try_call')).toEqual([{ phone: '+33612345678' }]);
+  });
+});
+
+describe('an e-mail to write', () => {
+  const letter = { to: 'compta@batiplus.fr', subject: 'Votre règlement', text: 'Bonjour,' };
+  it('opens the form of a link of another application, filled in and not sent', async () => {
+    openApplication('/debiteurs');
+    await screen.findByRole('heading', { level: 1, name: 'Débiteurs' });
+    lead('/e-mails', letter);
+    expect(await screen.findByLabelText(/^Destinataire/u)).toHaveValue(letter.to);
+    expect(screen.getByRole('textbox', { name: /^Objet/u })).toHaveValue(letter.subject);
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveTextContent(letter.text);
+    // Another link while this one is being written: it stays.
+    lead('/e-mails', { ...letter, to: 'autre@exemple.fr' });
+    expect(await screen.findByText(/Un message est déjà en cours/u)).toBeVisible();
+    expect(screen.getByLabelText(/^Destinataire/u)).toHaveValue(letter.to);
+  });
+  it('opens it on the page already shown', async () => {
+    openApplication('/e-mails');
+    await screen.findByRole('button', { name: /Rédiger/u });
+    lead('/e-mails', letter);
+    expect(await screen.findByLabelText(/^Destinataire/u)).toHaveValue(letter.to);
+  });
+  it('offers the address typed in the quick search, without asking the API', async () => {
+    render(<QuickSearch mac={false} />);
+    await userEvent.type(screen.getByRole('combobox'), 'compta@batiplus.fr');
+    await userEvent.click(await screen.findByRole('option', { name: /Écrire à compta@batiplus\.fr/u }));
+    expect(commands('write_to')).toEqual([{ address: 'compta@batiplus.fr' }]);
+  });
+  it('keeps a password out of the clipboard history, and says when it could not', async () => {
+    installHost();
+    answers.copy_secret = () => true;
+    await copySecret('secret');
+    expect(commands('copy_secret')).toEqual([{ value: 'secret' }]);
+    answers.copy_secret = () => false;
+    await expect(copySecret('secret')).rejects.toThrow('clipboard');
   });
 });
 

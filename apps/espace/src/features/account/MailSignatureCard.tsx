@@ -1,13 +1,15 @@
-import { mailSignature, type MailSignature } from '@legarec/contracts';
-import { Signature } from '@legarec/documents/emails/Signature.tsx';
+import { firmSignatureText, mailSignature, type MailSignature } from '@legarec/contracts';
+import { Signature, signatory, type SignatureProps } from '@legarec/documents/emails/Signature.tsx';
 import { Alerte, Bouton, Carte, Squelette, useToast } from '@legarec/ui';
 import { useRef } from 'react';
 import { useApi } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Account.module.css';
 
-const words = (data: MailSignature) =>
-  [data.name, data.role, data.address, `${data.phone}${data.extension ? ` · poste ${data.extension}` : ''}`, data.firmAddress, data.website].join('\n');
+const signed = (data: MailSignature): SignatureProps => ({
+  sender: { full_name: data.name, job_title: data.role, email: data.address, extension: data.extension ?? undefined },
+  config: { phone: data.phone, phone_href: data.phoneHref, firm_address: data.firmAddress },
+});
 
 /**
  * « Signature e-mail » (26/12/2026): the signature of the messages of Legarec, drawn by the component that signs them, to be
@@ -19,7 +21,7 @@ export function MailSignatureCard() {
   const toast = useToast();
   const copy = async () => {
     if (!data || !drawn.current) return;
-    const text = words(data);
+    const text = firmSignatureText(signatory(signed(data)));
     try {
       // With its colours for a mail program; the words alone where the browser cannot.
       if (typeof ClipboardItem === 'undefined') await navigator.clipboard.writeText(text);
@@ -57,16 +59,7 @@ export function MailSignatureCard() {
       ) : (
         <div className={layout.stack}>
           <div ref={drawn} className={css.signature}>
-            <Signature
-              sender={{ full_name: data.name, job_title: data.role, email: data.address, extension: data.extension ?? undefined }}
-              config={{
-                phone: data.phone,
-                phone_href: data.phoneHref,
-                firm_address: data.firmAddress,
-                website_url: data.websiteUrl,
-                website_label: data.website,
-              }}
-            />
+            <Signature {...signed(data)} />
           </div>
           <div className={layout.end}>
             <Bouton variant="secondary" icon="copy" label="Copier la signature" onPress={() => void copy()} />

@@ -31,6 +31,10 @@ export const calloutBackground: Record<Accent, string> = {
 };
 
 export const font = 'Arial, Helvetica, sans-serif';
+/** Legarec: the name of the firm in the header, in the typeface of its logo (26/12/2026); Arial where a mailbox does not load it. */
+export const nameFont = 'Poppins, Arial, Helvetica, sans-serif';
+export const NAME_FONT_CSS =
+  "@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 700; src: url('https://media.legarec.fr/e-mails/v3/poppins-latin-700-normal.woff') format('woff'); }";
 export const monoFont = "Consolas, 'Courier New', monospace";
 
 /** Logo écrit en dur dans les relances (elles n'utilisent pas `config`). */

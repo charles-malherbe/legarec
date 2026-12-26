@@ -185,30 +185,6 @@
   position: relative;
   display: inline-flex;
 }
-.unread {
-  position: absolute;
-  top: 0;
-  right: 0;
-  /* Beside the bell more than over it: its drawing stays whole. */
-  transform: translate(65%, -45%);
-  box-sizing: border-box;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 var(--sp-1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* Pastel, as every pill (26/12/2026); a ring of the bar around it sets it apart from the bell. */
-  border: 1px solid var(--danger-border);
-  border-radius: var(--r-full);
-  background: var(--danger-bg);
-  box-shadow: 0 0 0 2px var(--surface);
-  color: var(--danger-fg);
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-}
 .account {
   box-sizing: border-box;
   min-width: 40px;
@@ -473,6 +449,9 @@
   padding: var(--sp-2) var(--sp-3h) 0;
 }
 .notifTabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1h);
   height: var(--control-xs);
   padding: 0 var(--sp-2h);
   border: 0;
@@ -838,6 +817,6 @@
   color: var(--brand-marine);
   font-size: var(--fs-xs);
 }
-.wrap[data-desktop] .unread {
-  border-color: var(--surface-dark);
+.wrap[data-desktop] .indicator {
+  --pill-ring: var(--surface-dark);
 }
