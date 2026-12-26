@@ -127,6 +127,12 @@ export function PageLegale({ page: name, homeHref = '/', connexion = false }: { 
           <p>{linked(text)}</p>
         </section>
       ))}
+      {name === 'mentions' && (
+        <section className={css.section}>
+          <h2>Crédits</h2>
+          <p>© {new Date().getFullYear()} Tous droits réservés | Site réalisé par Charles MALHERBE</p>
+        </section>
+      )}
       <p className={css.contact}>{linked(CONTACT)}</p>
     </div>
   );

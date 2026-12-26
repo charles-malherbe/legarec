@@ -261,6 +261,17 @@ describe('Champ, password', () => {
 });
 
 describe('PageLegale', () => {
+  it('credits the creator of the site in the legal notice, and nowhere else', async () => {
+    const { container, unmount } = renderUi(<PageLegale page="mentions" />);
+    expect(container.textContent).toContain(`© ${new Date().getFullYear()} Tous droits réservés | Site réalisé par Charles MALHERBE`);
+    // No link while the address of the creator does not answer (request of the user, 26/12/2026).
+    expect(screen.queryByRole('link', { name: /MALHERBE/ })).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
+    unmount();
+    renderUi(<PageLegale page="cookies" />);
+    expect(screen.queryByText(/Site réalisé par/)).toBeNull();
+  });
+
   it('lays out a legal page like the sign-in help, in the frame of the sign-in pages', () => {
     renderUi(<PageLegale page="confidentialite" connexion />);
     expect(screen.getByRole('region', { name: 'Présentation' })).toBeVisible();
