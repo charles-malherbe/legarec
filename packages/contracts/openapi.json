@@ -24527,6 +24527,10 @@
                     "destination": {
                       "type": "string"
                     },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "consentText": {
                       "type": "string"
                     },
@@ -24558,6 +24562,7 @@
                     "userAgent",
                     "channel",
                     "destination",
+                    "phone",
                     "consentText",
                     "consentVersion",
                     "documentSha256",

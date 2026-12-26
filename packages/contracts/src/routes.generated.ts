@@ -15383,6 +15383,7 @@ export interface operations {
                         /** @enum {string} */
                         channel: "SMS" | "EMAIL";
                         destination: string;
+                        phone: string | null;
                         consentText: string;
                         consentVersion: string;
                         documentSha256: string;
