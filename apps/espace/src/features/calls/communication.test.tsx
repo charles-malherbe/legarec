@@ -189,7 +189,9 @@ describe('e-mails', () => {
     // Under the text, in the frame of the editor: of an answer, then of a new message, which takes the place of the list.
     for (const name of [/^Votre réponse/, /^Message/]) {
       if (name.test('Message')) await userEvent.click(screen.getByRole('button', { name: /Rédiger/ }));
-      const frame = (await screen.findByLabelText(name, { selector: '[role="textbox"]' }, { timeout: 5000 })).closest<HTMLElement>('div:has(> [role="toolbar"])')!;
+      const frame = (await screen.findByLabelText(name, { selector: '[role="textbox"]' }, { timeout: 5000 })).closest<HTMLElement>(
+        'div:has(> [role="toolbar"])',
+      )!;
       const signature = within(within(frame).getByRole('group', { name: 'Signature du message' }));
       expect(signature.getByText('Bien cordialement,')).toBeVisible();
       expect(await signature.findByText(/01 87 88 02 98, poste 101/)).toBeVisible();
