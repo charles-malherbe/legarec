@@ -55,3 +55,10 @@
 :global([data-dark]) .outline {
   display: inline;
 }
+/* On a sheet, light in both modes: the logo of the paper. */
+:global([data-feuille]) .root .name {
+  color: var(--brand-marine);
+}
+:global([data-feuille]) .root .outline {
+  display: none;
+}

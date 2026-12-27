@@ -42,8 +42,8 @@ describe('one template for each document of Facturation (24/12/2026)', () => {
   it('writes a credit note without a template to choose', async () => {
     openAs('cl', '/facturation');
     await userEvent.click(await screen.findByRole('radio', { name: /^Avoir/u }));
-    expect(await screen.findByRole('combobox', { name: '2. Facture à corriger' })).toBeVisible();
-    expect(screen.queryByRole('combobox', { name: '7. Modèle' })).toBeNull();
+    expect(await screen.findByRole('combobox', { name: 'Facture à corriger' })).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: 'Modèle' })).toBeNull();
   });
 
   it('downloads each template as a Word file', async () => {

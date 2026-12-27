@@ -242,7 +242,7 @@ export const customTemplate = ({ code, name, kind, date: created }: { code: stri
       return own(kind === 'CONTRACT' ? 'CONTRACT' : 'INVOICE', null, '', {
         quote: kind === 'QUOTE',
         credit: kind === 'CREDIT_NOTE',
-        usedBy: kind === 'CREDIT_NOTE' ? 'Facturation, pour un avoir' : 'Facturation › Créer depuis un modèle',
+        usedBy: kind === 'CREDIT_NOTE' ? 'Facturation, pour un avoir' : 'Facturation',
         zones: OWN_BILLING_ZONES[kind],
       });
     case 'SMS':

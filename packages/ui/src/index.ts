@@ -99,6 +99,7 @@ export * from './ActiviteCollaborateur';
 export * from './BarreProgression';
 export * from './VisionneuseDocument';
 export * from './Fenetres';
+export * from './Feuille';
 export * from './Jauge';
 export * from './Chiffre';
 export * from './TicketMontants';

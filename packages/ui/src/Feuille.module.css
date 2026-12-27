@@ -1,0 +1,49 @@
+.feuille {
+  container: feuille / inline-size;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--sp-10);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+/* Written before the greys: the contrast chosen in « Affichage » already darkens them, and keeps its own lines. */
+.feuille[data-ton='bleue'] {
+  background: var(--feuille-bleue);
+}
+/* Darker greys on the blue, over those the sheet gets back in dark mode: the same contrast as on the white. */
+:global(:root:not([data-contrast='enhanced'], [data-contrast='high'])) .feuille.feuille[data-ton='bleue'] {
+  --text-3: var(--text-2);
+  --border: var(--data-1);
+  --border-strong: var(--ardoise);
+}
+@media (max-width: 1199px) {
+  .feuille {
+    padding: var(--sp-6);
+  }
+}
+@media (max-width: 767px) {
+  .feuille {
+    padding: var(--sp-5) var(--sp-4);
+  }
+}
+/* A field on the sheet: a line to write on, its whole outline on focus (Champ.module.css). */
+.feuille.feuille.feuille :is(input[data-slot], textarea, select) {
+  border-color: transparent;
+  border-bottom: 1px dashed var(--border-strong);
+  border-radius: var(--r-xs) var(--r-xs) 0 0;
+  padding-inline: var(--sp-2);
+  background-color: transparent;
+  box-shadow: none;
+}
+.feuille.feuille.feuille :is(input[data-slot], textarea, select):is(:hover, :focus):not(:disabled, [readonly]) {
+  background-color: var(--surface-2);
+}
+.feuille.feuille.feuille [data-invalid] {
+  border-bottom: 2px solid var(--danger-fg);
+}
+/* What cannot be typed has no line. */
+.feuille.feuille.feuille :is(input, textarea)[readonly] {
+  border-bottom-color: transparent;
+}
