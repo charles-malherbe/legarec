@@ -1,4 +1,4 @@
-/* The side bar of the desktop application (26/12/2026): one light ground, a white tile and a marine edge for the page shown. */
+/* The side bar of the desktop application (26/12/2026): one light ground, the page shown on marine. */
 .root {
   /* « Conversations SMS » and its pill in full, at every size of text. */
   --menu: 13.75rem;
@@ -112,20 +112,14 @@
 .root .link[data-soon] {
   color: var(--text-3) !important;
 }
-.root .link[aria-current] {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--border);
-  color: var(--marine-text) !important;
+/* A button held down (27/12/2026, request of the user): the pages have no title, the menu alone says where one is. A closed
+   group that holds the page says it in its place. The high contrast of Windows keeps the ground. */
+.root .link[aria-current],
+.root .title[aria-current] {
+  background: var(--marine);
+  color: var(--on-primary) !important;
   font-weight: 600;
-}
-.link[aria-current]::before {
-  position: absolute;
-  left: 0;
-  width: 3px;
-  height: 60%;
-  border-radius: var(--r-full);
-  background: var(--marine-text);
-  content: '';
+  forced-color-adjust: none;
 }
 .icon {
   position: relative;
@@ -135,8 +129,11 @@
   --pill-ring: var(--surface-2);
 }
 .link[aria-current] .icon {
-  color: var(--marine-text);
-  --pill-ring: var(--surface);
+  color: var(--on-primary);
+  --pill-ring: var(--marine);
+}
+.link[aria-current] :is(.figure, .soon) {
+  color: var(--on-primary);
 }
 .label {
   flex: 1;
@@ -160,11 +157,14 @@
   justify-content: center;
   padding: 0;
 }
-/* « 99+ » stays in the folded menu: there the pill grows to the left, over the top of the icon. */
+/* « 99+ » stays in the folded menu: there the pill grows to the left, on the edge of the icon, which alone names the page. */
 .nav[data-folded] .icon [data-corner] {
-  bottom: calc(100% - 8px);
+  bottom: calc(100% - 4px);
   left: auto;
-  right: -11px;
+  right: -12px;
+  min-width: 16px;
+  height: 16px;
+  box-shadow: 0 0 0 1px var(--pill-ring);
 }
 .foot {
   flex: none;
