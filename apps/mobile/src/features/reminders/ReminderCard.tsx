@@ -5,6 +5,7 @@ import { useChange } from '../../lib/data';
 import { useConfirm, useToast } from '../../ui/feedback';
 import { Badge, Button, Card, css, Txt } from '../../ui/kit';
 import { CaseName } from '../CaseName';
+import { openCase } from '../cases/open';
 import { useAct } from '../useAct';
 import { isLate, isOwn, REMINDER_TONE, statusOf } from './agenda';
 
@@ -30,12 +31,12 @@ export function ReminderCard({ item, today, onEdit }: { item: Reminder; today: s
       'Échéance pointée.',
       () => put({ done: false }),
     );
-  const send = () =>
+  /** The agenda sends nothing itself: a reminder already made is only noted as done (27/12/2026). */
+  const finish = () =>
     confirm({
-      title: `Envoyer cette relance à ${debtor} ?`,
-      body: item.limit ?? 'L’envoi part immédiatement et est ajouté à l’historique du dossier.',
-      tone: item.limit ? 'danger' : 'primary',
-      confirmLabel: 'Envoyer',
+      title: `Marquer comme faite la relance de ${debtor} ?`,
+      body: 'Rien n’est envoyé : la relance est notée comme faite dans l’historique du dossier. Elle ne pourra plus être modifiée.',
+      confirmLabel: 'Marquer comme faite',
       details: [
         { k: 'Débiteur', v: debtor },
         { k: 'Créancier', v: companyName(item.creditor) },
@@ -44,7 +45,7 @@ export function ReminderCard({ item, today, onEdit }: { item: Reminder; today: s
       ],
       onConfirm: async () => {
         await put({ done: true });
-        toast({ message: 'Relance envoyée.' });
+        toast({ message: 'Relance marquée comme faite.' });
       },
     });
   const remove = () =>
@@ -64,13 +65,18 @@ export function ReminderCard({ item, today, onEdit }: { item: Reminder; today: s
         toast({ message: 'Relance supprimée.' });
       },
     });
+  const written = item.type === 'EMAIL' || item.type === 'SMS' || item.type === 'LETTER';
+  const { caseId } = item;
+  /** Where it really leaves: the window of a reminder on its case, or the letter page on its debtor. */
+  const send = (channel: 'EMAIL' | 'SMS') => () => caseId && openCase(caseId, { remind: channel });
+  const write = () => caseId && router.push({ pathname: '/documents/rediger', params: { dossier: caseId } });
   const [label, run] = {
     CALL: ['Appeler', () => router.push('/appels')] as const,
     COURT_DEADLINE: ['Ouvrir', () => router.push('/contentieux')] as const,
     INSTALLMENT: ['Pointer', point] as const,
-    EMAIL: ['Envoyer', send] as const,
-    SMS: ['Envoyer', send] as const,
-    LETTER: ['Envoyer', send] as const,
+    EMAIL: ['Envoyer', send('EMAIL')] as const,
+    SMS: ['Envoyer', send('SMS')] as const,
+    LETTER: ['Rédiger', write] as const,
   }[item.type];
 
   return (
@@ -90,7 +96,9 @@ export function ReminderCard({ item, today, onEdit }: { item: Reminder; today: s
       )}
       {!item.done && item.canAct && (
         <View style={css.wrap}>
-          <Button label={label} spoken={`${label} : ${debtor}`} busy={busy} onPress={run} />
+          {/* Without a case, an e-mail, an SMS or a letter has nowhere to be written. */}
+          {(!written || !!caseId) && <Button label={label} spoken={`${label} : ${debtor}`} busy={busy} onPress={run} />}
+          {written && <Button look="secondary" label="Marquer comme faite" spoken={`Marquer comme faite : ${debtor}`} disabled={busy} onPress={finish} />}
           <Button look="secondary" label="Reporter" spoken={`Reporter : ${debtor}`} disabled={busy} onPress={postpone} />
           {isOwn(item) && (
             <>

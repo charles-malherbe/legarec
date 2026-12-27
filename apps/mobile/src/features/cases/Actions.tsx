@@ -1,4 +1,4 @@
-import type { CaseDetail } from '@legarec/contracts';
+import type { CaseDetail, ReminderChannel } from '@legarec/contracts';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { formatPhone } from '@legarec/contracts';
@@ -14,7 +14,6 @@ import { canHold, DisputeSheet, HoldSheet, NoteSheet } from './StateSheets';
 export type Panel = 'payment' | 'reminder' | 'link' | 'plan' | 'note' | 'message' | 'contact' | 'creditor' | 'debtor' | 'hold' | 'dispute';
 const PANELS = {
   payment: PaymentSheet,
-  reminder: ReminderSheet,
   link: PaymentLinkSheet,
   note: NoteSheet,
   message: PortalMessageSheet,
@@ -25,9 +24,18 @@ const PANELS = {
   dispute: DisputeSheet,
 };
 /** The form asked for, over the case; one at a time. */
-export function CasePanel({ data, panel, onClose, onPlanned }: { data: CaseDetail; panel: Panel | null; onClose: () => void; onPlanned: () => void }) {
+export function CasePanel(props: {
+  data: CaseDetail;
+  panel: Panel | null;
+  /** The channel the window of a reminder opens on, when it was asked for from the agenda. */
+  channel?: ReminderChannel;
+  onClose: () => void;
+  onPlanned: () => void;
+}) {
+  const { data, panel, channel, onClose, onPlanned } = props;
   if (!panel) return null;
   if (panel === 'plan') return <PlanSheet caseId={data.id} onClose={onClose} onDone={onPlanned} />;
+  if (panel === 'reminder') return <ReminderSheet data={data} asked={channel} onClose={onClose} />;
   const Form = PANELS[panel];
   return <Form data={data} onClose={onClose} />;
 }

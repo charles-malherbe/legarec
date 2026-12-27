@@ -65,7 +65,7 @@ const first = (data: CaseDetail, channel: ReminderChannel) => {
 };
 const written = (channel: ReminderChannel, value: string) => (channel === 'EMAIL' ? emailText(value) : channel === 'SMS' ? phoneText(value) : value);
 
-export function ReminderSheet({ data, onClose }: SheetProps) {
+export function ReminderSheet({ data, asked, onClose }: SheetProps & { asked?: ReminderChannel }) {
   const change = useChange();
   const confirm = useConfirm();
   const override = useOverride();
@@ -73,7 +73,7 @@ export function ReminderSheet({ data, onClose }: SheetProps) {
   const user = useUser();
   // Before the first letter, the only reminder is the friendly one by registered letter (question 83).
   const [comparing, setComparing] = useState(false);
-  const [channel, setChannel] = useState<ReminderChannel>(data.firstLetter ? 'EMAIL' : 'REGISTERED_LETTER');
+  const [channel, setChannel] = useState<ReminderChannel>(asked ?? (data.firstLetter ? 'EMAIL' : 'REGISTERED_LETTER'));
   const [template, setTemplate] = useState<Template>(data.firstLetter ? 'FIRM' : 'FRIENDLY');
   const [recipient, setRecipient] = useState(() => first(data, channel));
   const [refusal, setRefusal] = useState<Refusal | null>(null);

@@ -18,7 +18,7 @@ import { Comments } from './Comments';
 import { Contacts, CreditorRequests } from './Contacts';
 import { Documents } from './Documents';
 import { Invoices, Payments } from './Money';
-import { knownCase, takeCall } from './open';
+import { forgetReminder, knownCase, reminderAsked, takeCall } from './open';
 import { exact } from './shared';
 
 type Tab = 'overview' | 'invoices' | 'plan' | 'exchanges' | 'comments' | 'documents' | 'history' | 'contacts';
@@ -28,8 +28,14 @@ export default function Case() {
   const { data, isPending, isRefetching, error, refetch } = useApi(caseDetail, `/cases/${encodeURIComponent(id)}`);
   const client = useQueryClient();
   const [known] = useState(() => knownCase(client, id));
-  // Left before it was read: nothing is dialled later.
-  useEffect(() => () => void takeCall(id), [id]);
+  // Left before it was read: nothing is dialled nor opened later.
+  useEffect(
+    () => () => {
+      takeCall(id);
+      forgetReminder();
+    },
+    [id],
+  );
   if (isPending)
     return known ? (
       <View style={[css.page, { paddingHorizontal: 0 }]}>
@@ -66,7 +72,9 @@ function Heading({ item }: { item: CaseListItem }) {
 
 function CaseView({ data, refreshing, refresh }: { data: CaseDetail; refreshing: boolean; refresh: () => void }) {
   const [tab, setTab] = useState<Tab>('overview');
-  const [panel, setPanel] = useState<Panel | null>(null);
+  // From « Envoyer » of the agenda: on the window of a reminder.
+  const [channel, setChannel] = useState(() => (data.canAct ? reminderAsked(data.id) : undefined));
+  const [panel, setPanel] = useState<Panel | null>(channel ? 'reminder' : null);
   const { back, forget, dial } = useCallBack();
   const phones = data.contacts.filter((item) => item.kind === 'PHONE');
   const phone = (phones.find((item) => item.primary) ?? phones[0])?.value ?? data.mainContact.phone;
@@ -77,6 +85,7 @@ function CaseView({ data, refreshing, refresh }: { data: CaseDetail; refreshing:
     else toast({ tone: 'info', message: 'Aucun numéro de téléphone dans ce dossier.' });
   });
   useEffect(() => callAsked(), []);
+  useEffect(() => forgetReminder(), []);
   return (
     <ScrollView contentContainerStyle={[css.page, { paddingHorizontal: 0 }]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
       <View style={{ paddingHorizontal: 16, gap: 12 }}>
@@ -119,7 +128,11 @@ function CaseView({ data, refreshing, refresh }: { data: CaseDetail; refreshing:
       <CasePanel
         data={data}
         panel={panel}
-        onClose={() => setPanel(null)}
+        channel={channel}
+        onClose={() => {
+          setPanel(null);
+          setChannel(undefined);
+        }}
         onPlanned={() => {
           setPanel(null);
           setTab('plan');
