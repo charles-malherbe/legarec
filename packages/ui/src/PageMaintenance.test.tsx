@@ -52,7 +52,7 @@ it('keeps the firm reachable, without a countdown when no return is said', () =>
   expect(screen.getByRole('button', { name: /Réessayer/u })).toBeVisible();
 });
 
-it('takes the focus on its title, offers « Mode malvoyant » and the dark mode, and passes axe (14/12/2026)', async () => {
+it('takes the focus on its title, offers the dark mode alone, and passes axe (14/12/2026)', async () => {
   show('2026-12-13T13:30:00.000Z');
   expect(screen.getByRole('heading', { level: 1, name: 'Legarec est en maintenance' })).toHaveFocus();
   expect(document.title).toBe('Legarec est en maintenance · Legarec');

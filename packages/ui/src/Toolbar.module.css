@@ -24,9 +24,10 @@
 .search {
   position: relative;
   box-sizing: border-box;
-  flex: 1 1 200px;
+  /* It fills what the filters leave of its line: no blank beside it. */
+  flex: 1 1 180px;
   min-width: 0;
-  max-width: min(360px, 100%);
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: var(--sp-2);

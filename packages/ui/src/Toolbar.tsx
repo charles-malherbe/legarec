@@ -151,14 +151,10 @@ export function Toolbar({
       {children}
       <div className={css.right}>
         {
-          /* Compact, no pill while every creditor is shown: the menu says it. */ scope && (scope.onReset || !compact) && (
-            <span
-              className={css.scope}
-              title="Périmètre défini par le sélecteur « Créancier actif » du menu latéral"
-              data-reset={scope.onReset ? true : undefined}
-            >
+          /* No pill while every creditor is shown (27/12/2026): the menu says it, and the filters gain its room. */ scope?.onReset && (
+            <span className={css.scope} title="Périmètre défini par le sélecteur « Créancier actif » du menu latéral" data-reset>
               Créancier : <strong>{companyName(scope.name)}</strong>
-              {scope.onReset && <Bouton label="Revenir à tous les créanciers" icon="x" iconOnly variant="ghost" size="xs" onPress={scope.onReset} />}
+              <Bouton label="Revenir à tous les créanciers" icon="x" iconOnly variant="ghost" size="xs" onPress={scope.onReset} />
             </span>
           )
         }
