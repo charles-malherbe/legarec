@@ -189,3 +189,8 @@ Une version installée avant la clé ne se met pas à jour seule : chaque poste 
 - `VoletSections` (`packages/ui`) : la colonne des sections et leur contenu, chacun avec son défilement (`data-panes="any"`). Prend des groupes d'entrées (`href` pour une page, `onPress` sinon, `notice` pour un point, `count` pour un nombre). Sous 56 rem, les icônes seules, si chaque entrée en a une.
 - Pages : Paramètres du cabinet et Paramètres techniques (`SettingsPage`), Mon compte (`AccountPage`), Centre de notifications (`NotificationsPage`), Aide et articles (`HelpWindow`). Dans l'application web, ces pages ne changent pas. Les éditeurs de modèle, qui ont besoin de toute la largeur, n'ont pas la colonne.
 - Aide : le support, l'état des services, les raccourcis et les nouveautés sont des entrées de la colonne, aux mêmes adresses (`/aide#contact`).
+
+## Listes et fiches (27/12/2026)
+- `VoletDetail` (`packages/ui`) : une liste et ce qui y est choisi, chacun avec son défilement ; sous 56 rem, le volet passe par-dessus la droite de la liste. Pages : Contentieux, Échéanciers (liste et calendrier), Suivi des courriers (`LetterPane`). Il remplace `SidePane`, l'ancien volet du cadre, que seul Contentieux utilisait.
+- Créanciers : un tableau (`CreditorTable`) à la place des cartes de l'application web.
+- Fiches débiteur et créancier : `layout.file` et `layout.filePanes` avec `data-panes="any"`. `CaseSituation` reprend dans le volet ce que l'en-tête de l'application web dit sous le nom.

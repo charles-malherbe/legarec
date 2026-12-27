@@ -41,6 +41,7 @@ export function PlansList({
   onRevise,
   refusals,
   onRefusal,
+  beside,
 }: {
   plans: PaymentPlan[];
   state?: Pick<EtatListeProps, 'kind' | 'title' | 'text' | 'actionLabel' | 'onAction'>;
@@ -49,6 +50,8 @@ export function PlansList({
   onRevise: (plan: PaymentPlan) => void;
   refusals: Record<string, string | null>;
   onRefusal: (id: string, text: string | null) => void;
+  /** The detail stands beside the list, not under its row (desktop application, 27/12/2026). */
+  beside?: boolean;
 }) {
   const change = useChange();
   const confirm = useConfirm();
@@ -119,6 +122,7 @@ export function PlansList({
         opens="debtor"
         activeRowId={open ?? undefined}
         detail={(row) =>
+          !beside &&
           open === row.id && (
             <PlanDetail plan={row} inList onRevise={onRevise} refusal={refusals[row.id] ?? null} onRefusal={(text) => onRefusal(row.id, text)} />
           )
@@ -136,11 +140,12 @@ export function PlansList({
             render: (row) => (
               <BoutonLibre
                 className={css.debtor}
-                aria-expanded={row.id === open}
-                aria-controls={row.id === open ? `plan-${row.id}` : undefined}
+                {...(beside
+                  ? { 'aria-pressed': row.id === open }
+                  : { 'aria-expanded': row.id === open, 'aria-controls': row.id === open ? `plan-${row.id}` : undefined })}
                 onClick={() => onOpen(row.id === open ? null : row.id)}
               >
-                <Icone icon="chevron-right" size={16} />
+                {!beside && <Icone icon="chevron-right" size={16} />}
                 <span className={layout.text}>
                   <span className={layout.strong}>{debtorName(row)}</span>
                   <span className={layout.hint}>

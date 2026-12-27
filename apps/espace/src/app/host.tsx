@@ -45,8 +45,6 @@ export interface PortalHost {
   CasePane?: ComponentType<{ row: CaseListItem; name: string; chosen: boolean }>;
   /** Whether the window has room for that pane now: without it, a click on a row opens the case. */
   hasCasePane?: () => boolean;
-  /** What is chosen in a page, beside it where the window is wide enough, else where the page draws it. */
-  SidePane?: ComponentType<{ label: string; children: ReactNode }>;
   /** « Mes messageries », beside that of the firm in E-mails: the application alone can reach it. */
   OwnMailbox?: ComponentType<{ firm?: MailPlaceOfFirm }>;
   /** The messages not read of those mailboxes. */

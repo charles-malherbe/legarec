@@ -596,3 +596,14 @@
     overflow-y: auto;
   }
 }
+/* « Suivi des courriers » in the application: the name chooses the letter, shown beside the list. */
+.letterPick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}

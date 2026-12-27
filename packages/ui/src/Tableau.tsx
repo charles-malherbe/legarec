@@ -97,6 +97,10 @@ export interface TableauProps<Row> extends LayoutProps {
  */
 export const TABLEAU_VIRTUAL_FROM = 200;
 
+/** Words in the order of a French dictionary (« Énergies » after « Crédit », never after « Z »), figures by their value. */
+const french = new Intl.Collator('fr', { numeric: true });
+const compare = (a: string | number, b: string | number) => (typeof a === 'number' && typeof b === 'number' ? a - b : french.compare(String(a), String(b)));
+
 const features = tableFeatures({ rowSortingFeature, rowSelectionFeature, sortedRowModel: createSortedRowModel(), sortFns });
 
 export function Tableau<Row extends object>(props: TableauProps<Row>) {
@@ -108,6 +112,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
         header: column.label,
         accessorFn: (row: Row) => column.sortValue?.(row) ?? '',
         enableSorting: !!column.sortValue,
+        sortFn: (a, b) => (column.sortValue ? compare(column.sortValue(a.original), column.sortValue(b.original)) : 0),
       })),
     [columns],
   );

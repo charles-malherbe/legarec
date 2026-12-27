@@ -14,14 +14,14 @@ import {
   Toolbar,
   useConfirm,
   useToast,
+  VoletDetail,
   BoutonLibre,
   AffichageCompact,
 } from '@legarec/ui';
-import { use, useRef, useState } from 'react';
+import { use, useState } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
-import { HostContext } from '../../app/host';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
 import { listState, matches } from '../../shared/listState';
@@ -61,7 +61,6 @@ function FollowUp({ item, onSave }: { item: LitigationCase; onSave: (court: stri
 export function LitigationPage() {
   const compact = use(AffichageCompact);
   const scope = useCreditorScope();
-  const { SidePane } = use(HostContext);
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
@@ -88,7 +87,9 @@ export function LitigationPage() {
       matches(query, item.debtor, item.identifier, item.court, item.creditor, item.partnerName),
   );
   const current =
-    data?.cases.find((item) => item.id === selected) ?? (pendingCase ? data?.cases.find((item) => item.caseId === pendingCase) : undefined) ?? rows[0];
+    data?.cases.find((item) => item.id === selected) ??
+    (pendingCase ? data?.cases.find((item) => item.caseId === pendingCase) : undefined) ??
+    (compact ? undefined : rows[0]);
   const paged = pageOf(rows, page, size);
   const state = listState({
     pending: isPending,
@@ -101,12 +102,7 @@ export function LitigationPage() {
     onRetry: () => void refetch(),
     onClear: () => setQuery(''),
   });
-  const under = useRef<HTMLDivElement>(null);
-  const pick = (id: string) => {
-    setSelected(id);
-    // In the application, where a narrow window draws it under the board: brought into view once drawn.
-    if (SidePane) requestAnimationFrame(() => under.current?.scrollIntoView({ block: 'nearest' }));
-  };
+  const pick = (id: string) => setSelected(id);
   const labelOf = (index: number) => LITIGATION_STAGES[index]?.label ?? '';
   const summary = (item: LitigationCase) => [
     { k: 'Débiteur', v: `${debtorName(item)} · ${item.identifier}` },
@@ -231,6 +227,118 @@ export function LitigationPage() {
       </div>
     </Carte>
   );
+  const list =
+    view === 'board' ? (
+      <Carte
+        title={compact ? undefined : 'Avancement des procédures'}
+        description={compact ? undefined : 'Sélectionnez un dossier pour afficher son suivi ci-dessous'}
+        padding="none"
+      >
+        {state ? (
+          <EtatListe {...state} />
+        ) : (
+          <div className={css.scroll} tabIndex={0} role="group" aria-label="Étapes de la procédure">
+            <div className={css.board} data-single={stage >= 0 || undefined}>
+              {stages.map((item) => {
+                const cards = rows.filter((row) => row.stage === item.index);
+                return (
+                  <div key={item.label} className={css.column}>
+                    <div className={css.columnHead} data-stage={item.index}>
+                      <span className={layout.between}>
+                        <strong>{item.label}</strong>
+                        <Badge label={String(item.count)} />
+                      </span>
+                      <span className={layout.hint}>
+                        {formatCents(item.amount, { decimals: 'never' })} · {item.hint}
+                      </span>
+                    </div>
+                    <div className={css.cards}>
+                      {cards.map((row) => (
+                        <BoutonLibre key={row.id} className={css.card} aria-pressed={row.id === current?.id} onClick={() => pick(row.id)}>
+                          <span className={layout.between}>
+                            <strong>{debtorName(row)}</strong>
+                            <strong className={layout.num}>{formatCents(row.amount, { decimals: 'never' })}</strong>
+                          </span>
+                          <span className={layout.hint}>{companyName(row.creditor)}</span>
+                          <span>depuis le {formatDate(row.stageSince)}</span>
+                          {row.consent === 'WAITING' && (
+                            <Badge label="Accord créancier attendu" tone="warning" icon="clock" layout={{ alignSelf: 'flex-start', whiteSpace: 'normal' }} />
+                          )}
+                        </BoutonLibre>
+                      ))}
+                      {stage < 0 && item.count > cards.length && !query && (
+                        <Bouton
+                          variant="link"
+                          size="sm"
+                          label={`+ ${item.count - cards.length} autres dossiers`}
+                          ariaLabel={`+ ${item.count - cards.length} autres dossiers : ${item.label}`}
+                          onPress={() => setStage(item.index)}
+                        />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </Carte>
+    ) : (
+      <Carte title={compact ? undefined : 'Procédures'} description={compact ? undefined : `${rows.length} dossiers`} padding="none">
+        <Tableau
+          caption="Procédures"
+          opens="debtor"
+          hideCaption
+          narrowCards="wide"
+          tight
+          bordered={false}
+          rows={paged.shown}
+          rowId={(row) => row.id}
+          activeRowId={current?.id}
+          state={state}
+          columns={[
+            {
+              key: 'debtor',
+              label: 'Débiteur',
+              render: (row) => (
+                <BoutonLibre aria-pressed={row.id === current?.id} className={css.rowButton} onClick={() => pick(row.id)}>
+                  <span className={layout.strong}>{debtorName(row)}</span>
+                  <span className={layout.hint}>
+                    {companyName(row.creditor)} · <TexteIdentifiants text={row.identifier} />
+                  </span>
+                </BoutonLibre>
+              ),
+            },
+            { key: 'stage', label: 'Étape', sortValue: (row) => row.stage, value: (row) => labelOf(row.stage) },
+            { key: 'since', label: 'Depuis le', sortValue: (row) => row.stageSince, value: (row) => formatDate(row.stageSince) },
+            { key: 'partner', label: 'Intervenant', value: (row) => row.partnerName || '—' },
+            {
+              key: 'consent',
+              label: 'Accord créancier',
+              render: (row) => (row.consent === 'WAITING' ? <Badge label="Attendu" tone="warning" /> : row.consent === 'RECEIVED' ? 'Reçu' : 'Non exigé'),
+            },
+            {
+              key: 'amount',
+              label: 'Montant',
+              align: 'right',
+              sortValue: (row) => row.amount,
+              value: (row) => ({ text: formatCents(row.amount, { decimals: 'never' }), strong: true }),
+            },
+          ]}
+        />
+        {!state && s && (
+          <Pagination
+            total={paged.total}
+            page={paged.current}
+            size={size}
+            unit="procédures"
+            label="Pagination des procédures"
+            onPage={setPage}
+            onSize={setSize}
+          />
+        )}
+      </Carte>
+    );
   return (
     <>
       {transferring && (
@@ -282,125 +390,24 @@ export function LitigationPage() {
           { label: 'Liste', selected: view === 'list', pick: () => setView('list') },
         ]}
       />
-      {view === 'board' ? (
-        <Carte
-          title={compact ? undefined : 'Avancement des procédures'}
-          description={compact ? undefined : `Sélectionnez un dossier pour afficher son suivi${SidePane ? '' : ' ci-dessous'}`}
-          padding="none"
+      {compact ? (
+        <VoletDetail
+          label="Suivi du dossier"
+          detail={followed}
+          shown={current?.id}
+          onClose={() => {
+            setSelected(null);
+            setPendingCase(null);
+          }}
         >
-          {state ? (
-            <EtatListe {...state} />
-          ) : (
-            <div className={css.scroll} tabIndex={0} role="group" aria-label="Étapes de la procédure">
-              <div className={css.board} data-single={stage >= 0 || undefined}>
-                {stages.map((item) => {
-                  const cards = rows.filter((row) => row.stage === item.index);
-                  return (
-                    <div key={item.label} className={css.column}>
-                      <div className={css.columnHead} data-stage={item.index}>
-                        <span className={layout.between}>
-                          <strong>{item.label}</strong>
-                          <Badge label={String(item.count)} />
-                        </span>
-                        <span className={layout.hint}>
-                          {formatCents(item.amount, { decimals: 'never' })} · {item.hint}
-                        </span>
-                      </div>
-                      <div className={css.cards}>
-                        {cards.map((row) => (
-                          <BoutonLibre key={row.id} className={css.card} aria-pressed={row.id === current?.id} onClick={() => pick(row.id)}>
-                            <span className={layout.between}>
-                              <strong>{debtorName(row)}</strong>
-                              <strong className={layout.num}>{formatCents(row.amount, { decimals: 'never' })}</strong>
-                            </span>
-                            <span className={layout.hint}>{companyName(row.creditor)}</span>
-                            <span>depuis le {formatDate(row.stageSince)}</span>
-                            {row.consent === 'WAITING' && (
-                              <Badge label="Accord créancier attendu" tone="warning" icon="clock" layout={{ alignSelf: 'flex-start', whiteSpace: 'normal' }} />
-                            )}
-                          </BoutonLibre>
-                        ))}
-                        {stage < 0 && item.count > cards.length && !query && (
-                          <Bouton
-                            variant="link"
-                            size="sm"
-                            label={`+ ${item.count - cards.length} autres dossiers`}
-                            ariaLabel={`+ ${item.count - cards.length} autres dossiers : ${item.label}`}
-                            onPress={() => setStage(item.index)}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </Carte>
+          {list}
+        </VoletDetail>
       ) : (
-        <Carte title="Procédures" description={`${rows.length} dossiers`} padding="none">
-          <Tableau
-            caption="Procédures"
-            opens="debtor"
-            hideCaption
-            narrowCards="wide"
-            tight
-            bordered={false}
-            rows={paged.shown}
-            rowId={(row) => row.id}
-            activeRowId={current?.id}
-            state={state}
-            columns={[
-              {
-                key: 'debtor',
-                label: 'Débiteur',
-                render: (row) => (
-                  <BoutonLibre aria-pressed={row.id === current?.id} className={css.rowButton} onClick={() => pick(row.id)}>
-                    <span className={layout.strong}>{debtorName(row)}</span>
-                    <span className={layout.hint}>
-                      {companyName(row.creditor)} · <TexteIdentifiants text={row.identifier} />
-                    </span>
-                  </BoutonLibre>
-                ),
-              },
-              { key: 'stage', label: 'Étape', sortValue: (row) => row.stage, value: (row) => labelOf(row.stage) },
-              { key: 'since', label: 'Depuis le', sortValue: (row) => row.stageSince, value: (row) => formatDate(row.stageSince) },
-              { key: 'partner', label: 'Intervenant', value: (row) => row.partnerName || '—' },
-              {
-                key: 'consent',
-                label: 'Accord créancier',
-                render: (row) => (row.consent === 'WAITING' ? <Badge label="Attendu" tone="warning" /> : row.consent === 'RECEIVED' ? 'Reçu' : 'Non exigé'),
-              },
-              {
-                key: 'amount',
-                label: 'Montant',
-                align: 'right',
-                sortValue: (row) => row.amount,
-                value: (row) => ({ text: formatCents(row.amount, { decimals: 'never' }), strong: true }),
-              },
-            ]}
-          />
-          {!state && s && (
-            <Pagination
-              total={paged.total}
-              page={paged.current}
-              size={size}
-              unit="procédures"
-              label="Pagination des procédures"
-              onPage={setPage}
-              onSize={setSize}
-            />
-          )}
-        </Carte>
+        <>
+          {list}
+          {followed}
+        </>
       )}
-      {followed &&
-        (SidePane ? (
-          <SidePane label="Suivi du dossier">
-            <div ref={under}>{followed}</div>
-          </SidePane>
-        ) : (
-          followed
-        ))}
     </>
   );
 }

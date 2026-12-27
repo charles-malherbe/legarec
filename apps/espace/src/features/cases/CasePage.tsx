@@ -1,7 +1,21 @@
 import { caseDetail, companyName, formatDate, fullName, type CaseDetail, type PaymentPlan } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Alerte, Bouton, Carte, EtatListe, Onglets, Pagination, SuggestionIA, Identifiant, TexteIdentifiants, useToast, Chronologie, Faits } from '@legarec/ui';
-import { Fragment, useState } from 'react';
+import {
+  AffichageCompact,
+  Alerte,
+  Bouton,
+  Carte,
+  EtatListe,
+  Onglets,
+  Pagination,
+  SuggestionIA,
+  Identifiant,
+  TexteIdentifiants,
+  useToast,
+  Chronologie,
+  Faits,
+} from '@legarec/ui';
+import { Fragment, use, useState } from 'react';
 import { useLocation, useParams } from 'react-router';
 import { useKnownAddress } from '../../app/address';
 import { useApi, useChange } from '../../app/data';
@@ -16,7 +30,7 @@ import { euros } from './amounts';
 import { ContactAddress, ContactPerson } from './MainContact';
 import { ContactsTab } from './ContactsTab';
 import { CaseDocumentsTab } from './CaseDocumentsTab';
-import { callCase, CaseHeader, DebtorContacts, initialsOf } from './CaseHeader';
+import { callCase, CaseHeader, CaseSituation, DebtorContacts, initialsOf } from './CaseHeader';
 import { CaseInvoices } from './CaseInvoices';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
@@ -80,6 +94,7 @@ export function CasePage() {
 }
 
 function CaseView({ data }: { data: CaseDetail }) {
+  const compact = use(AffichageCompact);
   const change = useChange();
   const toast = useToast();
   const [tab, setTab] = useTabParam(SLUGS, 'overview');
@@ -185,8 +200,8 @@ function CaseView({ data }: { data: CaseDetail }) {
         />
       )}
       {panel === 'debtor' && data.correctable && <DebtorCorrection data={data} onClose={() => setPanel(null)} />}
-      <div className={css.frame}>
-        <div className={css.columns}>
+      <div className={compact ? layout.file : css.frame} data-panes={compact ? 'any' : undefined}>
+        <div className={compact ? layout.filePanes : css.columns}>
           <div className={`${layout.wide} ${css.sections}`}>
             {tab === 'overview' && data.aiSummary && (
               <SuggestionIA
@@ -275,6 +290,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             {tab === 'bodacc' && data.bodacc.status !== 'INDIVIDUAL' && <BodaccCard data={data} />}
           </div>
           <aside className={`${layout.aside} ${css.about}`} aria-label="Informations du dossier">
+            {compact && <CaseSituation data={data} />}
             {/* One module (23/12/2026): the tab « Contacts » shows it whole, with the person and the address, so not beside it too. */}
             {tab !== 'contacts' && (
               <Carte title="Contacts">

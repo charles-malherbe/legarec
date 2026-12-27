@@ -16,7 +16,6 @@ import { hasCasePane } from '../frame/pane';
 import type { Goal } from '../native/bridge';
 import { LockFigures } from '../frame/LockFigures';
 import { LockSettings } from '../frame/LockSettings';
-import { SidePane } from '../frame/SidePane';
 import { StatusBar } from '../frame/StatusBar';
 import { WindowControls } from '../frame/WindowControls';
 import { installHost } from '../native/host';
@@ -49,7 +48,7 @@ afterEach(() => {
 const openApplication = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <HostContext value={{ Frame: DesktopFrame, CasePane, SidePane, hasCasePane, LockFigures, ownIncomingCall: true, quiet: true }}>
+      <HostContext value={{ Frame: DesktopFrame, CasePane, hasCasePane, LockFigures, ownIncomingCall: true, quiet: true }}>
         <AffichageCompact value>
           <App />
         </AffichageCompact>
@@ -138,7 +137,7 @@ describe('the main window', () => {
     window.history.replaceState(null, '', '/debiteurs');
     render(
       <BrowserRouter>
-        <HostContext value={{ Frame: DesktopFrame, CasePane, SidePane, hasCasePane, ownIncomingCall: true, quiet: true }}>
+        <HostContext value={{ Frame: DesktopFrame, CasePane, hasCasePane, ownIncomingCall: true, quiet: true }}>
           <AffichageCompact value>
             <App />
           </AffichageCompact>
@@ -257,18 +256,6 @@ describe('the pages of the application', () => {
     openApplication('/echeanciers');
     await userEvent.click(await screen.findByRole('button', { name: 'Filtres' }));
     expect(within(screen.getByRole('dialog', { name: 'Filtres' })).getByRole('combobox', { name: 'Gestionnaire' })).toBeVisible();
-  });
-  it('follows a procedure beside the board in a wide window, under it otherwise', async () => {
-    window.innerWidth = 1600;
-    openApplication('/contentieux');
-    const pane = await screen.findByRole('complementary', { name: 'Suivi du dossier' });
-    expect(within(pane).getByText('Historique de la procédure')).toBeVisible();
-    act(() => {
-      window.innerWidth = 1280;
-      window.dispatchEvent(new Event('resize'));
-    });
-    expect(screen.queryByRole('complementary', { name: 'Suivi du dossier' })).toBeNull();
-    expect(screen.getByText('Historique de la procédure')).toBeVisible();
   });
 });
 
