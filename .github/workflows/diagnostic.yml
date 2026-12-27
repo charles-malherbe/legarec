@@ -10,27 +10,19 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: File mask and git index
+      - name: What makes the index writable
         run: |
-          sudo --version | head -n 1
-          echo "umask of the step: $(umask); under sudo: $(sudo bash -c umask); with umask 022 first: $(sudo bash -c 'umask 022; exec bash -c umask')"
-          prepare() { sudo rm -rf /opt/legarec; sudo cp -a . /opt/legarec; sudo chown -R root:root /opt/legarec; sudo git -C /opt/legarec update-ref refs/remotes/origin/main HEAD; sudo chmod -R go-w /opt/legarec; }
-          state() { echo "$1: $(sudo stat -c '%U:%G %a inode %i' /opt/legarec/.git/index); refused by the check: [$(sudo find /opt/legarec ! -type l -perm /022 -print -quit)]"; }
-          prepare; state 'before'
-          sudo bash -c 'cd /opt/legarec; git status --porcelain'; state 'after git status, as today'
-          prepare
-          sudo bash -c 'umask 022; cd /opt/legarec; git status --porcelain'; state 'after git status, umask 022'
-      - name: Port 443
-        run: |
-          sudo ss --listening --tcp --numeric --processes '( sport = :443 )'
-          sudo python3 -c "
-          import socket, time
-          s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-          try: s.bind(('127.0.0.2', 443)); s.listen()
-          except OSError as e: print('already there', e)
-          time.sleep(120)" &
-          sleep 2
-          sudo ss --listening --tcp --numeric --processes '( sport = :443 )'
-          docker run --rm --detach --publish 443:80 nginx:alpine && echo 'all addresses: accepted' || echo 'all addresses: refused'
-          docker run --rm --detach --publish 127.0.0.1:443:80 nginx:alpine && echo '127.0.0.1: accepted' || echo '127.0.0.1: refused'
-          sleep 2; curl --silent --output /dev/null --write-out '%{http_code}\n' http://127.0.0.1:443/
+          prepare() { sudo rm -rf /opt/legarec; sudo cp -a . /opt/legarec; sudo chown -R root:root /opt/legarec; sudo git -C /opt/legarec update-ref refs/remotes/origin/main HEAD; "$@"; sudo chmod -R go-w /opt/legarec; }
+          state() { echo "$1: $(sudo stat -c '%U:%G %a' /opt/legarec/.git/index); refused: [$(sudo find /opt/legarec ! -type l -perm /022 -print -quit)]"; }
+          echo "sharedRepository, seen by root: [$(sudo git -C /opt config --show-origin --get-all core.sharedRepository || true)]"
+          command -v getfacl setfacl || true
+          for folder in /home /home/runner /home/runner/work "$PWD" "$PWD/.git" /opt; do echo "== $folder"; getfacl --absolute-names --omit-header "$folder"; done
+          prepare true
+          echo "sharedRepository, in the copy: [$(sudo git -C /opt/legarec config --show-origin --get-all core.sharedRepository || true)]"
+          echo '== /opt/legarec/.git'; sudo getfacl --absolute-names --omit-header /opt/legarec/.git
+          sudo sh -c 'umask 022; : > /opt/legarec/.git/probe; : > /root/probe; stat -c "%n %a" /opt/legarec/.git/probe /root/probe'
+          sudo git -C /opt/legarec status --porcelain; state 'as today'
+          prepare sudo setfacl --recursive --remove-all --remove-default /opt/legarec
+          echo '== /opt/legarec/.git without rules'; sudo getfacl --absolute-names --omit-header /opt/legarec/.git
+          sudo git -C /opt/legarec status --porcelain; state 'rules removed'
+          sudo git -C /opt/legarec status --porcelain; state 'a second time'
