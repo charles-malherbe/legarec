@@ -98,7 +98,8 @@ export function ReminderCard({ item, today, onEdit }: { item: Reminder; today: s
         <View style={css.wrap}>
           {/* Without a case, an e-mail, an SMS or a letter has nowhere to be written. */}
           {(!written || !!caseId) && <Button label={label} spoken={`${label} : ${debtor}`} busy={busy} onPress={run} />}
-          {written && <Button look="secondary" label="Marquer comme faite" spoken={`Marquer comme faite : ${debtor}`} disabled={busy} onPress={finish} />}
+          {/* Short: a second row of buttons would make every card of the list as high (`even.tsx`). */}
+          {written && <Button look="secondary" label="Faite" spoken={`Marquer comme faite : ${debtor}`} disabled={busy} onPress={finish} />}
           <Button look="secondary" label="Reporter" spoken={`Reporter : ${debtor}`} disabled={busy} onPress={postpone} />
           {isOwn(item) && (
             <>
