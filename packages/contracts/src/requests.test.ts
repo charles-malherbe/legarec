@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { LOW_VISION_PRESET, STANDARD_DISPLAY } from './display';
-import { acceptsBody, REQUEST_BODIES, requestBody } from './requests';
+import { acceptsBody, billingBody, REQUEST_BODIES, requestBody } from './requests';
 import { TEMPLATE_MAX_BYTES } from './templates';
 
 describe('bodies of the requests', () => {
@@ -19,6 +19,20 @@ describe('bodies of the requests', () => {
     expect(acceptsBody('staff', 'POST', '/mailboxes/b1/password', '')).toBe(true);
     expect(acceptsBody('staff', 'POST', '/mailboxes/b1/password', '{}')).toBe(true);
     expect(acceptsBody('staff', 'POST', '/mailboxes/b1/password', '{"password":"x"}')).toBe(false);
+  });
+
+  it('take a quantity of three decimals at most, as the invoice prints it (27/12/2026)', () => {
+    const taken = (quantity: number) =>
+      billingBody.safeParse({
+        type: 'INVOICE',
+        templateId: 'forfait',
+        clientId: null,
+        lines: [{ label: 'x', quantity, unitPrice: 100 }],
+        terms: [],
+        draft: true,
+      }).success;
+    for (const quantity of [0, 1, 2.5, 0.333, 1.005, 999_999.999]) expect(taken(quantity), String(quantity)).toBe(true);
+    for (const quantity of [0.3333, 0.0004, 1.0005]) expect(taken(quantity), String(quantity)).toBe(false);
   });
 
   it('limit every text: no body without a ceiling reaches a message or a letter', () => {

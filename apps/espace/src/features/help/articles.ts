@@ -1522,7 +1522,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le créancier et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet), le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne (avec un QR code). Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’identité légale du cabinet est au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
+            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le créancier et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), avec le téléphone et l’e-mail du recouvrement, à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet), le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne (avec un QR code). Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’identité légale du cabinet, SIREN compris, est au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
           },
           {
             kind: 'p',
@@ -1918,7 +1918,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur et du client, détail et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client.',
+            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. L’aperçu à l’écran n’a pas la colonne TVA : elle figure dans les totaux. Une quantité a trois décimales au plus.',
           },
         ],
       },
@@ -2572,7 +2572,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro.',
+            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro. En tête de chacun : l’adresse, le téléphone, l’e-mail du recouvrement et le SIREN du cabinet.',
           },
         ],
       },
@@ -3417,7 +3417,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait après chaque changement de l’une de ces valeurs. Le titulaire, l’IBAN et le BIC servent aussi au QR code de virement des courriers et de l’espace de paiement, absent tant que l’un d’eux reste entre crochets.',
+            text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait, dans le même délai, après chaque changement de l’une de ces valeurs, ou de l’adresse, du téléphone, de l’e-mail du recouvrement et du SIREN qu’il porte aussi. Le titulaire, l’IBAN et le BIC servent aussi au QR code de virement des courriers et de l’espace de paiement, absent tant que l’un d’eux reste entre crochets. Deux adresses e-mail s’impriment sur les documents : « E-mail du recouvrement » sur les courriers, échéanciers, quittances, relevés, dossiers remis aux créanciers et sur le RIB, « E-mail administratif » sur les factures, avoirs, devis et contrats. Les changer ne change que ces documents : les e-mails automatiques et l’espace créancier gardent recouvrement@legarec.fr.',
           },
         ],
       },
@@ -3445,7 +3445,7 @@ export const ARTICLES: Article[] = [
     slug: 'parametres-techniques',
     category: 'settings',
     title: 'Les Paramètres techniques',
-    summary: 'Téléphonie, e-mails, boîtes OVH, intégrations, sécurité et secrets.',
+    summary: 'Téléphonie, e-mails, boîtes OVH, site vitrine, intégrations, sécurité et secrets.',
     audience: 'Développeur () et Directeur',
     role: 'Développeur',
     screens: [{ label: 'Paramètres techniques', href: '/parametres/techniques' }],
@@ -3456,7 +3456,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Ouvrez [Paramètres](/parametres) puis « Paramètres techniques ». Réservés au Développeur et au Directeur ; les autres rôles voient « Réservé au rôle Développeur ». Les cartes sont rangées en trois groupes : « Communication » (Téléphonie, E-mails, Boîtes e-mail, Courriers, SMS), « Services connectés » (Intégrations et API, Banque, Score, Assistant IA, Stockage des fichiers) et « Sécurité et exploitation » (Sécurité, Secrets et clés, Journal d’audit, Maintenance).',
+            text: 'Ouvrez [Paramètres](/parametres) puis « Paramètres techniques ». Réservés au Développeur et au Directeur ; les autres rôles voient « Réservé au rôle Développeur ». Les cartes sont rangées en trois groupes : « Communication » (Téléphonie, E-mails, Boîtes e-mail, Courriers, SMS, Site vitrine), « Services connectés » (Intégrations et API, Banque, Score, Assistant IA, Stockage des fichiers) et « Sécurité et exploitation » (Sécurité, Secrets et clés, Journal d’audit, Maintenance).',
           },
         ],
       },
@@ -3498,6 +3498,10 @@ export const ARTICLES: Article[] = [
               ],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs, suppression'],
               [
+                'Site vitrine',
+                'www.legarec.fr : « Formulaire en service » (coupé, le site affiche le téléphone et l’adresse e-mail à la place du formulaire), « Adresse de réception » des messages (une adresse @legarec.fr, contact@legarec.fr par défaut, jamais montrée sur le site), « E-mail affiché », « Assurance professionnelle », « Médiateur de la consommation » (vide : la ligne n’est pas affichée) et « Durée de conservation des données ». La raison sociale, le téléphone, l’adresse, le RCS, la TVA, le directeur de la publication et l’hébergeur se saisissent une seule fois, dans Paramètres › Cabinet. Le site lit ces valeurs à chaque ouverture de la page',
+              ],
+              [
                 'Assistant IA',
                 'Mise en service sur le serveur, fournisseur (Compatible OpenAI, Anthropic, ou Simulé hors production), adresse du fournisseur, modèles rapide et avancé, prix des jetons, modèle et prix de la transcription des appels ; la clé reste dans Secrets et clés',
               ],
@@ -3531,6 +3535,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'La carte « État des services » de [Aide](/aide#etat-des-services) montre à toute l’équipe ce que donnent ces réglages : un mode autre que « Production » s’y lit « Simulé », une clé absente « Non configuré », et une clé refusée ou des envois en échec dans l’heure « Incident ». Pour le Directeur et le Développeur, le nom de chaque service y mène à sa section.',
+          },
+          {
+            kind: 'note',
+            text: 'Messages du formulaire de www.legarec.fr : ils partent par Resend, avec la même clé et le même mode que les e-mails automatiques, vers l’« Adresse de réception ». « Répondre » écrit directement au visiteur. Rien n’est vérifié : ni son identité, ni ce qu’il déclare ; aucun dossier n’est créé. Tant que l’envoi échoue (clé absente, « Mode des e-mails automatiques » sur Test, refus de Resend), le message attend, un nouvel essai part chaque heure et le Développeur est prévenu ; il est effacé dès qu’il est parti, et au plus tard après 30 jours.',
           },
           {
             kind: 'note',
@@ -3572,7 +3580,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '23/12/2026',
+    updated: '26/12/2026',
   },
   {
     slug: 'assistant-ia',

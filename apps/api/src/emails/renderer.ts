@@ -1,5 +1,6 @@
 import {
   ADDITION_SUBJECTS,
+  contactMessageEmail,
   creditorRequestContactEmail,
   creditorRequestEmail,
   emailSchemas,
@@ -12,6 +13,7 @@ import {
   splitEmailFile,
   staffMessage,
   type AutomaticEmail,
+  type ContactMessageEmailData,
   type CreditorRequestContactEmailData,
   type CreditorRequestEmailData,
   type EmailConfig,
@@ -64,6 +66,7 @@ const SCHEMAS: Record<EmailName, { parse(value: unknown): unknown }> = {
   'creditor-report-available': reportNoticeEmail,
   'creditor-request': creditorRequestEmail,
   'creditor-request-contact': creditorRequestContactEmail,
+  'contact-message': contactMessageEmail,
   'plan-signature-code': planSignatureCodeEmail,
   'plan-signed': planSignedEmail,
   'reminder-0': reminderBeforeDueEmail,
@@ -140,6 +143,9 @@ export class EmailRenderer {
    * A request sent by e-mail to the main contact of a creditor without any active account in its space (question 351): an
    * addition outside the kit, on its layout. The reference of the case in the subject, nothing of the debtor.
    */
+  renderContactMessage(data: ContactMessageEmailData, config: EmailConfig): Promise<RenderedEmail> {
+    return this.render('contact-message', data, config);
+  }
   renderCreditorRequestContact(data: CreditorRequestContactEmailData, config: EmailConfig): Promise<RenderedEmail> {
     return this.render('creditor-request-contact', data, config);
   }

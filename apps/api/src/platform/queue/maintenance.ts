@@ -37,6 +37,8 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['letter-import-runs', (tx) => tx.$executeRaw`DELETE FROM letter_import_runs WHERE asked_at < now() - interval '6 months'`],
   // A deposit decided goes 30 days later (question 155); one waiting for the team stays.
   ['claim-deposits', (tx) => tx.$executeRaw`DELETE FROM claim_deposits WHERE status <> 'PENDING' AND decided_at < now() - interval '30 days'`],
+  // Messages of the form of the public site that could not be sent for 30 days (26/12/2026); one sent goes at once.
+  ['contact-messages', (tx) => tx.$executeRaw`DELETE FROM contact_messages WHERE received_at < now() - interval '30 days'`],
   // A file of a creditor that no case took within 30 days (never deposited, or its deposit refused); one waiting stays.
   ['creditor-files', async (tx) => counted(await tx.$queryRaw`SELECT app.purge_waiting_files() AS removed`)],
   // The history of an anonymized case, line by line, as the pieces of accounting: ten years after the end of its year (question 192).
@@ -245,7 +247,7 @@ export async function nightSweep(database: Database, logger: AppLogger, storage:
 }
 
 /** What the server tells the Developer about (`app.operations_alert`). */
-export type OperationsProblem = 'FILES_SWEEP' | 'ANTIVIRUS_DOWN' | 'ACCOUNT_EMAIL_FAILED';
+export type OperationsProblem = 'FILES_SWEEP' | 'ANTIVIRUS_DOWN' | 'ACCOUNT_EMAIL_FAILED' | 'CONTACT_EMAIL_FAILED';
 /**
  * Tells the Developer in the application, once a day for each problem (`app.operations_alert`): the night or the clock
  * found something wrong on the server. Never throws: an alert that cannot be written is said in the journal.

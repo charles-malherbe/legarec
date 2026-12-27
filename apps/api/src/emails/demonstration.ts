@@ -1,4 +1,6 @@
 import {
+  CONTACT_CLAIM_AGES,
+  CONTACT_DEBTOR_KINDS,
   CREDITOR_REQUEST_TOPICS,
   DELEGATION_LABELS,
   exportFileName,
@@ -144,6 +146,24 @@ const DEMONSTRATIONS: Record<TransactionalEmailId, Render> = {
           text: 'Pourriez-vous nous transmettre le bon de livraison signé de la facture F-2026-0712 ? Le débiteur dit ne pas avoir reçu la marchandise.',
           reference: REFERENCE,
           client_reference: 'MD-0458',
+        },
+      },
+      config,
+    ),
+  'contact-message': (renderer, config) =>
+    renderer.renderContactMessage(
+      {
+        contact: {
+          title: 'nouveau dossier à confier',
+          name: 'Sophie Delattre',
+          company: CREDITOR,
+          email: 'sophie.delattre@client.example',
+          phone: '01 23 45 67 89',
+          amount: '4 800.00 €',
+          claim_age: CONTACT_CLAIM_AGES.FROM_3_TO_12_MONTHS,
+          debtor: CONTACT_DEBTOR_KINDS.COMPANY,
+          received_at: longMoment(MOMENT),
+          message: 'Bonjour,\nTrois factures restent impayées malgré nos rappels. Comment se passe la prise en charge ?',
         },
       },
       config,

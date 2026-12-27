@@ -861,7 +861,8 @@ function DocumentCreator({
                     min={0}
                     max={99999}
                     value={line.quantity}
-                    onChange={(quantity) => update(index, { quantity })}
+                    // Three decimals at most, as the document prints them.
+                    onChange={(quantity) => update(index, { quantity: quantity.replace(/([.,]\d{3})\d+$/u, '$1') })}
                   />
                   <ChampNombre
                     label={`Prix unitaire HT, ligne ${index + 1}`}
@@ -968,6 +969,7 @@ function DocumentCreator({
                 <span>
                   {data.firm.address} · <LienTelephone number={data.firm.phone} />
                 </span>
+                {data.firm.email && <span>{data.firm.email}</span>}
                 <span>
                   SIREN <Identifiant value={sirenText(data.firm.siren)} /> · TVA <Identifiant value={data.firm.vat} />
                 </span>

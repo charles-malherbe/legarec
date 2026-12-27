@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { axeViolations, wholeText } from '../../../../../packages/ui/src/testing';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetLetterImports, setLetterImportRun } from '../../mocks/routes/letterImports';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 
 mockApi();
 // The viewer draws on a canvas jsdom has not: a stand-in keeps the file it was given.
@@ -104,6 +104,7 @@ it('finds another case one acts on, and dissociates a letter until « Annuler »
 
 it('sums up the letters of the period in key figures, which are not buttons; the filter « Statut » filters (14/12/2026)', async () => {
   openAs('cl', '/documents/courriers');
+  await showStatistics();
   const figures = within(await screen.findByRole('region', { name: 'Courriers de la période' }));
   const table = () => within(screen.getByRole('table', { name: 'Courriers envoyés' }));
   expect(await figures.findByText(wholeText(/^Courriers\s*2\s*90 derniers jours$/u))).toBeVisible();

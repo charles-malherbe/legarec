@@ -59,7 +59,8 @@ export interface RemittancePrint {
 /** Chromium writes each one: a few dozen an hour for an account, never hundreds. */
 export const STATEMENT_PDFS: RateLimit = { name: 'statement-pdfs', max: 60, seconds: 3_600 };
 const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
-type Firm = Record<(typeof FIRM_FIELDS)[number], string>;
+/** And its e-mail, printed once typed, never required. */
+type Firm = Record<(typeof FIRM_FIELDS)[number], string> & { email?: string };
 const STATUS: Record<string, PortalStatus> = { NEW: 'NEW', PLAN: 'PLAN', ON_HOLD: 'ON_HOLD', LITIGATION: 'LITIGATION', SETTLED: 'SETTLED', LOST: 'LOST' };
 const METHODS: Record<string, string> = { TRANSFER: 'Virement', CHEQUE: 'Chèque' };
 /** The status of a case as the creditor reads it in its space. */
@@ -330,7 +331,10 @@ export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<st
         const facts = {
           print: print.period,
           remittance: print.remittance,
-          firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm,
+          firm: {
+            ...(Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm),
+            email: settings.text('firm', 'cabinet', 'email'),
+          },
         };
         const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>
           asApplication((tx) =>

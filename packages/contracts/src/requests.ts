@@ -317,13 +317,19 @@ export const billingProspect = z.object({
     .nullable(),
   signer: z.string().trim().max(200),
 });
+/** Three decimals at most, as the base keeps and the document prints them: the line then falls right. */
+const quantity = z
+  .number()
+  .min(0)
+  .max(1_000_000)
+  .refine((value) => Number(value.toFixed(3)) === value, { error: 'Trois décimales au plus.' });
 export const billingBody = z.object({
   type: billingType,
   templateId: id,
   /** The creditor billed; null for a quote to a prospect. */
   clientId: id.nullable(),
   prospect: billingProspect.optional(),
-  lines: z.array(z.object({ label: line(200), quantity: z.number().min(0).max(1_000_000), unitPrice: enteredAmount.min(-AMOUNT_MAX) })).max(100),
+  lines: z.array(z.object({ label: line(200), quantity, unitPrice: enteredAmount.min(-AMOUNT_MAX) })).max(100),
   terms: z.array(z.object({ id, label: z.string().max(200), value: z.string().max(2000) })).max(50),
   draft: z.boolean(),
   /** The draft saved before, replaced by this one or by the invoice issued. */

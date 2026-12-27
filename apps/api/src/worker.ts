@@ -68,6 +68,7 @@ import { readSms, readSmsReports, smsJobs, type SmsParts } from './modules/sms/s
 import { queueScheduledReports, scheduledReportJobs } from './modules/reports/scheduled-reports.jobs';
 import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
 import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-notices.jobs';
+import { contactMessageJobs, requeueContactMessages } from './modules/site/contact-messages.jobs';
 import { creditorRequestJobs } from './modules/cases/creditor-requests.jobs';
 import { accountingJobs, ibanDigester, prepareCommissions, syncBank, type AccountingParts } from './modules/accounting/accounting.jobs';
 import { GoCardlessFeed, SimulatedBankFeed } from './modules/accounting/bank-feed';
@@ -309,6 +310,18 @@ const handlers: JobHandlers = {
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
     }),
+    // The messages of the form of the public site, to the firm (26/12/2026).
+    ...contactMessageJobs({
+      asWorker: (work) => database.run({ kind: 'worker', job: 'contact-message' }, work),
+      vault,
+      emails,
+      resend,
+      production: config.NODE_ENV === 'production',
+      real: () => live().resend,
+      devRecipients: config.DEV_RECIPIENTS ?? [],
+      failed: () => operationsAlert(database, logger, 'CONTACT_EMAIL_FAILED'),
+      simulate: (message) => simulated.send(message),
+    }),
     // The code of signature of a plan and the confirmation of its signature, the signed PDF joined (question 449).
     ...planMailJobs({
       asWorker: (work) => database.run({ kind: 'worker', job: 'plan-signature' }, work),
@@ -479,6 +492,13 @@ async function main() {
         const queued = await queueReportNotices((work) => database.run({ kind: 'worker', job: 'report-notices' }, work));
         if (queued) logger.info({ count: queued }, 'report notices queued');
       },
+      // The messages of the public site whose task stopped halfway: the Developer is told, and they leave again.
+      'contact-messages-sweep': async () => {
+        const queued = await requeueContactMessages((work) => database.run({ kind: 'worker', job: 'contact-messages-sweep' }, work));
+        if (!queued) return;
+        logger.warn({ count: queued }, 'messages of the site queued again');
+        await operationsAlert(database, logger, 'CONTACT_EMAIL_FAILED');
+      },
     },
     // Something new on a case: its summary, once the case has been quiet for a few minutes (docs/ia.md).
     // No reminder stays queued for ever: abandoned or too old, it fails and the case says so.
@@ -591,6 +611,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'report-notices', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
         logger.warn('report notices not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'contact-messages-sweep', pattern: '*/15 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('messages of the site not watched'),
       ),
       scheduleRepeated(connection, { queue: 'pdf', name: 'rib-pdf', pattern: '*/10 * * * *', attempts: 1 }).catch(() => logger.warn('rib not scheduled')),
       scheduleRepeated(connection, { queue: 'pdf', name: BILLING_FREEZE_JOB, pattern: '*/10 * * * *', attempts: 1 }).catch(() =>
