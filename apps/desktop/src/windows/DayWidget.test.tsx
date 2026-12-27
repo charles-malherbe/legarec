@@ -36,7 +36,7 @@ afterEach(forgetNative);
 describe('the widget (26/12/2026)', () => {
   it('counts without any amount until they are asked for on this computer', async () => {
     const { container } = render(<DayWidget about={about} />);
-    const month = within(await screen.findByRole('region', { name: 'Chiffres du mois' }));
+    const month = within(await screen.findByRole('region', { name: 'Mon équipe' }));
     expect(month.getByText('Débiteurs')).toBeVisible();
     expect(container.textContent).not.toMatch(/€/u);
     await userEvent.click(screen.getByRole('button', { name: 'Montrer les montants' }));
@@ -70,7 +70,7 @@ describe('the widget (26/12/2026)', () => {
     const background: (string | null)[] = [];
     server.events.on('request:start', ({ request }) => void background.push(request.headers.get('x-background')));
     render(<DayWidget about={about} />);
-    await screen.findByRole('region');
+    await screen.findByRole('region', { name: 'Mon équipe' });
     expect(background).toEqual(['1', '1']);
   });
 
@@ -78,6 +78,21 @@ describe('the widget (26/12/2026)', () => {
     server.use(http.get('*/dashboard', () => HttpResponse.error()));
     render(<DayWidget about={about} />);
     expect(await screen.findByText(/n’ont pas pu être lus/u)).toBeVisible();
+  });
+
+  it('counts the large ones and the small ones once each, and opens the search', async () => {
+    render(<DayWidget about={about} />);
+    const todo = within(await screen.findByRole('navigation', { name: 'À traiter' }));
+    expect(todo.getAllByRole('button').map((button) => button.getAttribute('aria-label')?.replace(/ : \d+$/u, ''))).toEqual([
+      'Relances du jour',
+      'Dépôts à valider',
+      'Appels en file',
+      'E-mails non lus',
+      'SMS non lus',
+      'Contentieux',
+    ]);
+    await userEvent.click(screen.getByRole('button', { name: 'Rechercher un débiteur' }));
+    expect(commands('search')).toHaveLength(1);
   });
 
   it('closes from its own button', async () => {

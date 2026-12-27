@@ -73,7 +73,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - **Windows** : `core/src/toast.rs`. Groupe par sujet (`header`, qui ouvre `legarec://notifications`), icône du sujet, nom (`tag`) pour remplacer ou retirer. `notice_allowed` lit si Windows les bloque. Oubliées au redémarrage de l'ordinateur.
 - **macOS** : `mac-notification-sys` ne sait ni nommer ni retirer une notification, et ne dit pas si elles sont permises. Le centre de notifications récent d'Apple demande un certificat (question 532).
 - **Vie privée** : retirées à la déconnexion et au verrouillage, avec celles remises à plus tard ; seul le résumé chiffré du verrouillage de Windows reste. Rien n'est écrit sur le disque. Les e-mails ne donnent ni expéditeur ni objet.
-- **Couleurs du widget et des notifications** : fond gris clair `--ground` et lignes `--line` (`natif.css`), tuiles blanches, une couleur par sujet (`tones.module.css`), la même dans la carte, le centre et le widget. Barre marine en haut du widget.
+- **Couleurs du widget et des notifications** : fond gris clair `--ground` et lignes `--line` (`natif.css`), tuiles blanches, une couleur par sujet (`tones.module.css`), la même dans la carte, le centre et le widget.
 - **Icônes** : `node scripts/icones-avis.mjs`, mêmes couleurs que `apps/desktop/src/notices/kinds.ts`.
 - **Lecture** : `/shell` toutes les 30 secondes. L'API n'envoie rien d'elle-même : une notification peut avoir ce retard.
 - **Centre** : `NoticeCentre`, à la place de la liste sous la cloche (`Topbar`, `desktop.Centre`). L'application web garde sa liste.
@@ -140,7 +140,8 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 
 ## Widget (26/12/2026)
 - Fenêtre `widget` (`DayWidget.tsx`) : `/dashboard` et `/shell`, demandés chaque minute comme questions d'arrière-plan (elles ne prolongent pas la session). L'API choisit les chiffres selon le rôle : cabinet, équipe ou dossiers de la personne.
-- Fond gris clair neutre, comme les messages affichés dans l'application (`Toast`, `data-application`) ; ceux des trois applications web restent marine.
+- **Deux cartes** (27/12/2026), comme les widgets Android : « À traiter » (deux grandes tuiles, puis les compteurs) et le mois du cabinet, de l'équipe ou de la personne. La fenêtre est transparente : le bureau se voit entre les cartes. « Masquer les montants », « Toujours devant » et « Fermer » prennent la place de l'heure au survol ou au clavier. Fenêtre de 360 px de large, sa hauteur suit le contenu (`fit.ts`).
+- Messages affichés dans l'application (`Toast`, `data-application`) : fond gris clair neutre ; ceux des trois applications web restent marine.
 - Montants masqués au départ, aucun nom de débiteur, rien sur le disque. `preferences.json` garde seulement : ouvert ou non, devant ou non, montants ou non, position.
 - `windows::widget` l'ouvre quand la session s'ouvre ; `signals::close` le détruit au verrouillage et à la déconnexion, au lieu de le cacher. La position gardée est ramenée sur un écran présent.
 
