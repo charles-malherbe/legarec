@@ -556,6 +556,7 @@ describe('what the API answers before the telephony', () => {
     server.use(http.get('/api/team', () => HttpResponse.json({ agents: [agent], calls: [], callsTotal: 0, alerts: [], telephony: false })));
     const { container } = openAs('cl', '/equipe');
     expect(await screen.findByText(/non connectée : statuts, appels et promesses s’afficheront avec 3CX/)).toBeVisible();
+    await showStatistics();
     expect(screen.getAllByText('2 débiteurs · 1 500.00 €')).not.toHaveLength(0);
     expect(screen.getAllByText(/^1\s234\s€$/u).length).toBeGreaterThan(0);
     // Nothing the telephony alone knows: no presence, no goal, no promise kept, no duration, no call.
@@ -612,6 +613,7 @@ describe('what the API answers before the telephony', () => {
     server.use(http.get('/api/team', () => HttpResponse.json(answer)));
     const { container } = openAs('cl', '/equipe');
     expect(await screen.findByText(/non connectée : statuts et appels s’afficheront avec 3CX/)).toBeVisible();
+    await showStatistics();
     // On the line of the manager, and no longer among the figures of the page: four, not five (26/12/2026).
     expect(screen.getAllByText(figureText(/^3 · 1\s500(,00)?\s€$/u))).not.toHaveLength(0);
     const figures = within(screen.getByRole('region', { name: "Activité de l'équipe" }));
@@ -630,6 +632,7 @@ describe('what the API answers before the telephony', () => {
   });
   it('shows the figures of the telephony only when the answer says it is connected, and takes them from it', async () => {
     const { container } = openAs('cl', '/equipe');
+    await showStatistics();
     expect(await screen.findByText('4 min 05')).toBeVisible();
     expect(screen.queryByText('78 % tenues sur 30 jours')).toBeNull();
     expect(screen.getByText(/synchronisés avec 3CX/)).toBeVisible();
@@ -652,6 +655,7 @@ describe('what the API answers before the telephony', () => {
     );
     const first = openAs('cl', '/equipe');
     // Loading: the frames of the four figures, and no word under them.
+    await showStatistics();
     expect(await screen.findByRole('region', { name: "Activité de l'équipe" })).toBeVisible();
     const shown = () => {
       for (const text of INVENTED) expect(screen.queryByText(text)).toBeNull();

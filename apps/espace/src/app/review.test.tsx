@@ -8,7 +8,7 @@ import { resetCollection } from '../mocks/routes/collection';
 import { resetMessages } from '../mocks/routes/messages';
 import { resetSettings } from '../mocks/routes/settings';
 import { resetSteering } from '../mocks/routes/steering';
-import { call, mockApi, openAs, pick } from '../testing';
+import { call, mockApi, openAs, pick, showStatistics } from '../testing';
 
 const server = mockApi();
 afterEach(() => {
@@ -66,6 +66,7 @@ describe('accounts', () => {
   });
   it('opens the list each account figure counts', async () => {
     openAs('cl', '/parametres/users');
+    await showStatistics();
     const figure = await screen.findByRole('button', { name: /^Invitations/ });
     await userEvent.click(figure);
     expect(figure).toHaveAttribute('aria-pressed', 'true');
