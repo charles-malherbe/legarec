@@ -102,3 +102,35 @@ describe('in the desktop application', () => {
     expect(shown[1]!.find((entry) => entry.id === 'call')?.off).toBe(true);
   });
 });
+
+describe('the page rewritten (27/12/2026)', () => {
+  it('folds the queue on a small screen, and folds it again once a debtor is chosen', async () => {
+    window.innerWidth = 390;
+    callState.active = false;
+    openAs('cl', '/appels');
+    const line = await onLine();
+    await userEvent.click(screen.getByRole('button', { name: /Afficher la file d'appels$/u }));
+    await userEvent.click(queue().getByRole('button', { name: /Groupe Hélio/u }));
+    expect(await line.findByText('Groupe Hélio')).toBeVisible();
+    expect(screen.queryByRole('region', { name: "File d'appels" })).toBeNull();
+  });
+
+  it('shows mute, hold and transfer during a call only, and one button to go to the next debtor', async () => {
+    callState.active = false;
+    openAs('cl', '/appels');
+    const line = await onLine();
+    expect(line.queryByRole('button', { name: 'Muet' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /appel suivant/iu })).toHaveLength(1);
+    await userEvent.click(line.getByRole('button', { name: 'Appeler' }));
+    for (const name of ['Muet', 'Attente', 'Transférer', 'Raccrocher']) expect(line.getByRole('button', { name })).toBeEnabled();
+  });
+
+  it('still saves the sheet with N', async () => {
+    callState.active = false;
+    openAs('cl', '/appels');
+    await onLine();
+    await userEvent.keyboard('n');
+    // No result chosen yet: what is missing is said, nothing is saved.
+    expect(await screen.findByText("À compléter avant d'enregistrer :")).toBeVisible();
+  });
+});

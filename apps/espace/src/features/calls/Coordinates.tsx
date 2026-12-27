@@ -131,7 +131,7 @@ export function Coordinates({
     });
   };
   return (
-    <section aria-labelledby="coord-titre" className={layout.stack}>
+    <section aria-labelledby="coord-titre" className={`${layout.card} ${css.coordinates}`}>
       <div className={layout.between}>
         <h3 id="coord-titre" className={css.h3}>
           3. Coordonnées du débiteur
@@ -139,7 +139,7 @@ export function Coordinates({
         {!noKey && <span className={layout.hint}>Synchronisées avec 3CX</span>}
       </div>
       {(['PHONE', 'EMAIL'] as const).map((kind) => (
-        <div key={kind} className={layout.tightStack}>
+        <div key={kind} className={css.group}>
           <div className={layout.between}>
             <strong className={layout.muted}>{GROUPS[kind].label}</strong>
             <Bouton variant="link" size="xs" label={GROUPS[kind].add} onPress={() => start(kind, null)} />
