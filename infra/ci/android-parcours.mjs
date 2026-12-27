@@ -322,6 +322,16 @@ const STEPS = {
         await see('encours du portefeuille');
         picture('ligne-refermee');
         if (shows('Appeler')) throw new Error('The shortcut is still under the line once closed.');
+        // Pulled to the right, the same line shows « Relancer »: its case opens on the window of a reminder, and nothing leaves by itself.
+        shell('input', 'swipe', '250', at, '650', at, '300');
+        await see('Relancer');
+        picture('ligne-glissee-droite');
+        await tap('Relancer');
+        await see('Nouvelle relance');
+        back();
+        await see('Reste à payer');
+        back();
+        await see('encours du portefeuille');
       },
     ],
     [

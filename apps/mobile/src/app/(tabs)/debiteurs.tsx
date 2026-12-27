@@ -1,7 +1,7 @@
 import { canAccessBilling, caseChoices, caseList, depositsData, directs, fullName, personName, type CaseFilter, type CaseListItem } from '@legarec/contracts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { openCase } from '../../features/cases/open';
 import { Chosen } from '../../features/Chosen';
 import { PagedList } from '../../features/PagedList';
@@ -15,7 +15,7 @@ import { useUser } from '../../lib/session';
 import { useDebounced } from '../../lib/useDebounced';
 import { failureText, Sheet, useToast } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
-import { Badge, Button, Chips, CARD_PADDING, css, Icon, Notice, SearchField, Txt } from '../../ui/kit';
+import { Badge, Button, Chips, CARD_PADDING, css, Icon, SearchField, Txt } from '../../ui/kit';
 import { spokenShortcut, SwipeRow, type Shortcut } from '../../ui/SwipeRow';
 import { useColors } from '../../ui/theme';
 import { useEvenCard } from '../../ui/even';
@@ -75,6 +75,7 @@ export default function Cases() {
   /** Null as long as nobody is choosing cases. */
   const [selected, setSelected] = useState<string[] | null>(null);
   const [exporting, setExporting] = useState(false);
+  const colors = useColors();
   const search = useDebounced(query.trim());
   const { score, ...others } = filters;
   const asked = { creditor: 'all', status, ...others, ...(score === 'all' ? {} : { score }) };
@@ -140,16 +141,45 @@ export default function Cases() {
         header={
           <View style={{ paddingTop: 12, paddingBottom: 12, gap: 10 }}>
             <View style={{ paddingHorizontal: 16, gap: 10 }}>
-              <SearchField value={query} onChange={(value) => narrow(() => setQuery(value))} placeholder="Débiteur, SIRET, n° de facture…" />
-              <View style={css.wrap}>
-                <Button look="secondary" label={active ? `Filtres · ${active}` : 'Filtres'} style={css.grow} onPress={() => setPanel('filters')} />
-                <Button look="secondary" label="Actions" busy={exporting} style={css.grow} onPress={() => setPanel('more')} />
+              {/* The search, what narrows the list and what is done with it on one row (27/12/2026): two wide buttons stood under the search. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={css.grow}>
+                  <SearchField value={query} onChange={(value) => narrow(() => setQuery(value))} placeholder="Débiteur, SIRET, n° de facture…" />
+                </View>
+                <Button
+                  compact
+                  look="secondary"
+                  label={active ? `Filtres · ${active}` : 'Filtres'}
+                  spoken={active ? `Filtres, ${active} en cours` : undefined}
+                  style={{ flexGrow: 0 }}
+                  onPress={() => setPanel('filters')}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Actions sur la liste"
+                  accessibilityState={{ busy: exporting }}
+                  disabled={exporting}
+                  onPress={() => setPanel('more')}
+                  style={css.eye}
+                >
+                  {exporting ? <ActivityIndicator size="small" color={colors['marine-text']} /> : <Icon name="more" color="marine-text" />}
+                </Pressable>
               </View>
+              {/* One band that is pressed, where a notice stood above its button. */}
               {!!deposits.data?.count && (
-                <>
-                  <Notice tone="warning" text={`${counted(deposits.data.count, 'créance')} déposée${deposits.data.count > 1 ? 's' : ''} à valider.`} />
-                  <Button look="secondary" label="Voir les dépôts à valider" onPress={() => go('/depots')} />
-                </>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${depositsText(deposits.data.count)} Voir les dépôts à valider`}
+                  onPress={() => go('/depots')}
+                  android_ripple={{ color: colors['surface-3'] }}
+                  style={[css.notice, { alignItems: 'center', overflow: 'hidden', backgroundColor: colors['warning-bg'] }]}
+                >
+                  <Icon name="alert" size={20} color="warning-fg" />
+                  <Txt color="warning-fg" style={css.grow}>
+                    {depositsText(deposits.data.count)}
+                  </Txt>
+                  <Icon name="next" size={18} color="warning-fg" />
+                </Pressable>
               )}
             </View>
             <Chips
@@ -253,6 +283,8 @@ export default function Cases() {
   );
 }
 
+const depositsText = (many: number) => `${counted(many, 'créance')} déposée${many > 1 ? 's' : ''} à valider.`;
+
 const CaseLine = memo(function CaseLine(props: {
   item: CaseListItem;
   /** Null: nobody is choosing. */
@@ -266,9 +298,11 @@ const CaseLine = memo(function CaseLine(props: {
   const name = debtorName(item);
   const delay = late(item.daysLate);
   const shortcut: Shortcut | undefined = selected === null && item.canAct ? { label: 'Appeler', onPress: () => openCase(item.id, { call: true }) } : undefined;
+  /** Pulled the other way: its case opens on the window of a reminder, where it is written, then confirmed. Nothing leaves from here. */
+  const remind: Shortcut = { label: 'Relancer', onPress: () => openCase(item.id, { remind: 'EMAIL' }) };
   const line = (
     <Pressable
-      {...spokenShortcut(shortcut)}
+      {...spokenShortcut(shortcut, remind)}
       accessibilityRole={selected === null ? 'button' : 'checkbox'}
       accessibilityState={selected === null ? undefined : { checked: selected, disabled }}
       accessibilityLabel={[name, euros(item.amount), item.statusLabel, item.companyCeased && 'Entreprise cessée', delay].filter(Boolean).join(', ')}
@@ -304,7 +338,12 @@ const CaseLine = memo(function CaseLine(props: {
           <Txt kind="small" short style={css.grow}>
             {item.reference} · {item.creditor}
           </Txt>
-          {delay && <Txt kind="small">{delay}</Txt>}
+          {/* Beyond a month, the delay is said in red as well. */}
+          {delay && (
+            <Txt kind="small" color={(item.daysLate ?? 0) > 30 ? 'danger-fg' : undefined}>
+              {delay}
+            </Txt>
+          )}
         </View>
         <View style={css.wrap}>
           <Badge label={item.statusLabel} tone={STATUS_TONE[item.status]} />
@@ -318,5 +357,11 @@ const CaseLine = memo(function CaseLine(props: {
       </View>
     </Pressable>
   );
-  return shortcut ? <SwipeRow shortcut={shortcut}>{line}</SwipeRow> : line;
+  return shortcut ? (
+    <SwipeRow shortcut={shortcut} other={remind}>
+      {line}
+    </SwipeRow>
+  ) : (
+    line
+  );
 });
