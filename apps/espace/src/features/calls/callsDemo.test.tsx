@@ -1,5 +1,5 @@
 import { startCall } from '@legarec/platform';
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callState, resetCalls } from '../../mocks/routes/calls';
@@ -81,7 +81,7 @@ describe('the page Appels while the telephony is « Simulé » in production (11
     await userEvent.click(screen.getByRole('tab', { name: /Sans fiche d’appel/u }));
     await userEvent.click(screen.getByRole('button', { name: 'Qualifier l’appel de 09:12' }));
     expect(await screen.findByRole('heading', { name: "Qualifier l'appel" })).toBeVisible();
-    expect(screen.getByText(/Cabinet Orsay · /u)).toBeVisible();
+    expect(within(screen.getByRole('region', { name: 'Appel en cours' })).getByText('Cabinet Orsay')).toBeVisible();
     expect(written).toEqual([]);
     server.events.removeAllListeners();
   });
