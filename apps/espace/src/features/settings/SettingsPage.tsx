@@ -1,6 +1,6 @@
 import { settingsHub, directs } from '@legarec/contracts';
-import { Carte, Alerte, Bouton, Champ, EtatListe, Onglets, PageHeader, Tuile, type IconName } from '@legarec/ui';
-import { useState, type CSSProperties } from 'react';
+import { AffichageCompact, Carte, Alerte, Bouton, Champ, EtatListe, Onglets, PageHeader, Tuile, VoletSections, type IconName } from '@legarec/ui';
+import { use, useState, type CSSProperties } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useApi } from '../../app/data';
 import { pending, SOON } from '../../app/features';
@@ -29,6 +29,7 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
   const denied = scope === 'techniques' && !directs(user.role);
   const { data, error, refetch } = useApi(settingsHub, `/settings/${scope}`, { enabled: !denied });
   const [query, setQuery] = useState('');
+  const compact = use(AffichageCompact);
   const header = TITLES[scope];
   if (denied)
     return (
@@ -53,20 +54,23 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
   const hits = groups
     .map((item) => ({ ...item, tiles: item.tiles.filter((tile) => matches(query, tile.title, tile.description, item.label)) }))
     .filter((item) => item.tiles.length > 0);
-  return (
+  const page = (
     <>
-      {section && (
+      {section && !compact && (
         <Bouton label={`Tous les ${header.title.toLowerCase()}`} icon="arrow-left" variant="link" size="sm" href={base} layout={{ alignSelf: 'flex-start' }} />
       )}
       <PageHeader
         title={section ? (current?.title ?? header.title) : header.title}
         description={section ? (current?.description ?? (data ? header.hub : ' ')) : header.hub}
         actions={
-          scope === 'techniques'
-            ? [{ label: 'Paramètres du cabinet', icon: 'building', size: 'sm', href: '/parametres' }]
-            : user.role === 'DEVELOPER' || directs(user.role)
-              ? [{ label: 'Paramètres techniques', icon: 'code', size: 'sm', href: '/parametres/techniques' }]
-              : []
+          // In the application, the other settings are at the foot of the column.
+          compact
+            ? []
+            : scope === 'techniques'
+              ? [{ label: 'Paramètres du cabinet', icon: 'building', size: 'sm', href: '/parametres' }]
+              : user.role === 'DEVELOPER' || directs(user.role)
+                ? [{ label: 'Paramètres techniques', icon: 'code', size: 'sm', href: '/parametres/techniques' }]
+                : []
         }
       />
       {!data ? (
@@ -75,16 +79,18 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
         </Carte>
       ) : !section ? (
         <div className={css.hub}>
-          <div className={css.search}>
-            <Champ
-              type="search"
-              label="Rechercher un paramètre"
-              hideLabel
-              placeholder="Rechercher : SMS, mot de passe, logo…"
-              value={query}
-              onChange={setQuery}
-            />
-          </div>
+          {!compact && (
+            <div className={css.search}>
+              <Champ
+                type="search"
+                label="Rechercher un paramètre"
+                hideLabel
+                placeholder="Rechercher : SMS, mot de passe, logo…"
+                value={query}
+                onChange={setQuery}
+              />
+            </div>
+          )}
           {!data.canEdit && (
             // Said once for the page, not on every tile (03/12/2026).
             <Alerte
@@ -133,7 +139,7 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
         </Carte>
       ) : (
         <>
-          {group.tiles.length > 1 && (
+          {group.tiles.length > 1 && !compact && (
             <Onglets
               variant="underline"
               label={group.label}
@@ -173,5 +179,33 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
         </>
       )}
     </>
+  );
+  if (!compact || !data) return page;
+  const other =
+    scope === 'techniques'
+      ? { label: 'Paramètres du cabinet', icon: 'building' as const, href: '/parametres' }
+      : { label: 'Paramètres techniques', icon: 'code' as const, href: '/parametres/techniques' };
+  return (
+    <VoletSections
+      label={header.title}
+      shown={section ?? ''}
+      top={<Champ type="search" label="Rechercher un paramètre" hideLabel placeholder="Rechercher…" value={query} onChange={setQuery} />}
+      groups={[
+        { items: [{ label: 'Vue d’ensemble', icon: 'dashboard', href: base, current: !section }] },
+        ...hits.map((item) => ({
+          title: item.label,
+          items: item.tiles.map((tile) => ({
+            label: tile.title,
+            icon: tile.icon as IconName,
+            href: `${base}/${tile.id}`,
+            current: tile.id === section,
+            notice: tile.status && (tile.statusTone === 'warning' || tile.statusTone === 'danger') ? tile.status : undefined,
+          })),
+        })),
+        ...(scope === 'techniques' || directs(user.role) ? [{ items: [other] }] : []),
+      ]}
+    >
+      {page}
+    </VoletSections>
   );
 }

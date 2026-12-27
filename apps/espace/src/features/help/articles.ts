@@ -362,6 +362,7 @@ export const ARTICLES: Article[] = [
               'Dans le menu de gauche, la page ouverte est sur fond bleu marine : son nom n’est pas répété au-dessus. Menu réduit, c’est son icône ; rubrique repliée, c’est le nom de la rubrique.',
               'Les filtres, la recherche et les boutons sont réunis dans une barre, qui reste en haut quand vous faites défiler la page.',
               'Le nombre de dossiers ou de factures et l’heure de la dernière synchronisation se lisent tout en bas de la fenêtre.',
+              'Dans [Paramètres](/parametres), [Mon compte](/compte), les [notifications](/notifications) et l’aide, une colonne garde toutes les sections à côté de la page : un clic suffit pour passer de l’une à l’autre. Le champ en haut de la colonne cherche un paramètre ou un article ; un point orange signale un réglage à compléter. Dans une petite fenêtre, il ne reste que les icônes.',
             ],
           },
         ],

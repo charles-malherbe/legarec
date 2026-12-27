@@ -184,3 +184,8 @@ Une version installée avant la clé ne se met pas à jour seule : chaque poste 
 - Dans l'application (`AffichageCompact`), `data-panes="any"` : le calendrier prend la hauteur de la fenêtre (`fill`), un mois de six semaines compris, et montre autant de relances par jour qu'il en tient ; le reste est dans « + n en plus » et dans le volet. « Planifier » et « Modifier » prennent la place du volet, jamais une fenêtre.
 - Clic droit : `nativeHost().menu`, avec les lignes grisées selon `canAct`, `done` et `ownedBy`. Aucun menu dans un navigateur.
 - Clavier : porté par la section « Calendrier » elle-même, car FullCalendar est redessiné à chaque période et perdrait le focus.
+
+## Sections d'une page (27/12/2026)
+- `VoletSections` (`packages/ui`) : la colonne des sections et leur contenu, chacun avec son défilement (`data-panes="any"`). Prend des groupes d'entrées (`href` pour une page, `onPress` sinon, `notice` pour un point, `count` pour un nombre). Sous 56 rem, les icônes seules, si chaque entrée en a une.
+- Pages : Paramètres du cabinet et Paramètres techniques (`SettingsPage`), Mon compte (`AccountPage`), Centre de notifications (`NotificationsPage`), Aide et articles (`HelpWindow`). Dans l'application web, ces pages ne changent pas. Les éditeurs de modèle, qui ont besoin de toute la largeur, n'ont pas la colonne.
+- Aide : le support, l'état des services, les raccourcis et les nouveautés sont des entrées de la colonne, aux mêmes adresses (`/aide#contact`).
