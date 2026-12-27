@@ -8,12 +8,15 @@
   background: var(--surface);
   box-shadow: var(--shadow-md);
 }
-/* Darker greys on the blue: the same contrast as on the white. */
+/* Written before the greys: the contrast chosen in « Affichage » already darkens them, and keeps its own lines. */
 .feuille[data-ton='bleue'] {
+  background: var(--feuille-bleue);
+}
+/* Darker greys on the blue, over those the sheet gets back in dark mode: the same contrast as on the white. */
+:global(:root:not([data-contrast='enhanced'], [data-contrast='high'])) .feuille.feuille[data-ton='bleue'] {
   --text-3: var(--text-2);
   --border: var(--data-1);
   --border-strong: var(--ardoise);
-  background: var(--feuille-bleue);
 }
 @media (max-width: 767px) {
   .feuille {
