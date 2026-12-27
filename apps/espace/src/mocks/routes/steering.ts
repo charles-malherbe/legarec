@@ -13,6 +13,7 @@ import {
   type BillingDraft,
   type BillingPeriod,
   billingPeriodDays,
+  billingPreviewBody,
   type BillingStatistics,
   billingStatisticsQuery,
   billingTotals,
@@ -73,7 +74,7 @@ import { personalMobileOf } from './account';
 import dashboardData from '../dashboard.json';
 import { correctedStatus, creditNotesIssued, leftOnInvoice } from './creditNotes';
 import { firmText } from './settings';
-import { ownBillingTemplate } from './templates';
+import { billingPageFor, ownBillingTemplate } from './templates';
 import { audit } from '../audit';
 import { exportResponse, done, forbidden, guarded, notFound, staffWithCases } from '../http';
 import { addMailboxRequest, closeMailboxRequestOf } from '../mailboxRequests';
@@ -1743,6 +1744,20 @@ export const steeringHandlers = [
         ...documents,
       ];
       return HttpResponse.json({ id: number, number });
+    }),
+  ),
+  // The document as it would be issued now: nothing is kept nor numbered (27/12/2026).
+  http.post(
+    '/api/billing/preview',
+    guarded<Info>(canAccessBilling, async ({ request }) => {
+      const parsed = billingPreviewBody.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const { type, templateId, clientId, prospect, lines, terms, number = '' } = parsed.data;
+      if (isOwnTemplate(templateId) && !ownBillingTemplate(templateId, type)) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      const known = CLIENTS.find((item) => item.id === clientId);
+      const client = known ? { ...known, name: known.legal } : type === 'QUOTE' && !clientId && prospect ? { ...prospect, siren: prospect.siren ?? '' } : null;
+      if (!client) return notFound();
+      return HttpResponse.json(billingPageFor({ kind: type, templateId, number, client, lines: type === 'CONTRACT' ? [] : lines, terms }));
     }),
   ),
   http.delete(

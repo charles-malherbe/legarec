@@ -17,6 +17,8 @@ export interface FirmLine {
  * the first page and 14 mm of the next ones), and the number of each page after the first (« 2 / 3 »).
  */
 export const NUMBERED_PAGES = `
+/* On screen (the previews of the espace), the margins the page has once printed. */
+  @media screen { body { padding: 9mm 18mm 18mm; } }
   @page {
     size: A4;
     margin: 14mm 18mm 18mm;

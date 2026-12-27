@@ -1803,7 +1803,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
-    updated: '20/12/2026',
+    updated: '27/12/2026',
   },
   // Facturation
   {
@@ -1915,6 +1915,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Trésorerie › Reversements](/tresorerie), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
+          },
+          {
+            kind: 'p',
+            text: 'Pendant la saisie, « Aperçu » montre le document tel que le client le recevra, écrit avec le modèle en service et les coordonnées du cabinet ; il suit ce que vous tapez. « Agrandir » l’ouvre dans une fenêtre. Son numéro est provisoire : le numéro définitif est attribué à l’émission. Si une information du cabinet manque, l’aperçu la nomme et ouvre [Paramètres › Cabinet](/parametres/cabinet).',
           },
           {
             kind: 'p',

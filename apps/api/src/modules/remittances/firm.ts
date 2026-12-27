@@ -17,15 +17,19 @@ export function keptFirm(values: SettingValues): IssuedFirm | null {
   }
 }
 
+/** The firm as a document issued today would keep it, and the fields still missing: empty, or between brackets. */
+export function firmAsIssued(values: SettingValues): { firm: IssuedFirm; missing: string[] } {
+  const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, values.text('firm', 'cabinet', field)])) as Record<(typeof FIRM_FIELDS)[number], string>;
+  const email = values.text('firm', 'cabinet', 'billingEmail').trim();
+  return {
+    firm: email && !PLACEHOLDER.test(email) ? { ...firm, email } : firm,
+    missing: FIRM_FIELDS.filter((field) => !firm[field].trim() || PLACEHOLDER.test(firm[field])),
+  };
+}
+
 /** The firm as it is today, kept with the document issued; 409 FIRM_INCOMPLETE with the value between brackets, or the field left empty. */
 export function firmToIssue(values: SettingValues): IssuedFirm {
-  const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, values.text('firm', 'cabinet', field)])) as Record<(typeof FIRM_FIELDS)[number], string>;
-  const missing = FIRM_FIELDS.flatMap((field) => {
-    const value = firm[field];
-    if (!value.trim()) return [field];
-    return PLACEHOLDER.test(value) ? [value.match(PLACEHOLDER)![0]] : [];
-  });
-  if (missing.length) throw conflict('FIRM_INCOMPLETE', { missing });
-  const email = values.text('firm', 'cabinet', 'billingEmail').trim();
-  return email && !PLACEHOLDER.test(email) ? { ...firm, email } : firm;
+  const { firm, missing } = firmAsIssued(values);
+  if (missing.length) throw conflict('FIRM_INCOMPLETE', { missing: missing.map((field) => firm[field as keyof IssuedFirm]?.match(PLACEHOLDER)?.[0] ?? field) });
+  return firm;
 }
