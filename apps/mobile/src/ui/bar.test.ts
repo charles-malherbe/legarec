@@ -15,13 +15,18 @@ it.each([
   [600, 16],
   [800, 36],
   [1280, 276],
-])('spreads the four tabs from one side of the cards to the other, %i points wide', (width, edge) => {
-  const { margin, inner, outer, blank } = tabsOf(width, edge);
-  expect(2 * margin + 2 * outer + 2 * inner).toBeCloseTo(width);
-  const centres = [margin + (outer - blank) / 2, margin + outer + inner / 2, margin + outer + inner * 1.5, width - margin - (outer - blank) / 2];
+])('spreads the five tabs from one side of the cards to the other, %i points wide', (width, edge) => {
+  const { margin, inner, outer, blank } = tabsOf(width, edge, 5);
+  expect(2 * margin + 2 * outer + 3 * inner).toBeCloseTo(width);
+  const first = margin + (outer - blank) / 2;
+  const centres = [first, ...[0.5, 1.5, 2.5].map((steps) => margin + outer + inner * steps), width - margin - (outer - blank) / 2];
   // The disc is 60 points wide.
   expect(centres[0]! - 30).toBeCloseTo(edge);
-  expect(centres[3]! + 30).toBeCloseTo(width - edge);
-  for (const at of [1, 2, 3]) expect(centres[at]! - centres[at - 1]!).toBeCloseTo(inner);
+  expect(centres[4]! + 30).toBeCloseTo(width - edge);
+  for (const at of [1, 2, 3, 4]) expect(centres[at]! - centres[at - 1]!).toBeCloseTo(inner);
   expect(blank).toBeGreaterThan(0);
+});
+it('keeps the tabs of the narrowest tablet apart', () => {
+  // 600 points wide: the discs of two neighbours do not touch.
+  expect(tabsOf(600, 16, 5).inner).toBeGreaterThan(70);
 });

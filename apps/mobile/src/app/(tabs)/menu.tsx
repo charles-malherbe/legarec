@@ -6,7 +6,7 @@ import { VERSION } from '../../lib/api';
 import * as biometrics from '../../lib/biometrics';
 import { troubleOf } from '../../lib/client';
 import { useShell } from '../../lib/data';
-import { creationsOf, menuOf } from '../../lib/menu';
+import { beyondBar, creationsOf, menuOf } from '../../lib/menu';
 import { open } from '../../lib/open';
 import { useAuth, useUser } from '../../lib/session';
 import { useToast } from '../../ui/feedback';
@@ -20,7 +20,7 @@ export default function Menu() {
   const toast = useToast();
   const shell = useShell();
   const unread = shell.data?.notifications.filter((item) => item.unread).length ?? 0;
-  const groups = menuOf(user, shell.data?.counts);
+  const groups = beyondBar(menuOf(user, shell.data?.counts));
   const creations = creationsOf(user);
   const name = personName(user.firstName, user.lastName);
   const [finger, setFinger] = useState(false);

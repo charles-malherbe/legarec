@@ -341,7 +341,7 @@ export function Segments<T extends string>({
             style={css.segment}
           >
             <Txt kind="label" lines={1} color={selected ? 'marine-text' : 'text-2'}>
-              {choice.label}
+              {choice.count === undefined ? choice.label : `${choice.label} · ${choice.count}`}
             </Txt>
             <View style={[css.under, { backgroundColor: selected ? colors['marine-text'] : 'transparent' }]} />
           </Pressable>

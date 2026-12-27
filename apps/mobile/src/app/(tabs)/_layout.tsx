@@ -3,7 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BellAndMark } from '../../features/Bell';
 import { useShell } from '../../lib/data';
-import { hasActions, menuOf } from '../../lib/menu';
+import { beyondBar, hasActions, menuOf } from '../../lib/menu';
 import { useUser } from '../../lib/session';
 import type { IconName } from '../../ui/icons';
 import { PILL, tabsOf, useBarHeight, useCardEdge } from '../../ui/bar';
@@ -13,10 +13,12 @@ import { Mark } from '../../ui/Mark';
 import { TabletBar } from '../../ui/TabletBar';
 import { useColors } from '../../ui/theme';
 
+/** What a collaborator opens all day (27/12/2026): the creditors, opened far less often, are in « Menu ». */
 const TABS: [name: string, title: string, icon: IconName][] = [
   ['index', 'Accueil', 'home'],
   ['debiteurs', 'Débiteurs', 'users'],
-  ['creanciers', 'Créanciers', 'building'],
+  ['relances', 'Relances', 'calendar'],
+  ['messages', 'Messages', 'mail'],
   ['menu', 'Menu', 'menu'],
 ];
 const HomeEnd = () => <BellAndMark />;
@@ -26,10 +28,17 @@ export default function TabsLayout() {
   const barHeight = useBarHeight();
   const { width } = useWindowDimensions();
   const edge = useCardEdge();
-  const tabs = edge === null ? null : tabsOf(width, edge);
+  const tabs = edge === null ? null : tabsOf(width, edge, TABS.length);
   const { bottom } = useSafeAreaInsets();
   const user = useUser();
-  const waiting = hasActions(menuOf(user, useShell({ live: true }).data?.counts));
+  const counts = useShell({ live: true }).data?.counts;
+  const unread = (counts?.unreadEmails ?? 0) + (counts?.unreadSms ?? 0);
+  /** What waits on a tab, said aloud; gold when it waits for an action of the reader, marine when it is only unread. */
+  const waiting: Record<string, { said: string; action: boolean } | undefined> = {
+    relances: counts?.remindersToday ? { said: `${counts.remindersToday} relances aujourd’hui`, action: true } : undefined,
+    messages: unread ? { said: `${unread} non lus`, action: false } : undefined,
+    menu: hasActions(beyondBar(menuOf(user, counts))) ? { said: 'des actions vous attendent', action: true } : undefined,
+  };
   return (
     <Tabs
       // The pages keep to the middle of a large screen, never the blue bar above them. The home page sees to it by itself.
@@ -55,7 +64,7 @@ export default function TabsLayout() {
       {TABS.map(([name, title, icon], index) => {
         const home = name === 'index';
         const greeting = `Bonjour ${user.firstName}`;
-        const dot = name === 'menu' && waiting;
+        const dot = waiting[name];
         return (
           <Tabs.Screen
             key={name}
@@ -70,11 +79,11 @@ export default function TabsLayout() {
               }),
               ...(tabs && { tabBarItemStyle: tabStyle(tabs, index) }),
               sceneStyle: { backgroundColor: colors['surface-2'] },
-              tabBarAccessibilityLabel: dot ? `${title}, des actions vous attendent` : title,
+              tabBarAccessibilityLabel: dot ? `${title}, ${dot.said}` : title,
               tabBarIcon: ({ focused }) => (
                 <View style={[css.pill, focused && { backgroundColor: colors['bleu-pale'] }]}>
                   <Icon name={icon} size={24} color={focused ? 'marine-text' : 'text-3'} />
-                  {dot && <View style={[css.dot, { backgroundColor: colors.or, borderColor: colors.surface }]} />}
+                  {dot && <View style={[css.dot, { backgroundColor: dot.action ? colors.or : colors['marine-text'], borderColor: colors.surface }]} />}
                 </View>
               ),
               // The bar keeps its height: its names grow a little with the text of the phone, not beyond their room.
@@ -82,6 +91,9 @@ export default function TabsLayout() {
                 <Text
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.2}
+                  // Five names on the narrowest phone, with enlarged letters: a little smaller rather than cut.
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
                   style={[css.name, { color: colors[focused ? 'marine-text' : 'text-3'], fontWeight: focused ? '700' : '500' }]}
                 >
                   {title}

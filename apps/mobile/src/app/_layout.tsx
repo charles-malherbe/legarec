@@ -104,7 +104,7 @@ function Pages() {
   const gutter = useGutter();
   return (
     <Stack
-      // The page keeps to the middle of a large screen, never the bar above it. The four tabs see to it by themselves.
+      // The page keeps to the middle of a large screen, never the bar above it. The tabs see to it by themselves.
       screenLayout={({ route, children }) => (route.name === '(tabs)' ? children : <View style={[css.grow, { paddingHorizontal: gutter }]}>{children}</View>)}
       screenOptions={{
         headerStyle: { backgroundColor: colors.nuit },
@@ -131,10 +131,10 @@ function Pages() {
       <Stack.Screen name="documents/courriers" options={{ title: 'Suivi des courriers' }} />
       <Stack.Screen name="documents/corbeille" options={{ title: 'Corbeille' }} />
       <Stack.Screen name="depots" options={{ title: 'Dépôts à valider' }} />
+      <Stack.Screen name="creanciers/index" options={{ title: 'Créanciers' }} />
       <Stack.Screen name="creanciers/[id]" options={{ title: 'Créancier' }} />
       <Stack.Screen name="creanciers/nouveau" options={{ title: 'Nouveau créancier' }} />
       <Stack.Screen name="creanciers/modifier" options={{ title: 'Modifier le créancier' }} />
-      <Stack.Screen name="relances" options={{ title: 'Relances' }} />
       <Stack.Screen name="echeanciers/index" options={{ title: 'Échéanciers' }} />
       <Stack.Screen name="echeanciers/[id]" options={{ title: 'Échéancier' }} />
       <Stack.Screen name="appels/index" options={{ title: 'Appels' }} />
