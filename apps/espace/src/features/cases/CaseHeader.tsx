@@ -73,6 +73,10 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
     { label: 'Envoyer une relance', onPress: () => open('reminder') },
     { label: 'Envoyer un lien de paiement', onPress: () => open('link') },
   ];
+  // The letter page, on this debtor (27/12/2026): no detour by « Tous les documents ».
+  // Neither on a case held for its creditor nor on a closed one: no reminder leaves there.
+  const writable = ready('letters') && !['ON_HOLD', 'SETTLED', 'LOST'].includes(data.status);
+  const letter = writable ? [{ label: 'Rédiger un courrier', href: `/documents/rediger?dossier=${encodeURIComponent(data.id)}` }] : [];
   const hold = canHold(data) ? [{ label: 'Suspendre à la demande du créancier', onPress: () => open('hold') }] : [];
   return (
     <section aria-label="Débiteur" className={layout.record}>
@@ -114,15 +118,15 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
               title="Appeler le contact principal via 3CX"
               onPress={() => startCall(data.mainContact.phone, callCase(data))}
             />
-            {hold.length > 0 && (
+            {letter.length + hold.length > 0 && (
               <span className={css.wide}>
-                <MenuActions label="Autres actions" items={hold} />
+                <MenuActions label="Autres actions" items={[...letter, ...hold]} />
               </span>
             )}
             <span className={css.narrow}>
               <MenuActions
                 label="Plus d’actions"
-                items={[...secondary, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : []), ...hold]}
+                items={[...secondary, ...letter, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : []), ...hold]}
               />
             </span>
           </div>

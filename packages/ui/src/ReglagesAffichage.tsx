@@ -1,5 +1,4 @@
-import { LOW_VISION_PRESET, LOW_VISION_THEME, presetChanges, STANDARD_DISPLAY, TEXT_SIZES, type DisplaySettings, type ThemeChoice } from '@legarec/contracts';
-import { nativeHost } from '@legarec/platform';
+import { STANDARD_DISPLAY, TEXT_SIZES, type DisplaySettings, type ThemeChoice } from '@legarec/contracts';
 import type { Affichage } from './affichage';
 import { Button } from './shadcn/button';
 import { Case } from './Case';
@@ -46,40 +45,16 @@ const isStandard = (display: DisplaySettings) => KEYS.every((key) => display[key
 
 /**
  * The display settings (docs/propositions/malvoyants.md, 3.1), in Mon compte › Préférences. Simplified on 13/12/2026:
- * « Mode malvoyant », which applies its preset in one click, and « Thème » stay in sight; each setting goes under
- * « Réglages détaillés », opened by itself when the display differs from the standard one and from the preset. The desktop
- * application has no « Mode malvoyant » (25/12/2026).
+ * « Thème » stays in sight; each setting goes under « Réglages détaillés », opened by itself when the display differs from the
+ * standard one. No « Mode malvoyant » since 27/12/2026 (request of the user).
  */
 export function ReglagesAffichage({ value, onChange, layout = 'panel' }: ReglagesAffichageProps) {
   const { display, theme } = value;
   const set = (next: Partial<DisplaySettings>) => onChange({ theme, display: { ...display, ...next } });
-  const changes = presetChanges(display, theme);
-  // Opened by itself for a display of one's own; the preset or the standard display need nothing more.
-  const custom = !isStandard(display) && !(display.lowVision && presetChanges(display) === 0);
+  // Opened by itself for a display of one's own.
+  const custom = !isStandard(display);
   return (
     <div className={css.root} data-layout={layout}>
-      {!nativeHost() && (
-        <div className={css.preset}>
-          {/* Two buttons, « Activé » and « Désactivé », like « Densité des tableaux » (17/12/2026), rather than a switch. */}
-          <Choix
-            size="md"
-            label="Mode malvoyant"
-            value={display.lowVision ? 'on' : 'off'}
-            options={[
-              ['on', 'Activé'],
-              ['off', 'Désactivé'],
-            ]}
-            onChange={(on) => onChange(on === 'on' ? { theme: LOW_VISION_THEME, display: LOW_VISION_PRESET } : { theme, display: STANDARD_DISPLAY })}
-          />
-          <span className={css.hint} aria-live="polite">
-            {display.lowVision
-              ? changes > 0
-                ? `Mode malvoyant · ${changes} réglage${changes > 1 ? 's' : ''} modifié${changes > 1 ? 's' : ''}`
-                : 'Thème clair, texte à 130 %, contraste renforcé, police très lisible, repères, messages persistants et animations réduites.'
-              : 'Applique en un clic un affichage complet, à ajuster ensuite.'}
-          </span>
-        </div>
-      )}
       <Choix size="md" label="Thème" value={theme} options={THEMES} onChange={(next) => onChange({ theme: next, display })} />
       <Depliant
         className={css.details}
@@ -113,9 +88,9 @@ export function ReglagesAffichage({ value, onChange, layout = 'panel' }: Reglage
         className={css.reset}
         disabled={isStandard(display)}
         onClick={(event) => {
-          // Disabled once done: the focus goes back to « Mode malvoyant », or to the theme, rather than out of the settings.
+          // Disabled once done: the focus goes back to the theme, rather than out of the settings.
           const root = event.currentTarget.closest(`.${css.root}`);
-          (root?.querySelector<HTMLElement>('[role="radio"][value="off"]') ?? root?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]'))?.focus();
+          root?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus();
           onChange({ theme, display: STANDARD_DISPLAY });
         }}
       >

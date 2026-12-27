@@ -83,8 +83,8 @@ export function Preferences() {
       </Card>
       <Card title="Affichage">
         <Txt color="text-2">
-          Ici, la taille du texte, le contraste et les animations suivent les réglages d’accessibilité de votre téléphone. La densité des tableaux, le « Mode
-          malvoyant » et les autres réglages de l’espace web se règlent dans l’espace web.
+          Ici, la taille du texte, le contraste et les animations suivent les réglages d’accessibilité de votre téléphone. La densité des tableaux et les autres
+          réglages de l’espace web se règlent dans l’espace web.
         </Txt>
         <Button look="secondary" icon="external" label="Ouvrir l’espace web" onPress={() => open('/compte?onglet=preferences', { onWeb: true })} />
       </Card>

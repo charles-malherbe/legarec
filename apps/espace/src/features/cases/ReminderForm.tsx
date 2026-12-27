@@ -43,7 +43,8 @@ const smsRefusalOf = (error: unknown) => {
   const code = error instanceof ApiError && error.status === 409 ? (error.body as { code?: unknown } | null)?.code : null;
   return typeof code === 'string' && SMS_REFUSALS[code] ? { code, text: SMS_REFUSALS[code] } : null;
 };
-export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
+/** `sms`: opened from a reminder by SMS of the agenda. */
+export function ReminderForm({ data, sms = false, onClose }: { data: CaseDetail; sms?: boolean; onClose: () => void }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
@@ -51,13 +52,18 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
   const queryClient = useQueryClient();
   const [comparing, setComparing] = useState(false);
   // Before the first letter, the only reminder is the friendly one by registered letter (question 83): offered first.
-  const [channel, setChannel] = useState<ReminderChannel>(data.firstLetter ? 'EMAIL' : 'REGISTERED_LETTER');
   const [template, setTemplate] = useState<Template>(data.firstLetter ? 'FIRM' : 'FRIENDLY');
-  const [recipient, setRecipient] = useState(data.firstLetter ? data.mainContact.email : data.mainContact.address);
   const [refusal, setRefusal] = useState<{ code: string; text: string } | null>(null);
   // An e-mail only leaves for an address of the case, an SMS for one of its mobiles: the API refuses any other.
   const addresses = data.contacts.filter((contact) => contact.kind === 'EMAIL').map((contact) => contact.value);
   const mobiles = data.contacts.filter((contact) => contact.kind === 'PHONE' && isMobile(contact.value)).map((contact) => contact.value);
+  const recipientFor = (picked: ReminderChannel) => {
+    const { email, phone, address } = data.mainContact;
+    return picked === 'SMS' ? (isMobile(phone) ? phone : (mobiles[0] ?? '')) : picked === 'EMAIL' ? email : address;
+  };
+  const first: ReminderChannel = !data.firstLetter ? 'REGISTERED_LETTER' : sms ? 'SMS' : 'EMAIL';
+  const [channel, setChannel] = useState(first);
+  const [recipient, setRecipient] = useState(recipientFor(first));
   const registered = channel === 'REGISTERED_LETTER';
   const byEmail = channel === 'EMAIL';
   const bySms = channel === 'SMS';
@@ -93,8 +99,7 @@ export function ReminderForm({ data, onClose }: { data: CaseDetail; onClose: () 
     const picked = CHANNELS.find((item) => item.value === next)?.value ?? 'EMAIL';
     setChannel(picked);
     setRefusal(null);
-    const { email, phone, address } = data.mainContact;
-    setRecipient(picked === 'SMS' ? (isMobile(phone) ? phone : (mobiles[0] ?? '')) : picked === 'EMAIL' ? email : address);
+    setRecipient(recipientFor(picked));
   };
   const details = (address: ConfirmDetail[] = []) => [
     { k: 'Débiteur', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },

@@ -454,13 +454,27 @@ describe('reminders', () => {
     expect(await screen.findByText('Relance supprimée.')).toBeVisible();
     expect(screen.queryByText(/Courrier de rappel du solde/u)).toBeNull();
   });
-  it('confirms a send and filters by type', async () => {
+  it('notes a reminder as done without ever saying it left, and filters by type (27/12/2026)', async () => {
     openAs('cl', '/relances');
-    await userEvent.click(await screen.findByRole('button', { name: 'Envoyer : Atelier Mistral' }, { timeout: 5000 }));
-    await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer' }));
-    expect(await screen.findByText('Relance envoyée.')).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: 'Marquer comme faite : Atelier Mistral' }, { timeout: 5000 }));
+    const dialog = await inDialog();
+    expect(dialog.getByText(/^Rien n’est envoyé/u)).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Marquer comme faite' }));
+    expect(await screen.findByText('Relance marquée comme faite.')).toBeVisible();
+    expect(screen.queryByText('Relance envoyée.')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /^E-mail/ }));
     expect(screen.queryByText('Répondre à la contestation')).toBeNull();
+  });
+  it('« Envoyer » opens the window of a reminder on the case, where it really leaves (27/12/2026)', async () => {
+    openAs('cl', '/relances');
+    await userEvent.click(await screen.findByRole('button', { name: 'Envoyer : Atelier Mistral' }, { timeout: 5000 }));
+    expect(await screen.findByRole('button', { name: 'Envoyer la relance' }, { timeout: 5000 })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Atelier Mistral' })).toBeVisible();
+  });
+  it('leads to the letter page from its head (27/12/2026)', async () => {
+    openAs('cl', '/relances');
+    await userEvent.click(await screen.findByRole('link', { name: 'Rédiger un courrier' }, { timeout: 5000 }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rédiger un courrier' })).toBeVisible();
   });
   it('shows the day typed in the date field, and the week by the hour', async () => {
     openAs('cl', '/relances');
