@@ -56,6 +56,9 @@ jobs:
           sudo --preserve-env=GITHUB_ACTIONS infra/ci/values.sh
           # As on the server: a copy that only root can change, of a version that comes from main.
           sudo cp -a . /opt/legarec
+          # /opt of the runner hands down access rules: every file made there later, such as the index that `git status` writes
+          # again, would be open to all, and deployer.sh would refuse the copy at the second attempt.
+          sudo setfacl --recursive --remove-all --remove-default /opt/legarec
           sudo chown -R root:root /opt/legarec
           sudo git -C /opt/legarec update-ref refs/remotes/origin/main HEAD
           sudo chmod -R go-w /opt/legarec
@@ -65,8 +68,8 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
           df --human-readable /
       - name: Deployment
-        # Port 443 of the runner is taken at times by something else (three times on 19/12/2026): said, then tried once more.
-        # Any other failure stays one.
+        # The usual owner of port 443, `outbound-proxy` of GitHub, is no longer in the way (infra/ci/compose.ci.yml).
+        # A port taken by something else: said, then tried once more. Any other failure stays one.
         run: |
           set -o pipefail
           deploy() { sudo --preserve-env=GITHUB_ACTIONS /opt/legarec/infra/deployer.sh 2>&1 | tee /tmp/deployment.log; }
