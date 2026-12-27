@@ -535,6 +535,12 @@ export function billingTotals(lines: { quantity: number; unitPrice: number }[], 
   const vat = Math.round((net * vatRate) / 100);
   return { net, vat, gross: net + vat };
 }
+/**
+ * The very page a document being typed would print (27/12/2026), written by what writes its PDF; nothing is kept nor numbered.
+ * `missing`: the values of Paramètres › Cabinet empty or between brackets, without which it is neither issued nor printed.
+ */
+export const billingPreview = z.object({ html: z.string(), missing: z.array(z.string()) });
+export type BillingPreview = z.infer<typeof billingPreview>;
 export const vatNumber = (siren: string) => {
   const digits = siren.replace(/\s/g, '');
   return `FR${String((12 + 3 * (Number(digits) % 97)) % 97).padStart(2, '0')} ${siren}`;

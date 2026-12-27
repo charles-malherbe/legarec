@@ -63,7 +63,7 @@ describe('the lock of the application (26/12/2026)', () => {
   it('locks with the computer, once a code is set', async () => {
     state.unlockCodes.set(currentSession()!.userId, '2580');
     openApplication('/debiteurs');
-    await screen.findByText(/espace\.legarec\.fr · connecté/u);
+    await screen.findByText(/api\.legarec\.fr · connecté/u);
     act(() => say('lock'));
     expect(await locks()).toBeVisible();
     expect(screen.queryByRole('table')).toBeNull();
@@ -75,7 +75,7 @@ describe('the lock of the application (26/12/2026)', () => {
     const at = Date.parse('2026-12-27T10:05:00Z') / 1000;
     answers.locked_day = () => ({ remindersToday: 7, callQueue: 1240, unreadEmails: 3, unreadSms: 0, litigationUrgent: 1, at });
     openApplication('/debiteurs');
-    await screen.findByText(/espace\.legarec\.fr · connecté/u);
+    await screen.findByText(/api\.legarec\.fr · connecté/u);
     act(() => say('lock'));
     const waiting = await screen.findByRole('region', { name: 'À traiter à votre retour' });
     const lines = within(waiting).getAllByRole('listitem');
@@ -95,15 +95,15 @@ describe('the lock of the application (26/12/2026)', () => {
   it('locks by Ctrl + L', async () => {
     state.unlockCodes.set(currentSession()!.userId, '2580');
     openApplication('/debiteurs');
-    await screen.findByText(/espace\.legarec\.fr · connecté/u);
+    await screen.findByText(/api\.legarec\.fr · connecté/u);
     await userEvent.keyboard('{Control>}l{/Control}');
     expect(await locks()).toBeVisible();
   });
   it('never signs out with the computer when no code is set, and leads to its choice when asked', async () => {
     openApplication('/debiteurs');
-    await screen.findByText(/espace\.legarec\.fr · connecté/u);
+    await screen.findByText(/api\.legarec\.fr · connecté/u);
     act(() => say('lock'));
-    expect(screen.getByText(/espace\.legarec\.fr · connecté/u)).toBeVisible();
+    expect(screen.getByText(/api\.legarec\.fr · connecté/u)).toBeVisible();
     act(() => say('do', 'lock'));
     expect(commands('open_page')).toEqual([{ page: '/compte?onglet=securite' }]);
   });
@@ -202,7 +202,7 @@ describe('the main window', () => {
   });
   it('says the state of the link, of the extension and « Ne pas déranger »', async () => {
     openApplication('/debiteurs');
-    expect(await screen.findByText(/espace\.legarec\.fr · connecté/u)).toBeVisible();
+    expect(await screen.findByText(/api\.legarec\.fr · connecté/u)).toBeVisible();
     expect(screen.getByText(/3CX · poste \d+ · disponible/u)).toBeVisible();
     act(() => say('preferences', { doNotDisturb: true, startup: false }));
     expect(screen.getByText(/ne pas déranger/u)).toBeVisible();
@@ -311,6 +311,7 @@ describe('the sign-in', () => {
     expect(screen.queryByText(/partenaires\.legarec\.fr/u)).toBeNull();
     expect(screen.queryByText('Appels, relances et dossiers, au même endroit.')).toBeNull();
     expect(screen.queryByText('Mentions légales')).toBeNull();
+    expect(screen.queryByText(/Vous avez reçu une invitation/u)).toBeNull();
     // The time and the date belong to the lock screen.
     expect(document.querySelector('time')).toBeNull();
   });
@@ -338,12 +339,23 @@ describe('the sign-in', () => {
   });
   it('proposes whoever chose « Rester connecté », and keeps nothing of a refused sign-in', async () => {
     signedOut('/connexion', 'camille.laurent');
-    expect(await screen.findByLabelText('Identifiant')).toHaveValue('camille.laurent');
+    // Shown, not typed again: only the password is asked.
+    expect(await screen.findByRole('group', { name: 'Identifiant' })).toHaveTextContent('CLcamille.laurent');
     expect(screen.getByRole('checkbox', { name: 'Rester connecté' })).toBeChecked();
     expect(screen.getByLabelText('Mot de passe')).toHaveFocus();
     await userEvent.keyboard('faux{Enter}');
     expect(await screen.findByText(/Il vous reste 4 tentatives/u)).toBeVisible();
     expect(commands('keep_identifier')).toEqual([]);
+    // Refused: the password is selected, ready to be typed again.
+    const password = screen.getByLabelText<HTMLInputElement>('Mot de passe');
+    expect(password).toHaveFocus();
+    expect([password.selectionStart, password.selectionEnd]).toEqual([0, 4]);
+    expect(await axeViolations(document.body)).toEqual([]);
+    // Someone else on this computer.
+    await userEvent.click(screen.getByRole('button', { name: 'Changer d’identifiant' }));
+    expect(screen.getByLabelText('Identifiant')).toHaveFocus();
+    expect(screen.getByLabelText('Identifiant')).toHaveValue('');
+    expect(screen.queryByText(/Il vous reste/u)).toBeNull();
   });
   it('keeps the « Identifiant » with « Rester connecté », and forgets it without', async () => {
     signedOut('/connexion');

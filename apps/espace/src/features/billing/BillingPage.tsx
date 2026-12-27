@@ -10,7 +10,6 @@ import {
   formatCents,
   withCentsMark,
   formatDate,
-  formatLongDate,
   fullName,
   parseCents,
   sirenText,
@@ -36,11 +35,8 @@ import {
   Champ,
   ChampNombre,
   EtatListe,
-  Identifiant,
-  LienTelephone,
   PageHeader,
   Tableau,
-  TexteIdentifiants,
   Toolbar,
   useConfirm,
   usePages,
@@ -65,7 +61,8 @@ import { CONTRACT_TERMS, modelLabel, ownTemplates, TYPES, type Template } from '
 import { type Focus, inFocus, invoiceFigures } from './billingFigures';
 import { PeriodBar } from './PeriodBar';
 import { useBillingPdf, useSendDocument } from './billingPdf';
-import { CreditNoteCreator, creditNotePrefill, creditNoteRows, CreditNotesList, FIRM_LABELS } from './CreditNotes';
+import { CreditNoteCreator, creditNotePrefill, creditNoteRows, CreditNotesList } from './CreditNotes';
+import { DocumentPreview, FIRM_LABELS } from './DocumentPreview';
 
 const TABS: [BillingType, string][] = [
   ['INVOICE', 'Factures'],
@@ -954,123 +951,39 @@ function DocumentCreator({
             />
           </div>
         </div>
-        <div className={css.paper}>
+        <DocumentPreview
+          label="Aperçu du document"
+          title={`${definition.label} ${number}`.trim()}
+          path="/billing/preview"
+          body={
+            toProspect || clientId
+              ? {
+                  type,
+                  templateId: template.id,
+                  clientId: toProspect ? null : clientId,
+                  ...(toProspect
+                    ? {
+                        prospect: {
+                          name: prospect.name.trim() || 'Prospect à renseigner',
+                          address: prospect.address.trim(),
+                          siren: /^\d{9}$/u.test(prospectSiren) ? prospectSiren : null,
+                          signer: prospect.signer.trim(),
+                        },
+                      }
+                    : {}),
+                  lines: contract ? [] : parsed.map((line, index) => ({ ...line, label: lines[index]?.label.trim() ?? '' })),
+                  terms: contract ? terms : [],
+                  ...(number ? { number } : {}),
+                }
+              : null
+          }
+        >
           {isOwnTemplate(template.id) && (
-            <span className={layout.hint}>
-              Les textes de « {template.label} » s’ajoutent sur le PDF.{' '}
-              <Bouton variant="link" size="sm" label="Voir le modèle" href={`/parametres/modeles/${template.id}`} />
-            </span>
-          )}
-          <article aria-label="Aperçu du document" tabIndex={0} className={css.sheet}>
-            <header className={css.docHead}>
-              <span className={layout.text}>
-                <strong className={css.firm}>{companyName(data.firm.name)}</strong>
-                <span>Cabinet de recouvrement de créances</span>
-                <span>
-                  {data.firm.address} · <LienTelephone number={data.firm.phone} />
-                </span>
-                {data.firm.email && <span>{data.firm.email}</span>}
-                <span>
-                  SIREN <Identifiant value={sirenText(data.firm.siren)} /> · TVA <Identifiant value={data.firm.vat} />
-                </span>
-              </span>
-              <span className={`${layout.text} ${css.right}`}>
-                <strong className={css.kind}>{definition.label}</strong>
-                {number && (
-                  <span>
-                    <Identifiant value={number} /> (provisoire)
-                  </span>
-                )}
-                <span>Paris, le {formatLongDate(new Date())}</span>
-              </span>
-            </header>
-            <div className={css.client}>
-              <strong>{softCapitals(client.legal)}</strong>
-              <span>{client.address}</span>
-              <span>
-                <TexteIdentifiants text={idLine} />
-              </span>
+            <div>
+              <Bouton variant="link" size="sm" label={`Voir le modèle « ${template.label} »`} href={`/parametres/modeles/${template.id}`} />
             </div>
-            <strong>Objet : {subject}</strong>
-            {contract ? (
-              <ol className={css.articles}>
-                {[
-                  [
-                    'Objet',
-                    'Le créancier confie à Legarec le recouvrement amiable de ses factures impayées, transmises par import ou depuis son espace en ligne.',
-                  ],
-                  [
-                    'Rémunération',
-                    `Commission de ${term('rate')} sur les sommes effectivement encaissées, et frais d’ouverture de ${term('fee')} par dossier.`,
-                  ],
-                  ['Reversements', 'Les sommes encaissées sont reversées chaque mois, déduction faite de la commission, avec un relevé détaillé.'],
-                  ['Échéanciers', `Legarec peut accorder un échéancier ${term('plan')} ; au-delà, l’accord écrit du créancier est requis.`],
-                  ['Durée', `À compter du ${term('start')}, pour ${term('term')}, résiliable avec un préavis de ${term('notice')}.`],
-                  [
-                    'Données personnelles',
-                    'Legarec traite les données des dossiers en sous-traitant du créancier (article 28 du RGPD), et en responsable du traitement pour sa comptabilité, sa sécurité, son personnel et sa téléphonie.',
-                  ],
-                ].map(([title, text]) => (
-                  <li key={title}>
-                    <strong>{title}.</strong> {text}
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <>
-                <table className={css.table}>
-                  <thead>
-                    <tr>
-                      <th scope="col">Désignation</th>
-                      <th scope="col">Qté</th>
-                      <th scope="col">PU HT</th>
-                      <th scope="col">Total HT</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lines.map((line, index) => (
-                      <tr key={index}>
-                        <td>{line.label}</td>
-                        <td>{line.quantity}</td>
-                        <td>{money(parsed[index]?.unitPrice ?? 0)}</td>
-                        <td>{money(Math.round((parsed[index]?.quantity ?? 0) * (parsed[index]?.unitPrice ?? 0)))}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <dl className={`${layout.facts} ${css.totals}`}>
-                  <div>
-                    <dt>Total HT</dt>
-                    <dd>{money(totals.net)}</dd>
-                  </div>
-                  <div>
-                    <dt>TVA 20 %</dt>
-                    <dd>{money(totals.vat)}</dd>
-                  </div>
-                  <div>
-                    <dt>Total TTC</dt>
-                    <dd>{money(totals.gross)}</dd>
-                  </div>
-                </dl>
-              </>
-            )}
-            {contract && (
-              <div className={layout.between}>
-                <span className={layout.text}>
-                  <strong>Pour le créancier</strong>
-                  <span>{signerText(client.signer)}</span>
-                  <span>Date et signature</span>
-                </span>
-                <span className={layout.text}>
-                  <strong>Pour Legarec</strong>
-                  <span>{signerText(data.firm.signer)}</span>
-                  <span>Date et signature</span>
-                </span>
-              </div>
-            )}
-            <p className={css.legal}>{definition.legal}</p>
-          </article>
-        </div>
+          )}
+        </DocumentPreview>
       </div>
     </Carte>
   );

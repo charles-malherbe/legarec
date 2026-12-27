@@ -323,7 +323,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Vos identifiants, vos droits et vos dossiers sont ceux de l’espace : tout ce que vous faites dans l’application s’y retrouve, et inversement.',
-              '« Rester connecté » garde aussi votre identifiant sur cet ordinateur, jamais votre mot de passe : à la prochaine connexion, il ne reste que le mot de passe à saisir. Décochez la case en vous connectant pour l’oublier.',
+              '« Rester connecté » garde aussi votre identifiant sur cet ordinateur, jamais votre mot de passe : à la prochaine connexion, il s’affiche et il ne reste que le mot de passe à saisir. « Changer » laisse la place à quelqu’un d’autre. Décochez la case en vous connectant pour l’oublier.',
               '« Mot de passe oublié ? » envoie un lien valable 1 heure, qui s’ouvre dans votre navigateur. Choisissez-y votre nouveau mot de passe, puis revenez dans l’application. Vous pouvez demander un autre lien au bout d’une minute ; seul le dernier reçu fonctionne.',
               'La clé de sécurité n’est pas proposée dans l’application : prenez le code de votre application d’authentification, ou un code de secours.',
               'Comme dans l’espace, la session se ferme après 30 minutes sans activité. Les appels et les notifications reprennent quand vous vous reconnectez.',
@@ -1803,7 +1803,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
-    updated: '20/12/2026',
+    updated: '27/12/2026',
   },
   // Facturation
   {
@@ -1915,6 +1915,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Trésorerie › Reversements](/tresorerie), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
+          },
+          {
+            kind: 'p',
+            text: 'Pendant la saisie, « Aperçu » montre le document tel que le client le recevra, écrit avec le modèle en service et les coordonnées du cabinet ; il suit ce que vous tapez. « Agrandir » l’ouvre dans une fenêtre. Son numéro est provisoire : le numéro définitif est attribué à l’émission. Si une information du cabinet manque, l’aperçu la nomme et ouvre [Paramètres › Cabinet](/parametres/cabinet).',
           },
           {
             kind: 'p',
@@ -3044,7 +3048,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Pour verrouiller tout de suite : cliquez sur votre avatar en haut à droite, puis sur « Verrouiller ». Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, « Verrouiller » mène à Mon compte › Sécurité et connexion pour en choisir un.',
               'Écran « Espace verrouillé » : tapez vos 4 chiffres, ou « Se déconnecter » pour fermer vraiment la session (pour laisser le poste à quelqu’un d’autre, par exemple). Rien de la page n’est gardé derrière l’écran.',
-              'L’écran rappelle votre prénom, l’heure du verrouillage et depuis combien de temps (« Verrouillé le 14/12/2026 à 14 h 05, il y a 27 min ») ; sur un grand écran, l’heure et la date du jour s’affichent aussi en grand, sous le logo. Le code se tape dans les 4 cases de « Code de verrouillage » : chaque chiffre passe à la case suivante, Retour arrière efface le dernier chiffre, et un code collé remplit les cases (sur un téléphone, le clavier des chiffres s’ouvre). Le 4e chiffre envoie le code : « Vérification du code… » s’affiche le temps de la réponse. Sous les cases, l’écran rappelle « Après 5 codes incorrects, la session se ferme. » ; après un code incorrect, il dit à la place combien d’essais il vous reste. Code oublié : « Code oublié ? Reconnectez-vous avec votre mot de passe » vous déconnecte et ouvre la page de connexion ; vous pourrez ensuite changer le code dans Mon compte. Au clavier, Tab passe des cases à « Déverrouiller », au lien et à « Se déconnecter », puis revient aux cases. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
+              'L’écran rappelle votre prénom, l’heure du verrouillage et depuis combien de temps (« Verrouillé à 14 h 05, il y a 27 min », avec la date si c’était un autre jour) ; sur un grand écran, l’heure et la date du jour s’affichent aussi en grand, sous le logo. Le code se tape dans les 4 cases : chaque chiffre passe à la case suivante, Retour arrière efface le dernier chiffre, et un code collé remplit les cases (sur un téléphone, le clavier des chiffres s’ouvre). Sur un ordinateur, tapez aussi bien avec la rangée du haut, sans la touche Maj, qu’avec le pavé numérique, même sans Verr. Num. Il n’y a pas de bouton : le 4e chiffre envoie le code, et « Vérification du code… » s’affiche le temps de la réponse. Sous les cases, l’écran rappelle « Après 5 codes incorrects, la session se ferme. » ; après un code incorrect, il dit à la place combien d’essais il vous reste. Code oublié : « Code oublié ? Utiliser le mot de passe » vous déconnecte et ouvre la page de connexion ; vous pourrez ensuite changer le code dans Mon compte. Au clavier, Tab passe des cases au lien, puis à « Se déconnecter », puis revient aux cases. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
               'Après 5 codes incorrects, la session se ferme : reconnectez-vous avec votre mot de passe. 12 heures après la connexion, la session se ferme dans tous les cas.',
               'Le code n’est jamais une preuve d’identité : une action sensible vous redemande votre mot de passe ou votre double authentification.',
               '« Retirer le code » revient à la déconnexion après 30 minutes d’inactivité.',

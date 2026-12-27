@@ -25,8 +25,7 @@ describe('billing', () => {
   it('holds the one template of each type of the web portal', () => {
     expect(CONTRACT_TERMS).toEqual(WEB_TERMS);
     for (const type of ['INVOICE', 'QUOTE', 'CONTRACT'] as const) {
-      const { legal: _legal, ...web } = WEB[type];
-      expect(TYPES[type]).toEqual(web);
+      expect(TYPES[type]).toEqual(WEB[type]);
       expect(TYPES[type].templates).toHaveLength(1);
     }
   });

@@ -34,7 +34,7 @@ const open = async (path = '/creanciers') => {
       </HostContext>
     </MemoryRouter>,
   );
-  await screen.findByText(/espace\.legarec\.fr · connecté/u);
+  await screen.findByText(/api\.legarec\.fr · connecté/u);
 };
 beforeEach(() => setAccount('cl'));
 afterEach(() => {

@@ -33,6 +33,16 @@ const refusal = (answer: Exclude<ReponseDeverrouillage, { ok: true }>) =>
   answer.attemptsLeft === undefined
     ? 'Le code n’a pas pu être vérifié. Réessayez.'
     : `Code incorrect. ${answer.attemptsLeft} essai${answer.attemptsLeft > 1 ? 's' : ''} restant${answer.attemptsLeft > 1 ? 's' : ''} avant la déconnexion.`;
+/** The day of an instant in Paris, to tell a lock of today from an older one. */
+const dayOf = (time: number | string) => formatDate(new Date(time).toISOString());
+/**
+ * The digit of a key: what it types, else its place on the keyboard. The top row of a French keyboard types « é » or « ( »
+ * without Maj, and the keypad moves the caret without Verr. Num.: both hold a digit, the only thing asked here.
+ */
+const digitOf = (event: { key: string; code: string; ctrlKey: boolean; altKey: boolean; metaKey: boolean; repeat: boolean }) => {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return null;
+  return /^\d$/u.test(event.key) ? event.key : (/^(?:Digit|Numpad)(\d)$/u.exec(event.code)?.[1] ?? null);
+};
 /** « il y a moins d’une minute », « il y a 27 min », « il y a 1 h 05 »: how long ago the espace was locked. */
 const sinceText = (from: string, now: number) => {
   const minutes = Math.max(0, Math.floor((now - Date.parse(from)) / 60_000));
@@ -48,13 +58,12 @@ const sinceText = (from: string, now: number) => {
  * Laid out as the brand screens (13/12/2026): the navy of the sign-in all around and one column in the middle (26/12/2026):
  * the brand, the time and the date, the card, then the ways out; on a phone, the brand and the time in a thin band, the card
  * at once under it, so that the four boxes stay in view above the keyboard. The card: the person, the time of the lock and
- * how long ago, the four digits.
+ * how long ago, the four digits. No button (27/12/2026): the fourth digit sends the code, as the lock screen of a computer.
  */
 export function EcranVerrouillage({ firstName, initials, lockedAt, figures, onUnlock, onSignOut }: EcranVerrouillageProps) {
   const id = useId();
   const ids = {
     title: `${id}-titre`,
-    intro: `${id}-intro`,
     label: `${id}-code`,
     hint: `${id}-aide`,
     busy: `${id}-verification`,
@@ -117,17 +126,44 @@ export function EcranVerrouillage({ firstName, initials, lockedAt, figures, onUn
     focus(next(value.length));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Backspace' || event.key === 'Delete') {
+    const digit = digitOf(event);
+    if (digit) {
+      event.preventDefault();
+      add(digit);
+    } else if (event.key === 'Backspace' || event.key === 'Delete') {
       event.preventDefault();
       removeLast();
+    } else if (event.key === 'Enter' && !sending.current) {
+      // Not four digits yet: said, and the first empty box keeps the focus.
+      event.preventDefault();
+      setError(`Saisissez les ${LENGTH} chiffres de votre code.`);
     }
   };
+  // A click beside the boxes, or the window left and found again: the digits typed still go to the code.
+  useEffect(() => {
+    const type = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || boxes.current.some((box) => box === event.target)) return;
+      const digit = digitOf(event);
+      if (!digit) return;
+      event.preventDefault();
+      add(digit);
+    };
+    const back = () => {
+      if (document.activeElement === document.body) focus(next(typed.current.length));
+    };
+    window.addEventListener('keydown', type);
+    window.addEventListener('focus', back);
+    return () => {
+      window.removeEventListener('keydown', type);
+      window.removeEventListener('focus', back);
+    };
+  });
   const onPaste = (event: ClipboardEvent<HTMLInputElement>) => {
     event.preventDefault();
     // A code copied with its spaces or in a sentence (« 25 80 », « Code : 2580 »): its digits only.
     add(event.clipboardData.getData('text'));
   };
-  const describedBy = error ? ids.error : `${ids.intro} ${busy ? ids.busy : ids.hint}`;
+  const describedBy = error ? ids.error : busy ? ids.busy : ids.hint;
   return (
     <CadreMarine clock>
       {/* Nothing else is left on the page: Tab goes round the card, from the code to « Se déconnecter ». */}
@@ -146,35 +182,28 @@ export function EcranVerrouillage({ firstName, initials, lockedAt, figures, onUn
                 <div className={css.titles}>
                   <h1 id={ids.title}>Espace verrouillé</h1>
                   <p className={css.when}>
-                    Verrouillé le <time dateTime={at}>{`${formatDate(at)} à ${timeText(at)}`}</time>, <span className={css.since}>{sinceText(at, now)}</span>
+                    {/* The day of today is already over the card. */}
+                    Verrouillé <time dateTime={at}>{`${dayOf(at) === dayOf(now) ? '' : `le ${formatDate(at)} `}à ${timeText(at)}`}</time>,{' '}
+                    <span className={css.since}>{sinceText(at, now)}</span>
                   </p>
                 </div>
               </div>
-              <p id={ids.intro} className={css.greeting}>
-                Bonjour {firstName}. Saisissez votre code de verrouillage à <span className={css.nowrap}>4 chiffres</span> pour reprendre là où vous en étiez.
-              </p>
             </div>
-            <form
-              className={css.form}
-              noValidate
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (sending.current) return;
-                if (typed.current.length === LENGTH) {
-                  void unlock(typed.current);
-                  return;
-                }
-                // Not four digits yet: said, and the first empty box takes the focus.
-                setError(`Saisissez les ${LENGTH} chiffres de votre code.`);
-                focus(next(typed.current.length));
-              }}
-            >
-              <span id={ids.label} className={css.label}>
-                Code de verrouillage
-              </span>
+            <div className={css.form}>
+              <p id={ids.label} className={css.greeting}>
+                Bonjour {firstName}, tapez votre code à <span className={css.nowrap}>4 chiffres</span>.
+              </p>
               {/* Four boxes, a single stop for Tab: the one that takes the next digit. Typing goes to the next box, Retour
                 arrière back to the one before, a paste fills them; the fourth digit sends the code. */}
-              <div role="group" aria-labelledby={ids.label} aria-describedby={describedBy} className={css.pin} data-busy={busy || undefined}>
+              <div
+                role="group"
+                aria-labelledby={ids.label}
+                aria-describedby={describedBy}
+                className={css.pin}
+                aria-busy={busy}
+                data-busy={busy || undefined}
+                data-refused={error ? true : undefined}
+              >
                 {Array.from({ length: LENGTH }, (_, index) => (
                   <span key={index} className={css.cell} data-filled={code[index] ? true : undefined}>
                     <Input
@@ -237,12 +266,11 @@ export function EcranVerrouillage({ firstName, initials, lockedAt, figures, onUn
                   </p>
                 )}
               </div>
-              <Bouton type="submit" size="lg" full label="Déverrouiller" loading={busy} />
-            </form>
+            </div>
           </main>
-          <div data-dark className={cadre.foot}>
+          <div data-dark className={`${cadre.foot} ${css.ways}`}>
             <p>
-              Code oublié ? <Bouton variant="link" size="sm" label="Reconnectez-vous avec votre mot de passe" onPress={onSignOut} />
+              Code oublié ? <Bouton variant="link" size="sm" label="Utiliser le mot de passe" onPress={onSignOut} />
             </p>
             <Bouton variant="link" size="sm" icon="logout" label="Se déconnecter" onPress={onSignOut} />
           </div>
