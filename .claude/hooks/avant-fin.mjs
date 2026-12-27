@@ -6,6 +6,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 const LOCK_WAIT_S = 6000;
 const LOCK_BUSY = 75;
@@ -88,7 +89,7 @@ child.on('close', (status) => {
   if (hasFlock && status === LOCK_BUSY) skip('une autre session a gardé le verrou des tests.');
   const lines = output.split('\n');
   // Tous les tests en échec d'abord : la fin du texte n'en montre que les derniers.
-  const failures = [...new Set(lines.map((line) => line.replace(/\u001b\[[\d;]*m/g, '').trim()).filter((line) => line.startsWith('FAIL ')))];
+  const failures = [...new Set(lines.map((line) => stripVTControlCharacters(line).trim()).filter((line) => line.startsWith('FAIL ')))];
   const list = failures.length ? `${failures.length} en échec :\n${failures.slice(0, FAILURES_MAX).join('\n')}\n\n` : '';
   const report = list + lines.slice(-REPORT_LINES).join('\n');
   process.stderr.write(`« pnpm verifier » échoue dans ${root}. Corrige avant de terminer :\n${report}\n`, () => process.exit(2));
