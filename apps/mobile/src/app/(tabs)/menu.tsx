@@ -59,7 +59,6 @@ export default function Menu() {
               </View>
             </View>
           </Row>
-          <Line icon="search" label="Rechercher" onPress={() => router.push('/recherche')} />
           <Line icon="bell" label="Notifications" count={unread} countLabel="non lues" onPress={() => router.push('/notifications')} last />
         </View>
       </Card>
@@ -68,14 +67,9 @@ export default function Menu() {
           <Tiles items={items} />
         </Section>
       ))}
+      {/* What is created, as the pages above: two to a row. Locking and signing out stay a touch away. */}
       <Section title="Créer">
-        <Card style={{ paddingVertical: 4 }}>
-          <View>
-            {creations.map((item, index) => (
-              <Line key={item.path} icon={item.icon} label={item.label} last={index === creations.length - 1} onPress={() => open(item.path)} />
-            ))}
-          </View>
-        </Card>
+        <Tiles items={creations} />
       </Section>
       <Section title="Session">
         <Card style={{ paddingVertical: 4 }}>
