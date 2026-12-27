@@ -136,6 +136,8 @@ model BillingDocument {
   // The version of its template in service at its issuance, kept (migration 20261214100000_billing_template_versions);
   // a credit note keeps that of the invoice it corrects; null: the catalogue's.
   templateVersionId String? @map("template_version_id") @db.Uuid
+  // Printed with « Qté » and « PU HT »: false for a document issued before 20261226230000, which reprints unchanged.
+  quantityColumns   Boolean @default(true) @map("quantity_columns")
 
   @@map("billing_documents")
 }
@@ -148,6 +150,11 @@ model BillingLine {
   vatCents   BigInt @map("vat_cents")
   grossCents BigInt @map("gross_cents")
   correctedLineId String? @map("corrected_line_id") @db.Uuid
+  // As typed by hand, the four together; null for a commission or a credit note.
+  lineNo      Int?     @map("line_no")
+  designation String?
+  quantity    Decimal? @db.Decimal(10, 3)
+  unitCents   BigInt?  @map("unit_cents")
 
   @@index([documentId], map: "billing_lines_document")
   @@map("billing_lines")
@@ -275,6 +282,8 @@ model CommercialDocument {
   updatedAt    DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz(3)
   // The version of its template in service at its issuance, kept; null: the catalogue's (20261214100000).
   templateVersionId String? @map("template_version_id") @db.Uuid
+  // Printed with « Qté » and « PU HT »: false for a quote issued before 20261226230000.
+  quantityColumns   Boolean @default(true) @map("quantity_columns")
 
   @@index([createdBy, updatedAt(sort: Desc)], map: "commercial_documents_author")
   @@index([kind, issuedOn(sort: Desc)], map: "commercial_documents_issued")

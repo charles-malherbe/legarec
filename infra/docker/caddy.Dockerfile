@@ -3,6 +3,9 @@ FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20f
 COPY infra/caddy/Caddyfile /etc/caddy/Caddyfile
 # The public files of media.legarec.fr, served from here alone (no bucket since 11/12/2026).
 COPY infra/media /srv/media
+# The public website, www.legarec.fr (26/12/2026): what it serves, named one by one, never its notes nor the brand guide.
+COPY apps/site/index.html apps/site/robots.txt apps/site/sitemap.xml apps/site/*.png /srv/site/
+COPY apps/site/polices /srv/site/polices
 # The page shown while a portal does not answer (mode maintenance, 12/12/2026), with the tokens of the brand.
 COPY infra/caddy/maintenance /srv/maintenance
 COPY packages/tokens/src/tokens.css /srv/maintenance/tokens.css

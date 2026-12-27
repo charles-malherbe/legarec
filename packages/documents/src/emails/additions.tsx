@@ -1,4 +1,5 @@
 import {
+  contactMessageEmail,
   creditorRequestContactEmail,
   creditorRequestEmail,
   planSignatureCodeEmail,
@@ -6,6 +7,7 @@ import {
   reportNoticeEmail,
   scheduledReportEmail,
   staffMessage,
+  type ContactMessageEmailData,
   type CreditorRequestContactEmailData,
   type CreditorRequestEmailData,
   type MessageRun,
@@ -29,7 +31,7 @@ import { Mentions } from './mentions';
 import { Signature } from './Signature';
 
 /**
- * The e-mails Legarec added to the kit (`staff-message` and six others), absent from the firm's templates: their words as
+ * The e-mails Legarec added to the kit (`staff-message` and seven others), absent from the firm's templates: their words as
  * they were, on the firm's layout and blocks (17/12/2026), so that every e-mail looks alike.
  */
 
@@ -178,6 +180,48 @@ function CreditorRequestContact({ data, config, subject }: EmailProps<CreditorRe
         <TeamSignature firmName={config.firm_name} />
       </Block>
     </AppEmail>
+  );
+}
+
+/** To the firm itself: the answer goes to the visitor, so the footer does not ask not to answer. */
+function ContactMessage({ data, config, subject }: EmailProps<ContactMessageEmailData>) {
+  const { contact } = data;
+  const rows: [string, string | undefined][] = [
+    ['Nom', contact.name],
+    ['Société', contact.company],
+    ['Téléphone', contact.phone],
+    ['Montant à recouvrer', contact.amount],
+    ['Plus ancienne échéance', contact.claim_age],
+    ['Débiteur', contact.debtor],
+    ['Demande', contact.reason],
+    ['SIREN ou référence du dossier', contact.reference],
+    ['Reçu le', contact.received_at],
+  ];
+  return (
+    <EmailLayout
+      subject={subject}
+      preview="Message envoyé depuis www.legarec.fr"
+      barColor={colors.navy}
+      header={<FirmHeader config={config} />}
+      footer={<FooterIdentity name={config.firm_name} siren={config.firm_siren} phone={config.phone} />}
+      darkLogo={has(config.logo_dark_url)}
+    >
+      <Block top={28} bottom={36}>
+        <H1>Site internet : {contact.title}</H1>
+        <DetailsTable
+          wrap
+          rows={[
+            ...rows.slice(0, 2).map(([label, value]) => ({ label, value, show: has(value) })),
+            { label: 'E-mail', value: <A href={`mailto:${contact.email}`}>{contact.email}</A> },
+            ...rows.slice(2).map(([label, value]) => ({ label, value, show: has(value) })),
+          ]}
+        />
+        <Panel>
+          <p style={{ ...panelText(false), whiteSpace: 'pre-line' }}>{contact.message}</p>
+        </Panel>
+        <Small>Répondre à cet e-mail écrit directement à cette personne. Rien n&apos;a été vérifié : ni son identité, ni ce qu&apos;elle déclare.</Small>
+      </Block>
+    </EmailLayout>
   );
 }
 
@@ -362,6 +406,7 @@ export const ADDITION_EMAILS = {
     ({ request }) => `Une demande du cabinet sur votre dossier ${request.reference}`,
     CreditorRequestContact,
   ),
+  'contact-message': defineEmail(contactMessageEmail, ({ contact }) => `Site internet : ${contact.title}`, ContactMessage),
   'scheduled-report': defineEmail(scheduledReportEmail, ({ report }) => `Rapport programmé : ${report.title}`, ScheduledReport),
   'staff-message': defineEmail(staffMessage, ({ message }) => message.subject, StaffMessage),
 };

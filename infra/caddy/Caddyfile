@@ -136,6 +136,59 @@
 	respond @outside 403
 }
 
+# The public website of the firm (apps/site), copied in the image of Caddy: one page, its images and its typefaces
+# (26/12/2026). Its two scripts are written in the page: only these exact ones run, by their fingerprints.
+# scripts/site.test.ts compares them with the page, and gives the new ones after a change.
+www.legarec.fr {
+	import security
+	import access_log
+	header {
+		Content-Security-Policy "default-src 'none'; script-src 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo=' 'sha256-NqM91kTwTxi2xCoQP4pgUc30jBLaDPnIjWG9wdnSTJY='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https://api.legarec.fr; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		X-Frame-Options "DENY"
+		Cross-Origin-Opener-Policy "same-origin"
+		defer
+	}
+	@change not method GET HEAD
+	respond @change 405
+	root * /srv/site
+	# The page is checked each time: a new version is seen at once. Its files keep their names: a day, a month for the typefaces.
+	@page {
+		file {path} {path}/index.html
+		not path *.png /polices/*
+	}
+	header @page Cache-Control "no-cache"
+	@images {
+		file
+		path *.png
+	}
+	header @images Cache-Control "public, max-age=86400"
+	@typefaces {
+		file
+		path /polices/*
+	}
+	header @typefaces Cache-Control "public, max-age=2592000"
+	@missing not file {path} {path}/index.html
+	header @missing Cache-Control "no-store"
+	header @missing Content-Type "text/plain; charset=utf-8"
+	respond @missing "Page introuvable. Le site du cabinet est à l’adresse https://www.legarec.fr" 404
+	file_server
+}
+
+# The other address of the website. Without `includeSubDomains`, unlike the others: said here, it would hold for every
+# name under legarec.fr, those of the e-mails at OVH included. The path goes: those of the former site no longer exist.
+legarec.fr {
+	import access_log
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		-Server
+		defer
+	}
+	redir https://www.legarec.fr/ 301
+}
+
 espace.legarec.fr {
 	import portal espace strict-origin-when-cross-origin "https://data.geopf.fr https://geo.api.gouv.fr https://recherche-entreprises.api.gouv.fr https://data-api.ecb.europa.eu https://calendrier.api.gouv.fr" "blob:"
 }
@@ -199,7 +252,7 @@ media.legarec.fr {
 	import security
 	import access_log
 	# Root only, to the public website.
-	redir / https://legarec.fr 302
+	redir / https://www.legarec.fr/ 302
 	# An image or a document, never a page that runs something.
 	header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"
 	@change not method GET HEAD
@@ -247,7 +300,7 @@ www.paiement.legarec.fr {
 mail.legarec.fr {
 	import security
 	# Sends e-mails only: its web page is the public website.
-	redir https://legarec.fr 301
+	redir https://www.legarec.fr/ 301
 }
 
 # Only for its certificate (13/12/2026): vsftpd, outside Docker, serves the FTPS archives of 3CX under this name and

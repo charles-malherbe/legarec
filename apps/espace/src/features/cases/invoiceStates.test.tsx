@@ -117,26 +117,15 @@ describe('the statuses of the invoices (17/12/2026)', () => {
 });
 
 describe('the amounts of the debtor page (17/12/2026)', () => {
-  it('writes Principal + Intérêts + Frais = Total à payer, then Total payé and Reste à payer, always with cents', async () => {
+  it('ends with the last invoice: no total of the case under the list, its amounts are in the window of each (27/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo?onglet=factures');
-    const { totals } = await detailOf('cl');
+    const { totals, invoices } = await detailOf('cl');
     expect(totals.total).toBe(totals.principal + totals.interest + totals.fees);
     expect(totals.left).toBe(totals.total - totals.paid);
-    // In the tab « Factures » alone since the card « Montants du dossier » was removed (20/12/2026), in the order of the sum.
-    const figures = await screen.findByRole('table', { name: /^Total des .*factures du dossier$/u });
+    const table = await screen.findByRole('table', { name: 'Factures du dossier' });
+    expect(within(table).getAllByRole('row')).toHaveLength(invoices.length + 1);
+    expect(screen.queryByRole('table', { name: /^Total des/u })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Montants du dossier' })).toBeNull();
-    const rows = within(figures)
-      .getAllByRole('row')
-      .map((row) => [within(row).getByRole('rowheader').textContent, row.lastElementChild!.textContent]);
-    expect(rows).toEqual([
-      ['Montant principal', euros(totals.principal)],
-      ['Intérêts', euros(totals.interest)],
-      ['Frais', euros(totals.fees)],
-      ['Total à payer', euros(totals.total)],
-      ['Total payé', euros(totals.paid)],
-      ['Reste à payer', euros(totals.left)],
-    ]);
-    expect(figures).not.toHaveTextContent('Montant dû');
   });
 
   it('opens the detail of an invoice in a window, then goes from one to the next (23/12/2026)', async () => {

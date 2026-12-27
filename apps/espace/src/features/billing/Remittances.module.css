@@ -7,7 +7,8 @@
   list-style: none;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
 }
 .step {
   display: flex;
@@ -39,9 +40,24 @@
   color: var(--text-2);
   font-size: var(--fs-xs);
 }
+/* The two buttons of a row, side by side. */
+.actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+/* The total of the batch, and the button that validates it at its right. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-3) var(--sp-6);
+}
 .note {
+  flex: 1 1 20rem;
+  min-width: 0;
   margin: 0;
-  padding: var(--sp-3) var(--sp-5);
   color: var(--text-2);
   font-size: var(--fs-xs);
 }

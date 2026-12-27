@@ -33,7 +33,8 @@ export function portalsOnly(config: Config): RequestHandler {
       response.setHeader('Vary', 'Origin');
       if (origin === expected) {
         response.setHeader('Access-Control-Allow-Origin', expected);
-        response.setHeader('Access-Control-Allow-Credentials', 'true');
+        // Never for the public site: nobody signs in there, and no cookie goes with its requests.
+        if (portal !== 'public') response.setHeader('Access-Control-Allow-Credentials', 'true');
         // Read by the screens of the portal: the separator of the amounts chosen by the firm (14/12/2026), and a scheduled
         // maintenance to announce (17/12/2026).
         response.setHeader('Access-Control-Expose-Headers', 'X-Cents-Separator, X-Maintenance-Starts, X-Maintenance-Ends');

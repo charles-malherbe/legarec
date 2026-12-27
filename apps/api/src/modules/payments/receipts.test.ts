@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
-import { PLACEHOLDER } from '../../platform/pdf/pdf';
+import { PdfRenderer, PLACEHOLDER } from '../../platform/pdf/pdf';
 
 let test: TestApp;
 let worker: MailWorker;
@@ -74,6 +74,7 @@ describe('the PDF of a receipt', () => {
       ['firm.cabinet.bankName', 'Banque Test'],
       ['firm.cabinet.chequePayee', 'Legarec'],
       ['firm.cabinet.chequeAddress', '10 rue de la Paix, 75002 Paris'],
+      ['firm.cabinet.email', 'dossiers@cabinet.example'],
     ])
       await rows('INSERT INTO settings (key, value, updated_by) VALUES ($1, to_jsonb($2::text), $3) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [
         key,
@@ -94,7 +95,14 @@ describe('the PDF of a receipt', () => {
     const paid = { method: 'TRANSFER', amount: 30000, receivedOn: today, label: 'VIR GARNIER', reconciled: true };
     expect((await ask(`/staff/cases/${made!.id}/payments`, paid)).status).toBe(204);
     expect((await ask('/staff/payment-plans', { caseId: made!.id, months: 3, method: 'TRANSFER', expected: 30000 })).status).toBe(200);
+    const printed = vi.spyOn(PdfRenderer.prototype, 'render');
     await worker.run();
+    // The address, the phone, the e-mail and the SIREN of the firm at the head of both (26/12/2026).
+    expect(printed).toHaveBeenCalledTimes(2);
+    for (const [html] of printed.mock.calls)
+      for (const mention of ['10 rue de la Paix, 75002 Paris', '01 87 88 02 98', 'dossiers@cabinet.example', '732 829 007'])
+        expect(html.replace(/[\u00a0\u202f]/gu, ' ')).toContain(mention);
+    printed.mockRestore();
     // Run with the rights of the Developer, read again, in his own name (19/12/2026): nothing refused.
     expect(
       await rows("SELECT name, acting_for::text, done_at IS NOT NULL AS done, failure FROM outbox WHERE queue = 'pdf' AND actor_id = $1 ORDER BY name", [

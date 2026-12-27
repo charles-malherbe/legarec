@@ -163,7 +163,7 @@ export function SidebarMenuBadge({ className, tone, ...props }: SidebarMenuBadge
       data-slot="sidebar-menu-badge"
       data-tone={tone}
       className={cn(
-        'pointer-events-none ml-auto inline-flex h-5 min-w-6 shrink-0 items-center justify-center rounded-full bg-surface-3 px-1.5 text-xs font-medium text-text-2 tabular-nums select-none',
+        'pointer-events-none ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-surface-3 px-1.5 text-xs font-medium text-text-2 tabular-nums select-none',
         'data-[tone]:bg-transparent data-[tone]:px-0',
         className,
       )}

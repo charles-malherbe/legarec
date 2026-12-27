@@ -18,7 +18,8 @@ import type { Vault } from '../vault/vault';
 import { commentsDigest } from './creditor-files';
 
 const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
-type Firm = Record<(typeof FIRM_FIELDS)[number], string>;
+/** And its e-mail, printed once typed, never required. */
+type Firm = Record<(typeof FIRM_FIELDS)[number], string> & { email?: string };
 /** Lines of the history printed at most, the latest kept. */
 const STEPS = 200;
 const INSTALLMENTS = { PAID: 'Payée', MISSED: 'Impayée', UPCOMING: 'À venir' } as const;
@@ -122,7 +123,10 @@ export const creditorFileJobs = (storage: Storage, pdf: Pick<PdfRenderer, 'rende
               facts.comments.length ? await codesOfSender(tx, vault, { caseId: asked.caseId, kind: 'EMAIL', value: '' }) : [],
             ] as const,
         );
-        const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm;
+        const firm = {
+          ...(Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm),
+          email: settings.text('firm', 'cabinet', 'email'),
+        };
         if (FIRM_FIELDS.some((field) => !firm[field].trim())) return void (await failed('FIRM_INCOMPLETE'));
         let bytes: Buffer;
         try {

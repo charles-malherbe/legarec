@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetCollection } from '../../mocks/routes/collection';
 import { resetSettings } from '../../mocks/routes/settings';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 import { wholeText } from '../../../../../packages/ui/src/testing';
 
 const server = mockApi();
@@ -154,6 +154,7 @@ describe('the follow-up of the plans (17/12/2026)', () => {
   });
   it('says the tolerance before a default, and filters by officer and by installment', async () => {
     openAs('cl', '/echeanciers');
+    await showStatistics();
     expect(await screen.findByText('Après 8 jours de tolérance')).toBeVisible();
     await userEvent.selectOptions(screen.getByLabelText('Gestionnaire'), 'Hugo Benali');
     const table = screen.getByRole('table', { name: 'Plans de paiement' });

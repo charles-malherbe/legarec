@@ -55,8 +55,6 @@ export function TreasuryPage() {
       label: 'Virements rapprochés',
       value: !bank.data ? '' : received.length ? `${rate} %` : '—',
       sub: received.length ? `${matched} sur ${plural(received.length, 'reçu')}${examples}` : 'Aucun virement reçu',
-      bar: received.length ? rate : undefined,
-      barTone: 'success',
     },
     {
       label: 'Commission à facturer',

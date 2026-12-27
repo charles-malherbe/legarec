@@ -39,6 +39,7 @@ import { billingPdfJobs } from '../src/modules/remittances/billing-pdf.jobs';
 import { remittanceMailJobs } from '../src/modules/remittances/remittance-mail.jobs';
 import { reportNoticeJobs } from '../src/modules/partners/report-notices.jobs';
 import { creditorRequestJobs } from '../src/modules/cases/creditor-requests.jobs';
+import { contactMessageJobs } from '../src/modules/site/contact-messages.jobs';
 import { planMailJobs } from '../src/modules/payments/plan-signatures.jobs';
 import { statementPdfJobs } from '../src/modules/partners/statement-pdf';
 import { reportPdfJobs } from '../src/modules/reports/report-pdf';
@@ -309,6 +310,17 @@ export function startMailWorker(
         production,
         real: () => real,
         devRecipients: DEV_RECIPIENTS,
+        simulate: (message) => Promise.resolve(void simulated.push(message)),
+      }),
+      ...contactMessageJobs({
+        asWorker: (work) => database.run({ kind: 'worker', job: 'contact-message' }, work),
+        vault,
+        emails,
+        resend,
+        production,
+        real: () => real,
+        devRecipients: DEV_RECIPIENTS,
+        failed: () => operationsAlert(database, logger, 'CONTACT_EMAIL_FAILED'),
         simulate: (message) => Promise.resolve(void simulated.push(message)),
       }),
       ...planMailJobs({

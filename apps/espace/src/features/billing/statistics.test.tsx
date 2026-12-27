@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCreditNotes } from '../../mocks/routes/creditNotes';
 import { resetSteering } from '../../mocks/routes/steering';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 
 const server = mockApi();
 beforeEach(() => {
@@ -16,7 +16,10 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
-const figures = async () => screen.findByRole('region', { name: 'Facturation du cabinet' });
+const figures = async () => {
+  if (!screen.queryByRole('region', { name: 'Facturation du cabinet' })) await showStatistics();
+  return screen.findByRole('region', { name: 'Facturation du cabinet' });
+};
 const figure = async (name: RegExp) => within(await figures()).findByRole('button', { name });
 const numbers = async () =>
   within(await screen.findByRole('table', { name: 'Documents' }))

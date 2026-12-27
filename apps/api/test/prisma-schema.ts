@@ -47,11 +47,13 @@ export function readPrismaSchema(directory: string): PrismaSchema {
       if (models.has(base)) continue;
       const column = mapped(line) ?? field;
       columnOf.set(field, column);
-      const native = /@db\.(\w+)(?:\((\d+)\))?/u.exec(line);
+      const native = /@db\.(\w+)(?:\((\d+)(?:,\s*(\d+))?\))?/u.exec(line);
       const type = native
         ? native[1] === 'Timestamptz'
           ? `timestamp(${native[2]}) with time zone`
-          : (NATIVE[native[1]!] ?? `unknown ${native[1]}`)
+          : native[1] === 'Decimal'
+            ? `numeric(${native[2]},${native[3]})`
+            : (NATIVE[native[1]!] ?? `unknown ${native[1]}`)
         : (enumNames.get(base) ?? SCALAR[base] ?? `unknown ${base}`);
       // A list (`String[] @db.Uuid`) is an array of its type in PostgreSQL.
       columns[column] = { type: declared.endsWith('[]') ? `${type}[]` : type, nullable: declared.endsWith('?') };

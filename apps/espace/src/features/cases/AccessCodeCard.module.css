@@ -1,0 +1,16 @@
+/* The code and what renews it, side by side. */
+.code {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+/* The two buttons of the link fill one line of the card, one under the other once a label would be cut. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  max-width: 24rem;
+}
+.actions > * {
+  flex: 1 1 auto;
+}

@@ -238,8 +238,6 @@ function FirmMailbox() {
 
   /** The answers being written: another message read, or a new one written, loses none. */
   const [replies] = useState(replyKeeper);
-  /** The figures of the page: put away until asked for (request of the user, 26/12/2026). */
-  const [figures, setFigures] = useState(false);
   const stats = headStats(data, !!error);
 
   /** Where the pane replaces the list (one column), the list is hidden by the style: the reading starts at the subject. */
@@ -275,14 +273,13 @@ function FirmMailbox() {
         description="Messages reçus et envoyés par le cabinet"
         status={data && syncStatus(data.syncedMinutesAgo)}
         statsLabel="Indicateurs e-mails"
-        stats={figures ? stats : undefined}
-        statsSize="line"
         // While a message is written, its own buttons alone.
+        stats={composer ? undefined : stats}
+        statsSize="line"
         actions={
           composer
             ? undefined
             : [
-                ...(stats ? [{ label: 'Statistiques', icon: 'chart' as const, expanded: figures, onPress: () => setFigures(!figures) }] : []),
                 { label: 'Actualiser', icon: 'refresh', small: true, loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
                 { label: 'Modèles', href: '/parametres/modeles' },
                 {

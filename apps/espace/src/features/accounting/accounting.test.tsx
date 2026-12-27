@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetAccounting, setMatching } from '../../mocks/routes/accounting';
-import { mockApi, openAs } from '../../testing';
+import { mockApi, openAs, showStatistics } from '../../testing';
 
 mockApi();
 beforeEach(resetAccounting);
@@ -122,6 +122,7 @@ describe('« Propositions » de Banque (18/12/2026)', () => {
 
 it('opens a section from what is left to do, among the key figures (22/12/2026)', async () => {
   openAs('ad', '/tresorerie');
+  await showStatistics();
   const figures = within(await screen.findByRole('region', { name: 'Chiffres clés' }));
   await userEvent.click(await figures.findByRole('button', { name: /^Virements à associer/ }));
   expect(screen.getByRole('tab', { name: /^Banque/ })).toHaveAttribute('aria-selected', 'true');

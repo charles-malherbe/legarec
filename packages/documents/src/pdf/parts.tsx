@@ -7,6 +7,8 @@ export interface FirmLine {
   name: string;
   address: string;
   phone: string;
+  /** The e-mail of the recovery (26/12/2026); none, the line stops at the phone. */
+  email?: string;
   siren: string;
 }
 
@@ -45,15 +47,24 @@ export function PdfPage({ title, assets, css, children }: { title: string; asset
 
 /** The head of a document without a model of its own: the logo of the kit, and the firm beside it. */
 export function IssuerHead({ firm, assets }: { firm: FirmLine; assets: CharteAssets }): ReactElement {
+  const contact = [firm.address, firm.phone, firm.email].filter(Boolean).join(' · ');
   return (
     <header className="doc-head">
       <img className="logo" src={assets.logo} alt="Logo du cabinet" />
       <div className="issuer">
         <strong>{firm.name}</strong> · Cabinet de recouvrement amiable
-        <br />
-        {firm.address} · {firm.phone}
-        <br />
-        SIREN {sirenText(firm.siren)}
+        {contact && (
+          <>
+            <br />
+            {contact}
+          </>
+        )}
+        {firm.siren && (
+          <>
+            <br />
+            SIREN {sirenText(firm.siren)}
+          </>
+        )}
       </div>
     </header>
   );

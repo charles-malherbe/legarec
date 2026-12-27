@@ -8,7 +8,7 @@ import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import type { Storage } from '../../platform/storage/storage';
 import { SettingValues } from '../settings/values';
 import { TemplateEngine } from '../templates/engine';
-import { billingFields, familyOf, printedZones, vatRate, type PinnedTemplate } from './billing-fields';
+import { billingFields, familyOf, lineView, printedZones, vatRate, type PinnedTemplate, type PrintedLine } from './billing-fields';
 import { frozenBillingPdf } from './billing-freeze';
 import { commercialFileName, commercialView, readCommercialPrint, type CommercialPrint } from './commercial-pdf';
 
@@ -42,15 +42,14 @@ export interface BillingPrint {
   /** How an invoice typed by hand was settled, noted by hand. */
   settledBy: 'CHEQUE' | 'TRANSFER' | null;
   coversUntil: string | null;
-  /** `detail`: the precision of a line, given by the example of a preview only. */
-  lines: { label: string; detail?: string; net: number; vat: number; gross: number }[];
+  lines: PrintedLine[];
   /** The version of its template kept at its issuance (13/12/2026), a credit note that of the invoice it corrects; null: the catalogue's. */
   template: PinnedTemplate | null;
 }
 
 /** What the firm prints on its invoices, from Paramètres › Cabinet: nothing in the code. */
 export const FIRM_FIELDS = ['name', 'address', 'phone', 'siren', 'vat', 'rcs', 'legalForm', 'lateRate'] as const;
-/** And its e-mail, printed by a template that asks for it (`{{cabinet.email}}`), never required. */
+/** And its e-mail (« E-mail administratif »), in its frame and where a template asks for it (`{{cabinet.email}}`), never required. */
 export type Firm = Record<(typeof FIRM_FIELDS)[number], string> & { email?: string };
 
 /** The PDF of an invoice or a credit note, read by whoever may read the billing. */
@@ -77,7 +76,12 @@ export function billingView(print: BillingPrint, current: Firm) {
   // The firm and the client as they were at the issuance, when kept (question 249): every document since then; an invoice
   // of commission validated before, or while the firm was incomplete, prints those of the day.
   const kept = print.snapshot?.firm ?? {};
-  const firm = { ...(Object.fromEntries(FIRM_FIELDS.map((field) => [field, kept[field] ?? current[field]])) as Firm), email: current.email ?? '' };
+  // Its e-mail since 26/12/2026 only, as the quantities: a document of before had none, and reprints unchanged.
+  const recent = print.lines.some((line) => line.quantity !== undefined);
+  const firm = {
+    ...(Object.fromEntries(FIRM_FIELDS.map((field) => [field, kept[field] ?? current[field]])) as Firm),
+    email: kept.email ?? (recent && !print.snapshot?.firm ? (current.email ?? '') : ''),
+  };
   const client = print.snapshot?.client ?? print.client;
   // The flat-rate compensation of 40 € is owed between professionals only (13/12/2026): a client with a SIREN.
   const professional = Boolean(client.siren?.trim());
@@ -107,7 +111,7 @@ export function billingView(print: BillingPrint, current: Firm) {
     // The period of a commission: « jusqu’au 14/11/2026 ».
     coversUntil: !credit && print.coversUntil ? day(print.coversUntil) : '',
     dueOn: byHand ? day(print.dueOn!) : '',
-    lines: print.lines.map((line) => ({ label: line.label, detail: line.detail ?? '', net: money(line.net), vat: money(line.vat), gross: money(line.gross) })),
+    lines: print.lines.map(lineView),
     totals: {
       net: money(print.net),
       vat: money(print.vat),
@@ -152,7 +156,7 @@ export function billingPage(
 /** The values of Paramètres › Cabinet an invoice prints. */
 export const firmOf = (settings: SettingValues): Firm => ({
   ...(Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm),
-  email: settings.text('firm', 'cabinet', 'email'),
+  email: settings.text('firm', 'cabinet', 'billingEmail'),
 });
 
 /** Chromium writes each one: a few dozen an hour for an account, never hundreds. */

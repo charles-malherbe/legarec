@@ -257,6 +257,12 @@ export class NotificationsService {
               meta: 'Exploitation',
               ...HERE,
             };
+          case 'CONTACT_EMAIL_FAILED':
+            return {
+              text: 'Site vitrine : un message du formulaire de contact n’est pas parti par Resend. Il est gardé 30 jours et repart de lui-même chaque heure : vérifiez la clé de Resend, le mode des e-mails automatiques et l’adresse de réception (Paramètres techniques).',
+              meta: 'Exploitation',
+              ...HERE,
+            };
           case 'RESEND_HOOK_REFUSED':
             return {
               text: 'Webhooks Resend : plus de 10 événements refusés en une heure, signature invalide. Vérifiez que le secret RESEND_WEBHOOK_SECRET du coffre est celui du webhook chez Resend.',

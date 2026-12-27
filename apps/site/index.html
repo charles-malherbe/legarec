@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Legarec, cabinet de recouvrement amiable à Paris</title>
+<meta name="description" content="Legarec, cabinet de recouvrement amiable à Paris. Courrier recommandé, téléphone, e-mail et SMS. Suivez vos dossiers en ligne.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#002b74">
+<link rel="canonical" href="https://www.legarec.fr/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Legarec">
+<meta property="og:title" content="Faire valoir vos droits, préserver vos relations.">
+<meta property="og:description" content="Cabinet de recouvrement amiable à Paris. Courrier recommandé, téléphone, e-mail et SMS, avec un suivi en ligne de chaque dossier.">
+<meta property="og:url" content="https://www.legarec.fr/">
+<meta property="og:image" content="https://www.legarec.fr/partage.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Legarec, cabinet de recouvrement amiable à Paris">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png">
+<link rel="preload" href="polices/roboto-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Roboto;font-weight:100 900;font-display:swap;src:url(polices/roboto-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Roboto;font-weight:100 900;font-display:swap;src:url(polices/roboto-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Poppins;font-weight:700;font-display:swap;src:url(polices/poppins-latin-700-normal.woff) format("woff")}
+:root{color-scheme:light dark;--navy:#002b74;--encre:#16233b;--or:#fcbe03;--bg:light-dark(#fff,#0b1220);--ink:light-dark(#0f1b2d,#e6ecf5);--ttl:light-dark(#002b74,#9db8f0);--mut:light-dark(#5d7087,#a9b8cc);--line:light-dark(#e1e7ef,#26364f);--fld:light-dark(#5d7087,#6f83a0);--tint:light-dark(#f5f7fa,#111b2e);--card:light-dark(#fff,#111b2e);--act:light-dark(#002b74,#2f5fbd);--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Roboto,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,dl,dd,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+h1,h2{font:700 clamp(30px,3.9vw,46px)/1.12 Roboto,Arial,sans-serif;text-wrap:balance}
+h1,h2,h3{color:var(--ttl)}h2::after{content:"";display:block;width:56px;height:4px;margin-top:18px;background:var(--or)}h3{font-size:19px;line-height:1.3;font-weight:600}.nuit h1,.nuit h2,.nuit h3{color:#fff}
+a{color:inherit;text-underline-offset:4px}
+.band{padding:clamp(56px,8vw,104px) max(5vw,18px)}.in{max-width:1180px;margin:auto}
+.lead{color:var(--mut);max-width:60ch;margin-top:18px;text-wrap:pretty}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 22px;border:0;border-radius:8px;background:var(--act);color:var(--on);font:600 16px/1.2 Roboto,sans-serif;text-decoration:none;cursor:pointer}
+.btn.sky{background:#fff;color:var(--navy)}.btn.line{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--fld)}.nuit .btn.line{background:none;color:#fff;box-shadow:inset 0 0 0 1px #9db8f0}
+.btn{transition:background-color .15s,box-shadow .15s}
+@media(hover:hover){.btn:hover{background:light-dark(#07378c,#3d6fd0)}.btn.sky:hover{background:#e3ebf8}.btn.line:hover{background:light-dark(#eef2f8,#1c2a44)}.nuit .btn.line:hover{background:#ffffff1f}}
+.ic{width:44px;height:44px;flex:none;padding:11px;border-radius:50%;background:#d6e0f0;fill:none;stroke:#002b74;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+:focus-visible{outline:3px solid #5f8fe0;outline-offset:3px}
+.saut{position:absolute;left:12px;top:-80px;z-index:9}.saut:focus{top:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.legal{display:none}.legal:target{display:block}body:has(.legal:target) :is(#home,.saut){display:none}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js')</script>
+<a class="btn saut" href="#contenu">Aller au contenu</a>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,18px)}
+header .in{display:flex;align-items:center;gap:26px}
+.logo{margin-right:auto;flex:none;display:flex;align-items:center;gap:12px;text-decoration:none;padding:2px 0}.logo img{display:block;width:auto;height:46px}.nom{font:700 26px/1 Poppins,Arial,sans-serif;letter-spacing:.1em;color:light-dark(#002b74,#fff)}.logo .n{display:none}
+:root[data-theme=dark] .logo .c{display:none}:root[data-theme=dark] .logo .n{display:block}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo .c{display:none}:root:not([data-theme=light]) .logo .n{display:block}}
+nav{display:flex;gap:22px}nav a{font-size:16px;text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}
+nav a[aria-current]{color:var(--ttl);box-shadow:inset 0 -3px var(--or)}
+header .btn{min-height:44px;padding:8px 18px}
+.men{display:none;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--fld);border-radius:8px;background:none;color:var(--ink);font:600 16px/1.2 Roboto,sans-serif;cursor:pointer}
+.men svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.men .x,.men[aria-expanded=true] .o{display:none}.men[aria-expanded=true] .x{display:block}
+nav .mob{display:none}
+@media(max-width:1080px){header .in{flex-wrap:wrap;row-gap:0;gap:12px}.js .men{display:inline-flex}
+nav{order:3;flex-basis:100%;flex-wrap:wrap;gap:4px 22px}.js nav:not(.ouvert){display:none}
+nav.ouvert{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin-top:12px;border-top:1px solid var(--line);max-height:calc(100dvh - 90px);overflow-y:auto}nav.ouvert a{padding:14px 0;border-bottom:1px solid var(--line)}nav.ouvert a[aria-current]{box-shadow:inset 3px 0 var(--or);padding-left:12px}nav .mob{display:block}}
+@media(max-width:560px){.logo{gap:9px}.logo img{height:38px}.logo .nom{font-size:20px}.js header .in>.btn{display:none}nav.ouvert{grid-template-columns:minmax(0,1fr)}nav.ouvert .btn{margin:16px 0 6px;color:var(--on);border:0;padding:12px;text-align:center;justify-content:center}}
+@media(min-width:561px){nav .btn.mob{display:none}}
+</style>
+<header><div class="in">
+  <a class="logo" href="#accueil" aria-label="Legarec, accueil"><img class="c" src="embleme.png" alt=""><img class="n" src="embleme-negatif.png" alt=""><span class="nom">LEGAREC</span></a>
+  <nav id="nav" aria-label="Navigation principale"><a href="#methode">Méthode</a><a href="#estimation">Estimation</a><a href="#suivi">Suivi en ligne</a><a href="#garanties">Garanties</a><a href="#regler">Régler un dossier</a><a href="#questions">Questions</a><a class="mob" href="https://partenaires.legarec.fr">Mon espace créancier</a><a class="mob" href="https://paiement.legarec.fr">Accéder à mon dossier</a><a class="btn mob" href="#contact" data-p="p-cre">Confier un dossier</a></nav>
+  <a class="btn" href="#contact" data-p="p-cre">Confier un dossier</a>
+  <button class="men" type="button" id="menu" aria-expanded="false" aria-controls="nav"><svg class="o" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>Menu</button>
+</div></header>
+
+<main id="home"><span id="contenu" tabindex="-1"></span>
+<style>
+.hero{background:radial-gradient(circle at 28% 35%,#07378c,var(--navy) 55%,#001d52);color:#fff;position:relative;padding-block:clamp(36px,5vw,72px) 0;overflow:hidden}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:clamp(24px,5vw,72px);align-items:center}
+.hero .in{position:relative}.fil{position:absolute;right:-90px;top:6%;width:min(620px,60vw);opacity:.1}
+.hero p{font-size:19px;color:#dfe8f7;margin:22px 0 30px;max-width:46ch}
+.hero .acts{display:flex;flex-wrap:wrap;gap:12px}.hero .ap{margin:22px 0 0;font-size:16px}.hero .ap a{color:#fff;font-weight:600;white-space:nowrap}
+.hero .txt{padding-bottom:clamp(30px,5vw,72px)}
+.hero figure{margin:0}.hero figure svg{overflow:visible;display:block;width:100%;height:auto}
+.facts{background:var(--encre);color:#fff;padding:22px max(5vw,18px)}
+.facts ul{display:flex;flex-wrap:wrap;gap:14px 32px;justify-content:space-between}.facts li{display:flex;align-items:center;gap:12px}.facts svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--or);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+@media(max-width:760px){.hero .in{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}.hero figure{max-width:480px;margin:auto}.facts li{flex:1 1 280px}}@media(max-width:480px){.hero .acts .btn{flex:1 1 100%}}
+</style>
+<section class="band hero nuit" id="accueil"><img class="fil" src="filigrane.png" alt=""><div class="in">
+  <div class="txt">
+    <h1>Faire valoir vos droits, préserver vos relations.</h1>
+    <p>Legarec est un cabinet de recouvrement amiable à Paris. Nous réclamons vos factures impayées par courrier recommandé, téléphone, e-mail et SMS.</p>
+    <div class="acts"><a class="btn sky" href="#contact" data-p="p-cre">Confier un dossier</a><a class="btn line" href="#regler">Régler mon dossier</a></div>
+    <p class="ap">Une question ? Appelez le <a data-tel href="tel:+33187880298"><span data-c="tel">01 87 88 02 98</span></a></p>
+  </div>
+  <figure><svg viewBox="0 0 580 560" role="img" aria-label="Illustration : une lettre de mise en demeure sortant de son enveloppe, avec son étiquette de recommandé et son avis de réception signé">
+    <g>
+      <path fill="#8aa6d8" d="M18 300 290 130l272 170v300H18z"/>
+      <path fill="#000e2b" opacity=".28" d="M92 52h400v420H92z"/>
+      <path fill="#fff" d="M80 38h400v440H80z"/>
+      <g fill="#002b74" font-family="Roboto,Arial,sans-serif"><text x="112" y="168" font-size="31" font-weight="700">Mise en demeure</text></g>
+      <image href="logo-couleur.png" x="110" y="66" width="185" height="46"/><g fill="#5d7087" font-family="Roboto,Arial,sans-serif" font-size="13"><text x="112" y="193">Lettre recommandée avec avis de réception</text></g>
+      <g font-family="Roboto,Arial,sans-serif" font-size="14" fill="#0f1b2d"><text x="112" y="232">Créancier</text><text x="112" y="258">Fondement de la créance</text><text x="112" y="284">Principal et intérêts</text><text x="112" y="310">Modalités de paiement</text></g>
+      <g stroke="#d6e0f0" stroke-width="7" stroke-linecap="round"><path d="M300 228h120M300 254h146M300 280h84M300 306h132"/></g>
+      <path stroke="#d6e0f0" d="M112 241h336M112 267h336M112 293h336"/>
+      <path fill="#d6e0f0" d="M18 300 290 470 562 300v300H18z"/><path fill="#b9c9e6" d="M18 600 290 418l272 182z"/>
+      <path fill="none" stroke="#fff" stroke-width="2" opacity=".6" d="M18 300 290 470 562 300"/>
+    </g>
+    <g transform="rotate(4 430 400)">
+      <path fill="#000e2b" opacity=".25" d="M326 342h236v150H326z"/><path fill="#fcbe03" d="M318 332h236v150H318z"/>
+      <g fill="#002b74" font-family="Roboto,Arial,sans-serif"><text x="334" y="358" font-size="16" font-weight="600">Avis de réception</text><text x="334" y="380" font-size="13">Distribué le</text><text x="334" y="424" font-size="13">Signature</text></g>
+      <path stroke="#002b74" opacity=".4" d="M416 381h122M334 466h204"/>
+      <path fill="none" stroke="#1f3f8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M402 452c12-34 26-40 24-20s-14 32-6 22 16-26 20-16-4 18 6 10 10-18 16-10 2 12 12 4 20-20 42-14"/>
+      <path fill="none" stroke="#1f3f8f" stroke-width="2" stroke-linecap="round" d="M430 377l6-9m4 9 6-9m5 4c8-8 10 2 1 6h10"/>
+    </g>
+    <g transform="rotate(-9 130 420)"><path fill="#fff" d="M38 378h196v82H38z"/><path fill="#002b74" d="M38 378h34v82H38z"/><text x="55" y="428" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-weight="600" font-size="24" fill="#fff">R</text><path stroke="#0f1b2d" stroke-width="38" stroke-dasharray="3 2 1 3 4 2 1 2 2 4 1 2" d="M84 407h138"/><text x="84" y="447" font-family="Roboto,Arial,sans-serif" font-size="13" fill="#0f1b2d">Recommandé avec AR</text></g>
+  </svg></figure>
+</div></section>
+<div class="facts"><ul class="in"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4h10v17M14 9h6v12M2 21h20M8 8h2M8 12h2M8 16h2"/></svg>Entreprises et indépendants</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>Associations et bailleurs</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM8 9h8M8 13h8M8 17h5"/></svg>Créances professionnelles et particuliers</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-13A7 7 0 0 0 5 9c0 6 7 13 7 13zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>Cabinet établi à Paris</li></ul></div>
+
+<style>
+.mt4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:44px}
+.mt4>li{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.mt4 h3{font-size:23px;font-weight:700}.mt4 .tx{padding:24px;display:flex;flex-direction:column;flex:1}.mt4 .tx>p:not(.do){margin-top:10px}
+.do{display:flex;gap:10px;margin-top:auto;padding-top:20px;font-size:15px;line-height:1.4;color:var(--mut)}.do b{display:block;font-weight:600;color:var(--ink)}
+.ok2{width:22px;height:22px;flex:none;padding:4px;border-radius:50%;background:#2e8b57;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.sc{height:216px;display:grid;place-items:center;padding:20px;background:light-dark(#eef2f8,#16233b)}
+.fi{width:100%;max-width:290px;padding:16px;border-radius:12px;background:#fff;color:#0f1b2d;font-size:14px;line-height:1.45;box-shadow:0 6px 20px #0f1b2d1a}.fi small{display:block;font-size:13px;color:#5d7087}.fi b{font-weight:600}
+.fi .pa{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:12px;background:#fff6d6;color:#7a4e05;font-size:13px;font-weight:500}.fi .pj{display:inline-block;margin:10px 6px 0 0;padding:4px 10px;border:1px solid #e1e7ef;border-radius:8px;font-size:13px;color:#33455c}
+.bul{max-width:270px;padding:14px 18px;border-radius:18px 18px 18px 4px;background:#002b74;color:#fff;font-size:15px;line-height:1.45}.bul+small{font-size:13px;color:var(--mut);justify-self:start;margin:8px 0 0 6px}.sms{display:grid}
+.mt4 .gd{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);background:var(--navy);color:#fff;border-color:var(--navy)}
+.gd .tx{padding:clamp(24px,3.4vw,44px)}.gd h3{color:#fff;font-size:clamp(25px,2.6vw,32px)}.gd .tx>p:not(.do){color:#dfe8f7;max-width:46ch}.gd .do{color:#c9d7ee}.gd .do b{color:#fff}
+.gd .sc{height:auto;background:#07378c;padding:clamp(20px,3vw,40px)}.gd .fi{max-width:470px;padding:22px}
+.tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:20px 0 18px}.tr li{position:relative;padding-top:34px}.tr li+li::before{content:"";position:absolute;top:10px;right:calc(100% - 4px);width:calc(100% - 26px);height:2px;background:#2e8b57}.tr .ok2{position:absolute;top:0;left:0}
+.si{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 14px;border-radius:8px;background:#fcbe03;color:#0f1b2d;font-weight:600}.si svg{width:104px;height:34px;flex:none}
+.exm{font-size:14px;color:var(--mut);margin-top:14px}
+@media(max-width:900px){.mt4{grid-template-columns:minmax(0,1fr);margin-top:32px}.mt4 .gd{grid-template-columns:minmax(0,1fr)}.mt4>li:not(.gd){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.mt4>li:not(.gd) .sc{order:2;height:auto}}
+@media(max-width:620px){.mt4>li:not(.gd){display:flex}.mt4>li:not(.gd) .sc{order:2;padding:16px}.mt4 .tx{padding:20px}.fi,.bul{max-width:none}.sms{width:100%}}
+</style>
+<section class="band" id="methode"><div class="in">
+  <h2>Quatre canaux, un seul dossier</h2>
+  <p class="lead">L'écrit pose la demande, l'échange direct trouve la solution. Chaque démarche est datée et conservée dans votre dossier.</p>
+  <ul class="mt4">
+    <li class="gd"><div class="tx"><h3>Courrier recommandé</h3><p>Tout commence par une mise en demeure envoyée avec avis de réception. Elle expose la créance, son fondement et le montant réclamé.</p><p>Les relances suivantes rappellent sa date et sa référence.</p><p class="do"><svg class="ok2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><span><b>Au dossier</b> La lettre, la preuve de dépôt et l'avis de réception.</span></p></div>
+      <div class="sc" aria-hidden="true"><div class="fi"><b>Mise en demeure</b><small>Lettre recommandée avec avis de réception</small><ol class="tr"><li><svg class="ok2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><b>Déposée</b><small>14/12/2026</small></li><li><svg class="ok2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><b>Présentée</b><small>16/12/2026</small></li><li><svg class="ok2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><b>Distribuée</b><small>16/12/2026</small></li></ol><div class="si"><span>Avis signé</span><svg viewBox="0 0 120 40"><path fill="none" stroke="#1f3f8f" stroke-width="2.6" stroke-linecap="round" d="M6 32C18 2 30-2 28 14S14 40 24 30 44 12 46 20s-4 14 6 8 10-14 16-8 4 12 14 4 18-10 32-6"/></svg></div></div></div></li>
+    <li><div class="sc" aria-hidden="true"><div class="fi"><b>Compte rendu d'appel</b><small>17/12/2026, 4 minutes</small><div style="margin-top:10px">Facture égarée, renvoyée par e-mail. Règlement prévu le 28/12/2026.</div><span class="pa">Promesse</span></div></div>
+      <div class="tx"><h3>Téléphone</h3><p>Nous cherchons la cause du retard, puis une date de règlement précise.</p><p class="do"><svg class="ok2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><span><b>Au dossier</b> Le compte rendu et l'engagement pris.</span></p></div></li>
+    <li><div class="sc" aria-hidden="true"><div class="fi"><small>De Legarec</small><b>Votre facture et nos coordonnées</b><div style="margin-top:8px">Bonjour, comme convenu par téléphone, voici le document demandé.</div><span class="pj">Facture.pdf</span></div></div>
+      <div class="tx"><h3>E-mail</h3><p>Nous transmettons les pièces utiles et confirmons par écrit ce qui a été convenu.</p><p class="do"><svg class="ok2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><span><b>Au dossier</b> Les messages, les pièces et les réponses.</span></p></div></li>
+    <li><div class="sc" aria-hidden="true"><div class="sms"><div class="bul">Legarec : un message vous attend dans votre espace. Une question&nbsp;? 01&nbsp;87&nbsp;88&nbsp;02&nbsp;98</div><small>27/12/2026</small></div></div>
+      <div class="tx"><h3>SMS</h3><p>Un rappel bref avant une échéance, sans aucun détail qu'un tiers pourrait lire.</p><p class="do"><svg class="ok2" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><span><b>Au dossier</b> La date et le contenu de l'envoi.</span></p></div></li>
+  </ul>
+  <p class="exm">Exemples fictifs.</p>
+</div></section>
+
+<style>
+.steps{background:var(--tint)}
+.steps ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:52px}
+.steps li{position:relative;display:flex;flex-direction:column}
+.steps li+li::before{content:"";position:absolute;top:30px;right:50%;width:calc(100% + 16px);height:4px;background:var(--act)}
+.nd{position:relative;z-index:1;align-self:center;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--act);box-shadow:0 0 0 8px var(--tint)}
+.nd svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fin .nd{background:var(--or)}.fin .nd svg{stroke:#002b74;stroke-width:2.3}
+.cd{flex:1;display:flex;flex-direction:column;margin-top:24px;background:light-dark(#fff,#0b1220);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cd h3{padding:20px 18px 0;font-size:18px}.cd>p{padding:8px 18px 20px;font-size:16px;line-height:1.5}
+.vs{margin-top:auto;padding:14px 18px 16px;border-top:1px solid var(--line);font-size:15px;line-height:1.45;color:var(--mut)}.vs b{display:block;font-weight:600;color:var(--ink)}
+.ac1{background:light-dark(#fff6d6,#3a2c0a);border-color:light-dark(#f0d98a,#5c4712);color:light-dark(#7a4e05,#f5dc9a)}.ac1 b{color:inherit}
+.apr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px 40px;margin-top:36px}.apr p{max-width:62ch;color:var(--mut)}.apr b{display:block;color:var(--ink);font-weight:600}
+@media(min-width:1001px){.steps ol{grid-auto-rows:1fr}.cd h3{min-height:46px}.vs{min-height:119px}}
+@media(max-width:1000px){.steps ol{grid-template-columns:minmax(0,1fr);gap:20px}.steps li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:18px}.nd{width:52px;height:52px;align-self:start;box-shadow:0 0 0 6px var(--tint)}.nd svg{width:24px;height:24px}.cd{margin:0}
+.steps li+li::before{display:none}.steps li:not(:last-child)::after{content:"";position:absolute;left:24px;top:52px;bottom:-20px;width:4px;background:var(--act)}}
+</style>
+<section class="band steps" id="etapes"><div class="in">
+  <h2>De la facture impayée au versement</h2>
+  <p class="lead">Cinq étapes. À chacune, vous savez ce que nous faisons et ce que nous attendons de vous.</p>
+  <ol><li><span class="nd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM8 9h8M8 13h8M8 17h5"/></svg></span><div class="cd"><h3>1. Étude du dossier</h3><p>Nous vérifions vos pièces et vous disons si la créance est exploitable.</p><div class="vs ac1"><b>De votre côté</b>Envoyez la facture et vos justificatifs.</div></div></li><li><span class="nd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 16.5 16.5 5l3 3L8 19.5l-4 1z"/></svg></span><div class="cd"><h3>2. Convention</h3><p>Nous fixons par écrit nos honoraires et les conditions de reversement.</p><div class="vs ac1"><b>De votre côté</b>Relisez et signez. Rien ne démarre avant.</div></div></li><li><span class="nd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 6l10 8 10-8"/></svg></span><div class="cd"><h3>3. Mise en demeure</h3><p>Le débiteur reçoit un courrier recommandé avec avis de réception.</p><div class="vs"><b>De votre côté</b>Rien à faire. Suivez l'envoi en ligne.</div></div></li><li><span class="nd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 9.5 7 7 10c1.5 3 4 5.5 7 7l3-2.5 5 3.5c0 3-2 4-4 4C9 22 2 14 2 6c0-2 1-4 4-4z"/></svg></span><div class="cd"><h3>4. Relances et accord</h3><p>Nous appelons, écrivons et négocions un règlement ou un échéancier.</p><div class="vs ac1"><b>De votre côté</b>Donnez votre accord si le délai dépasse votre mandat.</div></div></li><li class=fin><span class="nd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.5a7 7 0 1 0 0 11M3 10.5h9M3 14h8"/></svg></span><div class="cd"><h3>5. Reversement</h3><p>Les fonds encaissés vous sont reversés selon la convention.</p><div class="vs"><b>De votre côté</b>Retrouvez le relevé dans votre espace.</div></div></li></ol>
+  <div class="apr"><p><b>Et si le débiteur ne paie pas&nbsp;?</b>Vous recevez un dossier complet, prêt à servir si vous choisissez la voie judiciaire.</p><a class="btn" href="#contact" data-p="p-cre">Confier un dossier</a></div>
+</div></section>
+
+<style>
+.est .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(30px,6vw,80px);align-items:center}
+.calc{background:var(--navy);color:#fff;border-radius:12px;padding:clamp(22px,3vw,38px)}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+label{display:block;font-size:15px;font-weight:500}
+input,textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:10px 12px;border:1px solid var(--fld);border-radius:8px;background:var(--bg);color:var(--ink);font:16px/1.4 Roboto,sans-serif}
+.calc dl{margin-top:26px;border-top:1px solid #3a5f9f}
+.calc dt{min-width:0}.calc dd{white-space:nowrap;flex:none}.calc .dt2{display:block;font-size:14px;color:#c9d7ee}.calc .btn{width:100%;margin-top:22px}.calc .nt{font-size:14px;color:#d6e0f0;margin-top:14px}
+.calc dl div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #3a5f9f;font-variant-numeric:tabular-nums}
+.calc dl div:last-child{border:0;align-items:baseline;padding-bottom:0;flex-wrap:wrap}
+.calc dl div:last-child dd{font:700 clamp(34px,4vw,46px)/1.1 Roboto,Arial,sans-serif;color:#fff;white-space:nowrap}
+@media(max-width:760px){.est .in{grid-template-columns:minmax(0,1fr)}}@media(max-width:420px){.f{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band est" id="estimation"><div class="in">
+  <div><h2>Combien votre débiteur vous doit-il vraiment ?</h2>
+  <p class="lead">Entre professionnels, une facture payée en retard ouvre droit à des pénalités et à une indemnité forfaitaire de 40 € par facture, sans qu'un rappel soit nécessaire.</p>
+  <p class="lead">Indiquez le taux prévu dans vos conditions générales de vente. À défaut, la loi retient le taux de refinancement de la Banque centrale européenne majoré de 10 points.</p></div>
+  <div class="calc">
+    <div class="f">
+      <label for="montant">Montant TTC impayé (€)<input id="montant" type="number" inputmode="decimal" min="0" step="0.01" value="4800"></label>
+      <label for="echeance">Date d'échéance<input id="echeance" type="date"></label>
+      <label for="taux">Taux annuel (%)<input id="taux" type="number" inputmode="decimal" min="0" step="0.01" value="12"></label>
+      <label for="nbfac">Nombre de factures<input id="nbfac" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
+    </div>
+    <dl aria-live="polite">
+      <div><dt><span id="lj">Pénalités de retard</span><span class="dt2" id="det"></span></dt><dd id="pen"></dd></div>
+      <div><dt>Indemnité forfaitaire<span class="dt2" id="din"></span></dt><dd id="ind"></dd></div>
+      <div><dt>Total exigible</dt><dd id="tot"></dd></div>
+    </dl>
+    <button class="btn sky" type="button" id="confier">Confier cette créance</button>
+    <p class="nt">Exemple modifiable. Estimation indicative, réservée aux créances entre professionnels ayant la même échéance.</p>
+  </div>
+</div></section>
+
+<style>
+.suivi{background:var(--tint)}.suivi figure{margin:40px 0 0}
+.maq{--card:light-dark(#fff,#111b2e);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:light-dark(#fff,#0b1220);box-shadow:0 12px 36px #0f1b2d1f;font-size:15px;line-height:1.4;user-select:none}
+.maq small{display:block;font-size:13px;color:var(--mut)}.maq b,.maq strong{font-weight:600}.maq strong{color:var(--ttl);font-size:16px}
+.maq .nv{display:flex;gap:7px;align-items:center;padding:10px 16px;background:light-dark(#e1e7ef,#16233b)}.maq u{width:10px;height:10px;border-radius:50%;background:light-dark(#b4c0d0,#3a4b68)}
+.maq .nv span{margin:0 auto;padding:4px 18px;border-radius:8px;background:var(--card);font-size:13px;color:var(--mut)}
+.maq .tb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:16px 24px 8px}.maq .tb img{width:auto;height:32px}.maq .tb .nom{font-size:18px;margin-left:-8px}.maq .es{padding-left:18px;border-left:1px solid var(--line)}.maq .n{display:none}.maq .qui{margin-left:auto}
+:root[data-theme=dark] .maq .c{display:none}:root[data-theme=dark] .maq .n{display:block}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .maq .c{display:none}:root:not([data-theme=light]) .maq .n{display:block}}
+.maq .tabs{display:flex;gap:26px;padding:0 24px;border-bottom:1px solid var(--line);color:var(--mut);overflow:hidden;white-space:nowrap}.maq .tabs>*{flex:none;padding:10px 0}.maq .tabs b{color:var(--ink);box-shadow:inset 0 -2px var(--act)}
+.maq em{font:600 12px/1 Roboto,Arial,sans-serif;background:var(--or);color:#0f1b2d;border-radius:10px;padding:3px 7px}
+.maq .co{padding:24px;background:light-dark(#f5f7fa,#0b1220)}.maq .bj,.maq .al{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}.maq .bj strong{font-size:24px;font-weight:700}
+.maq .bt{display:inline-block;padding:9px 16px;border-radius:8px;background:var(--act);color:#fff;font-weight:500;white-space:nowrap}.maq .no{background:#fff;color:#a52a1f;box-shadow:inset 0 0 0 1px #e9c4bf;margin-left:8px}
+.maq .al{margin:20px 0;padding:16px 18px;border:1px solid #f0d98a;border-radius:12px;background:#fff6d6;color:#7a4e05}.maq .al small{color:#33455c}.maq .al .bt:first-child{background:var(--navy)}
+.maq .gr{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px}.maq .ca{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 0 6px;overflow:hidden}.maq .ca>strong{display:block;padding:0 18px 10px}
+.maq .rw{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1fr);gap:12px;align-items:center;padding:10px 18px}.maq .rw:nth-child(even){background:light-dark(#f5f7fa,#16233b)}
+.maq .mt{text-align:right;white-space:nowrap}.maq .fa{color:var(--mut);font-size:14px}
+.maq i{font-style:normal;font-weight:500;font-size:13px;padding:4px 10px;border-radius:12px;white-space:nowrap}.maq .w{background:#fff6d6;color:#7a4e05}.maq .i{background:#edf3fb;color:#1f5596}.maq .u{background:#fceeec;color:#a52a1f}.maq .ok{background:#eaf6ef;color:#1e6b43}
+.maq .ac{display:flex;gap:12px;padding:11px 18px;border-top:1px solid var(--line)}.maq .ac svg{width:32px;height:32px;flex:none;padding:8px;border-radius:50%;background:#d6e0f0;fill:none;stroke:#002b74;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+@media(max-width:860px){.maq .gr{grid-template-columns:minmax(0,1fr)}}@media(max-width:560px){.maq .rw:nth-of-type(n+4),.maq .ac:nth-of-type(n+3){display:none}}
+@media(max-width:560px){.maq .tb,.maq .co{padding-left:14px;padding-right:14px}.maq .tabs{padding:0 14px}.maq .es{display:none}.maq .rw{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}.maq .st{grid-row:2;grid-column:2;text-align:right}.maq .fa{grid-row:2;grid-column:1}.maq .mt{grid-row:1;grid-column:2}}
+.acs{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.suivi figcaption{font-size:14px;color:var(--mut);margin-top:10px}
+.suivi ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 40px;margin:32px 0}.suivi li{display:flex;gap:16px}.suivi li p{color:var(--mut);margin-top:6px;font-size:16px}
+@media(max-width:760px){.suivi ul{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band suivi" id="suivi"><div class="in">
+  <h2>Suivez vos dossiers en ligne</h2>
+  <p class="lead">Chaque créancier dispose d'un espace sécurisé. Vous savez où en est chaque dossier, sans avoir à nous relancer.</p>
+  <figure>
+  <div class="maq" role="img" aria-label="Maquette de l'espace créancier Legarec : demande d'accord pour un échéancier, liste des dossiers avec leur statut et suivi des dernières actions"><div aria-hidden="true">
+    <div class="nv"><u></u><u></u><u></u><span>partenaires.legarec.fr</span></div>
+    <div class="tb"><img class="c" src="embleme.png" alt=""><img class="n" src="embleme-negatif.png" alt=""><span class="nom">LEGAREC</span><span class="es">Espace créancier</span><span class="qui"><b>Votre société</b><small>SIREN ••• ••• •••</small></span></div>
+    <div class="tabs"><b>Tableau de bord</b><span>Mes dossiers</span><span>Demandes <em>1</em></span><span>Reversements</span><span>Relevés et rapports</span></div>
+    <div class="co">
+      <div class="bj"><span><strong>Bonjour Claire</strong><small>5 dossiers suivis</small></span><span class="bt">Déposer des créances</span></div>
+      <div class="al"><span><b>Votre accord est demandé : échéancier de 8 mois pour Société A</b><small>Cette durée dépasse les 6 mois prévus à votre mandat.</small></span><span class="ch2"><span class="bt">Accepter</span><span class="bt no">Refuser</span></span></div>
+      <div class="gr"><div class="ca"><strong>Mes dossiers</strong><div class="rw"><span><b>Société A</b><small>SIRET ••• ••• ••• •••••</small></span><span class="fa">3 factures</span><b class="mt">48 200 €</b><span class="st"><i class="w">À valider</i></span></div><div class="rw"><span><b>Société B</b><small>SIRET ••• ••• ••• •••••</small></span><span class="fa">2 factures</span><b class="mt">36 750 €</b><span class="st"><i class="i">En relance</i></span></div><div class="rw"><span><b>Société C</b><small>SIRET ••• ••• ••• •••••</small></span><span class="fa">4 factures</span><b class="mt">23 900 €</b><span class="st"><i class="u">En retard</i></span></div><div class="rw"><span><b>Société D</b><small>SIRET ••• ••• ••• •••••</small></span><span class="fa">1 facture</span><b class="mt">18 320 €</b><span class="st"><i class="w">Échéancier 2/6</i></span></div><div class="rw"><span><b>Société E</b><small>SIRET ••• ••• ••• •••••</small></span><span class="fa">1 facture</span><b class="mt">14 800 €</b><span class="st"><i class="ok">Payé</i></span></div></div><div class="ca"><strong>Dernières actions</strong><div class="ac"><svg viewBox="0 0 24 24"><path d="M2 5h20v14H2zM2 6l10 8 10-8"/></svg><span><b>Avis de réception signé</b><small>Société B, courrier recommandé</small></span></div><div class="ac"><svg viewBox="0 0 24 24"><path d="M6 2 9.5 7 7 10c1.5 3 4 5.5 7 7l3-2.5 5 3.5c0 3-2 4-4 4C9 22 2 14 2 6c0-2 1-4 4-4z"/></svg><span><b>Promesse de règlement obtenue</b><small>Société C, téléphone</small></span></div><div class="ac"><svg viewBox="0 0 24 24"><path d="M2 4h20v13H11l-5 4v-4H2z"/></svg><span><b>Rappel d'échéance envoyé</b><small>Société D, SMS</small></span></div><div class="ac"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg><span><b>Règlement reçu</b><small>Société E, virement</small></span></div></div></div>
+    </div>
+  </div></div></figure>
+  <ul><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v5h16v-5"/></svg><div><h3>Déposez vos créances</h3><p>Transmettez vos factures impayées et leurs justificatifs depuis votre espace.</p></div></li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10h18M8 2v5M16 2v5"/></svg><div><h3>Décidez des échéanciers</h3><p>Un délai plus long que celui de votre mandat ? Votre accord est demandé.</p></div></li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.5a7 7 0 1 0 0 11M3 10.5h9M3 14h8"/></svg><div><h3>Consultez vos reversements</h3><p>Retrouvez les sommes reversées, vos relevés et vos rapports.</p></div></li></ul>
+  <p class="acs"><a class="btn" href="https://partenaires.legarec.fr">Ouvrir mon espace créancier</a><span>Pas encore client ? <a href="#contact" data-p="p-cre">Confiez-nous un dossier</a></span></p>
+</div></section>
+
+<style>
+.gar{background:var(--navy);color:#fff}.gar .lead{color:#dfe8f7}
+.gar .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(30px,6vw,80px)}
+.gar .g>div{align-self:start}@media(min-width:761px){.gar .g>div{position:sticky;top:110px}}
+.gar .ic{background:#07378c;stroke:#fff}.gar li{display:flex;gap:18px;padding:24px 0;border-top:1px solid #3a5f9f}.gar li:first-child{border:0;padding-top:4px}.gar li p{color:#dfe8f7;margin-top:6px}
+.gar .btn{margin-top:28px}
+@media(max-width:760px){.gar .g{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band gar nuit" id="garanties"><div class="in g">
+  <div><h2>Une activité réglementée, un cadre qui vous protège</h2>
+  <p class="lead">Le recouvrement amiable pour le compte d'autrui obéit au Code des procédures civiles d'exécution. Votre nom est engagé à chaque relance : nous travaillons en conséquence.</p>
+  <a class="btn sky" href="#contact" data-p="p-cre">Présenter mon dossier</a></div>
+  <ul>
+    <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg><div><h3>Un gestionnaire attitré</h3><p>Vous savez qui suit vos dossiers et qui appeler. Vous n'avez jamais à répéter votre histoire.</p></div></li>
+    <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"/></svg><div><h3>Un compte bancaire dédié</h3><p>Les sommes encaissées pour nos clients sont déposées sur un compte réservé à cet usage, séparé de notre trésorerie.</p></div></li>
+    <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v7c0 5 3.5 8 8 10 4.5-2 8-5 8-10V5zM8.5 12l2.5 2.5 4.5-5"/></svg><div><h3>Une assurance professionnelle</h3><p>Notre responsabilité civile professionnelle est couverte pour l'activité de recouvrement.</p></div></li>
+    <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 16.5 16.5 5l3 3L8 19.5l-4 1z"/></svg><div><h3>Des honoraires écrits à l'avance</h3><p>La convention précise le mode de calcul de notre rémunération. Aucune démarche ne commence avant votre signature.</p></div></li>
+    <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v13H11l-5 4v-4H2z"/></svg><div><h3>Des relances irréprochables</h3><p>Ni menace, ni pression, ni contact avec l'entourage. Un ton ferme et courtois, qui préserve votre image.</p></div></li>
+  </ul>
+</div></section>
+
+<style>
+.acd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px;counter-reset:a}
+.acd li{counter-increment:a;padding:24px;border-radius:12px;background:var(--tint)}.acd li::before{content:counter(a);display:grid;place-items:center;width:32px;height:32px;margin-bottom:14px;border-radius:50%;background:var(--act);color:#fff;font-weight:600;font-size:16px}
+.acd p,.pay p,.dts p{color:var(--mut);margin-top:8px;font-size:16px}
+#regler h3.st3{font-size:23px;font-weight:700;margin-top:56px}
+.pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.pay li{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:24px;align-items:center;padding:clamp(20px,2.4vw,28px);border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.pay svg{display:block;width:100%;height:auto;border-radius:8px}
+.vig{display:flex;gap:16px;align-items:center;margin-top:16px;padding:18px 20px;border:1px solid light-dark(#f0d98a,#5c4712);border-radius:12px;background:light-dark(#fff6d6,#3a2c0a);color:light-dark(#7a4e05,#f5dc9a)}.vig svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}.vig b{font-weight:600}.vig a{font-weight:600;white-space:nowrap}
+.dts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px;margin-top:20px}
+@media(max-width:900px){.pay{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.acd,.dts{grid-template-columns:minmax(0,1fr)}.acd{gap:12px;margin-top:32px}.acd li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 16px;padding:20px}.acd li::before{grid-row:1/3;margin:0}}
+@media(max-width:480px){.pay li{grid-template-columns:minmax(0,1fr);gap:16px}.pay svg{max-width:170px}#regler h3.st3{margin-top:44px}.vig{align-items:flex-start}}
+</style>
+<section class="band" id="regler"><div class="in">
+  <h2>Vous avez reçu un courrier de Legarec</h2>
+  <p class="lead">Votre dossier est consultable en ligne, sans compte à créer. Vous pouvez payer, demander un délai ou contester la somme.</p>
+  <ol class="acd">
+    <li><h3>Prenez votre courrier</h3><p>Il porte votre référence de dossier et un code d'accès à 4 lettres. Le code peut aussi arriver par e-mail ou SMS.</p></li>
+    <li><h3>Ouvrez votre dossier</h3><p>Indiquez votre SIREN, ou votre référence si vous êtes un particulier, puis votre code.</p></li>
+    <li><h3>Choisissez la suite</h3><p>Consultez les factures et le solde, réglez, proposez un échéancier ou expliquez votre désaccord.</p></li>
+  </ol>
+  <p class="acs" style="margin-top:28px"><a class="btn" href="https://paiement.legarec.fr">Accéder à mon dossier</a><span>Pas de code ? Appelez le <a data-tel href="tel:+33187880298" style="white-space:nowrap"><span data-c="tel">01 87 88 02 98</span></a></span></p>
+  <h3 class="st3">Deux moyens de paiement</h3>
+  <ul class="pay">
+    <li><svg viewBox="0 0 210 120" aria-hidden="true"><path fill="#eef2f8" d="M0 0h210v120H0z"/><path fill="#fff" d="M20 22h170v76H20z"/><text x="32" y="48" font-family="Roboto,Arial,sans-serif" font-size="15" font-weight="600" fill="#002b74">IBAN</text><path stroke="#002b74" stroke-width="7" stroke-dasharray="24 8" d="M32 66h146"/><path stroke="#d6e0f0" stroke-width="6" d="M32 83h70"/></svg><div><h3>Virement bancaire</h3><p>L'IBAN figure sur votre courrier et dans votre dossier en ligne. Indiquez la référence du dossier dans le libellé.</p></div></li>
+    <li><svg viewBox="0 0 210 120" aria-hidden="true"><path fill="#eef2f8" d="M0 0h210v120H0z"/><path fill="#fff" d="M14 26h182v68H14z"/><path stroke="#d6e0f0" stroke-width="5" d="M26 42h92M26 56h70"/><path fill="none" stroke="#002b74" d="M138 36h46v16h-46z"/><path fill="none" stroke="#1f3f8f" stroke-width="2" stroke-linecap="round" d="M132 80c8-20 14-14 9-3s10-8 14-4 6 2 24-5"/><path stroke="#002b74" stroke-width="5" stroke-dasharray="3 2 5 3" d="M26 83h84"/></svg><div><h3>Chèque</h3><p>Libellez-le à l'ordre indiqué sur le courrier et notez la référence au dos, avant l'envoi à notre adresse.</p></div></li>
+  </ul>
+  <p class="vig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v7c0 5 3.5 8 8 10 4.5-2 8-5 8-10V5zM8.5 12l2.5 2.5 4.5-5"/></svg><span><b>Un doute avant de payer ?</b> Nous ne demandons jamais un numéro de carte. Si un message annonce un changement d'IBAN, appelez d'abord le <a data-tel href="tel:+33187880298"><span data-c="tel">01 87 88 02 98</span></a>.</span></p>
+  <h3 class="st3">Ce que vous pouvez attendre de nous</h3>
+  <ul class="dts">
+    <li><h3>Un délai étudié</h3><p>Si vous ne pouvez pas tout régler en une fois, un échéancier peut être étudié avec le créancier.</p></li>
+    <li><h3>Une contestation examinée</h3><p>Toute contestation motivée est examinée avant de poursuivre. Joignez vos justificatifs.</p></li>
+    <li><h3>Un cadre amiable</h3><p>Nous n'avons pas le pouvoir de saisir vos biens ni vos comptes. Une quittance vous est remise pour chaque règlement.</p></li>
+  </ul>
+  <p style="margin-top:28px"><button class="btn line" type="button" data-p="p-deb">Écrire au cabinet</button></p>
+</div></section>
+
+<style>
+.faq{background:var(--tint)}.faq .in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:clamp(24px,5vw,72px)}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:18px 34px 18px 0;font-weight:600;font-size:18px;list-style:none;position:relative}
+summary::-webkit-details-marker{display:none}summary::after{content:"+";position:absolute;right:4px;top:12px;font:700 28px/1.2 Roboto,Arial,sans-serif}details[open] summary::after{content:"–"}
+.faq h3{margin:44px 0 6px;font-size:21px;font-weight:700}.faq .q>h3:first-child{margin-top:8px}.faq .aide{color:var(--mut);margin-top:18px}.faq .btn{margin-top:22px}@media(min-width:761px){.faq .in>div:first-child{position:sticky;top:110px;align-self:start}}summary:hover{color:var(--ttl)}
+details p{padding:0 34px 22px 0;color:var(--mut);max-width:66ch}
+@media(max-width:760px){.faq .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band faq" id="questions"><div class="in">
+  <div><h2>Questions fréquentes</h2><p class="aide">Votre question n'est pas ici ? Écrivez-nous, ou appelez le <a data-tel href="tel:+33187880298" style="white-space:nowrap"><span data-c="tel">01 87 88 02 98</span></a>.</p><a class="btn line" href="#contact">Poser une question</a></div>
+  <div class="q"><h3>Vous êtes créancier</h3>
+    <details open><summary>Quels documents faut-il transmettre ?</summary><p>La facture impayée, le devis, contrat ou bon de commande accepté, la preuve de livraison ou d'exécution, vos conditions générales de vente, vos relances précédentes et les coordonnées du débiteur.</p></details>
+    <details><summary>Quand faut-il agir ?</summary><p>Le plus tôt possible. En règle générale, le délai pour agir en justice est de cinq ans entre professionnels et de deux ans pour la créance d'un professionnel contre un consommateur. Des délais plus courts existent, et une relance amiable ne les interrompt pas.</p></details>
+    <details><summary>Comment vos honoraires sont-ils fixés ?</summary><p>Par une convention écrite, signée avant toute démarche. Elle précise le mode de calcul de notre rémunération et les conditions de reversement des sommes encaissées.</p></details>
+    <details><summary>Qui paie les frais de recouvrement ?</summary><p>Sauf exceptions prévues par la loi, les frais de recouvrement engagés sans titre exécutoire restent à la charge du créancier. Entre professionnels, l'indemnité forfaitaire de 40 € par facture peut en compenser une partie.</p></details>
+    <details><summary>Que se passe-t-il si le débiteur ne paie pas ?</summary><p>Nous vous remettons un dossier complet, avec le détail des démarches réalisées. Vous pouvez alors décider d'une action judiciaire, par exemple une injonction de payer, avec un avocat ou un commissaire de justice.</p></details>
+    <details><summary>Ma relation commerciale est-elle préservée ?</summary><p>Un retard a souvent une explication : litige, oubli, difficulté passagère. Notre rôle est aussi de rétablir le dialogue. Vous restez informé et décidez de tout échéancier ou de toute remise.</p></details>
+    <h3>Vous avez reçu un courrier</h3>
+    <details><summary>Pourquoi est-ce Legarec qui m'écrit ?</summary><p>Un créancier nous a chargés de réclamer une somme en son nom. Le courrier indique son nom, le fondement de la créance et le détail du montant.</p></details>
+    <details><summary>Puis-je payer en plusieurs fois ?</summary><p>Vous pouvez proposer un échéancier depuis votre dossier en ligne. Nous l'étudions avec le créancier, puis nous vous répondons par écrit.</p></details>
+    <details><summary>Que faire si je ne suis pas d'accord avec la somme ?</summary><p>Expliquez pourquoi depuis votre dossier en ligne ou par le formulaire de contact, avec vos justificatifs. Votre contestation est examinée avant toute nouvelle démarche.</p></details>
+    <details><summary>J'ai déjà payé, que dois-je faire ?</summary><p>Signalez votre paiement depuis votre dossier en ligne, avec sa date, son montant et un justificatif si vous en avez un.</p></details>
+    <details><summary>Comment vérifier qu'un courrier vient bien de vous ?</summary><p>Appelez le <a data-tel href="tel:+33187880298" style="white-space:nowrap"><span data-c="tel">01 87 88 02 98</span></a> avant de payer, en particulier si un message vous annonce un changement d'IBAN.</p></details>
+  </div>
+</div></section>
+
+<style>
+.ct{background:var(--bg)}.ct .in{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.25fr);gap:clamp(30px,5vw,72px);align-items:start}
+.ct address{font-style:normal;margin-top:32px;display:grid;gap:18px}.ct address div{display:flex;gap:16px;align-items:center}.ct address b{display:block;font-size:14px;font-weight:400;color:var(--mut)}.ct address a,.ct address span span{font-size:18px;font-weight:500;overflow-wrap:anywhere}
+@media(min-width:861px){.ct .in>div:first-child{position:sticky;top:110px}}.suite{margin-top:32px;padding:24px;background:var(--tint);border-radius:12px}.suite ol{margin-top:14px;display:grid;gap:12px;counter-reset:z}.suite li{counter-increment:z;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;font-size:16px}.suite li::before{content:counter(z);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--act);color:#fff;font-size:14px;font-weight:600}
+.bte{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:clamp(20px,3vw,36px);box-shadow:0 8px 28px #0f1b2d12}
+fieldset{border:0;margin:0 0 26px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}legend{font-size:15px;font-weight:500;padding:0;margin-bottom:8px}
+.pf{position:relative;cursor:pointer}.pf input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.pf>span{display:flex;gap:14px;align-items:center;height:100%;padding:14px 16px;border:1px solid var(--fld);border-radius:8px}.pf b{display:block;font-size:16px;font-weight:600}.pf small{color:var(--mut);font-size:14px;font-weight:400}
+.pf input:checked+span{background:light-dark(#eef2f8,#16233b);border-color:var(--ttl);box-shadow:inset 0 0 0 1px var(--ttl)}.pf input:checked+span .ic{background:#002b74;stroke:#fff}.pf input:focus-visible+span{outline:3px solid #5f8fe0;outline-offset:3px}
+.bte .f{gap:18px 16px}.ch3 small{display:block;margin-top:6px;font-size:14px;color:var(--mut)}.wide{grid-column:1/-1}
+select{display:block;width:100%;min-height:48px;margin-top:6px;padding:10px 40px 10px 12px;border:1px solid var(--fld);border-radius:8px;color:var(--ink);font:16px/1.4 Roboto,Arial,sans-serif;appearance:none;background:var(--bg) linear-gradient(45deg,#0000 50%,var(--fld) 50%) calc(100% - 21px) 21px/7px 7px no-repeat;background-image:linear-gradient(45deg,#0000 50%,var(--fld) 50%),linear-gradient(-45deg,#0000 50%,var(--fld) 50%);background-position:calc(100% - 22px) 20px,calc(100% - 15px) 20px}
+.err{font-size:14px;color:light-dark(#a52a1f,#f2a79f);margin-top:6px}.err:empty{display:none}[aria-invalid=true]{border-color:light-dark(#a52a1f,#f2a79f)}
+.info{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:24px;padding:14px 16px;border-radius:8px;background:#edf3fb;color:#1f5596;font-size:16px}.info a{font-weight:600}
+.bte .btn{margin-top:22px}#envoyer{width:100%}.note{font-size:14px;color:var(--mut);margin-top:14px}
+#pret h3{font-size:22px}#pret h3+p{margin-top:8px;color:var(--mut)}#txt{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.55 Roboto,Arial,sans-serif;margin:18px 0 0;padding:18px;background:var(--tint);border-radius:8px}#pret .btn{margin:18px 8px 0 0}#ferme h3{font-size:22px}#ferme p{margin-top:8px}.piege{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}[hidden]{display:none!important}
+@media(max-width:860px){.ct .in{grid-template-columns:minmax(0,1fr)}}@media(max-width:480px){fieldset{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band ct" id="contact"><div class="in">
+  <div><h2>Parlons de votre dossier</h2>
+    <p class="lead">Expliquez-nous la situation en quelques lignes, ou appelez-nous directement.</p>
+    <address><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 9.5 7 7 10c1.5 3 4 5.5 7 7l3-2.5 5 3.5c0 3-2 4-4 4C9 22 2 14 2 6c0-2 1-4 4-4z"/></svg><span><b>Téléphone</b><a data-tel href="tel:+33187880298"><span data-c="tel">01 87 88 02 98</span></a></span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 6l10 8 10-8"/></svg><span><b>E-mail</b><a data-mail href="mailto:contact@legarec.fr"><span data-c="mail">contact@legarec.fr</span></a></span></div><div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-13A7 7 0 0 0 5 9c0 6 7 13 7 13zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span><b>Adresse</b><span data-c="adresse">42 rue Monge, 75005 Paris</span></span></div></address>
+    <div class="suite" data-pour="cre"><h3>Et ensuite ?</h3><ol><li>Nous étudions votre demande et revenons vers vous.</li><li>Vous recevez une convention, avec nos honoraires.</li><li>Après signature, vous déposez vos factures dans votre espace créancier.</li></ol></div>
+    <div class="suite" data-pour="deb" hidden><h3>Et ensuite ?</h3><ol><li>Votre gestionnaire lit votre message.</li><li>Il consulte le créancier si son accord est nécessaire.</li><li>Vous recevez une réponse écrite.</li></ol></div>
+  </div>
+  <form id="form" class="bte" novalidate>
+    <div id="saisie">
+    <fieldset><legend>Vous êtes</legend>
+      <label class="pf" for="p-cre"><input type="radio" name="profil" id="p-cre" checked><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM8 9h8M8 13h8M8 17h5"/></svg><span><b>Créancier</b><small>On me doit de l'argent</small></span></span></label>
+      <label class="pf" for="p-deb"><input type="radio" name="profil" id="p-deb"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 6l10 8 10-8"/></svg><span><b>Débiteur</b><small>J'ai reçu un courrier</small></span></span></label></fieldset>
+    <p class="info" data-pour="deb" hidden><span>Vous souhaitez payer maintenant ?</span><a href="https://paiement.legarec.fr">Accéder à mon dossier</a></p>
+    <div class="f">
+      <div class="ch3 "><label for="nom">Nom et prénom</label><input id="nom" maxlength="80" aria-describedby="e-nom" required autocomplete="name"><p class="err" id="e-nom"></p></div>
+      <div class="ch3 "><label for="societe">Société (facultatif)</label><input id="societe" maxlength="200" aria-describedby="e-societe" autocomplete="organization"><p class="err" id="e-societe"></p></div>
+      <div class="ch3 "><label for="email">E-mail</label><input id="email" maxlength="254" aria-describedby="e-email" type="email" required autocomplete="email"><p class="err" id="e-email"></p></div>
+      <div class="ch3 "><label for="phone">Téléphone (facultatif)</label><input id="phone" maxlength="30" aria-describedby="e-phone" type="tel" autocomplete="tel"><p class="err" id="e-phone"></p></div>
+      <div class="ch3 " data-pour="cre"><label for="montantdu">Montant à recouvrer</label><input id="montantdu" aria-describedby="a-montantdu e-montantdu" inputmode="decimal" required><small id="a-montantdu">En euros, toutes factures comprises.</small><p class="err" id="e-montantdu"></p></div>
+      <div class="ch3 " data-pour="cre"><label for="anciennete">Plus ancienne échéance</label><select id="anciennete" aria-describedby="e-anciennete" required><option value="">Choisir</option><option value="UNDER_3_MONTHS">Moins de 3 mois</option><option value="FROM_3_TO_12_MONTHS">De 3 à 12 mois</option><option value="FROM_1_TO_2_YEARS">De 1 à 2 ans</option><option value="OVER_2_YEARS">Plus de 2 ans</option></select><p class="err" id="e-anciennete"></p></div>
+      <div class="ch3 wide" data-pour="cre"><label for="debiteur">Votre débiteur est</label><select id="debiteur" aria-describedby="e-debiteur" required><option value="">Choisir</option><option value="COMPANY">Une entreprise</option><option value="INDIVIDUAL">Un particulier</option><option value="SEVERAL">Plusieurs débiteurs</option></select><p class="err" id="e-debiteur"></p></div>
+      <div class="ch3 " data-pour="deb"><label for="motif">Votre demande</label><select id="motif" aria-describedby="e-motif" required><option value="">Choisir</option><option value="PAYMENT_PLAN">Proposer un échéancier</option><option value="DISPUTE">Contester la somme</option><option value="ALREADY_PAID">Signaler un paiement déjà effectué</option><option value="PROOF">Obtenir un justificatif</option><option value="OTHER">Autre demande</option></select><p class="err" id="e-motif"></p></div>
+      <div class="ch3 " data-pour="deb"><label for="ref">SIREN ou référence du dossier</label><input id="ref" maxlength="80" aria-describedby="a-ref e-ref" required><small id="a-ref">Indiqué sur le courrier. N'envoyez pas votre code d'accès.</small><p class="err" id="e-ref"></p></div>
+      <div class="ch3 wide"><label for="msg">Votre message</label><textarea id="msg" aria-describedby="e-msg" rows="5" maxlength="5000" required></textarea><p class="err" id="e-msg"></p></div>
+      <div class="piege" aria-hidden="true"><label for="website">Ne remplissez pas ce champ</label><input id="website" tabindex="-1" autocomplete="off"></div>
+    </div>
+    <button class="btn" id="envoyer">Vérifier mon message</button>
+    <p class="note">Vos données servent uniquement à traiter votre demande. <a href="#confidentialite">Lire la politique de confidentialité</a></p>
+    </div>
+    <div id="pret" hidden tabindex="-1"><h3 id="pt">Vérifiez votre message</h3><p id="ps"></p><pre id="txt"></pre><p class="err" id="e-envoi" role="alert"></p><div id="acts"><button class="btn" type="button" id="partir">Envoyer mon message</button><a class="btn line" id="ouvrir" href="#contact" hidden>Écrire par e-mail</a><button class="btn line" type="button" id="copier" hidden>Copier</button><button class="btn line" type="button" id="modifier">Modifier</button></div></div>
+    <div id="ferme" hidden><h3>Écrivez-nous ou appelez-nous</h3><p>Le formulaire est indisponible pour le moment. Écrivez à <a data-mail href="mailto:contact@legarec.fr"><span data-c="mail">contact@legarec.fr</span></a> ou appelez le <a data-tel href="tel:+33187880298"><span data-c="tel">01 87 88 02 98</span></a>.</p></div>
+  </form>
+</div></section>
+</main>
+
+<style>
+.legal .in{max-width:820px}.legal h1{margin:26px 0 12px}.legal h2{font-size:25px;margin:36px 0 10px}.legal p{margin-top:10px}
+.legal dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);border-top:1px solid var(--line);margin-top:20px}.legal dt,.legal dd{padding:12px 12px 12px 0;border-bottom:1px solid var(--line)}
+@media(max-width:560px){.legal dl{grid-template-columns:minmax(0,1fr)}.legal dt{padding-bottom:0;border:0;color:var(--mut);font-size:15px}.legal dd{padding-top:2px}}
+.todo{background:#fff6d6;color:#7a4e05;padding:2px 8px;border-radius:3px}
+</style>
+<main class="band legal" id="mentions"><div class="in">
+  <a href="#accueil">Retour à l'accueil</a><h1>Mentions légales</h1>
+  <dl><dt>Dénomination</dt><dd data-c="societe">Legarec</dd><dt>Forme juridique et capital</dt><dd data-c="forme" class="v"></dd><dt>Siège social</dt><dd data-c="siege" class="v"></dd><dt>Immatriculation</dt><dd data-c="rcs" class="v"></dd><dt>Contact</dt><dd><span data-c="tel">01 87 88 02 98</span><br><span data-c="mail">contact@legarec.fr</span></dd><dt>TVA intracommunautaire</dt><dd data-c="tva" class="v"></dd><dt>Directeur de la publication</dt><dd data-c="directeur" class="v"></dd><dt>Assurance professionnelle</dt><dd data-c="assurance" class="v"></dd><dt>Hébergeur</dt><dd data-c="hebergeur" class="v"></dd><dt data-si="mediateur">Médiateur de la consommation</dt><dd data-si="mediateur" data-c="mediateur" class="v"></dd></dl>
+  <h2>Nature de l'activité</h2><p>La société exerce une activité de recouvrement amiable de créances pour le compte d'autrui, régie par les articles L. 124-1 et R. 124-1 à R. 124-7 du Code des procédures civiles d'exécution. Elle n'est ni un office de commissaire de justice, ni un cabinet d'avocats, et ne dispose d'aucun pouvoir d'exécution forcée.</p>
+  <h2>Propriété intellectuelle</h2><p>Les textes, la marque et les éléments graphiques de ce site ne peuvent être repris sans autorisation.</p>
+</div></main>
+<main class="band legal" id="confidentialite"><div class="in">
+  <a href="#accueil">Retour à l'accueil</a><h1>Politique de confidentialité</h1>
+  <p>Comment Legarec traite vos données personnelles, sur ce site et dans les dossiers de recouvrement, et comment exercer vos droits.</p>
+  <h2>Formulaire de contact</h2>
+  <p>Legarec est responsable du traitement des messages envoyés depuis ce site. Ils servent à répondre à votre demande : à votre initiative si vous souhaitez nous confier un dossier, dans l'intérêt légitime du cabinet à vous répondre dans les autres cas.</p>
+  <p>Le formulaire transmet ce que vous y écrivez, quand vous choisissez « Envoyer mon message » : votre nom, votre adresse e-mail, votre message et, si vous les donnez, votre société, votre téléphone et les informations sur le dossier. Votre message est remis à notre messagerie par notre prestataire d'envoi d'e-mails, Resend, puis effacé de notre serveur. Un message qui n'a pas pu partir y reste 30 jours au plus.</p>
+  <p>Durée de conservation dans notre messagerie : <span class="v" data-c="duree"></span></p>
+  <h2>Dossiers de recouvrement</h2>
+  <p>Legarec traite les données des dossiers pour recouvrer à l'amiable les créances que ses clients lui confient. Il agit alors en sous-traitant du créancier, responsable du traitement. Le traitement repose sur l'intérêt légitime du créancier à recouvrer sa créance.</p>
+  <p>Ces données sont l'identité, les coordonnées, les factures, les paiements, les échanges et les pièces du dossier. Elles sont transmises par le créancier, ou par vous lors de nos échanges. Pour une entreprise, nous consultons aussi les registres publics. Le détail figure sur la page <a href="https://paiement.legarec.fr/confidentialite">Confidentialité de l'espace de paiement</a>.</p>
+  <h2>Destinataires</h2>
+  <p>Les collaborateurs habilités du cabinet, le créancier pour son dossier, et nos prestataires techniques : hébergement, courrier, e-mail, SMS et téléphonie. Le cas échéant, l'avocat ou le commissaire de justice choisi par le créancier.</p>
+  <p>Certaines données sont traitées hors de l'Union européenne. Notre serveur, chez OVHcloud, est situé au Canada, pays dont la Commission européenne a reconnu le niveau de protection. Resend est une société établie aux États-Unis. Vous pouvez nous demander les garanties qui encadrent ces transferts.</p>
+  <h2>Durée de conservation des dossiers</h2>
+  <p>Dossiers et historique : 5 ans après leur clôture, en archive à accès restreint. Factures, quittances et paiements : 10 ans. Enregistrements et transcriptions d'appels : 6 mois.</p>
+  <h2>Assistance par intelligence artificielle</h2>
+  <p>Une assistance par intelligence artificielle peut aider nos collaborateurs à résumer un échange, à classer un e-mail ou à rédiger un message. Les coordonnées bancaires et les codes d'accès sont masqués avant l'analyse.</p>
+  <p>Elle ne prend aucune décision et n'envoie aucun message : un collaborateur relit et valide toujours. Le journal de cette assistance est conservé 1 an.</p>
+  <h2>Vos droits</h2>
+  <p>Vous pouvez demander l'accès, la rectification, l'effacement ou la limitation de vos données, et vous opposer à leur traitement, en écrivant à <a href="mailto:dpo@legarec.fr">dpo@legarec.fr</a>. Une demande concernant un dossier est transmise au créancier. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
+  <h2>Cookies</h2>
+  <p>Ce site ne dépose aucun cookie et ne mesure pas son audience. Les polices de caractères sont hébergées avec le site : aucune donnée n'est transmise à un tiers pour les afficher.</p>
+</div></main>
+
+<style>
+footer{background:var(--encre);color:#fff;padding:clamp(44px,6vw,72px) max(5vw,18px) 24px;border-top:4px solid var(--or)}
+.pg{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:36px 48px}
+.lf{display:inline-flex;align-items:center;gap:14px;text-decoration:none}.lf img{display:block;width:auto;height:60px}.lf .nom{font-size:31px;color:#fff}.pg .sl{margin:26px 0 0;font-size:22px;line-height:1.35;font-weight:500;color:#fff}.pg .ca2{margin:8px 0 22px;color:#c3cfe0;font-size:16px}
+.pg address{font-style:normal;color:#dfe8f7;display:grid;gap:4px}.pg address a{display:inline-block;padding:6px 0;color:#fff;font-weight:500}
+footer h3{color:#fff;font-size:16px;margin-bottom:8px}footer li a{display:inline-block;padding:9px 0;font-size:16px;color:#dfe8f7;text-decoration:none}footer li a:hover{color:#fff;text-decoration:underline}
+.bas{margin-top:44px;padding-top:22px;border-top:1px solid #3a4b68;display:flex;flex-wrap:wrap;gap:6px 32px;justify-content:space-between;font-size:14px;color:#c3cfe0}
+@media(max-width:900px){.pg{grid-template-columns:repeat(2,minmax(0,1fr))}.pg>div:first-child{grid-column:1/-1}}@media(max-width:560px){.pg{gap:28px 24px}footer li a{overflow-wrap:anywhere}}
+</style>
+<footer><div class="in">
+  <div class="pg">
+    <div><a class="lf" href="#accueil" aria-label="Legarec, accueil"><img src="embleme-negatif.png" width="272" height="300" alt=""><span class="nom">LEGAREC</span></a>
+      <p class="sl">Faire valoir vos droits,<br>préserver vos relations.</p>
+      <p class="ca2">Cabinet de recouvrement amiable à Paris</p>
+      <address><span data-c="adresse">42 rue Monge, 75005 Paris</span><span><a data-tel href="tel:+33187880298"><span data-c="tel">01 87 88 02 98</span></a></span><span><a data-mail href="mailto:contact@legarec.fr"><span data-c="mail">contact@legarec.fr</span></a></span></address></div>
+    <div><h3>Créanciers</h3><ul><li><a href="#contact" data-p="p-cre">Confier un dossier</a></li><li><a href="https://partenaires.legarec.fr">Espace créancier</a></li><li><a href="#methode">Notre méthode</a></li><li><a href="#estimation">Estimer ma créance</a></li></ul></div>
+    <div><h3>Débiteurs</h3><ul><li><a href="https://paiement.legarec.fr">Accéder à mon dossier</a></li><li><a href="#regler">Moyens de paiement</a></li><li><a href="#contact" data-p="p-deb">Écrire au cabinet</a></li></ul></div>
+    <div><h3>Le cabinet</h3><ul><li><a href="#garanties">Nos garanties</a></li><li><a href="#questions">Questions fréquentes</a></li><li><a href="#mentions">Mentions légales</a></li><li><a href="#confidentialite">Confidentialité</a></li></ul></div>
+  </div>
+  <div class="bas"><span>© 2026 Legarec, SARL, RCS Paris 107 794 018</span><span>Recouvrement amiable pour le compte d'autrui</span></div>
+</div></footer>
+
+<script>
+{
+/* ====== Valeurs de secours : les vraies se saisissent dans l'espace Legarec, Paramètres › Cabinet et
+   Paramètres techniques › Site vitrine. Elles remplacent celles-ci à l'ouverture de la page. ====== */
+const SITE={
+  societe:'Legarec',
+  tel:'01 87 88 02 98', mail:'contact@legarec.fr', adresse:'42 rue Monge, 75005 Paris',
+  forme:'SARL', siege:'42 rue Monge, 75005 Paris', rcs:'RCS Paris 107 794 018', tva:'FR 71 107 794 018', directeur:'Julien Luchini, gérant', assurance:'', hebergeur:'', mediateur:'', duree:''
+};
+const $=i=>document.getElementById(i), all=s=>document.querySelectorAll(s);
+const remplir=()=>{
+  all('[data-c]').forEach(e=>{const v=SITE[e.dataset.c];if(v)e.textContent=v;else{const s=document.createElement('span');s.className='todo';s.textContent='À compléter';e.replaceChildren(s)}});
+  all('[data-si]').forEach(e=>e.hidden=!SITE[e.dataset.si]);
+  all('[data-tel]').forEach(a=>a.href='tel:'+SITE.tel.replace(/\s/g,'').replace(/^0/,'+33'));
+  all('[data-mail]').forEach(a=>a.href='mailto:'+SITE.mail);
+};
+remplir();
+
+/* API de Legarec : coordonnées du cabinet et envoi du formulaire. Sans réponse, le site garde ses valeurs de secours. */
+const API=['localhost','127.0.0.1'].includes(location.hostname)?'http://localhost:3000':'https://api.legarec.fr';
+const appel=(chemin,options={})=>fetch(API+chemin,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),...options});
+(async()=>{
+  try{
+    const r=await appel('/public/site');if(!r.ok)return;
+    const s=await r.json();
+    const lu={tel:s.phone,mail:s.email,adresse:s.address,siege:s.address,societe:s.name,forme:s.legalForm,rcs:s.rcs,tva:s.vat,directeur:s.publisher,hebergeur:s.host&&[s.host,s.hostAddress,s.hostPhone].filter(Boolean).join(', '),assurance:s.insurance,mediateur:s.mediator,duree:s.retention};
+    Object.entries(lu).forEach(([k,v])=>{if(v)SITE[k]=v});
+    remplir();
+    if(s.form===false)fermer();
+  }catch{/* valeurs de secours */}
+})();
+const fermer=()=>{$('saisie').hidden=true;$('pret').hidden=true;$('ferme').hidden=false};
+
+/* Menu replié sous 1080 px, et rubrique en cours */
+const nav=$('nav'),ouvrirMenu=o=>{nav.classList.toggle('ouvert',o);$('menu').setAttribute('aria-expanded',o)};
+$('menu').addEventListener('click',()=>ouvrirMenu(!nav.classList.contains('ouvert')));
+nav.addEventListener('click',e=>{if(e.target.closest('a'))ouvrirMenu(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('ouvert')){ouvrirMenu(false);$('menu').focus()}});
+const liens=new Map([...nav.querySelectorAll('a[href^="#"]:not(.btn)')].map(a=>[a.hash.slice(1),a]));
+const suivre=new IntersectionObserver(vus=>{vus.forEach(v=>{const a=liens.get(v.target.id==='etapes'?'methode':v.target.id);if(v.isIntersecting){liens.forEach(l=>l.removeAttribute('aria-current'));a?.setAttribute('aria-current','true')}})},{rootMargin:'-45% 0px -54% 0px'});
+all('#home>section').forEach(e=>suivre.observe(e));
+
+/* Titre de l'onglet des pages légales */
+const accueil=document.title,titrer=()=>{const l=/^#(mentions|confidentialite)$/.test(location.hash)&&$(location.hash.slice(1));document.title=l?l.querySelector('h1').textContent+' – Legarec':accueil};
+addEventListener('hashchange',titrer);titrer();
+
+/* Estimation */
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const d0=new Date();d0.setDate(d0.getDate()-75);$('echeance').value=iso(d0);
+const eur=n=>n.toFixed(2).replace(/\B(?=(\d{3})+\.)/g,'\u202f')+'\u00a0€'; // format de la charte : 13 547.25 €
+let retard=null;
+const calc=()=>{
+  const m=Math.max(0,+$('montant').value||0),t=Math.max(0,+$('taux').value||0),n=Math.max(1,Math.floor(+$('nbfac').value)||1);
+  const [y,mo,da]=$('echeance').value.split('-').map(Number),now=new Date();
+  const j=y?Math.max(0,Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(y,mo-1,da))/864e5)):0;
+  const p=Math.round(m*t*j/365)/100,i=j&&m?40*n:0;
+  $('lj').textContent='Pénalités pour '+j+(j>1?' jours':' jour')+' de retard';
+  $('pen').textContent=eur(p);$('ind').textContent=eur(i);$('tot').textContent=eur(m+p+i);
+  $('det').textContent=j&&m?eur(m)+' × '+String(t).replace('.',',')+' % × '+j+' ÷ 365':'L\'échéance n\'est pas dépassée.';if(j&&!m)$('det').textContent='Indiquez le montant impayé.';
+  $('din').textContent=n+(n>1?' factures':' facture')+' × 40 €';
+  retard=y?j:null;
+};
+['montant','taux','nbfac','echeance'].forEach(i=>$(i).addEventListener('input',calc));calc();
+
+/* Contact */
+const cre=()=>$('p-cre').checked;
+const prof=()=>all('[data-pour]').forEach(e=>e.hidden=(e.dataset.pour==='cre')!==cre());
+all('[name=profil]').forEach(r=>r.addEventListener('change',prof));prof();
+const editer=()=>{if(!$('ferme').hidden)return;$('saisie').hidden=false;$('pret').hidden=true;$('acts').hidden=false};
+all('[data-p]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();$(b.dataset.p).checked=true;editer();prof();ouvrirMenu(false);location.hash='contact';$('contact').scrollIntoView()}));
+/* « Confier cette créance » : le montant et l'ancienneté estimés passent dans le formulaire. */
+$('confier').addEventListener('click',()=>{
+  const m=+$('montant').value||0;
+  $('p-cre').checked=true;editer();prof();
+  if(m>0)$('montantdu').value=eur(m);
+  if(retard!==null)$('anciennete').value=retard<=91?'UNDER_3_MONTHS':retard<=365?'FROM_3_TO_12_MONTHS':retard<=730?'FROM_1_TO_2_YEARS':'OVER_2_YEARS';
+  $('debiteur').value='COMPANY';
+  ['montantdu','anciennete','debiteur'].forEach(i=>{if($(i).getAttribute('aria-invalid')==='true')voir(i)});
+  location.hash='contact';$('contact').scrollIntoView();$('nom').focus({preventScroll:true});
+});
+const CH=['nom','societe','email','phone','montantdu','anciennete','debiteur','motif','ref','msg'];
+const actif=i=>{const d=$(i).closest('[data-pour]');return !d||!d.hidden};
+/* « 4 800 », « 4.800 », « 4 800,50 », « 1.234,56 € » en centimes ; null si ce n'est pas un montant. */
+const centimes=v=>{
+  let t=v.replace(/[\s\u00a0\u202f€]/g,'');
+  if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');
+  return /^\d{1,12}(\.\d{1,2})?$/.test(t)?Math.round(+t*100)||null:null;
+};
+const faute=i=>{
+  const e=$(i),v=e.value.trim();
+  if(!actif(i))return '';
+  if(e.required&&!v)return e.tagName==='SELECT'?'Choisissez une réponse.':'Ce champ est obligatoire.';
+  if(i==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v))return 'Écrivez une adresse complète, par exemple nom@societe.fr.';
+  if(i==='phone'&&v&&(v.replace(/\D/g,'').length<10||!/^\+?[\d\s.()\/-]+$/.test(v)))return 'Le numéro doit compter au moins 10 chiffres.';
+  if(i==='montantdu'){const c=centimes(v);if(!c)return 'Indiquez un montant en chiffres, par exemple 4 800.';if(c>2e9)return 'Ce montant dépasse 20 000 000 €. Appelez-nous.'}
+  return '';
+};
+const voir=i=>{const f=faute(i);$('e-'+i).textContent=f;$(i).setAttribute('aria-invalid',!!f);return !f};
+CH.forEach(i=>$(i).addEventListener('input',()=>{if($(i).getAttribute('aria-invalid')==='true')voir(i)}));
+const lib=i=>document.querySelector('label[for='+i+']').textContent.replace(' (facultatif)','');
+const valeur=i=>{const e=$(i),v=e.value.trim();return e.tagName==='SELECT'?e.selectedOptions[0].textContent:i==='montantdu'?eur(centimes(v)/100):v};
+/* Numéro du message : le même s'il faut le renvoyer, pour qu'il n'arrive qu'une fois. */
+const numero=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16));
+let message=null;
+const secours=ouvert=>{['ouvrir','copier'].forEach(i=>$(i).hidden=!ouvert)};
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const ko=CH.filter(i=>!voir(i));if(ko.length){$(ko[0]).focus();return}
+  const t=['Profil : '+(cre()?'créancier':'débiteur'),...CH.filter(i=>i!=='msg'&&actif(i)&&$(i).value.trim()).map(i=>lib(i)+' : '+valeur(i)),'',$('msg').value.trim()].join('\n');
+  const v=i=>$(i).value.trim();
+  message={id:numero(),profile:cre()?'CREDITOR':'DEBTOR',name:v('nom'),...(v('societe')?{company:v('societe')}:{}),email:v('email'),...(v('phone')?{phone:v('phone')}:{}),message:v('msg'),...($('website').value?{website:$('website').value}:{}),
+    ...(cre()?{amount:centimes(v('montantdu')),claimAge:v('anciennete'),debtorKind:v('debiteur')}:{reason:v('motif'),reference:v('ref')})};
+  $('pt').textContent='Vérifiez votre message';$('ps').textContent='Il sera envoyé au cabinet, qui vous répondra à l\'adresse '+v('email')+'.';
+  $('txt').textContent=t;$('txt').hidden=false;$('e-envoi').textContent='';secours(false);
+  $('ouvrir').href='mailto:'+SITE.mail+'?subject='+encodeURIComponent(cre()?'Nouveau dossier à confier':'Message d\'un débiteur')+'&body='+encodeURIComponent(t.replace(/\n/g,'\r\n'));
+  $('copier').textContent='Copier';$('saisie').hidden=true;$('pret').hidden=false;$('acts').hidden=false;$('pret').focus({preventScroll:true});$('form').scrollIntoView({block:'center'});
+});
+$('partir').addEventListener('click',async()=>{
+  const b=$('partir');if(!message||b.getAttribute('aria-disabled')==='true')return;
+  b.setAttribute('aria-disabled','true');b.textContent='Envoi en cours…';$('e-envoi').textContent='';
+  let statut=0;
+  try{statut=(await appel('/public/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(message)})).status}catch{/* 0 : pas de réponse */}
+  b.removeAttribute('aria-disabled');b.textContent='Envoyer mon message';
+  if(statut===204){
+    message=null;$('form').reset();prof();
+    $('pt').textContent='Message envoyé';$('ps').textContent='Merci. Votre message est transmis au cabinet, qui vous répondra par e-mail ou par téléphone.';
+    $('txt').hidden=true;$('acts').hidden=true;$('pret').focus({preventScroll:true});return;
+  }
+  $('e-envoi').textContent=statut===429?'Trop de messages ont été envoyés. Réessayez plus tard, ou écrivez-nous par e-mail.':statut===422?'Le message n\'a pas été accepté. Choisissez « Modifier » pour vérifier vos réponses, ou écrivez-nous par e-mail.':'Le message n\'est pas parti. Réessayez dans un instant, ou écrivez-nous par e-mail.';
+  secours(true);
+});
+$('modifier').addEventListener('click',()=>{editer();$('nom').focus()});
+$('copier').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('txt').textContent);$('copier').textContent='Message copié'}catch{$('copier').textContent='Sélectionnez le texte pour le copier'}});
+}
+</script>
+</body>
+</html>
