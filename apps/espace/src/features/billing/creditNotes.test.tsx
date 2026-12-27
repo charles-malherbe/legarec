@@ -34,6 +34,9 @@ describe('credit notes', () => {
     openAs('cl', '/facturation');
     expect(await creditFrom('FA-2026-0116')).toHaveDisplayValue(/FA-2026-0116/u);
     expect(screen.getByText(/déduite du reversement du 15\/11\/2026 · aucun avoir à ce jour/u)).toBeVisible();
+    // As an invoice without a price: what is missing is said beside the button (27/12/2026).
+    expect(screen.getByRole('button', { name: 'Émettre l’avoir' })).toBeDisabled();
+    expect(screen.getByText('Indiquez un montant à créditer.')).toBeVisible();
     const amount = screen.getByLabelText(commission);
     await userEvent.clear(amount);
     await userEvent.type(amount, '5000');

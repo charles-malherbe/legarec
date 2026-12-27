@@ -2,7 +2,8 @@ import { billingPreview, formatDate, todayInParis } from '@legarec/contracts';
 import { Alerte, Bouton, Identifiant, Logo, PageA4, TexteIdentifiants, useDebouncedValue, useFenetre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { api } from '../../app/api';
 import { framed } from '../templates/framed';
 import { wordsOf, type Block, type DocumentWords } from './documentWords';
@@ -83,7 +84,7 @@ export function DocumentButton({ title, document }: { title: string; document: T
   );
 }
 
-/** What stops the issuance, or the words of the document, said beside the sheet. */
+/** What stops the issuance, or the words of the document, said before the sheet in a line or two. */
 export function DocumentAlerts({ document }: { document: TypedDocument }) {
   const { failed, missing, retry } = document;
   if (failed)
@@ -92,13 +93,12 @@ export function DocumentAlerts({ document }: { document: TypedDocument }) {
     );
   if (missing.length === 0) return null;
   return (
-    <Alerte
-      tone="warning"
-      title="À compléter avant d’émettre"
-      text={`${missing.map((item) => FIRM_LABELS[item] ?? item).join(', ')}.`}
-      actionLabel="Ouvrir Paramètres › Cabinet"
-      actionHref="/parametres/cabinet"
-    />
+    <Alerte tone="warning" compact>
+      <span>
+        <strong>À compléter avant d’émettre</strong>, dans <Link to="/parametres/cabinet">Paramètres › Cabinet</Link> :{' '}
+        {missing.map((item) => FIRM_LABELS[item] ?? item).join(', ')}.
+      </span>
+    </Alerte>
   );
 }
 
@@ -216,24 +216,37 @@ export function Totals({ rows, grand }: { rows: { label: ReactNode; value: strin
   );
 }
 
+const PHONE = '(max-width: 639px)';
+const watchPhone = (changed: () => void) => {
+  const query = window.matchMedia?.(PHONE);
+  query?.addEventListener('change', changed);
+  return () => query?.removeEventListener('change', changed);
+};
 /**
- * Beside the sheet on a wide screen; under it otherwise, with the amount and the button kept in sight at the foot of the screen.
+ * Beside the sheet on a wide screen; under it otherwise, with the amount and the buttons kept in sight at the foot of the
+ * screen. A phone has room there for the issuance alone: the draft joins what is under the sheet.
  * `reason`: why it cannot be issued yet, in a few words.
  */
 export function SheetSide({
   children,
   total,
   reason,
-  button,
+  draft,
+  issue,
 }: {
-  children: ReactNode;
+  children?: ReactNode;
   total?: { label: string; value: string };
   reason?: string;
-  button: ReactNode;
+  draft: ReactNode;
+  issue: ReactNode;
 }) {
+  const phone = useSyncExternalStore(watchPhone, () => window.matchMedia?.(PHONE).matches ?? false);
   return (
     <div className={css.side}>
-      <div className={css.info}>{children}</div>
+      <div className={css.info}>
+        {children}
+        {phone && draft}
+      </div>
       <div className={css.bar}>
         {total && (
           <div className={css.barTotal}>
@@ -244,7 +257,10 @@ export function SheetSide({
         <span role="status" className={`${layout.hint} ${css.reason}`} hidden={!reason}>
           {reason}
         </span>
-        {button}
+        <div className={css.buttons}>
+          {!phone && draft}
+          {issue}
+        </div>
       </div>
     </div>
   );

@@ -309,6 +309,7 @@ export function DocumentSheet({
           }}
         />
       )}
+      <DocumentAlerts document={document} />
       <div className={css.workspace}>
         <Feuille label={`${definition.label} à remplir`}>
           <div ref={sheet} className={css.content}>
@@ -480,11 +481,10 @@ export function DocumentSheet({
         <SheetSide
           total={contract ? undefined : { label: 'Total TTC', value: money(totals.gross) }}
           reason={reason}
-          button={<Bouton label={definition.issue} disabled={incomplete || Boolean(reason)} onPress={issue} />}
+          draft={<Bouton variant="secondary" label="Enregistrer le brouillon" disabled={incomplete || unnamed >= 0} onPress={saveDraft} />}
+          issue={<Bouton label={definition.issue} disabled={incomplete || Boolean(reason)} onPress={issue} />}
         >
-          <DocumentAlerts document={document} />
           <DocumentButton title={title} document={document} />
-          <Bouton variant="secondary" label="Enregistrer le brouillon" disabled={incomplete || unnamed >= 0} onPress={saveDraft} />
           {isOwnTemplate(template.id) && (
             <Bouton variant="link" size="sm" label={`Modifier le modèle « ${template.label} »`} href={`/parametres/modeles/${template.id}`} />
           )}

@@ -37,7 +37,7 @@ import {
   GroupeRadio,
 } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -294,191 +294,207 @@ function Form({
     });
   };
   const missingFirm = Object.entries(data.firm).flatMap(([field, value]) => (value.trim() ? (value.match(PLACEHOLDER) ?? []) : [field]));
+  // On a phone the refusal is written under the sheet, or on its reason: it comes into view.
+  const alerts = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!failure) return;
+    const place = failure.kind === 'debtor' ? sheet.current?.querySelector('[aria-invalid="true"]') : alerts.current;
+    place?.scrollIntoView({ block: 'center' });
+  }, [failure, sheet]);
   const firmGaps = (failure?.kind === 'firm' && failure.missing.length ? failure.missing : missingFirm).map((item) => FIRM_LABELS[item] ?? item);
 
   const document = useDocument('/credit-notes/preview', { ...body(), followUp, number: data.nextNumber });
   const { words } = document;
   const clientName = softCapitals(invoice.client.legalName);
   const [, ...clientLines] = words?.client ?? [];
+  // As an invoice without a price; an amount that cannot be read is said on its line instead, once asked to issue.
+  const nothing = net === 0 && !lines.some((item) => item.problem);
   return (
-    <div className={css.workspace}>
-      <Feuille ton="bleue" label="Avoir à remplir">
-        <div ref={sheet} className={css.content}>
-          <SheetHead kind="Avoir" numberLabel="N° d’avoir" number={data.nextNumber} words={words} />
-          <Champ
-            label="Facture à corriger"
-            type="select"
-            value={invoice.id}
-            options={data.invoices.map((item) => ({
-              value: item.id,
-              label: `${item.number} · ${companyName(item.client.name, item.client.legalName)} · ${money(item.left)} TTC`,
-            }))}
-            help={`Émise le ${formatDate(invoice.issuedOn)} · ${settled ? `déduite du reversement du ${formatDate(invoice.settledOn!)}` : 'non réglée'} · ${
-              invoice.credited ? `${invoice.credited} avoir${invoice.credited > 1 ? 's' : ''} à ce jour` : 'aucun avoir à ce jour'
-            }`}
-            onChange={pick}
-          />
-          <Parties names={['Émetteur', 'Client']} issuer={words?.issuer ?? [data.firm.name, data.firm.address, data.firm.phone]}>
-            <strong>{clientName}</strong>
-            <PartyLines lines={clientLines} />
-          </Parties>
-          <GroupeRadio label="Étendue" value={scope} onChange={setScope} className={css.choices}>
-            {(
-              [
-                ['PARTIAL', 'Avoir partiel', 'Vous choisissez les montants'],
-                ['TOTAL', 'Avoir total', `Annule la facture : ${money(invoice.left)} TTC`],
-              ] as const
-            ).map(([id, label, hint]) => (
-              <label key={id} className={css.choice} data-on={scope === id || undefined}>
-                <span className={layout.inline}>
-                  <BoutonRadio value={id} />
-                  <strong>{label}</strong>
-                </span>
-                <span className={layout.hint}>{hint}</span>
-              </label>
-            ))}
-          </GroupeRadio>
-          <div onKeyDown={(event) => onLineKey(event, lines.length)} className={css.lines}>
-            <div className={`${css.line} ${css.credit} ${css.lineHead}`} aria-hidden>
-              <span>Ligne de la facture</span>
-              <span>Facturé HT</span>
-              <span>À créditer HT</span>
-            </div>
-            {lines.map((item, index) => (
-              <div key={item.line.id} data-line={index} className={`${css.line} ${css.credit}`}>
-                <span>
-                  <TexteIdentifiants text={item.line.label} />
-                </span>
-                <div className={css.amount}>
-                  <span className={css.caption}>Facturé HT</span>
-                  <span>{money(item.line.leftNet)}</span>
-                </div>
-                <div data-cell="credit">
-                  <span aria-hidden className={css.caption}>
-                    À créditer HT
-                  </span>
-                  <ChampNombre
-                    label={`À créditer, ${item.line.label}`}
-                    hideLabel
-                    kind="amount"
-                    min={0}
-                    suffix="€"
-                    value={item.text}
-                    readOnly={scope === 'TOTAL'}
-                    error={shown ? item.problem : undefined}
-                    onChange={(value) => setAmounts({ ...amounts, [item.line.id]: value })}
-                  />
-                </div>
-              </div>
-            ))}
-            {shown && errors.total && !lines.some((item) => item.problem) && (
-              <span role="alert" className={layout.danger}>
-                {errors.total}
-              </span>
-            )}
-          </div>
-          <Totals
-            rows={[
-              { label: 'Total HT', value: money(net) },
-              { label: 'TVA 20 %', value: money(vat) },
-            ]}
-            grand={{ label: 'Total de l’avoir TTC', value: money(gross) }}
-          />
-          <Champ
-            label="Motif"
-            type="textarea"
-            required
-            rows={2}
-            value={reason}
-            maxLength={1000}
-            help="Imprimé sur l’avoir. Citez le dossier, jamais le nom du débiteur."
-            error={
-              failure?.kind === 'debtor' ? 'Le motif contient le nom d’un débiteur : citez plutôt la référence du dossier.' : shown ? errors.reason : undefined
-            }
-            onChange={(value) => {
-              setReason(value);
-              if (failure?.kind === 'debtor') setFailure(null);
-            }}
-          />
-          <div className={css.fields}>
-            <h3>Suite</h3>
-            {settled ? (
-              <GroupeRadio label="Suite" value={followUp} onChange={setChosen} className={css.choices}>
-                {(
-                  [
-                    ['NEXT_REMITTANCE', data.nextRemittance ? `Ajouté au lot du ${formatDate(data.nextRemittance)}` : 'Ajouté au prochain lot'],
-                    ['TRANSFER', 'Remboursé à part, à la main'],
-                  ] as const
-                ).map(([id, hint]) => (
-                  <label key={id} className={css.choice} data-on={followUp === id || undefined}>
-                    <span className={layout.inline}>
-                      <BoutonRadio value={id} />
-                      <strong>{CREDIT_NOTE_FOLLOW_UP_LABELS[id]}</strong>
-                    </span>
-                    <span className={layout.hint}>{hint}</span>
-                  </label>
-                ))}
-              </GroupeRadio>
-            ) : (
-              <span className={layout.text}>
-                <strong>Déduit de la facture</strong>
-                <span className={layout.hint}>Le reste à payer diminue d’autant.</span>
-              </span>
-            )}
-          </div>
-          {templates.length > 0 && (
+    <>
+      {failure?.kind !== 'firm' && <DocumentAlerts document={document} />}
+      <div className={css.workspace}>
+        <Feuille ton="bleue" label="Avoir à remplir">
+          <div ref={sheet} className={css.content}>
+            <SheetHead kind="Avoir" numberLabel="N° d’avoir" number={data.nextNumber} words={words} />
             <Champ
-              label="Modèle"
+              label="Facture à corriger"
               type="select"
-              value={templateId ?? ''}
-              options={[{ value: '', label: 'Avoir' }, ...templates.map((item) => ({ value: item.id, label: item.label }))]}
-              onChange={setWanted}
+              value={invoice.id}
+              options={data.invoices.map((item) => ({
+                value: item.id,
+                label: `${item.number} · ${companyName(item.client.name, item.client.legalName)} · ${money(item.left)} TTC`,
+              }))}
+              help={`Émise le ${formatDate(invoice.issuedOn)} · ${settled ? `déduite du reversement du ${formatDate(invoice.settledOn!)}` : 'non réglée'} · ${
+                invoice.credited ? `${invoice.credited} avoir${invoice.credited > 1 ? 's' : ''} à ce jour` : 'aucun avoir à ce jour'
+              }`}
+              onChange={pick}
             />
-          )}
-          {/* Its reason and its follow-up are the fields above. */}
-          <Words blocks={(words?.after ?? []).filter((block) => !block.boxed)} waiting={document.waiting} />
-        </div>
-      </Feuille>
-      <SheetSide total={{ label: 'Total de l’avoir TTC', value: money(gross) }} button={<Bouton label="Émettre l’avoir" onPress={issue} />}>
-        {failure?.kind !== 'firm' && <DocumentAlerts document={document} />}
-        {failure?.kind === 'firm' && (
-          <Alerte
-            tone="danger"
-            title="Identité du cabinet incomplète"
-            text={
-              firmGaps.length
-                ? `${firmGaps.join(', ')} : à saisir dans Paramètres › Cabinet.`
-                : 'Une valeur de l’identité du cabinet manque : à compléter dans Paramètres › Cabinet.'
-            }
-            actionLabel="Ouvrir Paramètres"
-            actionHref="/parametres/cabinet"
-          />
-        )}
-        {failure?.kind === 'changed' && (
-          <Alerte
-            tone="warning"
-            title="Un autre avoir vient d’être émis"
-            text="La facture a changé depuis l’affichage. Vérifiez le reste facturé avant de continuer."
-            actionLabel="Recharger"
-            onAction={onReload}
-          />
-        )}
-        {failure?.kind === 'error' && (
-          <Alerte
-            tone="danger"
-            title="L’avoir n’a pas été émis."
-            text="Aucun numéro n’a été attribué. Votre saisie est conservée : réessayez."
-            actionLabel="Réessayer"
-            onAction={issue}
-          />
-        )}
-        <DocumentButton title={`Avoir ${data.nextNumber}`} document={document} />
-        <Bouton variant="secondary" label="Enregistrer le brouillon" onPress={() => void saveDraft().catch(() => setFailure({ kind: 'error' }))} />
-        <span className={layout.hint}>
-          Reste facturé sur <Identifiant value={invoice.number} /> : {money(invoice.left - gross)}
-        </span>
-      </SheetSide>
-    </div>
+            <Parties names={['Émetteur', 'Client']} issuer={words?.issuer ?? [data.firm.name, data.firm.address, data.firm.phone]}>
+              <strong>{clientName}</strong>
+              <PartyLines lines={clientLines} />
+            </Parties>
+            <GroupeRadio label="Étendue" value={scope} onChange={setScope} className={css.choices}>
+              {(
+                [
+                  ['PARTIAL', 'Avoir partiel', 'Vous choisissez les montants'],
+                  ['TOTAL', 'Avoir total', `Annule la facture : ${money(invoice.left)} TTC`],
+                ] as const
+              ).map(([id, label, hint]) => (
+                <label key={id} className={css.choice} data-on={scope === id || undefined}>
+                  <span className={layout.inline}>
+                    <BoutonRadio value={id} />
+                    <strong>{label}</strong>
+                  </span>
+                  <span className={layout.hint}>{hint}</span>
+                </label>
+              ))}
+            </GroupeRadio>
+            <div onKeyDown={(event) => onLineKey(event, lines.length)} className={css.lines}>
+              <div className={`${css.line} ${css.credit} ${css.lineHead}`} aria-hidden>
+                <span>Ligne de la facture</span>
+                <span>Facturé HT</span>
+                <span>À créditer HT</span>
+              </div>
+              {lines.map((item, index) => (
+                <div key={item.line.id} data-line={index} className={`${css.line} ${css.credit}`}>
+                  <span>
+                    <TexteIdentifiants text={item.line.label} />
+                  </span>
+                  <div className={css.amount}>
+                    <span className={css.caption}>Facturé HT</span>
+                    <span>{money(item.line.leftNet)}</span>
+                  </div>
+                  <div data-cell="credit">
+                    <span aria-hidden className={css.caption}>
+                      À créditer HT
+                    </span>
+                    <ChampNombre
+                      label={`À créditer, ${item.line.label}`}
+                      hideLabel
+                      kind="amount"
+                      min={0}
+                      suffix="€"
+                      value={item.text}
+                      readOnly={scope === 'TOTAL'}
+                      error={shown ? item.problem : undefined}
+                      onChange={(value) => setAmounts({ ...amounts, [item.line.id]: value })}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Totals
+              rows={[
+                { label: 'Total HT', value: money(net) },
+                { label: 'TVA 20 %', value: money(vat) },
+              ]}
+              grand={{ label: 'Total de l’avoir TTC', value: money(gross) }}
+            />
+            <Champ
+              label="Motif"
+              type="textarea"
+              required
+              rows={2}
+              value={reason}
+              maxLength={1000}
+              help="Imprimé sur l’avoir. Citez le dossier, jamais le nom du débiteur."
+              error={
+                failure?.kind === 'debtor'
+                  ? 'Le motif contient le nom d’un débiteur : citez plutôt la référence du dossier.'
+                  : shown
+                    ? errors.reason
+                    : undefined
+              }
+              onChange={(value) => {
+                setReason(value);
+                if (failure?.kind === 'debtor') setFailure(null);
+              }}
+            />
+            <div className={css.fields}>
+              <h3>Suite</h3>
+              {settled ? (
+                <GroupeRadio label="Suite" value={followUp} onChange={setChosen} className={css.choices}>
+                  {(
+                    [
+                      ['NEXT_REMITTANCE', data.nextRemittance ? `Ajouté au lot du ${formatDate(data.nextRemittance)}` : 'Ajouté au prochain lot'],
+                      ['TRANSFER', 'Remboursé à part, à la main'],
+                    ] as const
+                  ).map(([id, hint]) => (
+                    <label key={id} className={css.choice} data-on={followUp === id || undefined}>
+                      <span className={layout.inline}>
+                        <BoutonRadio value={id} />
+                        <strong>{CREDIT_NOTE_FOLLOW_UP_LABELS[id]}</strong>
+                      </span>
+                      <span className={layout.hint}>{hint}</span>
+                    </label>
+                  ))}
+                </GroupeRadio>
+              ) : (
+                <span className={layout.text}>
+                  <strong>Déduit de la facture</strong>
+                  <span className={layout.hint}>Le reste à payer diminue d’autant.</span>
+                </span>
+              )}
+            </div>
+            {templates.length > 0 && (
+              <Champ
+                label="Modèle"
+                type="select"
+                value={templateId ?? ''}
+                options={[{ value: '', label: 'Avoir' }, ...templates.map((item) => ({ value: item.id, label: item.label }))]}
+                onChange={setWanted}
+              />
+            )}
+            {/* Its reason and its follow-up are the fields above. */}
+            <Words blocks={(words?.after ?? []).filter((block) => !block.boxed)} waiting={document.waiting} />
+          </div>
+        </Feuille>
+        <SheetSide
+          total={{ label: 'Total de l’avoir TTC', value: money(gross) }}
+          reason={nothing ? errors.total : undefined}
+          draft={<Bouton variant="secondary" label="Enregistrer le brouillon" onPress={() => void saveDraft().catch(() => setFailure({ kind: 'error' }))} />}
+          issue={<Bouton label="Émettre l’avoir" disabled={nothing} onPress={issue} />}
+        >
+          <div ref={alerts} className={css.info} hidden={!failure || failure.kind === 'debtor'}>
+            {failure?.kind === 'firm' && (
+              <Alerte
+                tone="danger"
+                title="Identité du cabinet incomplète"
+                text={
+                  firmGaps.length
+                    ? `${firmGaps.join(', ')} : à saisir dans Paramètres › Cabinet.`
+                    : 'Une valeur de l’identité du cabinet manque : à compléter dans Paramètres › Cabinet.'
+                }
+                actionLabel="Ouvrir Paramètres"
+                actionHref="/parametres/cabinet"
+              />
+            )}
+            {failure?.kind === 'changed' && (
+              <Alerte
+                tone="warning"
+                title="Un autre avoir vient d’être émis"
+                text="La facture a changé depuis l’affichage. Vérifiez le reste facturé avant de continuer."
+                actionLabel="Recharger"
+                onAction={onReload}
+              />
+            )}
+            {failure?.kind === 'error' && (
+              <Alerte
+                tone="danger"
+                title="L’avoir n’a pas été émis."
+                text="Aucun numéro n’a été attribué. Votre saisie est conservée : réessayez."
+                actionLabel="Réessayer"
+                onAction={issue}
+              />
+            )}
+          </div>
+          <DocumentButton title={`Avoir ${data.nextNumber}`} document={document} />
+          <span className={layout.hint}>
+            Reste facturé sur <Identifiant value={invoice.number} /> : {money(invoice.left - gross)}
+          </span>
+        </SheetSide>
+      </div>
+    </>
   );
 }
 

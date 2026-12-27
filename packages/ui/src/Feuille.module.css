@@ -18,6 +18,11 @@
   --border: var(--data-1);
   --border-strong: var(--ardoise);
 }
+@media (max-width: 1199px) {
+  .feuille {
+    padding: var(--sp-6);
+  }
+}
 @media (max-width: 767px) {
   .feuille {
     padding: var(--sp-5) var(--sp-4);

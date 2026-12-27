@@ -15,6 +15,25 @@
     grid-auto-columns: minmax(0, 1fr);
   }
 }
+/* A shorter window: one row there too, the names alone; two by two on a phone. */
+@media (max-width: 1199px) {
+  .creator > :first-child [role='radio'] {
+    align-items: center;
+  }
+  .creator > :first-child [role='radio'] strong + span {
+    display: none;
+  }
+}
+@media (min-width: 640px) and (max-width: 1199px) {
+  .creator {
+    gap: var(--sp-4);
+  }
+  .creator > :first-child [role='radiogroup'] {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
 /* The list, under a figure pressed in the statistics: below the sticky bar of the application. */
 .target {
   scroll-margin-top: var(--sp-8);

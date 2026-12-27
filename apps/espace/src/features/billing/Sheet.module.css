@@ -13,7 +13,7 @@
   flex-direction: column;
   gap: var(--sp-4);
 }
-.info {
+.info:not([hidden]) {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -43,6 +43,11 @@
   white-space: nowrap;
   color: var(--text);
 }
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
 @media (max-width: 1199px) {
   .workspace {
     grid-template-columns: minmax(0, 960px);
@@ -51,21 +56,37 @@
   .side {
     display: contents;
   }
-  /* One row, so that it hides little of the sheet: the amount, then the button. */
+  /* One row at the very foot, so that it hides little of the sheet: the amount, what is missing, the buttons. */
   .bar {
     position: sticky;
-    bottom: var(--sp-3);
+    bottom: 0;
     z-index: 5;
-    flex-flow: row wrap;
+    flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-1) var(--sp-3);
+    gap: var(--sp-3);
     padding: var(--sp-2) var(--sp-3);
+    padding-bottom: max(var(--sp-2), env(safe-area-inset-bottom));
+    border-radius: var(--r-md) var(--r-md) 0 0;
     box-shadow: var(--shadow-md);
   }
   .barTotal {
     flex-direction: column;
+    align-items: flex-start;
     gap: 0;
+  }
+  .barTotal strong {
+    line-height: 1.2;
+  }
+  .buttons {
+    flex-direction: row;
+    margin-left: auto;
+  }
+}
+/* On a phone, what is missing goes under the amount and the button. */
+@media (max-width: 639px) {
+  .bar {
+    flex-wrap: wrap;
+    row-gap: var(--sp-1);
   }
   .reason {
     order: 1;
