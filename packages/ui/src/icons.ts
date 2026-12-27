@@ -48,6 +48,7 @@ import {
   IconFilter,
   IconGavel,
   IconHelpCircle,
+  IconInbox,
   IconInfoCircle,
   IconItalic,
   IconKey,
@@ -105,6 +106,7 @@ import {
   IconSquare,
   IconSquares,
   IconZoomIn,
+  IconWallet,
 } from '@tabler/icons-react';
 
 /**
@@ -153,6 +155,8 @@ export const ICONS = {
   users: IconUsers,
   building: IconBuilding,
   euro: IconCurrencyEuro,
+  wallet: IconWallet,
+  inbox: IconInbox,
   file: IconFileText,
   scale: IconScale,
   chart: IconChartBar,
@@ -282,6 +286,7 @@ export const ICON_FAMILIES: { label: string; icons: IconName[] }[] = [
     label: 'Recouvrement',
     icons: [
       'euro',
+      'wallet',
       'cheque',
       'bank',
       'invoice',
@@ -303,6 +308,7 @@ export const ICON_FAMILIES: { label: string; icons: IconName[] }[] = [
     icons: [
       'file',
       'import',
+      'inbox',
       'write',
       'image',
       'list',

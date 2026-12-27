@@ -1,126 +1,167 @@
-/* The navy bar of the application, then white tiles on a light grey (natif.css). */
+/* Two cards on the desktop, as the widgets of the Android application (27/12/2026): the window itself is transparent. */
 .root {
   --target: 28px;
   box-sizing: border-box;
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-lg);
-  background: var(--ground);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2h);
   color: var(--text);
   font-size: var(--fs-sm);
 }
-.root p {
+.root :is(p, dl, dd) {
   margin: 0;
 }
-/* The window moves by its head. */
+.card {
+  box-sizing: border-box;
+  padding: var(--sp-2h) var(--sp-3h) var(--sp-3h);
+  /* Its edge is all that parts it from a white window behind it. */
+  border: 1px solid var(--border);
+  border-radius: calc(2 * var(--r-lg));
+  background: var(--surface);
+}
+/* The window moves by its heads. */
 .root .head {
   display: flex;
   align-items: center;
-  gap: var(--sp-0h);
-  padding: var(--sp-1h) var(--sp-1h) var(--sp-1h) var(--sp-3h);
+  gap: var(--sp-1);
+  min-height: var(--control-md);
+  margin-bottom: var(--sp-1h);
+  padding: 0;
   border: 0;
-  background: var(--brand-marine);
-  color: var(--on-dark);
+  background: none;
 }
 :global(:root) .root .title {
   flex: 1;
-  margin: 0 0 0 var(--sp-2);
-  color: var(--on-dark);
+  margin: 0 0 0 var(--sp-1h);
+  color: var(--text);
   font-size: var(--fs-base);
   font-weight: 600;
 }
-.tool {
+.when {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+/* What rules the widget itself takes the place of the time, under the mouse or with the keyboard. */
+.tools {
+  display: none;
+}
+.card:is(:hover, :focus-within) .tools {
+  display: flex;
+}
+.card:is(:hover, :focus-within) .when:has(+ .tools) {
+  display: none;
+}
+@media (hover: none) {
+  .tools {
+    display: flex;
+  }
+  .when:has(+ .tools) {
+    display: none;
+  }
+}
+.tool,
+.search {
   display: flex;
   align-items: center;
   justify-content: center;
   width: var(--control-xs);
   height: var(--control-xs);
-  border-radius: var(--r-sm);
-  color: var(--on-dark-2);
-}
-.tool:hover {
-  background: var(--veil-18);
-  color: var(--on-dark);
-}
-.tool[aria-pressed='true'] {
-  background: var(--veil-18);
-  color: var(--on-dark);
-}
-.month,
-.todo button {
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
-.month {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  margin: var(--sp-2) var(--sp-2) 0;
-  padding: var(--sp-3);
-}
-.figure {
+  border-radius: var(--r-full);
   color: var(--text-2);
 }
-.figure strong {
+.search {
+  width: var(--control-md);
+  height: var(--control-md);
+  margin-left: var(--sp-1);
+  background: var(--surface-3);
   color: var(--marine-text);
-  font-size: var(--fs-2xl);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.015em;
 }
-.more,
-.foot {
-  color: var(--text-2);
-  font-size: var(--fs-xs);
-}
-.facts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-2);
-  margin: var(--sp-1) 0 0;
-  padding-top: var(--sp-2h);
-  border-top: 1px solid var(--line);
-}
-.facts dt {
-  color: var(--text-2);
-  font-size: var(--fs-xs);
-}
-.facts dd {
-  margin: 0;
-  font-size: var(--fs-base);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.facts [data-late] dd {
-  color: var(--danger-fg);
+.tool:hover,
+.tool[aria-pressed='true'] {
+  background: var(--surface-3);
+  color: var(--marine-text);
 }
 .todo {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-1h);
-  padding: var(--sp-1h) var(--sp-2) 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
 }
-/* Its picture and its number on one line, its name under them. */
-.todo button {
+.tile {
   display: grid;
-  grid-template-columns: auto 1fr;
-  align-content: start;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: var(--sp-1h);
-  padding: var(--sp-2);
+  gap: var(--sp-1) var(--sp-2);
+  padding: var(--sp-3) var(--sp-3) var(--sp-2h) var(--sp-3h);
+  border-radius: var(--r-lg);
+  background: var(--t-bg);
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+}
+/* As quiet as on the phone: marine on its palest blue. */
+.tile[data-tone='marine'] {
+  background: var(--bleu-pale);
+}
+.tile > strong {
+  color: var(--t-fg);
+  font-size: var(--fs-3xl);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.tile > .mark {
+  width: var(--sp-8);
+  height: var(--sp-8);
+  background: var(--surface);
+}
+.tile:hover {
+  filter: none;
+  box-shadow: inset 0 0 0 1px var(--t-border);
+}
+.label {
+  grid-column: 1 / -1;
+}
+.row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--sp-1);
+}
+dl.row {
+  margin-top: var(--sp-2);
+}
+/* The disc and the number on one line, centred over the name. */
+.count {
+  display: grid;
+  grid-template-columns: 1fr auto auto 1fr;
+  align-items: center;
+  gap: var(--sp-0h) var(--sp-1h);
+  min-width: 0;
+  padding: var(--sp-1) 0;
+  border-radius: var(--r-md);
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-xs);
-  text-align: left;
+  text-align: center;
 }
-/* Five of them for who validates no deposit: the last one takes the place left. */
-.todo button:last-child:nth-child(5) {
-  grid-column: span 2;
-}
-.todo button:hover {
-  border-color: var(--border-strong);
+button.count:hover {
+  background: var(--surface-3);
   filter: none;
+}
+.count > .mark {
+  grid-column: 2;
+}
+.count :is(strong, dd) {
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.count[data-none] strong {
+  color: var(--text-2);
+  font-weight: 400;
 }
 .mark {
   display: flex;
@@ -128,22 +169,37 @@
   justify-content: center;
   width: var(--sp-6);
   height: var(--sp-6);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-full);
   background: var(--t-bg);
   color: var(--t-fg);
 }
-.todo strong {
-  color: var(--text);
-  font-size: var(--fs-md);
+.month {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-3h);
+  border-radius: var(--r-lg);
+  background: var(--t-bg);
+}
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--sp-2);
+  color: var(--text-2);
+}
+.figure strong {
+  color: var(--t-fg);
+  font-size: var(--fs-3xl);
+  font-weight: 700;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
-.label {
-  grid-column: 1 / -1;
-}
-.todo [data-none] strong {
+.more {
   color: var(--text-2);
-  font-weight: 400;
+  font-size: var(--fs-xs);
 }
-.foot {
-  padding: var(--sp-2) var(--sp-3h);
+.lost {
+  color: var(--text-2);
 }

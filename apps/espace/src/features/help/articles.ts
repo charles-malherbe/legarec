@@ -374,15 +374,15 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Cliquez sur « Ouvrir le widget », en bas de la fenêtre, ou sur « Widget » dans le menu de l’icône Legarec, près de l’heure.',
-              'Une petite fenêtre s’ouvre : le mois en cours, puis ce qui est à traiter (relances du jour, appels en file, e-mails et SMS non lus, contentieux ; pour le Directeur et le Responsable, dépôts à valider). Cliquez sur un chiffre pour ouvrir sa page.',
-              'Déplacez-la par son titre. Elle garde sa place et s’ouvre à chaque connexion, jusqu’à « Fermer le widget ».',
+              'Deux cartes s’ouvrent, comme les widgets de l’application Android. « À traiter » : relances du jour en grand, à côté des dépôts à valider (Directeur et Responsable) ou des appels en file, puis appels, e-mails et SMS non lus, contentieux. L’autre carte : le mois en cours et son objectif, les débiteurs, les retards de plus de 30 jours et le délai moyen. Cliquez sur un chiffre à traiter pour ouvrir sa page, sur la loupe pour rechercher un débiteur.',
+              'Déplacez le widget par le titre d’une carte. Il garde sa place et s’ouvre à chaque connexion, jusqu’à « Fermer le widget ».',
             ],
           },
           {
             kind: 'list',
             items: [
               'Le Directeur voit les chiffres du cabinet, le Responsable ceux de son équipe, un gestionnaire ceux de ses dossiers : les mêmes que sur le [Tableau de bord](/).',
-              'L’œil montre ou masque les montants. Ils sont masqués au départ : toute personne qui passe devant l’écran peut lire le widget. Aucun nom de débiteur n’y figure.',
+              'Passez la souris sur « À traiter » pour voir l’œil, l’épingle et la croix, à la place de l’heure de lecture. L’œil montre ou masque les montants. Ils sont masqués au départ : toute personne qui passe devant l’écran peut lire le widget. Aucun nom de débiteur n’y figure.',
               'L’épingle garde le widget devant les autres fenêtres, ou le laisse passer derrière.',
               'Les chiffres se mettent à jour chaque minute. Le widget disparaît quand Legarec se verrouille ou se ferme.',
             ],

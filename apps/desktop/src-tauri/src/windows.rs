@@ -411,7 +411,7 @@ pub fn widget(app: &AppHandle) {
             let preferences = lock(&state.preferences);
             (preferences.widget_on_top, preferences.widget_at)
         };
-        let Ok(window) = floating(window(&app, WIDGET, "/"), 320.0, 330.0).always_on_top(on_top).focused(false).build() else { return };
+        let Ok(window) = floating(window(&app, WIDGET, "/"), 360.0, 440.0).always_on_top(on_top).focused(false).build() else { return };
         place(&window, at);
         window.on_window_event({
             let app = app.clone();

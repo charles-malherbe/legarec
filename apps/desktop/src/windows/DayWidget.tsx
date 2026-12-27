@@ -31,34 +31,57 @@ export function shortEuros(cents: number): string {
 function wordsOf({ periods: { month }, outstanding, debtors, overdue30, overdue30Sub, dsoDays }: Dashboard, amounts: boolean) {
   const share = month.targetRatio === null ? null : Math.round(month.targetRatio);
   const goal = share === null ? null : `${share} % de l’objectif`;
+  const facts: { label: string; value: string; icon: IconName; tone: Tone }[] = [
+    amounts
+      ? { label: 'Encours', value: shortEuros(outstanding), icon: 'wallet', tone: 'marine' }
+      : { label: 'Débiteurs', value: debtors.toLocaleString('fr-FR'), icon: 'wallet', tone: 'marine' },
+    // « 23 dossiers »: the number alone.
+    { label: 'Retard +30 j', value: amounts ? shortEuros(overdue30) : overdue30Sub.replace(/\s\D+$/u, ''), icon: 'alert', tone: 'danger' },
+    { label: 'Délai moyen', value: `${dsoDays} j`, icon: 'clock', tone: 'warning' },
+  ];
   return {
     share,
+    facts,
     month: amounts
       ? { value: formatCents(month.recovered, { decimals: 'never' }), label: 'recouvrés ce mois', more: [goal, month.recoveredSub].filter(Boolean).join(' · ') }
       : share === null
         ? { value: month.recoveredSub, label: 'ce mois', more: '' }
-        : { value: `${share} %`, label: 'de l’objectif du mois', more: month.recoveredSub },
-    facts: [
-      amounts ? { label: 'Encours', value: shortEuros(outstanding) } : { label: 'Débiteurs', value: debtors.toLocaleString('fr-FR') },
-      // « 23 dossiers »: the number alone.
-      { label: 'Retard + 30 j', late: true, value: amounts ? shortEuros(overdue30) : overdue30Sub.replace(/\s\D+$/u, '') },
-      { label: 'Délai moyen', value: `${dsoDays} j` },
-    ],
+        : { value: `${share} %`, label: 'de l’objectif du mois', more: `${month.recoveredSub} ce mois` },
   };
 }
 
-/** After the calls, the deposits that wait: the dashboard counts them, for whoever may take them. */
-const todoOf = ({ day, counts }: Read): { label: string; count: number; page: string; icon: IconName; tone: Tone }[] => [
-  ...COUNTERS.slice(0, 2).map(({ key, ...line }) => ({ ...line, count: counts[key] })),
-  ...(day.depositsWaiting === null
-    ? []
-    : [{ label: 'Dépôts à valider', count: day.depositsWaiting, page: '/debiteurs?onglet=depots', icon: 'building' as const, tone: 'marine' as const }]),
-  ...COUNTERS.slice(2).map(({ key, ...line }) => ({ ...line, count: counts[key] })),
-];
+interface Line {
+  /** Read by a screen reader and in the tip: the counters are short on the screen. */
+  name: string;
+  short: string;
+  count: number;
+  page: string;
+  icon: IconName;
+  tone: Tone;
+}
+const SHORT = { callQueue: 'Appels', unreadEmails: 'E-mails', unreadSms: 'SMS', litigationUrgent: 'Contentieux', remindersToday: 'relances du jour' } as const;
+/** The two that press, large: the reminders of the day, and the deposits for whoever may take them, or else the calls. */
+function linesOf({ day, counts }: Read): { large: Line[]; small: Line[] } {
+  const [reminders, ...others] = COUNTERS.map(({ key, label, ...line }): Line => {
+    const count = counts[key];
+    return { ...line, count, name: label, short: key === 'remindersToday' && count < 2 ? 'relance du jour' : SHORT[key] };
+  });
+  if (day.depositsWaiting === null)
+    return { large: [reminders!, { ...others[0]!, short: others[0]!.count < 2 ? 'appel en file' : 'appels en file' }], small: others.slice(1) };
+  const deposits: Line = {
+    name: 'Dépôts à valider',
+    short: day.depositsWaiting < 2 ? 'dépôt à valider' : 'dépôts à valider',
+    count: day.depositsWaiting,
+    page: '/debiteurs?onglet=depots',
+    icon: 'inbox',
+    tone: 'marine',
+  };
+  return { large: [reminders!, deposits], small: others };
+}
 
 /**
- * The widget (26/12/2026, request of the user): the day of the Director or of a manager in a small window, over the others or
- * behind them. No name of a debtor, and nothing kept: closed with the session, its window is destroyed by the native side.
+ * The widget (26/12/2026, request of the user; the two cards of the Android widgets since 27/12/2026): the day of the Director or
+ * of a manager in a small window, over the others or behind them. No name of a debtor, and nothing kept: closed with the session, its window is destroyed by the native side.
  */
 export function DayWidget({ about }: { about: About }) {
   const box = useFit<HTMLElement>();
@@ -86,61 +109,111 @@ export function DayWidget({ about }: { about: About }) {
     };
   }, []);
   const words = read && wordsOf(read.day, widgetAmounts);
+  const lines = read && linesOf(read);
+  const when = read && `${failed ? 'Hors connexion · ' : ''}Lu à ${clock.format(read.at)}`;
+  const tools = (
+    <span className={css.tools}>
+      <Tool
+        icon={widgetAmounts ? 'eye-off' : 'eye'}
+        label={widgetAmounts ? 'Masquer les montants' : 'Montrer les montants'}
+        onPress={() => native.widget({ ...kept, widgetAmounts: !widgetAmounts })}
+      />
+      <Tool icon="pin" label="Toujours devant" pressed={widgetOnTop} onPress={() => native.widget({ ...kept, widgetOnTop: !widgetOnTop })} />
+      <Tool icon="x" label="Fermer le widget" onPress={() => native.widget({ ...kept, widget: false })} />
+    </span>
+  );
   return (
     <main ref={box} aria-label="Widget" className={css.root}>
-      <header data-tauri-drag-region="deep" data-dark className={css.head}>
-        <Initiale label="" />
-        <h1 className={css.title}>{read ? WHOSE[read.day.scope] : 'Legarec'}</h1>
-        <Tool
-          icon={widgetAmounts ? 'eye-off' : 'eye'}
-          label={widgetAmounts ? 'Masquer les montants' : 'Montrer les montants'}
-          onPress={() => native.widget({ ...kept, widgetAmounts: !widgetAmounts })}
-        />
-        <Tool icon="pin" label="Toujours devant" pressed={widgetOnTop} onPress={() => native.widget({ ...kept, widgetOnTop: !widgetOnTop })} />
-        <Tool icon="x" label="Fermer le widget" onPress={() => native.widget({ ...kept, widget: false })} />
-      </header>
-      {read && words ? (
-        <>
-          <section aria-label="Chiffres du mois" className={css.month}>
+      <section aria-labelledby="widget-day" className={css.card}>
+        <header data-tauri-drag-region="deep" className={css.head}>
+          <Initiale label="" />
+          <h1 id="widget-day" className={css.title}>
+            À traiter
+          </h1>
+          <span role="status" className={css.when}>
+            {when ?? (failed ? '' : 'Lecture des chiffres…')}
+          </span>
+          {tools}
+          <BoutonLibre className={css.search} aria-label="Rechercher un débiteur" title="Rechercher un débiteur" onClick={() => native.search()}>
+            <Icone icon="search" size={18} />
+          </BoutonLibre>
+        </header>
+        {lines ? (
+          <nav aria-label="À traiter" className={css.todo}>
+            {lines.large.map(({ name, short, count, page, icon, tone }) => (
+              <BoutonLibre
+                key={page}
+                className={`${tones.tone} ${css.tile}`}
+                data-tone={count === 0 ? 'neutral' : tone}
+                aria-label={`${name} : ${count}`}
+                onClick={() => native.openPage(page)}
+              >
+                <strong>{count.toLocaleString('fr-FR')}</strong>
+                <Mark icon={icon} />
+                <span className={css.label}>{short}</span>
+              </BoutonLibre>
+            ))}
+            <span className={css.row}>
+              {lines.small.map(({ name, short, count, page, icon, tone }) => (
+                <BoutonLibre
+                  key={page}
+                  className={css.count}
+                  aria-label={`${name} : ${count}`}
+                  title={name}
+                  data-none={count === 0 || undefined}
+                  onClick={() => native.openPage(page)}
+                >
+                  <Mark icon={icon} tone={count === 0 ? 'neutral' : tone} />
+                  <strong>{count.toLocaleString('fr-FR')}</strong>
+                  <span className={css.label}>{short}</span>
+                </BoutonLibre>
+              ))}
+            </span>
+          </nav>
+        ) : (
+          failed && <p className={css.lost}>Les chiffres n’ont pas pu être lus. Nouvel essai dans une minute.</p>
+        )}
+      </section>
+      {read && words && (
+        <section aria-labelledby="widget-month" className={css.card}>
+          <header data-tauri-drag-region="deep" className={css.head}>
+            <Initiale label="" />
+            <h2 id="widget-month" className={css.title}>
+              {WHOSE[read.day.scope]}
+            </h2>
+            <span className={css.when}>{when}</span>
+          </header>
+          <div className={`${tones.tone} ${css.month}`} data-tone="success">
             <p className={css.figure}>
-              <strong>{words.month.value}</strong> {words.month.label}
+              <strong>{words.month.value}</strong> <span>{words.month.label}</span>
             </p>
             {words.share !== null && <Progression value={words.share} label="Objectif du mois" size="md" tone="success" />}
             {words.month.more && <p className={css.more}>{words.month.more}</p>}
-            <dl className={css.facts}>
-              {words.facts.map(({ label, value, late }) => (
-                <div key={label} data-late={late}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-          <nav aria-label="À traiter" className={css.todo}>
-            {todoOf(read).map(({ label, count, page, icon, tone }) => (
-              <BoutonLibre key={page} data-none={count === 0 || undefined} onClick={() => native.openPage(page)}>
-                <span aria-hidden className={`${tones.tone} ${css.mark}`} data-tone={count === 0 ? 'neutral' : tone}>
-                  <Icone icon={icon} size={16} />
-                </span>
-                <strong>{count.toLocaleString('fr-FR')}</strong>
-                <span className={css.label}>{label}</span>
-              </BoutonLibre>
+          </div>
+          <dl className={css.row}>
+            {words.facts.map(({ label, value, icon, tone }) => (
+              <div key={label} className={css.count}>
+                <Mark icon={icon} tone={tone} />
+                <dd>{value}</dd>
+                <dt className={css.label}>{label}</dt>
+              </div>
             ))}
-          </nav>
-          <p role="status" className={css.foot}>
-            {failed ? 'Hors connexion · chiffres de' : 'Mis à jour à'} {clock.format(read.at)}
-          </p>
-        </>
-      ) : (
-        <p role="status" className={css.foot}>
-          {failed ? 'Les chiffres n’ont pas pu être lus. Nouvel essai dans une minute.' : 'Lecture des chiffres…'}
-        </p>
+          </dl>
+        </section>
       )}
     </main>
   );
 }
 
-/** A button of the navy bar. */
+/** The picture of a subject on its disc, in the colour it has everywhere. */
+function Mark({ icon, tone }: { icon: IconName; tone?: Tone }) {
+  return (
+    <span aria-hidden className={`${tone ? tones.tone : ''} ${css.mark}`} data-tone={tone}>
+      <Icone icon={icon} size={16} />
+    </span>
+  );
+}
+
 function Tool({ icon, label, pressed, onPress }: { icon: IconName; label: string; pressed?: boolean; onPress: () => void }) {
   return (
     <BoutonLibre className={css.tool} aria-label={label} title={label} aria-pressed={pressed} onClick={onPress}>
