@@ -449,7 +449,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Dans le menu, une pastille bleue compte les messages non lus à côté de « E-mails » (messagerie du cabinet) et de « Conversations SMS ». Menu réduit, elle reste sur l’icône. Au-delà de 99, elle affiche « 99+ », et elle disparaît quand tout est lu. « Mes messageries » a la sienne dans leur onglet.',
+              'Dans le menu, une pastille bleue compte les messages non lus à côté de « E-mails » (messagerie du cabinet) et de « Conversations SMS ». Menu réduit, elle reste sur l’icône, et le nom affiché au survol dit le nombre ; quand un groupe du menu est refermé, son titre porte le total de ce qui attend dedans. Au-delà de 99, elle affiche « 99+ », et elle disparaît quand tout est lu. « Mes messageries » a la sienne dans leur onglet.',
               'Une notification annonce les nouveaux e-mails de la messagerie du cabinet, sans montrer qui écrit. Cliquez dessus pour ouvrir [E-mails](/e-mails).',
               'Pour écrire : clic droit sur l’icône de Legarec dans la barre des tâches ou le Dock, puis « Écrire un e-mail ». Une adresse tapée dans la recherche rapide, ou sélectionnée puis cliquée à droite, ouvre aussi un nouveau message.',
               'Legarec peut s’ouvrir quand vous cliquez sur une adresse e-mail dans une autre application. Windows : Paramètres › Applications › Applications par défaut, puis Legarec. Mac : Mail › Réglages › Général, « Logiciel de courrier par défaut ». Le message est prêt, et ne part que si vous l’envoyez.',
@@ -493,7 +493,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'recherche-et-raccourcis'],
-    updated: '26/12/2026',
+    updated: '27/12/2026',
   },
   {
     slug: 'recherche-et-raccourcis',
@@ -782,7 +782,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un clic n’importe où sur la ligne d’un débiteur ouvre son dossier, comme un clic sur son nom (Ctrl + clic : dans un nouvel onglet) ; la case à cocher et les factures gardent leur propre clic. Il en va de même dans les autres listes : créanciers, relances du jour, courriers, appels passés. En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score de risque (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu »), Fiche et Gestionnaire affinent la liste. « Fiche » trouve les dossiers ouverts à compléter (« À compléter », « Sans SIRET », « Sans adresse », « Sans e-mail », « Sans téléphone ») et écrit sous chaque nom ce qui manque. Le SIRET et l’adresse vides d’une société se remplissent seuls, en quelques minutes, avec ceux de son siège au registre des entreprises, si le nom est le même et si la société n’a pas cessé ; ce que vous avez saisi n’est jamais remplacé, et l’historique du dossier le note. Dans la liste, la colonne « Score de risque » donne en pastille le niveau du score BODACC du débiteur, « Non applicable » pour un particulier ; la note sur 100 est sur sa fiche. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée : choisissez « Fichier Excel » (.xlsx), ou « Fichier CSV » pour un autre logiciel.',
+            text: 'Un clic n’importe où sur la ligne d’un débiteur ouvre son dossier, comme un clic sur son nom (Ctrl + clic : dans un nouvel onglet) ; la case à cocher et les factures gardent leur propre clic. Il en va de même dans les autres listes : créanciers, relances du jour, courriers, appels passés. « Statistiques », en haut de la page, affiche les chiffres clés (Encours total, En retard, Promesses à contrôler et Recouvré du mois) et les masque de nouveau ; il en va de même sur les autres pages, où ils sont masqués à chaque ouverture. Les filtres Ancienneté, Score de risque (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu »), Fiche et Gestionnaire affinent la liste. « Fiche » trouve les dossiers ouverts à compléter (« À compléter », « Sans SIRET », « Sans adresse », « Sans e-mail », « Sans téléphone ») et écrit sous chaque nom ce qui manque. Le SIRET et l’adresse vides d’une société se remplissent seuls, en quelques minutes, avec ceux de son siège au registre des entreprises, si le nom est le même et si la société n’a pas cessé ; ce que vous avez saisi n’est jamais remplacé, et l’historique du dossier le note. Dans la liste, la colonne « Score de risque » donne en pastille le niveau du score BODACC du débiteur, « Non applicable » pour un particulier ; la note sur 100 est sur sa fiche. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée : choisissez « Fichier Excel » (.xlsx), ou « Fichier CSV » pour un autre logiciel.',
           },
         ],
       },
@@ -962,7 +962,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '23/12/2026',
+    updated: '27/12/2026',
   },
   // Créanciers
   {
@@ -1821,7 +1821,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'En haut de [Facturation](/facturation), choisissez « Mois », « Trimestre » ou « Année », puis la période avec les flèches ; « Aujourd’hui » revient à la période en cours.',
+            text: '« Statistiques », en haut de [Facturation](/facturation), affiche les quatre chiffres du cabinet, masqués à l’ouverture de la page. Dessous, choisissez « Mois », « Trimestre » ou « Année », puis la période avec les flèches ; « Aujourd’hui » revient à la période en cours.',
           },
           {
             kind: 'list',
@@ -1924,7 +1924,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements'],
-    updated: '24/12/2026',
+    updated: '27/12/2026',
   },
   {
     slug: 'valider-les-reversements',
@@ -2387,7 +2387,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête de la page, le Directeur et le Responsable lisent quatre chiffres sur les 30 derniers jours : Envoyés, Taux de réponse (part des conversations auxquelles l’équipe a écrit et qui ont répondu ensuite), Distribués et Désinscriptions (STOP).',
+            text: 'Avec « Statistiques », en haut de la page, le Directeur et le Responsable lisent quatre chiffres sur les 30 derniers jours : Envoyés, Taux de réponse (part des conversations auxquelles l’équipe a écrit et qui ont répondu ensuite), Distribués et Désinscriptions (STOP).',
           },
         ],
       },
@@ -2437,7 +2437,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['repondre-aux-e-mails', 'parametrer-un-scenario', 'assistant-ia'],
-    updated: '24/12/2026',
+    updated: '27/12/2026',
   },
   // Contentieux
   {
@@ -2774,7 +2774,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'La page se lit de haut en bas, dans l’ordre de la journée. D’abord ce qui est à faire aujourd’hui : l’alerte des créances déposées à valider (Directeur et Responsable), « Priorités du jour » et, à côté, « En direct ». Puis la période (« Cette semaine », « Ce mois », l’année en cours), le créancier choisi et les quatre chiffres clés : « Encours total », « Échu à plus de 30 jours », « Recouvré » (sur la période choisie) et « Factures recouvrées ». Enfin les graphiques, « Montants recouvrés » et « Balance âgée », et les listes : « Encours par créancier », « Principaux débiteurs » et « Équipe aujourd’hui » (pas pour un Gestionnaire). Sur un écran large, les cartes d’une même rangée ont la même hauteur ; sur un écran étroit ou avec un texte agrandi, elles passent l’une sous l’autre, et « Encours par créancier » donne une fiche par créancier. Dans « Encours par créancier », le plus gros encours vient en premier ; sous chaque nom, le SIREN, le secteur, le nombre de débiteurs et de factures ; sous chaque encours, une barre bleue le compare au plus gros et sa part de l’encours total est écrite (« 30 % de l’encours »).',
+            text: 'La page se lit de haut en bas, dans l’ordre de la journée. D’abord ce qui est à faire aujourd’hui : l’alerte des créances déposées à valider (Directeur et Responsable), « Priorités du jour » et, à côté, « En direct ». « Statistiques », en haut de la page, ajoute la période (« Cette semaine », « Ce mois », l’année en cours), le créancier choisi et les quatre chiffres clés, masqués à l’ouverture : « Encours total », « Échu à plus de 30 jours », « Recouvré » (sur la période choisie) et « Factures recouvrées ». Enfin les graphiques, « Montants recouvrés » et « Balance âgée », et les listes : « Encours par créancier », « Principaux débiteurs » et « Équipe aujourd’hui » (pas pour un Gestionnaire). Sur un écran large, les cartes d’une même rangée ont la même hauteur ; sur un écran étroit ou avec un texte agrandi, elles passent l’une sous l’autre, et « Encours par créancier » donne une fiche par créancier. Dans « Encours par créancier », le plus gros encours vient en premier ; sous chaque nom, le SIREN, le secteur, le nombre de débiteurs et de factures ; sous chaque encours, une barre bleue le compare au plus gros et sa part de l’encours total est écrite (« 30 % de l’encours »).',
           },
           {
             kind: 'p',
@@ -2793,8 +2793,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a quatre onglets (pas pour un Gestionnaire, qui n’a que le premier), tous construits dans le même ordre : titre et actions, onglets, période ou type de compte, recherche et filtres, chiffres clés, puis le détail : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis ce qui part : le commentaire de la période, puis les modèles de rapport à côté des rapports programmés ; « [Performances](/rapports?onglet=performances) », avec « Performance des gestionnaires » sur la même période ; « Activité de l’équipe », avec d’abord les points d’attention, puis les gestionnaires et leur détail, et les appels passés ; « [Collaborateurs](/rapports?onglet=collaborateurs) », avec les comptes de l’équipe et des créanciers. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
-              'Lisez les chiffres clés : sous « Recouvré », « Nouvelles créances confiées » et « Honoraires », l’évolution face à la période précédente arrêtée à la même date (« +12,4 % vs novembre »), absente quand il n’y avait rien avant ; sous « Taux de recouvrement », une barre. Puis « Créances confiées et montants recouvrés » et « Issue des dossiers clos » : les semaines et les mois à venir n’y figurent pas. La page s’ouvre sur l’année ; tant que moins de trois mois de l’année ont des montants, elle s’ouvre sur le mois en cours, semaine par semaine. « Performance des gestionnaires », dans l’onglet « Performances » (« Vos résultats » pour un Gestionnaire, sous les graphiques), donne les chiffres de la période choisie : voir plus bas.',
+              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a quatre onglets (pas pour un Gestionnaire, qui n’a que le premier), tous construits dans le même ordre : titre et actions, onglets, période ou type de compte, recherche et filtres, chiffres clés (« Statistiques » les affiche, ils sont masqués à l’ouverture), puis le détail : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis ce qui part : le commentaire de la période, puis les modèles de rapport à côté des rapports programmés ; « [Performances](/rapports?onglet=performances) », avec « Performance des gestionnaires » sur la même période ; « Activité de l’équipe », avec d’abord les points d’attention, puis les gestionnaires et leur détail, et les appels passés ; « [Collaborateurs](/rapports?onglet=collaborateurs) », avec les comptes de l’équipe et des créanciers. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
+              'Cliquez sur « Statistiques » pour lire les chiffres clés : sous « Recouvré », « Nouvelles créances confiées » et « Honoraires », l’évolution face à la période précédente arrêtée à la même date (« +12,4 % vs novembre »), absente quand il n’y avait rien avant ; sous « Taux de recouvrement », une barre. Puis « Créances confiées et montants recouvrés » et « Issue des dossiers clos » : les semaines et les mois à venir n’y figurent pas. La page s’ouvre sur l’année ; tant que moins de trois mois de l’année ont des montants, elle s’ouvre sur le mois en cours, semaine par semaine. « Performance des gestionnaires », dans l’onglet « Performances » (« Vos résultats » pour un Gestionnaire, sous les graphiques), donne les chiffres de la période choisie : voir plus bas.',
               '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos en une barre et le total de l’équipe, avec l’évolution de chaque chiffre clé et les promesses tenues de chacun ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit. Dans la barre, « Modèle » choisit « Rapport standard » (toutes les parties, comme avant) ou l’un des modèles du cabinet : le PDF n’imprime alors que les parties du modèle, dans son ordre et sous son nom, et le classeur Excel a une feuille par partie choisie, avec les seules colonnes du modèle ; choisir un modèle prend aussi sa période par défaut, que les onglets changent encore. Voir plus bas « Les modèles de rapport ».',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
             ],
@@ -2900,7 +2900,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'L’onglet [Activité de l’équipe](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro ; quatre chiffres en haut (appels passés, taux de joignabilité, encaissé, durée moyenne), les promesses se lisant sur la ligne de chaque gestionnaire ; puis les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
+            text: 'L’onglet [Activité de l’équipe](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro ; quatre chiffres derrière « Statistiques » (appels passés, taux de joignabilité, encaissé, durée moyenne), les promesses se lisant sur la ligne de chaque gestionnaire ; puis les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
           },
           {
             kind: 'p',
@@ -2910,7 +2910,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'gerer-les-comptes'],
-    updated: '20/12/2026',
+    updated: '27/12/2026',
   },
   // Comptes, rôles et sécurité
   {

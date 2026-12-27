@@ -35,6 +35,7 @@ import {
   type PageAction,
   type ToolbarProps,
   BoutonLibre,
+  useStatistiques,
 } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import { useState, type ReactNode } from 'react';
@@ -68,6 +69,7 @@ export interface MembersParts {
  * the action, the kinds, the search and the figures go to the frame of the page; alone (Paramètres), they stay in the card.
  */
 export function MembersCard({ children }: { children?: (parts: MembersParts) => ReactNode } = {}) {
+  const statistics = useStatistiques();
   const user = useCurrentUser();
   const change = useChange();
   const confirm = useConfirm();
@@ -274,6 +276,11 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
         </Alerte>
       )}
       {!children && (
+        <div className={layout.end}>
+          <Bouton {...statistics.action} variant="secondary" size="sm" />
+        </div>
+      )}
+      {!children && statistics.shown && (
         <LigneChiffres label="Synthèse des comptes" cards>
           <div>
             {figures.map(({ opens, ...figure }) =>
@@ -307,6 +314,7 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
         <Tableau
           caption="Collaborateurs"
           hideCaption
+          narrowCards="wide"
           tight
           bordered={false}
           rows={rows}

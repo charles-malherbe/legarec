@@ -137,7 +137,8 @@ export function Sidebar({
     const name = `${entry.label}${entry.soon ? ', bientôt disponible' : ''}`;
     return (
       <SidebarMenuItem key={entry.href}>
-        <SidebarMenuButton asChild isActive={on} tooltip={name}>
+        {/* Folded, the bubble says the number too: the pill alone does not say of what (27/12/2026). */}
+        <SidebarMenuButton asChild isActive={on} tooltip={has ? `${name} · ${unreadText(entry.count ?? 0)} ${entry.countLabel ?? ''}`.trim() : name}>
           <Link
             to={entry.href}
             aria-current={on ? 'page' : undefined}
@@ -224,11 +225,19 @@ export function Sidebar({
             {groups.map((group) => {
               // Folded, the menu shows every icon, whatever was closed.
               const open = !expanded || !group.label || !closed.includes(group.id);
+              // Closed, a group still says what waits in it (27/12/2026).
+              const waiting = open ? [] : group.items.filter((entry) => entry.count && entry.countTone && entry.countTone !== 'plain');
+              const count = waiting.reduce((sum, entry) => sum + (entry.count ?? 0), 0);
               return (
                 <SidebarSection key={group.id} open={open} onOpenChange={() => toggleGroup(group.id, open)}>
                   {!group.label ? null : expanded ? (
                     <SidebarGroupLabel>
                       {group.label}
+                      {count > 0 && (
+                        <span className={css.waiting}>
+                          <NonLus count={count} label="en attente" tone={waiting.some((entry) => entry.countTone === 'action') ? 'action' : 'new'} />
+                        </span>
+                      )}
                       <Icone icon="chevron-right" size={14} />
                     </SidebarGroupLabel>
                   ) : (

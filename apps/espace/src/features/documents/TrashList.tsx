@@ -38,6 +38,7 @@ export function TrashList() {
         <Tableau
           caption="Documents dans la corbeille"
           hideCaption
+          narrowCards="wide"
           tight
           bordered={false}
           rows={items}
