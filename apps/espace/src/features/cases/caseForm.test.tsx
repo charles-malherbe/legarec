@@ -54,6 +54,11 @@ describe('who opens the screen', () => {
     await waitFor(() => expect(screen.queryAllByRole('heading', { level: 1 }).length).toBeGreaterThan(0));
     expect(screen.queryByRole('link', { name: /Nouveau débiteur|Nouveau dossier|Ajouter un débiteur/ })).toBeNull();
   });
+  it('the dashboard leaves it to Débiteurs and « Créer », for the Director too (27/12/2026)', async () => {
+    openAs('ad', '/');
+    expect(await screen.findByRole('link', { name: 'Démarrer ma session d’appels' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: /Nouveau dossier|Nouveau débiteur/ })).toBeNull();
+  });
   it('the manager does, from the list', async () => {
     openAs('cl', '/debiteurs');
     await userEvent.click(await screen.findByRole('link', { name: /Nouveau débiteur/ }));
