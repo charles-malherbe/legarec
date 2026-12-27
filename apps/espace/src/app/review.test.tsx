@@ -173,7 +173,7 @@ describe('documents and letters', () => {
     await userEvent.click(await screen.findByRole('tab', { name: 'Envoi groupé' }));
     await pick(screen.getByLabelText('Créancier'), 'Matériaux Delta');
     await screen.findByText('13 débiteurs');
-    await userEvent.click(screen.getByRole('button', { name: 'Générer le PDF' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Générer' }));
     const dialog = await inDialog();
     expect(dialog.getByText('Matériaux Delta')).toBeVisible();
     expect(dialog.getByText('31 – 60 jours')).toBeVisible();

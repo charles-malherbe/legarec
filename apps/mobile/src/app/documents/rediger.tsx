@@ -204,7 +204,7 @@ function Editor(props: {
           <>
             <Button
               icon={channel === 'DOWNLOAD' ? 'file' : 'send'}
-              label={channel === 'DOWNLOAD' ? 'Générer le PDF' : batch ? `Générer et envoyer (${Math.max(0, countFor(channel))})` : 'Générer et envoyer'}
+              label={channel === 'DOWNLOAD' ? 'Générer' : batch ? `Générer et envoyer (${Math.max(0, countFor(channel))})` : 'Générer et envoyer'}
               busy={comparing}
               disabled={blocked(channel)}
               onPress={() => void compose(channel)}

@@ -194,7 +194,7 @@ export default function Cases() {
       )}
       {panel === 'more' && (
         <Sheet title="Débiteurs" onClose={() => setPanel(null)}>
-          {validates && <Button icon="plus" label="Nouveau débiteur" onPress={() => go('/debiteurs/nouveau')} />}
+          {validates && <Button icon="plus" label="Nouveau" onPress={() => go('/debiteurs/nouveau')} />}
           {groups && <Button look="secondary" icon="upload" label="Importer des factures" onPress={() => go('/debiteurs/import')} />}
           {(groups || mayAssign) && (
             <Button

@@ -594,7 +594,7 @@ it('puts nobody in the place of a debtor the list does not hold', async () => {
   expect(await screen.findByText(/n’a pas été trouvé parmi vos dossiers/)).toBeVisible();
   expect(screen.queryByRole('button', { pressed: true, name: /Bâtiplus SAS/ })).toBeNull();
   expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
-  expect(screen.getByRole('button', { name: 'Générer le PDF' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Générer' })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: /Bâtiplus SAS/ }));
   expect(screen.queryByText(/n’a pas été trouvé parmi vos dossiers/)).toBeNull();
   expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeEnabled();

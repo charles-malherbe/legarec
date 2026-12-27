@@ -20,11 +20,11 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-/** « Générer le PDF » of Rapports (question 272): the figures of the screen, under a neutral name. */
+/** « Générer » of Rapports (question 272): the figures of the screen, under a neutral name. */
 describe('the PDF of the reports', () => {
   it('downloads the period of the screen for whoever reads the reports, its download audited', async () => {
     openAs('hb', '/rapports');
-    await userEvent.click(await screen.findByRole('button', { name: /^Générer le PDF/u }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Générer/u }));
     await waitFor(() => expect(saved).toEqual([`rapport-${todayInParis().slice(0, 7)}.pdf`]));
     expect(auditEntries().some((entry) => entry.what === 'PDF des rapports téléchargé')).toBe(true);
   });

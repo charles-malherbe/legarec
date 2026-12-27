@@ -153,12 +153,12 @@ export default function Documents() {
       )}
       {panel === 'more' && (
         <Sheet title="Documents" onClose={() => setPanel(null)}>
-          <Button icon="edit" label="Nouveau courrier" onPress={() => leave('/documents/rediger')} />
+          <Button icon="edit" label="Nouveau" onPress={() => leave('/documents/rediger')} />
           <Button look="secondary" icon="mail" label="Suivi des courriers" onPress={() => leave('/documents/courriers')} />
           <Button
             look="secondary"
             icon="upload"
-            label="Importer des fichiers"
+            label="Importer"
             hint="PDF, Word, images, 25 Mo au plus"
             onPress={() => {
               setPanel(null);
