@@ -169,6 +169,17 @@ export function Button(props: {
   );
 }
 
+/** Room to leave under a list for `Floating`: its last line is read clear of it. */
+export const FLOATING_ROOM = 72;
+/** What a list is there to start, over its bottom corner, while the list scrolls under it. Its name alone, as every button. */
+export function Floating({ label, onPress, disabled = false, bottom = 0 }: { label: string; onPress: () => void; disabled?: boolean; bottom?: number }) {
+  return (
+    <View pointerEvents="box-none" style={[css.floating, { bottom: 16 + bottom }]}>
+      <Button label={label} disabled={disabled} onPress={onPress} style={css.float} />
+    </View>
+  );
+}
+
 /** One line that opens something: the whole width is pressed, and read as one. As high as the others of its list, unless it stands `alone`. */
 export function Row(props: { children: ReactNode; onPress?: () => void; label?: string; hint?: string; last?: boolean; chevron?: boolean; alone?: boolean }) {
   const { children, onPress, label, hint, last = false, chevron = true, alone = false } = props;
@@ -517,6 +528,8 @@ export const css = StyleSheet.create({
     overflow: 'hidden',
   },
   compact: { flexGrow: 1, gap: 6, paddingHorizontal: 10 },
+  floating: { position: 'absolute', right: 16 },
+  float: { borderRadius: 24, paddingHorizontal: 20, elevation: 4 },
   row: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: ROW_PADDING },
   inRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   stat: { flexGrow: 1, flexBasis: '45%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 14, gap: 2 },

@@ -1,6 +1,7 @@
 import { agenda, companyName, directs, handlesAsManager, REMINDER_LABELS, reminderType, type Reminder, type ReminderType } from '@legarec/contracts';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OfficerFilter } from '../features/OfficerFilter';
 import { PagedList } from '../features/PagedList';
 import { PeriodBar } from '../features/PeriodBar';
@@ -12,8 +13,9 @@ import { UncertainSendings } from '../features/reminders/UncertainSendings';
 import { useApi } from '../lib/data';
 import { byDay, longDay, spanOf, type Span } from '../lib/days';
 import { useUser } from '../lib/session';
+import { Sheet } from '../ui/feedback';
 import { Select } from '../ui/forms';
-import { Button, Chips, Notice, SearchField, Txt } from '../ui/kit';
+import { Button, Chips, css, Floating, FLOATING_ROOM, Notice, SearchField, Txt } from '../ui/kit';
 
 type Period = Span | 'late';
 export default function Reminders() {
@@ -26,6 +28,9 @@ export default function Reminders() {
   const [officer, setOfficer] = useState('all');
   const [query, setQuery] = useState('');
   const [planning, setPlanning] = useState(false);
+  const [filtering, setFiltering] = useState(false);
+  const { bottom } = useSafeAreaInsets();
+  const active = Number(type !== 'all') + Number(officer !== 'all');
   const [editing, setEditing] = useState<Reminder | null>(null);
   const day = picked ?? today;
 
@@ -37,8 +42,9 @@ export default function Reminders() {
   const beyond = shown.filter((item) => item.limit && !item.done);
   const todays = data?.items.filter((item) => item.date === today) ?? [];
   return (
-    <>
+    <View style={css.grow}>
       <PagedList
+        room={FLOATING_ROOM}
         items={byDay(shown, (item) => item.date)}
         pending={isPending}
         error={data ? null : error}
@@ -67,8 +73,20 @@ export default function Reminders() {
                   {todays.filter((item) => item.automatic).length}, faites : {todays.filter((item) => item.done).length}
                 </Txt>
               )}
-              <Button label="Planifier une relance" disabled={!data} onPress={() => setPlanning(true)} />
-              <SearchField value={query} onChange={setQuery} placeholder="Débiteur, créancier, objet…" />
+              {/* The search and what narrows the list on one row: the first reminder is on the screen when the page opens. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={css.grow}>
+                  <SearchField value={query} onChange={setQuery} placeholder="Débiteur, créancier, objet…" />
+                </View>
+                <Button
+                  compact
+                  look="secondary"
+                  label={active ? `Filtres · ${active}` : 'Filtres'}
+                  spoken={active ? `Filtres, ${active} en cours` : undefined}
+                  style={{ flexGrow: 0 }}
+                  onPress={() => setFiltering(true)}
+                />
+              </View>
             </View>
             <Chips<Period>
               label="Période"
@@ -83,20 +101,6 @@ export default function Reminders() {
             />
             {period !== 'late' && !!day && <PeriodBar span={period} day={day} today={today} onChange={setPicked} />}
             <View style={{ paddingHorizontal: 16, gap: 12 }}>
-              <Select
-                label="Type de relance"
-                value={type}
-                onChange={setType}
-                options={[
-                  { value: 'all', label: 'Tous les types', hint: `${within.length} sur la période` },
-                  ...reminderType.options.map((value) => ({
-                    value,
-                    label: REMINDER_LABELS[value],
-                    hint: `${within.filter((item) => item.type === value).length} sur la période`,
-                  })),
-                ]}
-              />
-              <OfficerFilter value={officer} onChange={setOfficer} />
               {(directs(user.role) || handlesAsManager(user)) && <UncertainSendings />}
               {beyond.length > 0 && (
                 <Notice
@@ -109,6 +113,35 @@ export default function Reminders() {
           </View>
         }
       />
+      <Floating label="Planifier une relance" disabled={!data} bottom={bottom} onPress={() => setPlanning(true)} />
+      {filtering && (
+        <Sheet title="Filtrer les relances" onClose={() => setFiltering(false)} foot={<Button label="Voir les relances" onPress={() => setFiltering(false)} />}>
+          <Select
+            label="Type de relance"
+            value={type}
+            onChange={setType}
+            options={[
+              { value: 'all', label: 'Tous les types', hint: `${within.length} sur la période` },
+              ...reminderType.options.map((value) => ({
+                value,
+                label: REMINDER_LABELS[value],
+                hint: `${within.filter((item) => item.type === value).length} sur la période`,
+              })),
+            ]}
+          />
+          <OfficerFilter value={officer} onChange={setOfficer} />
+          {active > 0 && (
+            <Button
+              look="link"
+              label="Effacer les filtres"
+              onPress={() => {
+                setType('all');
+                setOfficer('all');
+              }}
+            />
+          )}
+        </Sheet>
+      )}
       {planning && (
         <PlanReminder
           date={day}
@@ -122,6 +155,6 @@ export default function Reminders() {
         />
       )}
       {editing && <EditReminder item={editing} today={today} onClose={() => setEditing(null)} />}
-    </>
+    </View>
   );
 }

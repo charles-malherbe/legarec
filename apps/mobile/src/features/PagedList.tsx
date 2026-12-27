@@ -15,9 +15,23 @@ interface Props<T> {
   onMore?: () => void;
   onRefresh: () => void;
   empty: { title: string; text?: string };
+  /** Left under the last line, for what floats over the bottom of the list. */
+  room?: number;
 }
 /** A long list: only the lines near the screen are drawn. */
-export function PagedList<T extends { id: string }>({ items, header, row, pending, error, refreshing, more = false, onMore, onRefresh, empty }: Props<T>) {
+export function PagedList<T extends { id: string }>({
+  items,
+  header,
+  row,
+  pending,
+  error,
+  refreshing,
+  more = false,
+  onMore,
+  onRefresh,
+  empty,
+  room = 0,
+}: Props<T>) {
   const colors = useColors();
   const list = useCards();
   return (
@@ -39,7 +53,7 @@ export function PagedList<T extends { id: string }>({ items, header, row, pendin
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      contentContainerStyle={{ paddingBottom: 24 }}
+      contentContainerStyle={{ paddingBottom: 24 + room }}
     />
   );
 }
