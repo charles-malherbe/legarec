@@ -71,3 +71,27 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* In the desktop application, one line: only the step under way says who does it, the others on hover (27/12/2026). */
+:global(html[data-frame]) .steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1h) var(--sp-6);
+  padding: var(--sp-2) var(--sp-4);
+}
+:global(html[data-frame]) .step {
+  align-items: center;
+  gap: var(--sp-2);
+}
+:global(html[data-frame]) .step > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+}
+:global(html[data-frame]) .step:not([aria-current]) > div > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

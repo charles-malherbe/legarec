@@ -235,12 +235,16 @@ function Awaited({ plan, today }: { plan: PaymentPlan; today: string }) {
   const amount = late.length ? late.reduce((sum, each) => sum + each.amount, 0) : item.amount;
   return (
     <span className={layout.text}>
-      <span>{formatDate(item.date)}</span>
+      {/* The delay beside the date: two lines, as the other cells (27/12/2026). */}
+      <span className={css.due}>
+        {formatDate(item.date)}
+        {/* The space is for a screen reader and for a copy. */}{' '}
+        {late.length > 0 && <span className={`${layout.hint} ${css.late}`}>{daysSince(item.date, today)} j de retard</span>}
+      </span>
       <span className={layout.hint}>
         {late.length > 1 ? `${late.length} échéances · ` : ''}
         {euros(amount)}
       </span>
-      {late.length > 0 && <span className={`${layout.hint} ${css.late}`}>{daysSince(item.date, today)} j de retard</span>}
     </span>
   );
 }

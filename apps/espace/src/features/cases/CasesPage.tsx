@@ -395,8 +395,9 @@ export function CasesPage() {
               }
             : { opens: 'name' })}
           hideCaption
-          // Beside its pane, the list has the few columns of the mock-up: rows down to 44rem, a screen of 1280 px included.
-          narrowCards={CasePane ? 'medium' : 'wide'}
+          // Beside its pane, the list has the few columns of the mock-up: rows down to 44rem, a screen of 1280 px included;
+          // under that, two short lines each, three debtors in the smallest window rather than one (27/12/2026).
+          narrowCards={CasePane ? 'compact' : 'wide'}
           tight
           bordered={false}
           rows={rows}
@@ -414,6 +415,7 @@ export function CasesPage() {
             {
               key: 'name',
               label: 'Débiteur',
+              card: 'title',
               sortValue: (row) => row.name,
               render: (row) => (
                 <span className={layout.text}>
@@ -464,6 +466,7 @@ export function CasesPage() {
             {
               key: 'amount',
               label: 'Montant dû',
+              card: 'end',
               align: 'right',
               sortValue: (row) => row.amount,
               // To the nearest euro, as in every list (20/12/2026): the cents are read in the case.

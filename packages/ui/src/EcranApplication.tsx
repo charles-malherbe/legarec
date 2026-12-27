@@ -1,4 +1,5 @@
 import { createContext, use, useMemo, useState, type ReactNode } from 'react';
+import css from './EcranApplication.module.css';
 import type { StatutProps } from './Statut';
 
 /** What a page tells the window around it: its figures (« 248 débiteurs ») and the state of its service. */
@@ -39,4 +40,22 @@ export function EcranApplication({ menu: { label, exact }, onFacts, children }: 
   const [figures, setFigures] = useState<HTMLElement | null>(null);
   const value = useMemo(() => ({ menu: { label, exact }, onFacts, bar, figures, setBar, setFigures }), [label, exact, onFacts, bar, figures]);
   return <EcranContext value={value}>{children}</EcranContext>;
+}
+
+/**
+ * The sections of a page (its underlined tabs), with the buttons of the page at the end of their line in the desktop
+ * application (27/12/2026): alone, they took a line of their own. Nothing changes in the web application.
+ */
+export function LigneSections({ children }: { children: ReactNode }) {
+  const { setBar, setFigures } = useEcranApplication() ?? {};
+  if (!setBar) return children;
+  return (
+    <>
+      <div className={css.sections}>
+        {children}
+        <div ref={setBar} className={css.buttons} />
+      </div>
+      <div ref={setFigures} className={css.figures} />
+    </>
+  );
 }

@@ -162,6 +162,16 @@ describe('the main window', () => {
     expect(window.location.pathname).toBe('/creanciers');
     expect(back).toBeEnabled();
   });
+  it('says where one is in the menu, on the name of the group once it is closed (27/12/2026)', async () => {
+    openApplication('/debiteurs');
+    const menu = within(await screen.findByRole('navigation', { name: 'Navigation principale' }));
+    const current = () => [...menu.getAllByRole('link'), ...menu.getAllByRole('button')].filter((entry) => entry.hasAttribute('aria-current'));
+    expect(current()).toEqual([menu.getByRole('link', { name: 'Débiteurs' })]);
+    await userEvent.click(menu.getByRole('button', { name: 'Portefeuille' }));
+    expect(current()).toEqual([menu.getByRole('button', { name: 'Portefeuille' })]);
+    await userEvent.click(menu.getByRole('button', { name: 'Portefeuille' }));
+    expect(current()).toEqual([menu.getByRole('link', { name: 'Débiteurs' })]);
+  });
   it('folds its menu to the icons, from the title bar or by Ctrl + B, and moves in it with the arrows', async () => {
     openApplication('/debiteurs');
     const menu = within(await screen.findByRole('navigation', { name: 'Navigation principale' }));

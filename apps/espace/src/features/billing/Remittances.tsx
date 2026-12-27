@@ -15,8 +15,8 @@ import {
   type RemittanceRow,
   type RemittanceState,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, EtatListe, Onglets, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { AffichageCompact, Alerte, Avis, Badge, Bouton, Carte, EtatListe, Onglets, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
+import { use, useState, type Dispatch, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
@@ -349,6 +349,7 @@ export type Retained = { creditorId: string; reason: string }[];
  * manager acting for them. `retained`: held by the page, so that another section opened meanwhile does not lose it.
  */
 export function Remittances({ retained, setRetained }: { retained: Retained; setRetained: Dispatch<SetStateAction<Retained>> }) {
+  const compact = use(AffichageCompact);
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
@@ -438,6 +439,7 @@ export function Remittances({ retained, setRetained }: { retained: Retained; set
       },
     });
 
+  const Notice = compact ? Avis : Alerte;
   return (
     <>
       <Onglets
@@ -451,7 +453,12 @@ export function Remittances({ retained, setRetained }: { retained: Retained; set
       />
       <ol className={css.steps} aria-label="Déroulement d’un lot">
         {STEPS.map(([title, text], index) => (
-          <li key={title} className={css.step} aria-current={(tab === 'draft' ? 1 : tab === 'todo' ? 2 : 3) === index ? 'step' : undefined}>
+          <li
+            key={title}
+            className={css.step}
+            title={compact ? text : undefined}
+            aria-current={(tab === 'draft' ? 1 : tab === 'todo' ? 2 : 3) === index ? 'step' : undefined}
+          >
             <span className={css.number} aria-hidden="true">
               {index + 1}
             </span>
@@ -465,7 +472,7 @@ export function Remittances({ retained, setRetained }: { retained: Retained; set
       {tab === 'draft' && (
         <>
           {blocked.map((row) => (
-            <Alerte
+            <Notice
               key={row.creditorId}
               tone="warning"
               title={`${companyName(row.creditor)} : ${REMITTANCE_STATE_LABELS[row.state].toLowerCase()}`}

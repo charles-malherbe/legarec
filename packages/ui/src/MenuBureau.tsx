@@ -156,10 +156,18 @@ export function MenuBureau({
             {groups.map((group) => {
               // Folded, every icon is there, whatever was closed.
               const open = folded || !group.label || !closed.includes(group.id);
+              const holds = !open && group.id === holderOf(active);
               return (
                 <div key={group.id} className={css.group} data-named={group.label ? '' : undefined}>
                   {group.label && !folded && (
-                    <Button variant="bare" className={css.title} aria-expanded={open} aria-controls={`${id}${group.id}`} onClick={() => toggle(group.id)}>
+                    <Button
+                      variant="bare"
+                      className={css.title}
+                      aria-current={holds || undefined}
+                      aria-expanded={open}
+                      aria-controls={`${id}${group.id}`}
+                      onClick={() => toggle(group.id)}
+                    >
                       {group.label}
                       <Icone icon="chevron-down" size={14} />
                     </Button>

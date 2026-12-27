@@ -1,4 +1,4 @@
-import { sirenGroups, firmSignatureHtml, firmSignatureText, formatPhone, phoneE164, type FirmSignatory } from '@legarec/contracts';
+import { sirenGroups, firmSignatureHtml, firmSignatureText, formatPhone, phoneE164, signatureLines, type FirmSignatory } from '@legarec/contracts';
 import type { MailAccount, MailCard } from '../native/bridge';
 
 /** The colours of Legarec, until others are chosen. */
@@ -42,21 +42,23 @@ export const cardText = (who: Signatory, card: MailCard) =>
 export function cardHtml(who: Signatory, card: MailCard): string {
   if (isOfFirm(who.address)) return firmSignatureHtml(signatory(who, card));
   const link = (href: string, text: string) => `<a href="${escaped(href)}" style="color:${card.main};text-decoration:none">${escaped(text)}</a>`;
-  const line = (content: string, style = '') => `<div style="${style}">${content}</div>`;
   const phone = phoneE164(card.phone);
   const number = escaped(formatPhone(card.phone.trim()));
   const calls = escaped(phoneLine(card));
-  const lines = [
-    nameOf(who) && line(escaped(nameOf(who)), `font-size:16px;font-weight:bold;color:${card.main}`),
-    card.role.trim() && line(escaped(card.role.trim()), 'color:#555555'),
-    calls && line(phone ? calls.replace(number, () => link(`tel:${phone}`, formatPhone(card.phone.trim()))) : calls),
-    line(link(`mailto:${who.address}`, who.address)),
-    card.postal.trim() && line(escaped(card.postal.trim())),
-    card.siren && line(escaped(sirenLine(card))),
-  ].filter(Boolean);
+  const lines = signatureLines({
+    name: escaped(nameOf(who)),
+    jobTitle: escaped(card.role.trim()),
+    contact: [
+      calls && (phone ? calls.replace(number, () => link(`tel:${phone}`, formatPhone(card.phone.trim()))) : calls),
+      link(`mailto:${who.address}`, who.address),
+      escaped(card.postal.trim()),
+      escaped(sirenLine(card)),
+    ],
+    colours: { name: card.main, jobTitle: '#555555', text: '#333333' },
+  });
   return (
-    '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#333333"><tr>' +
-    `<td style="padding:2px 0 2px 16px;border-left:3px solid ${card.accent};vertical-align:middle">${lines.join('')}</td></tr></table>`
+    '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr>' +
+    `<td style="padding:2px 0 2px 14px;border-left:3px solid ${card.accent};vertical-align:middle">${lines}</td></tr></table>`
   );
 }
 

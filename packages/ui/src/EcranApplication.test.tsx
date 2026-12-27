@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { EcranApplication, PageHeader, Toolbar, type EntreeDuMenu, type PageHeaderProps } from './index';
+import { EcranApplication, LigneSections, Onglets, PageHeader, Toolbar, type EntreeDuMenu, type PageHeaderProps } from './index';
 
 const show = (menu: EntreeDuMenu, head: Partial<PageHeaderProps> = {}, bar = true) => {
   const onFacts = vi.fn();
@@ -46,6 +46,27 @@ describe('a page in the desktop application (26/12/2026)', () => {
     expect(onFacts).toHaveBeenLastCalledWith({ text: '', status: { label: 'Synchronisée il y a 1 min', tone: 'success' } });
     unmount();
     expect(onFacts).toHaveBeenLastCalledWith(null);
+  });
+  it('puts its buttons at the end of the line of its sections, and leaves the web application as it is (27/12/2026)', async () => {
+    const page = (
+      <>
+        <PageHeader title="Débiteurs" description="248 débiteurs" stats={[{ label: 'Encours', value: '12 €' }]} />
+        <LigneSections>
+          <Onglets label="Sections" variant="underline" items={[{ label: 'Banque', selected: true, pick: vi.fn() }]} />
+        </LigneSections>
+      </>
+    );
+    const { unmount } = render(
+      <EcranApplication menu={MENU} onFacts={vi.fn()}>
+        {page}
+      </EcranApplication>,
+    );
+    const line = within(screen.getByRole('tablist', { name: 'Sections' }).parentElement!);
+    await userEvent.click(line.getByRole('button', { name: 'Statistiques' }));
+    expect(screen.getByText('Encours')).toBeVisible();
+    unmount();
+    render(page);
+    expect(within(screen.getByRole('tablist', { name: 'Sections' }).parentElement!).getByRole('heading', { level: 1 })).toBeVisible();
   });
   it('keeps its count beside its buttons without a bar', () => {
     const { onFacts } = show(MENU, {}, false);

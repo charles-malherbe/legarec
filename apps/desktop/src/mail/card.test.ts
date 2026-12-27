@@ -31,7 +31,7 @@ describe('the signature with colours', () => {
   it('writes the SIREN under the address, only when it is asked for', () => {
     const shown = { ...card, siren: '130025265' };
     expect(cardText(who, shown)).toBe(`${words}\nSIREN 130 025 265`);
-    expect(cardHtml(who, shown)).toContain('75007 Paris</div><div style="">SIREN 130 025 265</div>');
+    expect(cardHtml(who, shown)).toMatch(/75007 Paris<\/td><\/tr><tr><td[^>]*>SIREN 130 025 265<\/td>/u);
     expect(cardHtml(who, card)).not.toContain('SIREN');
   });
 
@@ -42,7 +42,7 @@ describe('the signature with colours', () => {
       'border-left:3px solid #AABBCC',
       'Tél. <a href="tel:+33639981234" style="color:#112233;text-decoration:none">06 39 98 12 34</a>, poste 12',
       'href="mailto:moi@exemple.fr"',
-      '<div style="">20 avenue de Segur, 75007 Paris</div>',
+      '>20 avenue de Segur, 75007 Paris</td>',
     ])
       expect(html).toContain(part);
     expect(html).not.toContain('<img');
