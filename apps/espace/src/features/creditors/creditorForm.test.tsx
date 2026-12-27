@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { COMPANY } from '../../mocks/publicData';
 import { resetAccounts } from '../../mocks/routes/account';
 import { resetCreditors } from '../../mocks/routes/creditors';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 import { NAF_SUBCLASSES } from '../../../../../packages/platform/src/naf';
 import { NAF_2025_SUBCLASSES } from '../../../../../packages/platform/src/naf2025';
 import { linkedIdentifiers, wholeText } from '../../../../../packages/ui/src/testing';
@@ -81,6 +81,9 @@ describe('the file of a creditor', () => {
   it('says who it is, opens its form and its own debtors (03/12/2026)', async () => {
     openAs('cl', '/creanciers/md');
     expect(await screen.findByText(wholeText('SIREN 401 228 975'))).toBeVisible();
+    // Its figures on request, as on every page (27/12/2026).
+    expect(screen.queryByText(`Recouvré en ${new Date().getFullYear()}`)).toBeNull();
+    await showStatistics();
     expect(screen.getByText(`Recouvré en ${new Date().getFullYear()}`)).toBeVisible();
     expect(screen.getAllByRole('link', { name: 'Modifier' })[0]).toHaveAttribute('href', expect.stringMatching(/^\/creanciers\/\d{9}\/modifier$/u));
     await userEvent.click(screen.getByRole('link', { name: /Voir tous les débiteurs de ce créancier/ }));

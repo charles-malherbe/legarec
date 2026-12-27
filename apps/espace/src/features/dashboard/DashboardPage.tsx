@@ -38,6 +38,7 @@ import {
   type IconName,
   type Tone,
   TexteIdentifiants,
+  useStatistiques,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, use, useState, type CSSProperties } from 'react';
@@ -122,7 +123,8 @@ export function DashboardPage() {
 
   // The period chosen here sets « Recouvré » and the export: the tabs stand just above the figures. In the application they
   // come first, as in its mock-up: all of them in sight when it opens.
-  const figures = data && (
+  const statistics = useStatistiques();
+  const figures = data && statistics.shown && (
     <div className={css.figures}>
       <Toolbar
         main
@@ -172,6 +174,7 @@ export function DashboardPage() {
         title={`Bonjour ${firstNameCase(user.firstName)}`}
         description={data ? `${date.charAt(0).toUpperCase()}${date.slice(1)} · ${portfolio}` : ' '}
         actions={[
+          statistics.action,
           { label: 'Exporter', loading: exporting, onPress: () => void exportFile(`/dashboard/export?creditor=${scope.id}&period=${period}`) },
           { label: 'Démarrer ma session d’appels', href: '/appels', soon: soonAt('/appels') },
           ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: 'Nouveau dossier', kbd: 'N', href: '/debiteurs/nouveau' }]),

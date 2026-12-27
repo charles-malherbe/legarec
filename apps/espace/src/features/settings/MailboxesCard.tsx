@@ -18,6 +18,7 @@ import {
   useConfirm,
   useToast,
   lignesEgales,
+  useStatistiques,
 } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
@@ -60,6 +61,7 @@ const size = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toLocaleString('fr-FR'
 
 /** OVH MX Plan mailboxes. Every password is drawn by the API and shown once, never kept in a cache. */
 export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
+  const statistics = useStatistiques();
   const { data, error, refetch } = useApi(mailboxesData, '/mailboxes');
   const change = useChange();
   const confirm = useConfirm();
@@ -171,15 +173,20 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
           </div>
         </Alerte>
       )}
-      <LigneChiffres label="Synthèse des boîtes" cards>
-        <div>
-          {figures.map((figure) => (
-            <div key={figure.label} className={css.figure}>
-              <Indicateur variant="cell" {...figure} />
-            </div>
-          ))}
-        </div>
-      </LigneChiffres>
+      <div className={layout.end}>
+        <Bouton {...statistics.action} variant="secondary" size="sm" />
+      </div>
+      {statistics.shown && (
+        <LigneChiffres label="Synthèse des boîtes" cards>
+          <div>
+            {figures.map((figure) => (
+              <div key={figure.label} className={css.figure}>
+                <Indicateur variant="cell" {...figure} />
+              </div>
+            ))}
+          </div>
+        </LigneChiffres>
+      )}
       {data.requests.length > 0 && (
         <Carte title="Demandes de boîte" description="Créées à l’invitation d’un collaborateur." padding="none">
           <ListeElements>

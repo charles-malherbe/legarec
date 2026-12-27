@@ -174,7 +174,6 @@ function Workspace({
       { replace: true },
     );
   const [recordings, setRecordings] = useState(demoRecordings);
-  const [figures, setFigures] = useState(false);
   const today = recordings.filter((item) => item.daysAgo === 0);
   const tabs = noKey ? TABS.filter(([id]) => id !== 'missed') : TABS;
   const [state, dispatch] = useReducer(callReducer, data, (initial) => {
@@ -357,8 +356,6 @@ function Workspace({
             tone: 'success' as const,
           };
   const s = data.stats;
-  /** The figures of the page: put away until asked for, as those of E-mails (request of the user, 26/12/2026). */
-  const statistics = { label: 'Statistiques', icon: 'chart' as const, expanded: figures, onPress: () => setFigures(!figures) };
   /** Out of the way while a call is on the line or its sheet is to be filled: nothing moves at the hang-up. */
   const calling = state.inCall || state.secs > 0;
   /** « Qualifier » a call recorded without its sheet: its case, in the queue. */
@@ -394,17 +391,13 @@ function Workspace({
           status={{ label: `Dernier dépôt de 3CX : ${DEMO_LAST_DROP} · ${DEMO_EXTENSIONS.length} postes`, tone: 'success' }}
           statsLabel="Appels enregistrés"
           statsSize="line"
-          actions={[statistics]}
-          stats={
-            (figures && [
-              { label: 'Appels enregistrés aujourd’hui', value: String(today.length) },
-              { label: 'Durée totale', value: totalLength(seconds) },
-              { label: 'Rattachés à un dossier', value: String(attached) },
-              { label: 'À rattacher', value: String(today.length - attached), tone: today.length > attached ? 'warning' : undefined },
-              { label: 'Transcriptions reçues', value: String(today.filter((item) => item.transcript === 'READY').length) },
-            ]) ||
-            undefined
-          }
+          stats={[
+            { label: 'Appels enregistrés aujourd’hui', value: String(today.length) },
+            { label: 'Durée totale', value: totalLength(seconds) },
+            { label: 'Rattachés à un dossier', value: String(attached) },
+            { label: 'À rattacher', value: String(today.length - attached), tone: today.length > attached ? 'warning' : undefined },
+            { label: 'Transcriptions reçues', value: String(today.filter((item) => item.transcript === 'READY').length) },
+          ]}
         />
         {sections}
         {demoNotice}
@@ -422,7 +415,7 @@ function Workspace({
         statsLabel="Ma session d'appels"
         statsSize="line"
         stats={
-          calling || !figures
+          calling
             ? []
             : [
                 s.target > 0
@@ -445,7 +438,6 @@ function Workspace({
               ]
         }
         actions={[
-          ...(calling ? [] : [statistics]),
           campaignAction,
           data.pbxUrl
             ? { label: 'Ouvrir 3CX', onPress: () => openExternal(data.pbxUrl!) }

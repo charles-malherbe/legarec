@@ -15,7 +15,7 @@ describe('remittances', () => {
     // Kept out of the batch: no account confirmed by phone.
     expect(screen.getByText('TransAlp Leasing : compte manquant')).toBeVisible();
     const médiatel = screen.getByRole('row', { name: /Médiatel/u });
-    await userEvent.click(within(médiatel).getByRole('button', { name: 'Retenir' }));
+    await userEvent.click(within(médiatel).getByRole('button', { name: /^Retenir /u }));
     let dialog = await inDialog();
     expect(dialog.getByRole('button', { name: 'Retenir le créancier' })).toBeDisabled();
     await userEvent.type(dialog.getByLabelText('Motif de la retenue'), 'Litige sur le mandat');

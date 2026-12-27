@@ -50,6 +50,9 @@
   border-bottom: 1px solid var(--surface-3);
   vertical-align: middle;
 }
+.root[data-own-heights] .table td {
+  vertical-align: top;
+}
 .root[data-dense] :is(th, td) {
   padding-top: var(--sp-2);
   padding-bottom: var(--sp-2);
@@ -529,5 +532,46 @@
   }
   .root[data-compact-cards] .table td[data-card='end']:is(*, :not(:first-child):not(:last-child)) {
     order: 3;
+  }
+}
+
+/* On a phone (27/12/2026), a card opens on what the row is about, alone on its line and without its label, the box to tick
+   at its right; a cell with nothing to say leaves no line. A card was a third taller. */
+@container tableau (max-width: 30rem) {
+  .root[data-narrow-cards] .table tbody tr {
+    position: relative;
+    padding-block: var(--sp-3);
+  }
+  .root[data-narrow-cards] .table.table td:is(:first-child, .check + td):not(.check, .detail, [colspan]):is(*, :not(:first-child):not(:last-child)) {
+    grid-template-columns: minmax(0, 1fr);
+    font-size: var(--fs-base);
+  }
+  .root[data-narrow-cards] .table.table td:is(:first-child, .check + td) .value {
+    font-weight: 600;
+  }
+  /* The buttons side by side, over the whole width: they say what they do. */
+  .root[data-narrow-cards] .table.table td[data-label='Actions']:has(button, a):is(*, :not(:first-child):not(:last-child)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .root[data-narrow-cards] .table.table td.check + td:is(*, :not(:first-child):not(:last-child)) {
+    padding-right: calc(var(--tableau-gutter, var(--sp-5)) + var(--sp-10));
+  }
+  /* Read aloud, no longer shown. */
+  .root[data-narrow-cards] .table.table td:is(:first-child, .check + td, [data-label='Actions']:has(button, a))[data-label]::before {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .root[data-narrow-cards] .table.table td.check:is(*, :not(:first-child):not(:last-child)) {
+    position: absolute;
+    display: flex;
+    top: var(--sp-3);
+    right: var(--tableau-gutter, var(--sp-5));
+    padding: var(--sp-1h) 0;
+  }
+  .root[data-narrow-cards] .table.table td:empty:is(*, :not(:first-child):not(:last-child)) {
+    display: none;
   }
 }

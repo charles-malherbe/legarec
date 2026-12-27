@@ -1,0 +1,7 @@
+/* Fields and their button on one line, all on the same foot: the labels are above the fields. */
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-3);
+}

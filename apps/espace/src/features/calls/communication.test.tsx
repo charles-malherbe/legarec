@@ -6,7 +6,7 @@ import { callState, resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
 import { draftLater, mailState, resetMessages } from '../../mocks/routes/messages';
 import { axeViolations, figureText } from '../../../../../packages/ui/src/testing';
-import { call, mockApi, openAs, pick } from '../../testing';
+import { call, mockApi, openAs, pick, showStatistics } from '../../testing';
 import { acwText, callReducer, idle, nextCall, qualificationErrors } from './callMachine';
 
 vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
@@ -478,6 +478,7 @@ describe('SMS', () => {
   it('starts a new SMS with its button or N, with undo, and shows the STOP rate', async () => {
     openAs('cl', '/sms');
     const field = await screen.findByLabelText('Votre SMS');
+    await showStatistics();
     expect(screen.getByText(figureText(/^0,6.%$/u))).toBeVisible();
     expect(screen.getByText('8 numéros sur 30 jours')).toBeVisible();
     await userEvent.type(field, 'Bonjour');

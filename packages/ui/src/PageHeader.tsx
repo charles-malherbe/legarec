@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Bouton, type BoutonProps } from './Bouton';
 import { useEcranApplication } from './EcranApplication';
@@ -20,6 +20,7 @@ export interface PageHeaderProps {
   title: string;
   /** A few words, on one line whatever the width (22/12/2026); every page has its own (24/12/2026): the page itself says the rest. */
   description: string;
+  /** The figures of the page, put away until « Statistiques » asks for them (request of the user, 27/12/2026). */
   stats?: Omit<IndicateurProps, 'variant'>[];
   actions?: PageAction[];
   status?: Pick<StatutProps, 'label' | 'tone'>;
@@ -29,6 +30,16 @@ export interface PageHeaderProps {
   loading?: boolean;
   /** A step inside a page of the menu (the settings of a mailbox): the desktop application writes its title too. */
   titled?: boolean;
+}
+
+/**
+ * « Statistiques »: the figures of a page, put away each time it opens and shown on request (request of the user,
+ * 27/12/2026). The head does it for its own; a page that draws its figures lower gives it this button.
+ */
+export function useStatistiques() {
+  const [shown, setShown] = useState(false);
+  const action: PageAction = { label: 'Statistiques', icon: 'chart', small: true, expanded: shown, onPress: () => setShown(!shown) };
+  return { shown, action };
 }
 
 /**
@@ -55,9 +66,12 @@ export function PageHeader({
     }
   });
   const screen = useEcranApplication();
-  const buttons = actions.length > 0 && (
+  const statistics = useStatistiques();
+  const all = stats.length > 0 ? [statistics.action, ...actions] : actions;
+  const figures = stats.length > 0 && statistics.shown;
+  const buttons = all.length > 0 && (
     <div className={css.actions}>
-      {actions.map(({ primary, items, small, ...action }) =>
+      {all.map(({ primary, items, small, ...action }) =>
         items ? (
           <MenuActions key={action.label} label={action.label} items={items} loading={action.loading} />
         ) : (
@@ -74,7 +88,7 @@ export function PageHeader({
         description={description.trim()}
         status={status}
         buttons={buttons}
-        figures={stats.length > 0 && <ChiffresCles label={statsLabel} stats={stats} size="line" loading={loading} />}
+        figures={figures && <ChiffresCles label={statsLabel} stats={stats} size="line" loading={loading} />}
       />
     );
   return (
@@ -89,7 +103,7 @@ export function PageHeader({
         </div>
         {buttons}
       </header>
-      {stats.length > 0 && <ChiffresCles label={statsLabel} stats={stats} size={statsSize} loading={loading} />}
+      {figures && <ChiffresCles label={statsLabel} stats={stats} size={statsSize} loading={loading} />}
     </div>
   );
 }

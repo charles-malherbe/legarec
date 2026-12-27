@@ -31,6 +31,7 @@ import {
   ElementListe,
   Faits,
   ListeElements,
+  useStatistiques,
 } from '@legarec/ui';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -62,6 +63,7 @@ const SLUGS: Record<(typeof TABS)[number][0], string> = { portfolio: 'portefeuil
 const dotTone = (status: CaseStatus | null) => (status ? STATUS_TONE[status] : undefined);
 
 export function CreditorPage() {
+  const statistics = useStatistiques();
   const { id = '' } = useParams();
   const user = useCurrentUser();
   const [tab, setTab] = useTabParam(SLUGS, 'portfolio');
@@ -157,6 +159,7 @@ export function CreditorPage() {
             )}
           </p>
           <div className={layout.recordActions}>
+            <Bouton variant="secondary" icon="chart" label="Statistiques" expanded={statistics.shown} onPress={statistics.action.onPress} />
             {directs(user.role) && <Bouton variant="secondary" icon="upload" label="Importer" href={`/debiteurs/import?creancier=${data.id}`} />}
             {/* The monthly report of the last whole month, as the portal serves it (question 274): those who read the billing. */}
             {canAccessBilling(user) && (
@@ -187,26 +190,28 @@ export function CreditorPage() {
             )}
           </dl>
         </div>
-        <LigneChiffres label="Chiffres du créancier" cards>
-          <dl className={layout.figures}>
-            {(
-              [
-                ['Débiteurs', data.debtors],
-                ['Factures impayées', data.invoices],
-                ['Encours confié', formatCents(data.outstanding, { decimals: 'never' })],
-                [`Recouvré en ${year}`, formatCents(data.recovered, { decimals: 'never' })],
-                ['Taux de recouvrement', `${data.rate} %`],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>
-                  <Chiffre value={String(value)} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </LigneChiffres>
+        {statistics.shown && (
+          <LigneChiffres label="Chiffres du créancier" cards>
+            <dl className={layout.figures}>
+              {(
+                [
+                  ['Débiteurs', data.debtors],
+                  ['Factures impayées', data.invoices],
+                  ['Encours confié', formatCents(data.outstanding, { decimals: 'never' })],
+                  [`Recouvré en ${year}`, formatCents(data.recovered, { decimals: 'never' })],
+                  ['Taux de recouvrement', `${data.rate} %`],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <Chiffre value={String(value)} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </LigneChiffres>
+        )}
         <Onglets
           variant="underline"
           label="Sections du créancier"

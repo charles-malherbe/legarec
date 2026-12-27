@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EcranApplication, PageHeader, Toolbar, type EntreeDuMenu, type PageHeaderProps } from './index';
 
@@ -21,7 +22,7 @@ const show = (menu: EntreeDuMenu, head: Partial<PageHeaderProps> = {}, bar = tru
 const MENU = { label: 'Débiteurs', exact: true };
 
 describe('a page in the desktop application (26/12/2026)', () => {
-  it('leaves its name to the menu, its count to the status bar and its buttons to the bar of filters', () => {
+  it('leaves its name to the menu, its count to the status bar and its buttons to the bar of filters', async () => {
     const { onFacts } = show(MENU);
     // Still there for who moves from title to title with a screen reader.
     expect(screen.getByRole('heading', { level: 1, name: 'Débiteurs' })).toHaveClass(/hidden/);
@@ -29,6 +30,9 @@ describe('a page in the desktop application (26/12/2026)', () => {
     expect(onFacts).toHaveBeenLastCalledWith({ text: '248 débiteurs', status: undefined });
     const bar = screen.getByRole('toolbar', { name: 'Filtrer les débiteurs' });
     expect(within(bar).getByRole('button', { name: /Nouveau débiteur/ })).toBeVisible();
+    // Asked for by their button, in the bar as the others (27/12/2026).
+    expect(screen.queryByText('Encours')).toBeNull();
+    await userEvent.click(within(bar).getByRole('button', { name: 'Statistiques' }));
     // The figures come after the bar, in the order of the keyboard too.
     expect(bar.compareDocumentPosition(screen.getByText('Encours')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

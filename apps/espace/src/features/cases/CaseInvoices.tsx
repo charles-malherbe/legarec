@@ -46,16 +46,16 @@ type Invoice = CaseDetail['invoices'][number];
 const ALL = 'ALL';
 
 /**
- * The accounting ticket of an invoice or of the case (17/12/2026): Montant principal + Intérêts + Frais = Total à payer,
- * then − Total payé = Reste à payer when something was paid, or always (`whole`, the total of the case). Every amount with
- * its cents.
+ * The accounting ticket of an invoice (17/12/2026): Montant principal + Intérêts + Frais = Total à payer, then − Total payé =
+ * Reste à payer when something was paid. Every amount with its cents. In the window of an invoice only: the total of the case
+ * left the foot of the list (request of the user, 27/12/2026).
  */
-export const ticketLines = (figures: InvoiceFigures, { whole = false } = {}): LigneTicket[] => [
+const ticketLines = (figures: InvoiceFigures): LigneTicket[] => [
   { label: 'Montant principal', value: euros(figures.principal) },
   { label: 'Intérêts', value: euros(figures.interest), sign: '+' },
   { label: 'Frais', value: euros(figures.fees), sign: '+' },
   { label: 'Total à payer', value: euros(figures.total), sign: '=', total: true },
-  ...(whole || figures.paid > 0
+  ...(figures.paid > 0
     ? [
         { label: 'Total payé', value: euros(figures.paid), sign: '−' as const },
         { label: 'Reste à payer', value: euros(figures.left), sign: '=' as const, total: true },
@@ -227,7 +227,7 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
             sortValue: (row) => row.figures.principal,
             value: (row) => ({ text: euros(row.figures.principal), sub: row.waived > 0 ? `${euros(row.waived)} retirés` : undefined }),
           },
-          // The same total as in the sum under the list (23/12/2026); what is left of it once something was paid.
+          // The same total as in its window (23/12/2026); what is left of it once something was paid.
           {
             key: 'total',
             label: 'Total à payer',
@@ -260,13 +260,6 @@ export function CaseInvoices({ data, comments }: { data: CaseDetail; comments?: 
         ]}
       />
       {detail && <InvoiceDetail rows={rows} id={detail} onPick={setDetail} onClose={() => setDetail(null)} />}
-      <div className={css.tickets}>
-        <TicketMontants
-          caption={`Total des ${data.invoices.length > 1 ? `${data.invoices.length} factures` : 'factures'} du dossier`}
-          // Since the card « Montants du dossier » left the page (20/12/2026), what is left to pay is always written here.
-          lines={ticketLines(data.totals, { whole: true })}
-        />
-      </div>
     </Carte>
   );
 }

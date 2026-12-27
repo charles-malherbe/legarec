@@ -45,6 +45,8 @@ export function InvoiceProposals({ query }: { query: ProposalsView }) {
       <Tableau
         caption="Propositions de pointage"
         hideCaption
+        bordered={false}
+        ownHeights
         dense
         tight
         narrowCards="wide"

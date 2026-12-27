@@ -1,4 +1,5 @@
-/* One digit makes a circle, two or three a pill: the same height everywhere, the figures of one width. */
+/* One digit makes a circle, two or three a pill: the same height everywhere, the figures of one width. Pastel, whatever it
+   counts (27/12/2026), as every pill: blue for what has just come, gold for what waits, pink for the bell. */
 .root {
   box-sizing: border-box;
   flex: none;
@@ -8,24 +9,25 @@
   min-width: max(20px, 1.4em);
   height: max(20px, 1.4em);
   padding: 0 var(--sp-1h);
+  border: 1px solid transparent;
   border-radius: var(--r-full);
-  background: var(--marine);
-  color: var(--on-primary);
+  background: var(--bleu-200);
+  color: var(--marine-text);
   font-size: var(--fs-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
 }
-/* Pastel, as every pill: the bell calls, without shouting. */
 .root[data-tone='alert'] {
-  border: 1px solid var(--danger-border);
+  border-color: var(--danger-border);
   background: var(--danger-bg);
   color: var(--danger-fg);
 }
 .root[data-tone='action'] {
-  background: var(--or);
-  color: var(--brand-marine);
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
 }
 /* It grows away from the icon, never over it: « 99+ » hides no more of the bell than « 1 ». The ring takes the colour of the bar. */
 .root[data-corner] {
