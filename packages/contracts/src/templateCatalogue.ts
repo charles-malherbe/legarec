@@ -157,10 +157,10 @@ const CONTRACT_ZONES: CatalogueZone[] = [
 /** The lines of the example of an invoice and of a quote, in cents: the API prints them as an issued document would be. */
 export const BILLING_SAMPLE_LINES = {
   invoice: [
-    { label: 'Commission de recouvrement', detail: 'Sommes recouvrées : 45 200.00 €', net: 542_400, vat: 108_480 },
-    { label: 'Frais refacturés', detail: '3 lettres recommandées', net: 2_340, vat: 468 },
+    { label: 'Commission de recouvrement', detail: 'Sommes recouvrées : 45 200.00 €', quantity: 1, unit: 542_400, net: 542_400, vat: 108_480 },
+    { label: 'Frais refacturés', detail: 'Lettres recommandées', quantity: 3, unit: 780, net: 2_340, vat: 468 },
   ],
-  quote: [{ label: 'Frais d’ouverture de dossier', detail: '10 dossiers à 15.00 €', net: 15_000, vat: 3_000 }],
+  quote: [{ label: 'Frais d’ouverture de dossier', detail: '', quantity: 10, unit: 1_500, net: 15_000, vat: 3_000 }],
 } as const;
 const money = (cents: number) => formatCents(cents, { decimals: 'always' });
 /**
@@ -181,6 +181,8 @@ export function billingSample(item: Pick<StoredTemplate, 'id' | 'kind' | 'quote'
       montant_ht: money(line.net),
       tva: money(line.vat),
       montant_ttc: money(line.net + line.vat),
+      quantite: String(line.quantity),
+      prix_unitaire: money(line.unit),
     })),
     values: {
       'document.facture_corrigee': item.credit ? 'FA-2026-0117 du 05/12/2026' : '',

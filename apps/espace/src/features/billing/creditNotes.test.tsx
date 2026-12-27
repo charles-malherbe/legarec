@@ -206,7 +206,7 @@ describe('credit notes', () => {
           drafts: [],
           nextNumber: 'AV-2026-0001',
           nextRemittance: null,
-          firm: { name: 'LEGAREC', address: '', phone: '', siren: '', vat: '', rcs: '' },
+          firm: { name: 'LEGAREC', address: '', phone: '', email: '', siren: '', vat: '', rcs: '' },
         }),
       ),
     );

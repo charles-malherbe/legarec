@@ -177,6 +177,7 @@ describe('rights of the roles that face the outside', () => {
       'webhook_events INSERT (id, kind, occurred_at, provider, provider_event_id, provider_ref, sending_id, status)',
       'webhook_events SELECT (id, provider, provider_event_id)',
     ],
+    // The public site reads and writes by its two functions alone.
     legarec_public: [],
     // n8n (lot X): the name and the scopes of its own account, never a digest.
     legarec_service: [...IDEMPOTENCY, 'service_accounts SELECT (id, name, revoked_at, scopes)'],
@@ -496,6 +497,9 @@ describe('rights of the roles inside', () => {
       'webhook_events UPDATE (processed_at, status)',
       'settings SELECT (key, value)',
       // The answers posted by SMS Partner, filed then removed by the worker (07/12/2026).
+      // The messages of the form of the public site, removed once sent (26/12/2026).
+      'contact_messages DELETE (*)',
+      'contact_messages SELECT (amount_cents, claim_age, company, debtor_kind, email, id, message, name, phone, profile, reason, received_at, reference)',
       'sms_inbox DELETE (*)',
       'sms_inbox SELECT (body, id, received_at, sender, stop)',
       'creditor_agreements SELECT (creditor_id, id, scan_status, scanned_at, storage_key)',
@@ -623,6 +627,9 @@ describe('rights of the roles inside', () => {
       'insolvency_reads UPDATE (matched, notices, read_at)',
     ],
     legarec_retention: [
+      // The messages of the public site that never left, after 30 days (26/12/2026).
+      'contact_messages DELETE (*)',
+      'contact_messages SELECT (id, received_at)',
       // Comptabilité (17/12/2026): the lines of the account and of the commissions, ten years after their day.
       'bank_transactions DELETE (*)',
       'bank_transactions SELECT (booked_on, id)',
@@ -800,6 +807,7 @@ describe('rights of the roles inside', () => {
       'settings SELECT (key, on_behalf_of_id, updated_by, value, version)',
       'settings UPDATE (on_behalf_of_id, updated_at, updated_by, value, version)',
       // An answer posted by SMS Partner, written once by app.receive_sms (07/12/2026).
+      'contact_messages INSERT (amount_cents, claim_age, company, debtor_kind, email, id, message, name, phone, profile, reason, reference)',
       'sms_inbox INSERT (body, digest, sender, stop)',
       'sms_inbox SELECT (digest)',
       'support_tickets INSERT (id, message, number, subject, user_id)',
@@ -1302,6 +1310,9 @@ describe('rights on the functions', () => {
     ['cents_separator', ['public', 'worker']],
     // The legal notice of the portals (26/12/2026): what the law makes public of the firm, read before anyone is known.
     ['legal_notice', ['auth']],
+    // The public site (26/12/2026): what it shows of the settings, and a message of its form.
+    ['website', ['public']],
+    ['receive_contact', ['public']],
     // Which keys of the storage a row holds: asked by the sweep of the files without a row.
     ['referenced_files', ['retention']],
     // Which of them the worker copies into the bucket, and back to the disk (13/12/2026): documents and agreements only.
@@ -1585,7 +1596,7 @@ describe('rights on the functions', () => {
       'purge_sign_ins anonymize_accounts account_of account_of_link dead_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
-      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end maintenance_state cents_separator legal_notice',
+      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end maintenance_state cents_separator legal_notice website receive_contact',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations copy_to_developers require_for_developer plain_name keep_account_history keep_catalogue_scenarios',

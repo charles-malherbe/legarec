@@ -180,6 +180,7 @@ function parties(kind: BillingModelKind, firm: BillingData['firm']): Table {
             line(run('Cabinet de recouvrement amiable')),
             line(said(firm.address, 'Adresse du cabinet')),
             line(said(firm.phone, 'Téléphone du cabinet')),
+            line(said(firm.email, 'E-mail du cabinet')),
             line(run('SIREN '), said(sirenText(firm.siren), 'SIREN du cabinet')),
             line(run('TVA '), said(vatText(firm.vat), 'N° de TVA du cabinet')),
             line(said(firm.legalForm, 'Forme juridique et capital')),
@@ -204,9 +205,12 @@ function parties(kind: BillingModelKind, firm: BillingData['firm']): Table {
 }
 
 function linesTable(): Table {
-  const widths = [4_766, 1_700, 1_600, 1_800];
+  const widths = [4_066, 900, 1_700, 1_200, 2_000];
   const right = (children: TextRun[]) => new Paragraph({ children, alignment: AlignmentType.RIGHT });
-  const heads = ['Désignation', 'Montant HT', 'TVA 20 %', 'Montant TTC'];
+  // As the PDF prints them (26/12/2026).
+  const heads = ['Désignation', 'Qté', 'PU HT', 'TVA', 'Total HT'];
+  const amount = () => [blank('0.00'), run(' €')];
+  const cells = [[blank('Désignation')], [blank('1')], amount(), [run('20 %')], amount()];
   return table(widths, [
     row(
       heads.map((text, index) => {
@@ -217,7 +221,7 @@ function linesTable(): Table {
     ),
     // Three lines: Word adds others with the key Tab, at the end of the last one.
     ...Array.from({ length: 3 }, () =>
-      row(widths.map((width, index) => cell([index === 0 ? new Paragraph({ children: [blank('Désignation')] }) : right([blank('0.00'), run(' €')])], width))),
+      row(widths.map((width, index) => cell([index === 0 ? new Paragraph({ children: cells[index]! }) : right(cells[index]!)], width))),
     ),
   ]);
 }
@@ -320,6 +324,7 @@ export async function wordModel(kind: BillingModelKind, template: Pick<TemplateD
     'cabinet.nom': firm.name,
     'cabinet.adresse': firm.address,
     'cabinet.telephone': firm.phone,
+    'cabinet.email': firm.email,
     'cabinet.siren': sirenText(firm.siren),
     'cabinet.tva': vatText(firm.vat),
   };

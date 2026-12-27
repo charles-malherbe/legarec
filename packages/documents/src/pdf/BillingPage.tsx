@@ -34,6 +34,9 @@ export interface BillingLine {
   montant_ht: string;
   tva: string;
   montant_ttc: string;
+  /** Every line of a document issued since 26/12/2026 has both; a document of before has neither, and reprints unchanged. */
+  quantite?: string;
+  prix_unitaire?: string;
 }
 
 /** The three pages of Facturation: an invoice (and the credit note that corrects it), a quote, a contract. */
@@ -119,6 +122,7 @@ function BillingHead({ data, assets }: { data: BillingData; assets: CharteAssets
           {v('cabinet.adresse')}
           <br />
           {v('cabinet.telephone')}
+          {v('cabinet.email') && <> · {v('cabinet.email')}</>}
           <br />
           SIREN {v('cabinet.siren')}
           <br />
@@ -152,8 +156,51 @@ function BillingHead({ data, assets }: { data: BillingData; assets: CharteAssets
   );
 }
 
-/** The lines of the document, each with its precision under its label when it has one. */
-function LinesTable({ lines }: { lines: readonly BillingLine[] }): ReactElement {
+/** What a line is, with its precision under it when it has one. */
+function Designation({ line }: { line: BillingLine }): ReactElement {
+  return (
+    <td>
+      {line.designation}
+      {line.detail && (
+        <>
+          <br />
+          <small>{line.detail}</small>
+        </>
+      )}
+    </td>
+  );
+}
+
+/**
+ * The lines of the document: the quantity, the unit price, the rate and the total before tax of each, as the cabinet's
+ * models (26/12/2026); the amounts alone for a document issued before.
+ */
+function LinesTable({ lines, rate }: { lines: readonly BillingLine[]; rate: string }): ReactElement {
+  if (lines.length > 0 && lines.every((line) => line.quantite && line.prix_unitaire))
+    return (
+      <table className="lines">
+        <thead>
+          <tr>
+            <th>Désignation</th>
+            <th className="num">Qté</th>
+            <th className="num">PU HT</th>
+            <th className="num">TVA</th>
+            <th className="num">Total HT</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((line, index) => (
+            <tr key={index}>
+              <Designation line={line} />
+              <td className="num">{line.quantite}</td>
+              <td className="num">{line.prix_unitaire}</td>
+              <td className="num">{rate}</td>
+              <td className="num">{line.montant_ht}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
   return (
     <table className="lines">
       <thead>
@@ -167,15 +214,7 @@ function LinesTable({ lines }: { lines: readonly BillingLine[] }): ReactElement 
       <tbody>
         {lines.map((line, index) => (
           <tr key={index}>
-            <td>
-              {line.designation}
-              {line.detail && (
-                <>
-                  <br />
-                  <small>{line.detail}</small>
-                </>
-              )}
-            </td>
+            <Designation line={line} />
             <td className="num">{line.montant_ht}</td>
             <td className="num">{line.tva}</td>
             <td className="num">{line.montant_ttc}</td>
@@ -309,7 +348,7 @@ function Content({ data }: { data: BillingData }): ReactElement {
         <ObjectBox paragraphs={zones.objet ?? []} />
         <Paragraphs paragraphs={zones.introduction ?? []} />
         <h2>{oneLine(zones.detail)}</h2>
-        <LinesTable lines={data.lines} />
+        <LinesTable lines={data.lines} rate={data.values['document.taux_tva'] ?? ''} />
         <Totals data={data} grand="Total TTC" />
         <BillingMentions bloc={data.bloc} />
         <Paragraphs paragraphs={zones.mention ?? []} />
@@ -329,7 +368,7 @@ function Content({ data }: { data: BillingData }): ReactElement {
       )}
       <Paragraphs paragraphs={(credit ? zones.introduction_avoir : zones.introduction) ?? []} />
       <h2>{oneLine(zones.detail)}</h2>
-      <LinesTable lines={data.lines} />
+      <LinesTable lines={data.lines} rate={data.values['document.taux_tva'] ?? ''} />
       <Totals data={data} grand={values['document.facture_corrigee'] ? 'Total de l’avoir TTC' : 'Net à payer TTC'} />
       <BillingMentions bloc={data.bloc} />
       <Paragraphs paragraphs={(credit ? zones.mention_avoir : zones.mention) ?? []} />

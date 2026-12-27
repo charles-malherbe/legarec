@@ -1424,6 +1424,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SiteController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SiteController_contact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/litigation": {
         parameters: {
             query?: never;
@@ -8872,6 +8904,59 @@ export interface operations {
             };
         };
     };
+    SiteController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string | null;
+                        phone: string | null;
+                        address: string | null;
+                        siren: string | null;
+                        vat: string | null;
+                        legalForm: string | null;
+                        rcs: string | null;
+                        publisher: string | null;
+                        host: string | null;
+                        hostAddress: string | null;
+                        hostPhone: string | null;
+                        email: string | null;
+                        insurance: string | null;
+                        mediator: string | null;
+                        retention: string | null;
+                        form: boolean;
+                    };
+                };
+            };
+        };
+    };
+    SiteController_contact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     LitigationController_open: {
         parameters: {
             query?: never;
@@ -9639,6 +9724,7 @@ export interface operations {
                             name: string;
                             address: string;
                             phone: string;
+                            email: string;
                             siren: string;
                             vat: string;
                             rcs: string;
@@ -9744,6 +9830,7 @@ export interface operations {
                             name: string;
                             address: string;
                             phone: string;
+                            email: string;
                             siren: string;
                             vat: string;
                             signer: string;
@@ -17047,7 +17134,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            id: "installment-reminder" | "installment-missed" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                            id: "installment-reminder" | "installment-missed" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "contact-message" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
                             name: string;
                             /** @enum {string} */
                             group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";
@@ -17106,7 +17193,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        id: "installment-reminder" | "installment-missed" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                        id: "installment-reminder" | "installment-missed" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "contact-message" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
                         name: string;
                         /** @enum {string} */
                         group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";

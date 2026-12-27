@@ -219,6 +219,24 @@ describe('the additions to the kit and the messages of colleagues, rendered with
       kit.renderCreditorRequestContact,
     ],
     ['creditor-request-contact', { request: { topic: 'Pièce', text: 'Le bon', reference: 'LGR-2026-00142' } }, kit.renderCreditorRequestContact],
+    [
+      'contact-message',
+      {
+        contact: {
+          title: 'nouveau dossier à confier',
+          name: 'Bruno',
+          company: 'Delta',
+          email: 'bruno@exemple.fr',
+          phone: '01 23 45 67 89',
+          amount: '4 800.00 €',
+          claim_age: 'Plus de 2 ans',
+          debtor: 'Une entreprise',
+          received_at: '26 décembre 2026 à 10:00',
+          message: 'Bonjour',
+        },
+      },
+      kit.renderContactMessage,
+    ],
     ['plan-signature-code', { code: '042917', minutes: 10, case: { reference: 'LGR-2026-00142' } }, kit.renderPlanSignatureCode],
     [
       'plan-signed',
@@ -310,6 +328,27 @@ describe('a request to the main contact of a creditor without any account (quest
     const bare = (await kit.renderCreditorRequestContact({ request: { ...data.request, client_reference: undefined } }, config)).html;
     expect(bare).toContain('Bonjour,');
     expect(bare).not.toContain('votre référence');
+  });
+});
+
+describe('a message of the form of the public site (26/12/2026)', () => {
+  it('shows what the visitor wrote, escaped, says nothing of them in its subject, and does not ask not to answer', async () => {
+    const contact = {
+      title: 'message d’un débiteur',
+      name: 'Marc <b>Lefèvre</b>',
+      email: 'marc@exemple.fr',
+      reason: 'Contester la somme',
+      reference: 'LGR-2026-00142',
+      received_at: '26 décembre 2026 à 10:00',
+      message: 'Première ligne\n<script>alert(1)</script>',
+    };
+    const { subject, html } = await kit.renderContactMessage({ contact }, config);
+    expect(subject).toBe('Site internet : message d’un débiteur');
+    for (const said of ['Marc &lt;b&gt;Lefèvre&lt;/b&gt;', 'mailto:marc@exemple.fr', 'Contester la somme', 'LGR-2026-00142', '&lt;script&gt;'])
+      expect(html).toContain(said);
+    for (const absent of ['<script>alert', 'Société', 'Montant à recouvrer', 'merci de ne pas y répondre', '{{', 'undefined'])
+      expect(html).not.toContain(absent);
+    await expect(`${subject}\n\n${html}`).toMatchFileSnapshot('__snapshots__/contact-message.html');
   });
 });
 

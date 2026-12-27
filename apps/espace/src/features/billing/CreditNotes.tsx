@@ -522,6 +522,7 @@ function Form({
                 <span>
                   {data.firm.address} · <LienTelephone number={data.firm.phone} />
                 </span>
+                {data.firm.email && <span>{data.firm.email}</span>}
                 <span>
                   SIREN <Identifiant value={sirenText(data.firm.siren)} /> · TVA <Identifiant value={data.firm.vat} />
                 </span>

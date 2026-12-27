@@ -153,3 +153,22 @@ model SmsInbox {
 
   @@map("sms_inbox")
 }
+
+/// A message of the form of www.legarec.fr (`POST /public/contact`), until the worker has sent it to the firm; 30 days at most.
+model ContactMessage {
+  id          String   @id @db.Uuid
+  profile     String
+  name        String
+  company     String?
+  email       String
+  phone       String?
+  amountCents BigInt?  @map("amount_cents")
+  claimAge    String?  @map("claim_age")
+  debtorKind  String?  @map("debtor_kind")
+  reason      String?
+  reference   String?
+  message     String
+  receivedAt  DateTime @default(dbgenerated("now()")) @map("received_at") @db.Timestamptz(3)
+
+  @@map("contact_messages")
+}

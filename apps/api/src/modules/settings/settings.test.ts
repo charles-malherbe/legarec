@@ -89,6 +89,12 @@ describe('settings', () => {
     expect(await separator('officerA')).toBe('point');
   });
 
+  it('keep the two e-mail addresses of the documents without the spaces around them (27/12/2026)', async () => {
+    expect((await put('director', 'firm/cabinet', { email: ' dossiers@cabinet.example ', billingEmail: 'factures@cabinet.example' })).status).toBe(204);
+    expect(await field('director', 'firm/cabinet', 'email')).toMatchObject({ value: 'dossiers@cabinet.example' });
+    expect(await field('director', 'firm/cabinet', 'billingEmail')).toMatchObject({ value: 'factures@cabinet.example' });
+  });
+
   it('come back to the catalogue when their value left the list', async () => {
     await rows("INSERT INTO settings (key, value, updated_by) VALUES ('firm.relances.calls', '\"99\"', $1), ('firm.regles.r2', 'false', $1)", [
       test.s.director,
@@ -104,6 +110,9 @@ describe('settings', () => {
     ['a switch for a text', 'firm/cabinet', { name: true }],
     ['an empty name', 'firm/cabinet', { name: ' ' }],
     ['a wrong number', 'firm/cabinet', { phone: 'bientôt' }],
+    ['a wrong e-mail', 'firm/cabinet', { email: 'recouvrement' }],
+    ['an empty e-mail', 'firm/cabinet', { billingEmail: ' ' }],
+    ['an e-mail too long', 'firm/cabinet', { email: `${'x'.repeat(250)}@cabinet.example` }],
     ['a wrong IBAN', 'firm/cabinet', { iban: 'GB82 WEST 1234 5698 7654 33' }],
     ['another placeholder', 'firm/cabinet', { holder: '[AUTRE]' }],
     ['a holder of one letter', 'firm/cabinet', { holder: 'X' }],

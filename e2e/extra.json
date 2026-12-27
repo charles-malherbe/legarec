@@ -105,6 +105,11 @@
     "route": "/parametres/techniques/smspartner",
     "account": "dev"
   },
+  "SiteSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/site",
+    "account": "dev"
+  },
   "BankSettings": {
     "app": "espace",
     "route": "/parametres/techniques/banque",

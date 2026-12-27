@@ -163,6 +163,10 @@ const MODEL = /^[\w.:/-]{1,120}$/u;
 const HTTPS = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{2,5})?(?:\/[\w.~/-]*)?$/iu;
 /** The address of the API: https, a host, nothing after it. */
 const ORIGIN = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{2,5})?\/?$/iu;
+/** An address of the firm: the messages of the public site never leave for another one (26/12/2026). */
+const FIRM_ADDRESS = /^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?@legarec\.fr$/iu;
+/** Longest text of the public site typed in « Site vitrine ». */
+export const SITE_TEXT_MAX = 300;
 const BUCKET = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/u;
 const REGION = /^[a-z0-9-]{2,40}$/u;
 
@@ -202,6 +206,13 @@ export function serviceFieldProblem(section: string, field: string, value: strin
       return !text || priceOf(text, 100) !== null ? null : 'Saisissez un montant en euros, par exemple 5,00 (100 € au plus).';
     case 'stockage.region':
       return !text || REGION.test(text) ? null : 'Lettres minuscules, chiffres et tirets, par exemple eu-west-par.';
+    case 'site.recipient':
+    case 'site.email':
+      return FIRM_ADDRESS.test(text) ? null : 'Saisissez une adresse @legarec.fr, par exemple contact@legarec.fr.';
+    case 'site.insurance':
+    case 'site.mediator':
+    case 'site.retention':
+      return text.length <= SITE_TEXT_MAX ? null : `${SITE_TEXT_MAX} caractères au plus.`;
     default:
       return undefined;
   }

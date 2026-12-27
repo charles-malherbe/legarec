@@ -1,6 +1,7 @@
 import Handlebars from 'handlebars';
 import type { z } from 'zod';
 import {
+  contactMessageEmail,
   creditorRequestContactEmail,
   creditorRequestEmail,
   EMAIL_CONFIG_FIELDS,
@@ -52,6 +53,7 @@ const DATA: Record<string, z.ZodType> = {
   'creditor-report-available': reportNoticeEmail,
   'creditor-request': creditorRequestEmail,
   'creditor-request-contact': creditorRequestContactEmail,
+  'contact-message': contactMessageEmail,
   'plan-signature-code': planSignatureCodeEmail,
   'plan-signed': planSignedEmail,
   'staff-message': staffMessage,
@@ -59,7 +61,7 @@ const DATA: Record<string, z.ZodType> = {
 };
 /** The blocks a file defines for the layout; `mentions` replaces « merci de ne pas y répondre », so only where the kit does. */
 const REGIONS = new Set(['content', 'accent', 'preheader', 'mentions']);
-const WITH_MENTIONS = new Set<string>([...REMINDER_EMAILS, 'staff-message']);
+const WITH_MENTIONS = new Set<string>([...REMINDER_EMAILS, 'staff-message', 'contact-message']);
 /** The fixed blocks an e-mail may quote: the signature of a colleague, the mentions of a reminder. */
 const PARTIALS = new Set(['signature', 'mentions_recouvrement']);
 const BLOCK_HELPERS = new Set(['if', 'unless', 'each', 'with']);

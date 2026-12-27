@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
 import type { CharteAssets } from './Charte';
-import { PdfPage, Title } from './parts';
+import { IssuerHead, PdfPage, Title, type FirmLine } from './parts';
 
 /** What the RIB prints: the dedicated account of the firm (question 273), nothing of any case. */
 export interface RibData {
-  name: string;
+  /** Its address, its phone, its e-mail and its SIREN are printed once typed (26/12/2026). */
+  firm: FirmLine;
   holder: string;
   iban: string;
   bic: string;
@@ -27,12 +28,7 @@ const CSS = `
 export function Rib({ data, assets }: { data: RibData; assets: CharteAssets }): ReactElement {
   return (
     <PdfPage title="Relevé d’identité bancaire" assets={assets} css={CSS}>
-      <header className="doc-head">
-        <img className="logo" src={assets.logo} alt="Logo du cabinet" />
-        <div className="issuer">
-          <strong>{data.name}</strong> · Cabinet de recouvrement amiable
-        </div>
-      </header>
+      <IssuerHead firm={data.firm} assets={assets} />
       <Title>Relevé d’identité bancaire</Title>
       <table className="lines account">
         <tbody>

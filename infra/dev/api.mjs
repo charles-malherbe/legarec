@@ -27,6 +27,8 @@ const NEEDS = {
 const envOf = (name) => ({
   ...pick(process.env, ['PATH', 'HOME', 'LANG', 'TZ', 'LOG_LEVEL', 'STAFF_PORTAL_URL', 'PARTNER_PORTAL_URL', 'DEBTOR_PORTAL_URL']),
   NODE_ENV: 'development',
+  // The public site, served from the folder apps/site (its CLAUDE.md).
+  ...(name === 'main' ? { SITE_URL: process.env.SITE_URL ?? 'http://localhost:8000' } : {}),
   PORT: process.env.PORT ?? '3000',
   // The addresses of the firm a test key of Resend may also write to (worker only); the services of this machine always win.
   ...(name === 'worker' ? pick(process.env, ['DEV_RECIPIENTS']) : {}),
