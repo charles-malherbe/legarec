@@ -104,6 +104,8 @@ describe('settings', () => {
     ['a switch for a text', 'firm/cabinet', { name: true }],
     ['an empty name', 'firm/cabinet', { name: ' ' }],
     ['a wrong number', 'firm/cabinet', { phone: 'bientôt' }],
+    ['a wrong e-mail', 'firm/cabinet', { email: 'recouvrement' }],
+    ['an empty e-mail', 'firm/cabinet', { billingEmail: ' ' }],
     ['a wrong IBAN', 'firm/cabinet', { iban: 'GB82 WEST 1234 5698 7654 33' }],
     ['another placeholder', 'firm/cabinet', { holder: '[AUTRE]' }],
     ['a holder of one letter', 'firm/cabinet', { holder: 'X' }],

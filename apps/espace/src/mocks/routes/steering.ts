@@ -1646,6 +1646,7 @@ export const steeringHandlers = [
           name: 'LEGAREC',
           address: '[ADRESSE DU CABINET]',
           phone: '01 87 88 02 98',
+          email: 'administratif@legarec.fr',
           siren: '[SIREN]',
           vat: '[N° TVA]',
           signer: 'Marie Dubreuil, direction',

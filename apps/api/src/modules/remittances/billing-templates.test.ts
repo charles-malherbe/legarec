@@ -200,6 +200,16 @@ describe('the templates of Facturation in Paramètres › Modèles (texts since 
     expect(kept).toMatch(/Honoraires de recouvrement 170\.00 € 34\.00 € 204\.00 €/u);
   });
 
+  it('prints the quantity, the unit price, the rate and the total before tax once every line has them (26/12/2026)', () => {
+    const line = { label: 'Frais d’ouverture', net: 15_000, vat: 3_000, gross: 18_000 };
+    const typed = { ...line, quantity: 10, unit: 1_500 };
+    const page = (lines: CommercialPrint['lines']) => text(render.offer({ ...offer, net: 15_000, vat: 3_000, gross: 18_000, lines }));
+    expect(page([typed])).toMatch(
+      /Désignation Qté PU HT TVA Total HT Frais d’ouverture 10 15\.00 € 20 % 150\.00 € Total HT 150\.00 € TVA 20 % 30\.00 € Total TTC 180\.00 €/u,
+    );
+    expect(page([line])).toMatch(/Désignation Montant HT TVA Montant TTC Frais d’ouverture 150\.00 € 30\.00 € 180\.00 €/u);
+  });
+
   it('prints the same words as the pages of Handlebars did, for an invoice, a credit note, a quote and a contract', () => {
     const contract: CommercialPrint = {
       ...offer,

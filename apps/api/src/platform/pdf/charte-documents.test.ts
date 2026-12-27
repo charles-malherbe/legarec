@@ -27,8 +27,14 @@ const caseStatement = (data: CaseStatementData) => renderPage(createElement(Case
 const statement = (data: StatementData) => renderPage(createElement(Statement, { data, assets }));
 const signedPlan = (data: SignedPlanData) => renderPage(createElement(SignedPlan, { data, assets }));
 const rib = (data: RibData) => renderPage(createElement(Rib, { data, assets }));
-const FIRM = { name: 'LEGAREC', address: '10 rue de la Paix, 75002 Paris', phone: '01 23 45 67 89', siren: '732 829 007' };
-const ISSUER = 'LEGAREC · Cabinet de recouvrement amiable 10 rue de la Paix, 75002 Paris · 01 23 45 67 89 SIREN 732 829 007';
+const FIRM = {
+  name: 'LEGAREC',
+  address: '10 rue de la Paix, 75002 Paris',
+  phone: '01 23 45 67 89',
+  email: 'recouvrement@cabinet.example',
+  siren: '732 829 007',
+};
+const ISSUER = 'LEGAREC · Cabinet de recouvrement amiable 10 rue de la Paix, 75002 Paris · 01 23 45 67 89 · recouvrement@cabinet.example SIREN 732 829 007';
 /** The text of a page, without its styles and its tags (a word in bold, or a reference kept whole, stays with its point). */
 const text = (html: string) =>
   html
@@ -224,11 +230,16 @@ describe('the other documents at the charte of the cabinet', () => {
   });
 
   it('prints the RIB of the dedicated account and the reference to give, in a box', () => {
-    const html = rib(ribView({ name: 'LEGAREC', holder: 'LEGAREC – compte dédié', iban: 'FR7630006000011234567890189', bic: 'AGRIFRPP' }));
+    const html = rib(ribView({ ...FIRM, holder: 'LEGAREC – compte dédié', iban: 'FR7630006000011234567890189', bic: 'AGRIFRPP' }));
     atCharte(html);
     expect(html).toContain('<div class="box"><p><strong>Référence à indiquer (obligatoire)</strong>');
     expect(text(html)).toContain(
-      'LEGAREC · Cabinet de recouvrement amiable Relevé d’identité bancaire Titulaire du compte LEGAREC – compte dédié IBAN FR76 3000 6000 0112 3456 7890 189 BIC AGRIFRPP Référence à indiquer (obligatoire) : la référence de votre dossier, imprimée sur votre courrier (LGR-…), dans le libellé du virement. Sans elle, votre paiement ne peut pas être rattaché à votre dossier.',
+      `${ISSUER} Relevé d’identité bancaire Titulaire du compte LEGAREC – compte dédié IBAN FR76 3000 6000 0112 3456 7890 189 BIC AGRIFRPP Référence à indiquer (obligatoire) : la référence de votre dossier, imprimée sur votre courrier (LGR-…), dans le libellé du virement. Sans elle, votre paiement ne peut pas être rattaché à votre dossier.`,
+    );
+    // Without them, the account and the name of the firm still leave.
+    const alone = { ...FIRM, address: '', phone: '', email: '', siren: '' };
+    expect(text(rib(ribView({ ...alone, holder: 'LEGAREC', iban: 'FR7630006000011234567890189', bic: 'AGRIFRPP' })))).toContain(
+      'LEGAREC · Cabinet de recouvrement amiable Relevé d’identité bancaire',
     );
   });
 });

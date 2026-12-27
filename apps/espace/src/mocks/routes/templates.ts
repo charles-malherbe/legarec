@@ -152,6 +152,8 @@ const rendered = (item: Stored, zones: Zones, index: number, highlight: boolean)
       montant_ht: line.montant_ht ?? '',
       tva: line.tva ?? '',
       montant_ttc: line.montant_ttc ?? '',
+      quantite: line.quantite ?? '',
+      prix_unitaire: line.prix_unitaire ?? '',
     }));
     const family = item.kind === 'CONTRACT' ? 'CONTRACT' : item.quote ? 'QUOTE' : 'INVOICE';
     const { html } = renderBilling({ family, zones, values: all, lines, bloc: blocOf(item, all) }, ASSETS, highlight);

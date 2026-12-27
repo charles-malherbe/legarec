@@ -34,6 +34,8 @@ describe('Word templates of Facturation (24/12/2026)', () => {
     }
     expect(await read('INVOICE')).toMatch(/Net à payer TTC[\s\S]*L441-10 du Code de commerce/u);
     expect(await read('QUOTE')).toMatch(/Objet : \[Objet\][\s\S]*Total TTC[\s\S]*Bon pour accord, pour le client/u);
+    // The columns of the PDF (26/12/2026).
+    for (const kind of ['INVOICE', 'QUOTE', 'CREDIT_NOTE'] as const) expect(await read(kind), kind).toMatch(/Désignation\nQté\nPU HT\nTVA\nTotal HT/u);
     expect(await read('CREDIT_NOTE')).toMatch(/Cet avoir corrige la facture n° \[Numéro et date de la facture corrigée\][\s\S]*Total de l’avoir TTC/u);
     expect(await read('CONTRACT')).toMatch(/Article 1 – [\s\S]*Article 2 – [\s\S]*Pour le créancier/u);
   });
@@ -49,6 +51,7 @@ describe('Word templates of Facturation (24/12/2026)', () => {
     });
     expect(known).toContain('10 rue de la Paix, 75002 Paris');
     expect(known).toContain('SIREN 732 829 007');
+    expect(known).toContain('administratif@legarec.fr');
     expect(known).toContain('Pénalités de retard : 12 %.');
     expect(await read('INVOICE')).toContain('[Taux des pénalités de retard]');
   });

@@ -85,7 +85,7 @@ export const creditNotesData = z.object({
   /** Next day of transfers, as Paramètres › Reversements says it. */
   nextRemittance: z.iso.date().nullable(),
   /** Identity of the firm printed on the credit note; a value still between brackets refuses the issuance (FIRM_INCOMPLETE). */
-  firm: z.object({ name: z.string(), address: z.string(), phone: z.string(), siren: z.string(), vat: z.string(), rcs: z.string() }),
+  firm: z.object({ name: z.string(), address: z.string(), phone: z.string(), email: z.string(), siren: z.string(), vat: z.string(), rcs: z.string() }),
 });
 export type CreditNotesData = z.infer<typeof creditNotesData>;
 

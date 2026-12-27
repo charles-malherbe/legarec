@@ -1,4 +1,4 @@
-import { isOwnTemplate, sirenText, vatText, withCentsMark } from '@legarec/contracts';
+import { formatCents, isOwnTemplate, sirenText, vatText, withCentsMark } from '@legarec/contracts';
 import type { Zones } from '@legarec/contracts';
 import {
   BILLING_SAMPLE_LINES,
@@ -34,6 +34,32 @@ export function printedZones(pinned: PinnedTemplate | null, catalogue: string): 
   const kept = pinned?.format === 'text' ? zonesOfStored(pinned.source) : null;
   if (pinned && kept) return { code: pinned.code, zones: kept };
   return { code: catalogue, zones: catalogueZones(TEMPLATE_CATALOGUE.find((item) => item.id === catalogue)!) };
+}
+
+/** A line as PostgreSQL reads it for a PDF, in cents; `quantity` and `unit` for a document issued since 26/12/2026 only. */
+export interface PrintedLine {
+  label: string;
+  /** The precision of a line, given by the example of a preview only. */
+  detail?: string;
+  net: number;
+  vat: number;
+  gross: number;
+  quantity?: number;
+  unit?: number;
+}
+/** Its values as written: the quantity and the unit price together, or neither (a document of before reprints unchanged). */
+export function lineView(line: PrintedLine) {
+  const money = (cents: number) => formatCents(cents, { decimals: 'always' });
+  return {
+    label: line.label,
+    detail: line.detail ?? '',
+    net: money(line.net),
+    vat: money(line.vat),
+    gross: money(line.gross),
+    ...(line.quantity === undefined || line.unit === undefined
+      ? {}
+      : { quantity: line.quantity.toLocaleString('fr-FR', { maximumFractionDigits: 3 }), unit: money(line.unit) }),
+  };
 }
 
 /** The rate the lines were taxed at, as they add up (« 20 % »): never a rate typed here. */
@@ -92,7 +118,14 @@ export function billingFields(view: InvoiceView | OfferView): BillingFields {
       'contrat.duree': offer ? view.terms.term : '',
       'contrat.preavis': offer ? view.terms.notice : '',
     },
-    lines: view.lines.map((line) => ({ designation: line.label, detail: line.detail, montant_ht: line.net, tva: line.vat, montant_ttc: line.gross })),
+    lines: view.lines.map((line) => ({
+      designation: line.label,
+      detail: line.detail,
+      montant_ht: line.net,
+      tva: line.vat,
+      montant_ttc: line.gross,
+      ...(line.quantity !== undefined && line.unit !== undefined ? { quantite: line.quantity, prix_unitaire: line.unit } : {}),
+    })),
     bloc: {
       titre: view.document.title,
       numero: view.document.number,
