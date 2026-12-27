@@ -485,8 +485,12 @@
   text-decoration: none;
   color: var(--text);
 }
-.notif[data-unread] {
-  background: var(--surface-2);
+.notifs > li + li {
+  border-top: 1px solid var(--surface-3);
+}
+/* What is read steps back; what is not keeps the strong text and its dot, on white (26/12/2026). */
+.notif:not([data-unread]) .notifText {
+  color: var(--text-2);
 }
 .notifText {
   font-size: var(--fs-sm);
@@ -525,7 +529,7 @@
   height: 8px;
   margin-top: var(--sp-1h);
   border-radius: var(--r-full);
-  background: var(--marine);
+  background: var(--marine-text);
   flex-shrink: 0;
 }
 .hidden {

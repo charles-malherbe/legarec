@@ -137,7 +137,12 @@ describe('a request to the creditor from the case', () => {
     });
     expect((await listed('partnerA'))[0]).toMatchObject({ state: 'ANSWERED', answer: { text: 'Voici le bon de livraison signé.', files: 1 } });
     const shell = await test.call('GET', '/staff/notifications', { as: 'officerA' });
-    expect(JSON.stringify(shell.body)).toContain('Paula Test (Créancier) a répondu à la demande du cabinet sur le dossier de Débiteur UN');
+    const answered = { kind: 'CREDITOR', text: 'Paula Test (Créancier) a répondu à la demande du cabinet sur le dossier de Débiteur UN' };
+    expect(shell.body).toContainEqual(expect.objectContaining(answered));
+    // The bell files it under the same subject as the page.
+    expect((await test.call('GET', '/staff/shell', { as: 'officerA' })).body).toMatchObject({
+      notifications: expect.arrayContaining([expect.objectContaining(answered)]),
+    });
   });
 
   it('is cancelled, then opened again with « Annuler »; cancelled, nobody reads it nor answers it', async () => {

@@ -2,7 +2,7 @@ import { linkOf, readMessage, TABLE_COLUMNS_MAX, TABLE_ROWS_MAX, writeMessage, t
 import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap/react';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import StarterKit from '@tiptap/starter-kit';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { Button } from './shadcn/button';
 import { Champ } from './Champ';
@@ -20,6 +20,8 @@ export interface EditeurTexteProps extends LayoutProps {
   error?: string;
   required?: boolean;
   disabled?: boolean;
+  /** What closes the message after the text, in the same frame, and is not written here: the signature of an e-mail (26/12/2026). */
+  end?: ReactNode;
 }
 
 const runsOf = (nodes: JSONContent[] = []): MessageRun[] => {
@@ -160,7 +162,7 @@ const TABLE_CONTROLS: { label: string; full?: (size: { rows: number; columns: nu
  * and takes text with marks, never HTML: the API reads it and the template of the e-mail escapes every word
  * (DECISIONS.md, 28/11/2026). Ctrl+B and Ctrl+I as in a word processor; « - » or « 1. » at the start of a line opens a list.
  */
-export function EditeurTexte({ label, value, onChange, help, error, required, disabled, layout }: EditeurTexteProps) {
+export function EditeurTexte({ label, value, onChange, help, error, required, disabled, end, layout }: EditeurTexteProps) {
   const id = useId();
   const written = useRef(value);
   const describedBy = error ? `${id}-err` : help ? `${id}-help` : undefined;
@@ -374,6 +376,7 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
           </div>
         )}
         <EditorContent editor={editor} className={css.area} />
+        {end && <div className={css.end}>{end}</div>}
       </div>
       {help && !error && (
         <span id={`${id}-help`} className={css.help}>

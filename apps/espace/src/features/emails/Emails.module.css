@@ -272,9 +272,32 @@
   max-width: 100%;
   text-decoration: inherit;
 }
-.softNotice {
-  background: var(--surface-2);
-  border-color: var(--border);
+.signature {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  color: var(--text);
+}
+.signature > p {
+  margin: 0;
+}
+/* Drawn for an e-mail read on white: in light it is one with the text; in dark its own colours give way to those of the theme,
+   the gold line kept. The rows of its tables are no list: nothing changes under the mouse. */
+.signatureCard {
+  overflow-wrap: anywhere;
+}
+.signatureCard tr:hover {
+  background: none;
+}
+:global(:root[data-theme='dark']) .signatureCard :is(table, td:not([width])) {
+  background: transparent !important;
+  color: var(--text-2) !important;
+}
+:global(:root[data-theme='dark']) .signatureCard span {
+  color: var(--marine-text) !important;
+}
+:global(:root:is([data-contrast='enhanced'], [data-contrast='high'])) .signatureCard :is(td, span) {
+  color: var(--text) !important;
 }
 .body {
   white-space: pre-line;

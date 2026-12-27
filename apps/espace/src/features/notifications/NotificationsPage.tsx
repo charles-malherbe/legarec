@@ -1,5 +1,5 @@
 import { notificationItem, type NotificationItem } from '@legarec/contracts';
-import { Bouton, BoutonLibre, Case, ElementListe, EtatListe, ListeElements, PageHeader, usePages, useToast } from '@legarec/ui';
+import { Bouton, BoutonLibre, Case, ElementListe, EtatListe, Icone, ListeElements, PageHeader, usePages, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
@@ -30,6 +30,11 @@ export function NotificationsPage() {
   };
   const chip = (id: typeof kind, label: string, count: number) => (
     <BoutonLibre key={id} className={`${layout.chip} ${styles.chip}`} aria-pressed={kind === id} onClick={() => setKind(id)}>
+      {id !== 'all' && (
+        <span aria-hidden className={styles.kind} data-tone={NOTIFICATION_KINDS[id].tone}>
+          <Icone icon={NOTIFICATION_KINDS[id].icon} size={14} />
+        </span>
+      )}
       {label} <span className={`${layout.num} ${styles.count}`}>{count}</span>
     </BoutonLibre>
   );

@@ -6,6 +6,7 @@ import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useChange } from '../../app/data';
 import css from './Emails.module.css';
 import { PORTAL_TEXT, QUOTA_WARNING, type Sender } from './mailbox';
+import { MessageSignature } from './MessageSignature';
 import { Address } from './parts';
 import { RECAP, withRecap } from './recap';
 import { refusalText } from './refusals';
@@ -212,7 +213,7 @@ export function ReplyPanel({ mail, sender, templates, drafting, onDraftAsked }: 
             // The portal of payment shows a plain text: no marks there.
             <Champ label="Votre réponse" type="textarea" rows={6} maxLength={PORTAL_TEXT} value={reply} onChange={setReply} />
           ) : (
-            <EditeurTexte label="Votre réponse" value={reply} onChange={setReply} />
+            <EditeurTexte label="Votre réponse" value={reply} onChange={setReply} end={<MessageSignature />} />
           )}
           {capped !== null && (
             <PlafondAtteint

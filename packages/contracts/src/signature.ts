@@ -26,14 +26,18 @@ export const firmSignatureText = (who: FirmSignatory) =>
  * The signature of the firm, drawn in one place (requests of the user, 26/12/2026: « 1 et 3 doivent être pareil », « Pas de logo
  * tout court pour signature mail »): the e-mails of the espace, « Mon compte › Profil » and the desktop application show this very
  * drawing. A gold line, then who writes; no picture, no site. The number dials the extension after a pause. Tables, `bgcolor` and
- * styles on each element: what Outlook, Gmail and the others draw alike.
+ * styles on each element: what Outlook, Gmail and the others draw alike. Without its links where it is only shown, under a
+ * message being written.
  */
-export function firmSignatureHtml(who: FirmSignatory): string {
+export function firmSignatureHtml(who: FirmSignatory, links = true): string {
   const exactly = (size: number, line: number) => `${FONT};font-size:${String(size)}px;line-height:${String(line)}px;mso-line-height-rule:exactly`;
   const table = (rows: string, more = '') =>
     `<table role="presentation" cellpadding="0" cellspacing="0" border="0"${more} style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt"><tbody>${rows}</tbody></table>`;
   const row = (content: string, style = `${exactly(13, 20)};color:#16233B`) => `<tr><td style="padding:0;vertical-align:top;${style}">${content}</td></tr>`;
-  const link = (href: string, text: string) => `<a href="${escaped(href)}" style="color:${NAVY};text-decoration:none">${escaped(text)}</a>`;
+  const link = (href: string, text: string) => {
+    const style = `style="color:${NAVY};text-decoration:none"`;
+    return links ? `<a href="${escaped(href)}" ${style}>${escaped(text)}</a>` : `<span ${style}>${escaped(text)}</span>`;
+  };
   const calls = who.phoneHref ? link(`tel:${who.phoneHref}${who.extension ? `,${who.extension}` : ''}`, phoneText(who)) : escaped(phoneText(who));
   const lines = [
     row(escaped(who.name), `${exactly(16, 22)};font-weight:bold;color:${NAVY}`),
