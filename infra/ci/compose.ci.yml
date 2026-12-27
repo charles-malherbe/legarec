@@ -1,6 +1,9 @@
 # GitHub Actions only: the stack of production, thrown away with the job, without any way out to the Internet.
 services:
   caddy:
+    # Not on every address, as in production: some machines of GitHub keep 127.0.0.2:443 for themselves (`outbound-proxy`),
+    # and Linux then refuses 0.0.0.0:443 (actions/runner-images, issue 15496). The checks of smoke.sh call 127.0.0.1.
+    ports: !override ['127.0.0.1:80:80', '127.0.0.1:443:443', '127.0.0.1:443:443/udp']
     volumes: ['/var/lib/legarec-ci/Caddyfile:/etc/caddy/Caddyfile:ro']
   postgres:
     volumes: ['/var/lib/legarec-ci/depot:/depot']
