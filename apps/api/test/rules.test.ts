@@ -116,6 +116,8 @@ describe('what a route receives', () => {
       'DELETE /staff/enrichment/jobs/:id',
       // The PDF of an invoice or a credit note for oneself alone: asked again, it replaces the former one; nothing leaves.
       'POST /staff/billing/:id/pdf',
+      // The document as it would be issued (27/12/2026): readings, what is typed in the body; nothing is kept nor numbered.
+      'POST /staff/billing/preview',
       // The case of a number that rings (26/12/2026): a reading, the number in the body.
       'POST /staff/calls/incoming',
       'POST /staff/cases/check',
@@ -124,6 +126,8 @@ describe('what a route receives', () => {
       'POST /staff/cases/export',
       'POST /staff/cases/reminders/preview',
       'POST /staff/cases/search',
+      // The credit note likewise.
+      'POST /staff/credit-notes/preview',
       'POST /staff/documents/:id/cases',
       // The letter as it would leave, and whom it may go to (26/12/2026): readings, nothing is kept.
       'POST /staff/documents/compose/preview',

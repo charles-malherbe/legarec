@@ -1,9 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
-import { call, mockApi, openAs, pick } from '../../testing';
+import { call, mockApi, openAs, pick, previewText } from '../../testing';
 import { wholeText } from '../../../../../packages/ui/src/testing';
 
 mockApi();
@@ -61,7 +61,8 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
   it('issues a contract to a creditor, without electronic signature, and notes the day of its second signature', async () => {
     openAs('cl', '/facturation');
     await userEvent.click(await screen.findByRole('radio', { name: /^Contrat/u }));
-    expect(screen.getAllByText('Date et signature')).toHaveLength(2);
+    // Signed on paper: one box for each of the two.
+    await waitFor(() => expect(previewText().match(/Date et signature/gu)).toHaveLength(2));
     await userEvent.click(screen.getByRole('button', { name: 'Émettre le contrat' }));
     const dialog = await inDialog();
     expect(dialog.getByText(wholeText('Émettre le contrat CT-2026-0010 ?'))).toBeVisible();
