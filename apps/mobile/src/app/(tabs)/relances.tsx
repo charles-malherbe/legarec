@@ -1,21 +1,20 @@
 import { agenda, companyName, directs, handlesAsManager, REMINDER_LABELS, reminderType, type Reminder, type ReminderType } from '@legarec/contracts';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { OfficerFilter } from '../features/OfficerFilter';
-import { PagedList } from '../features/PagedList';
-import { PeriodBar } from '../features/PeriodBar';
-import { chosen, isLate } from '../features/reminders/agenda';
-import { EditReminder } from '../features/reminders/EditReminder';
-import { PlanReminder } from '../features/reminders/PlanReminder';
-import { ReminderCard } from '../features/reminders/ReminderCard';
-import { UncertainSendings } from '../features/reminders/UncertainSendings';
-import { useApi } from '../lib/data';
-import { byDay, longDay, spanOf, type Span } from '../lib/days';
-import { useUser } from '../lib/session';
-import { Sheet } from '../ui/feedback';
-import { Select } from '../ui/forms';
-import { Button, Chips, css, Floating, FLOATING_ROOM, Notice, SearchField, Txt } from '../ui/kit';
+import { OfficerFilter } from '../../features/OfficerFilter';
+import { PagedList } from '../../features/PagedList';
+import { PeriodBar } from '../../features/PeriodBar';
+import { chosen, isLate } from '../../features/reminders/agenda';
+import { EditReminder } from '../../features/reminders/EditReminder';
+import { PlanReminder } from '../../features/reminders/PlanReminder';
+import { ReminderCard } from '../../features/reminders/ReminderCard';
+import { UncertainSendings } from '../../features/reminders/UncertainSendings';
+import { useApi } from '../../lib/data';
+import { byDay, longDay, spanOf, type Span } from '../../lib/days';
+import { useUser } from '../../lib/session';
+import { Sheet } from '../../ui/feedback';
+import { Select } from '../../ui/forms';
+import { Button, Chips, css, Floating, FLOATING_ROOM, Notice, SearchField, Txt } from '../../ui/kit';
 
 type Period = Span | 'late';
 export default function Reminders() {
@@ -29,7 +28,6 @@ export default function Reminders() {
   const [query, setQuery] = useState('');
   const [planning, setPlanning] = useState(false);
   const [filtering, setFiltering] = useState(false);
-  const { bottom } = useSafeAreaInsets();
   const active = Number(type !== 'all') + Number(officer !== 'all');
   const [editing, setEditing] = useState<Reminder | null>(null);
   const day = picked ?? today;
@@ -113,7 +111,7 @@ export default function Reminders() {
           </View>
         }
       />
-      <Floating label="Planifier une relance" disabled={!data} bottom={bottom} onPress={() => setPlanning(true)} />
+      <Floating label="Planifier une relance" disabled={!data} onPress={() => setPlanning(true)} />
       {filtering && (
         <Sheet title="Filtrer les relances" onClose={() => setFiltering(false)} foot={<Button label="Voir les relances" onPress={() => setFiltering(false)} />}>
           <Select

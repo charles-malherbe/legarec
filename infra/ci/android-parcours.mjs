@@ -9,12 +9,16 @@ const shows = (...wanted) => {
   const seen = look();
   return wanted.every((words) => seen.some(({ text }) => text.includes(words)));
 };
-/** An entry of the menu, from whatever page is open: back to the menu, to its top, then down a little at a time. */
-const choose = async (wanted) => {
-  for (let tries = 0; tries < 5 && !shows('Débiteurs', 'Créanciers', 'Menu'); tries += 1) {
+/** Back to the pages of the bar at the bottom, from whatever page is open. */
+const tabs = async () => {
+  for (let tries = 0; tries < 5 && !shows('Débiteurs', 'Messages', 'Menu'); tries += 1) {
     back();
     await wait(800);
   }
+};
+/** An entry of the menu, or a tab of the bar, from whatever page is open: back to the menu, to its top, then down a little at a time. */
+const choose = async (wanted) => {
+  await tabs();
   await tap('Menu');
   // The first card of the menu: one gesture does not always go all the way up.
   for (let tries = 0; tries < 6 && !shows('Mon compte'); tries += 1) {
@@ -35,8 +39,8 @@ const evenLines = async (name, wanted) => {
   }
   picture(`lignes-${name}`);
   // A line is pressed whole, and read as one: « Bâtiplus SAS, 48 200 €, En retard ».
-  // The bar at the bottom reads « Menu, des actions vous attendent »: it is no line.
-  const lines = look().filter(({ text, pressed, height }) => pressed && height > 150 && text.includes(', ') && !text.startsWith('Menu, '));
+  // The bar at the bottom reads « Menu, des actions vous attendent », « Relances, 6 relances aujourd’hui »: it is no line.
+  const lines = look().filter(({ text, pressed, height }) => pressed && height > 150 && text.includes(', ') && !/^(?:Menu|Relances|Messages), /u.test(text));
   const highest = Math.max(...lines.map(({ height }) => height));
   const uneven = lines.filter(({ height }, index) => highest - height > 2 && index > 0 && index < lines.length - 1);
   if (lines.length < 3 || uneven.length > 0)
@@ -338,9 +342,10 @@ const STEPS = {
       },
     ],
     [
+      // Opened far less often than the rest: in the menu, no longer in the bar.
       'creanciers',
       async () => {
-        await tap('Créanciers');
+        await choose('Créanciers');
         await see('Matériaux Delta');
       },
     ],
@@ -356,7 +361,7 @@ const STEPS = {
     [
       'relances',
       async () => {
-        back();
+        await tabs();
         await tap('Menu');
         await see('Recouvrement');
         picture('menu');
@@ -399,14 +404,16 @@ const STEPS = {
     [
       'e-mails',
       async () => {
-        await choose('E-mails');
+        // Both boxes on one tab: the shared mailbox first.
+        await tabs();
+        await tap('Messages');
         await see('Relever');
       },
     ],
     [
       'sms',
       async () => {
-        await choose('Conversations SMS');
+        await tap('SMS');
         await see('Taux de réponse');
       },
     ],
@@ -552,20 +559,20 @@ const STEPS = {
           ['Tous les documents', 'documents'],
           ['Contentieux', 'contentieux'],
           ['Appels', 'appels'],
-          ['E-mails', 'e-mails'],
+          ['Messages', 'e-mails'],
         ]) {
           await choose(entry);
           await wait(1500);
           await evenLines(name);
         }
-        back();
+        await tabs();
         await tap('Débiteurs');
         await see('encours du portefeuille');
         await evenLines('debiteurs');
         // Its badge is on no other line.
         await evenLines('entreprise-cessee', 'Entreprise cessée');
         await see('Entreprise cessée');
-        await tap('Créanciers');
+        await choose('Créanciers');
         await see('Matériaux Delta');
         await evenLines('creanciers');
       },
@@ -724,10 +731,7 @@ const STEPS = {
         try {
           await wait(2500);
           start();
-          for (let tries = 0; tries < 5 && !shows('Débiteurs', 'Créanciers', 'Menu'); tries += 1) {
-            back();
-            await wait(800);
-          }
+          await tabs();
           await tap('Accueil');
           await see('Bonjour');
           picture('grand-texte-accueil');
@@ -760,7 +764,7 @@ const STEPS = {
         picture('sombre-preferences');
         for (const [entry, sign] of [
           ['Relances', 'Planifier une relance'],
-          ['E-mails', 'Rédiger'],
+          ['Messages', 'Rédiger'],
           ['Rapports', 'Recouvrement'],
         ]) {
           await choose(entry);
@@ -890,7 +894,7 @@ const STEPS = {
       'marque',
       () => {
         const pictures = (...names) => names.map((name) => `${screens}/${kind}-${name}.png`);
-        const dark = ['accueil', 'debiteurs', 'relances', 'e-mails', 'rapports', 'fiche'].map((name) => `sombre-${name}`);
+        const dark = ['accueil', 'debiteurs', 'relances', 'messages', 'rapports', 'fiche'].map((name) => `sombre-${name}`);
         const enlarged = ['accueil', 'debiteurs', 'fiche'].map((name) => `grand-texte-${name}`);
         sameMark(
           pictures('accueil', 'debiteurs', 'creanciers', 'menu', 'fiche', 'relances', 'documents', 'compte', 'parametres', 'aide', ...dark, ...enlarged),
