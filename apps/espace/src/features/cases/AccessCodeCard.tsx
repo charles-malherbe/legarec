@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
+import css from './AccessCodeCard.module.css';
 
 /**
  * The code is shown in clear to those who may act on the case (decision of 24/11/2026).
@@ -64,21 +65,29 @@ export function AccessCodeCard({ caseId }: { caseId: string }) {
           </div>
           <div className={layout.between}>
             <span className={layout.muted}>Code d’accès</span>
-            <strong className={layout.num} aria-live="polite" aria-label={data.code ? `Code ${data.code.split('').join(' ')}` : 'Code illisible'} role="status">
-              {data.code ?? (data.closed ? 'Illisible' : 'Illisible : régénérez-le')}
-            </strong>
+            <span className={css.code}>
+              <strong
+                className={layout.num}
+                aria-live="polite"
+                aria-label={data.code ? `Code ${data.code.split('').join(' ')}` : 'Code illisible'}
+                role="status"
+              >
+                {data.code ?? (data.closed ? 'Illisible' : 'Illisible : régénérez-le')}
+              </strong>
+              {/* Beside what it changes (27/12/2026), no longer in red among the buttons of the link: its window says what it does. */}
+              {!data.closed && <Bouton variant="secondary" size="sm" icon="refresh" iconOnly label="Régénérer le code d’accès" onPress={regenerate} />}
+            </span>
           </div>
-          <div className={layout.inline}>
+          <div className={css.actions}>
             <Bouton
               variant="secondary"
               size="sm"
-              iconRight="external"
+              icon="external"
               label="Ouvrir"
               ariaLabel="Ouvrir l’espace paiement"
               onPress={() => openExternal(data.portalUrl)}
             />
             <Bouton variant="secondary" size="sm" icon="copy" label="Copier le lien" onPress={() => void copy(data.portalUrl)} />
-            {!data.closed && <Bouton variant="danger-outline" size="sm" label="Régénérer" ariaLabel="Régénérer le code d’accès" onPress={regenerate} />}
           </div>
           {data.closed && <p className={layout.muted}>Dossier clos : le code ne peut plus être régénéré d’ici.</p>}
         </div>
