@@ -419,7 +419,7 @@ Demande de l'utilisateur : une application Android reliée au serveur, puis iPho
 ### Refonte des écrans de l'application Android (27/12/2026)
 Demande de l'utilisateur : « Tout, dans l'ordre », six lots proposés le 27/12/2026, une PR par lot, empilées sur `lot/mobile-relance-reelle` (PR 776). Les règles des gestes restent celles de `docs/application-mobile.md` : glisser ne déclenche rien, un raccourci n'est jamais un envoi, un paiement ni un changement d'état.
 - [x] Refonte 1, dossier (`lot/mobile-refonte-dossier`) : reste à payer et prochaine action en tête, quatre onglets fixes (Synthèse, Argent, Fil, Documents) au lieu de huit à faire défiler, barre Appeler, Paiement, Relancer, Plus en bas de l'écran
-- [ ] Refonte 2, relances : filtres dans une fenêtre, un bouton par carte, « Reporter » au glissement, le reste dans un menu
+- [x] Refonte 2, relances (`lot/mobile-refonte-relances`) : recherche et « Filtres » sur une rangée, un bouton par carte, « Reporter » au glissement, le reste dans une liste, « Planifier une relance » en bouton flottant
 - [ ] Refonte 3, barre du bas : Accueil, Débiteurs, Relances, Messages, Menu ; Créanciers dans le menu
 - [ ] Refonte 4, accueil : « À traiter » en lignes, chiffres sur une rangée, priorités avec leur action
 - [ ] Refonte 5, liste des débiteurs : filtres et actions en icônes, dépôts à valider en une bande, retard coloré

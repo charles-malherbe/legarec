@@ -369,8 +369,13 @@ const STEPS = {
       'relance-envoi',
       async () => {
         await reveal('Envoyer : Fromagerie Durand');
+        picture('relance-carte');
+        // One button on the card; the others in a list, which sends nothing either.
+        await tap('Autres actions : Fromagerie Durand');
         await see('Marquer comme faite');
+        await see('Reporter au lendemain');
         picture('relance-boutons');
+        back();
         await tap('Envoyer : Fromagerie Durand');
         await see('Nouvelle relance');
         await see('Par SMS, la relance part');
