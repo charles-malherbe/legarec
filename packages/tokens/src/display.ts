@@ -20,7 +20,7 @@ export interface DisplayAttributes {
 /** The copy kept on the device, read before the page draws by display-early.js: the display only, never a token. */
 export const DEVICE_DISPLAY = 'lg-display';
 
-/** `textSize` becomes data-text-size, and so on; `lowVision` only says that the preset was applied, nothing shows it. */
+/** `textSize` becomes data-text-size, and so on; `lowVision`, the former « Mode malvoyant », is shown by nothing. */
 const ATTRIBUTES = ['textSize', 'contrast', 'spacing', 'font', 'underlineLinks', 'strongFocus', 'iconLabels', 'messages', 'motion'] as const;
 
 /** Applies the theme and the display settings on <html>, and keeps a copy on the device for the next load. */
@@ -44,8 +44,7 @@ export function deviceDisplay(): { theme?: ThemeChoice; display?: Partial<Displa
     const kept = localStorage.getItem(DEVICE_DISPLAY);
     if (kept) return JSON.parse(kept) as { theme?: ThemeChoice; display?: Partial<DisplayAttributes> };
     const dark = localStorage.getItem('lg-login-dark') === 'true';
-    const lowVision = localStorage.getItem('lg-login-a11y') === 'true';
-    return { theme: dark ? 'dark' : undefined, display: lowVision ? { lowVision } : undefined };
+    return { theme: dark ? 'dark' : undefined };
   } catch {
     return {};
   }

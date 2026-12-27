@@ -4,7 +4,7 @@
 }
 .root {
   min-height: 64px;
-  padding: 0 var(--sp-8);
+  padding: 0 var(--sp-6);
   /* One row at every width: the breadcrumb and the search give way first, the tools never move to a second row. */
   display: flex;
   flex-wrap: nowrap;
@@ -540,7 +540,7 @@
   clip-path: inset(50%);
 }
 .offline {
-  padding: var(--sp-2h) var(--sp-8);
+  padding: var(--sp-2h) var(--sp-6);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

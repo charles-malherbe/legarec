@@ -1,9 +1,9 @@
-import { LOW_VISION_PRESET, LOW_VISION_THEME, STANDARD_DISPLAY, TEXT_SIZES } from '@legarec/contracts';
+import { LOW_VISION_PRESET, STANDARD_DISPLAY, TEXT_SIZES } from '@legarec/contracts';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAffichageAppareil, type Affichage } from './affichage';
+import { affichageVisible, useAffichageAppareil, type Affichage } from './affichage';
 import { BoutonsAffichage } from './BoutonsAffichage';
 import { ReglagesAffichage } from './ReglagesAffichage';
 import { axeViolations, renderUi } from './testing';
@@ -29,37 +29,19 @@ beforeEach(() => {
 });
 
 describe('ReglagesAffichage', () => {
-  it('applies the preset of « Mode malvoyant » in one click, counts what changed since, and resets', async () => {
-    renderUi(<Page start={{ theme: 'dark', display: STANDARD_DISPLAY }} />);
-    // Two buttons, « Activé » and « Désactivé » (17/12/2026), like « Densité des tableaux ».
-    const lowVision = (name: string) => within(screen.getByRole('radiogroup', { name: 'Mode malvoyant' })).getByRole('radio', { name });
-    expect(lowVision('Désactivé')).toBeChecked();
-    await userEvent.click(lowVision('Activé'));
-    // The list of the user, 13/12/2026: Clair, Renforcé, Standard, Très lisible, the three markers, Persistants, Réduites.
+  it('has no « Mode malvoyant » any more (27/12/2026); « Réinitialiser » comes back to the standard display, the theme kept', async () => {
+    renderUi(<Page start={{ theme: 'dark', display: { ...STANDARD_DISPLAY, textSize: 130, font: 'legible' } }} />);
+    expect(screen.queryByText(/malvoyant/iu)).toBeNull();
+    // Opened by itself for a display of one's own.
     const choice = (group: string, name: string) => within(screen.getByRole('radiogroup', { name: group })).getByRole('radio', { name });
-    expect(choice('Thème', 'Clair')).toBeChecked();
-    await userEvent.click(screen.getByRole('button', { name: /^Réglages détaillés/u }));
     expect(choice('Taille du texte', '130 %')).toBeChecked();
-    expect(choice('Contraste', 'Renforcé')).toBeChecked();
-    expect(choice('Espacement', 'Standard')).toBeChecked();
-    expect(choice('Police', 'Très lisible')).toBeChecked();
-    for (const marker of ['Liens soulignés', 'Focus renforcé', 'Icônes avec libellé']) expect(screen.getByRole('checkbox', { name: marker })).toBeChecked();
-    expect(choice('Messages', 'Persistants')).toBeChecked();
-    expect(choice('Animations', 'Réduites')).toBeChecked();
-    expect(screen.getByText(/^Thème clair, texte à 130 %/u)).toBeVisible();
-    await userEvent.click(choice('Taille du texte', '120 %'));
-    await userEvent.click(choice('Espacement', 'Aéré'));
-    expect(screen.getByText('Mode malvoyant · 2 réglages modifiés')).toBeVisible();
-    await userEvent.click(choice('Thème', 'Sombre'));
-    expect(screen.getByText('Mode malvoyant · 3 réglages modifiés')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Réinitialiser' }));
     expect(choice('Taille du texte', '100 %')).toBeChecked();
-    // The theme stays as chosen.
+    expect(choice('Police', 'Standard')).toBeChecked();
     expect(choice('Thème', 'Sombre')).toBeChecked();
-    expect(lowVision('Désactivé')).toBeChecked();
+    // The button goes grey: the focus is on the theme, never lost.
     expect(screen.getByRole('button', { name: 'Réinitialiser' })).toBeDisabled();
-    // The button goes grey: the focus is back on « Mode malvoyant », never lost.
-    expect(lowVision('Désactivé')).toHaveFocus();
+    expect(choice('Thème', 'Sombre')).toHaveFocus();
   });
   it('changes each setting alone, without touching the others', async () => {
     const changes: Affichage[] = [];
@@ -94,8 +76,7 @@ describe('ReglagesAffichage', () => {
     ]);
   });
   it('offers the five sizes of text and has no axe violation', async () => {
-    const { container } = renderUi(<Page start={{ theme: 'light', display: LOW_VISION_PRESET }} />);
-    await userEvent.click(screen.getByRole('button', { name: /^Réglages détaillés/u }));
+    const { container } = renderUi(<Page start={{ theme: 'light', display: { ...STANDARD_DISPLAY, contrast: 'enhanced' } }} />);
     expect(within(screen.getByRole('radiogroup', { name: 'Taille du texte' })).getAllByRole('radio')).toHaveLength(TEXT_SIZES.length);
     expect(await axeViolations(container)).toEqual([]);
   });
@@ -167,23 +148,17 @@ describe('device settings', () => {
   });
 });
 
-describe('BoutonMalvoyant', () => {
-  it('turns « Mode malvoyant » on and off from the bar, in one click (11/12/2026)', async () => {
+describe('the former « Mode malvoyant » (removed on 27/12/2026)', () => {
+  it('has no button on the public screens, and a device that kept it shows the standard display, its theme kept', async () => {
+    localStorage.setItem('lg-display', JSON.stringify({ theme: 'dark', display: LOW_VISION_PRESET }));
     const { container } = renderUi(<Public />);
-    const button = screen.getByRole('button', { name: 'Mode malvoyant' });
-    expect(button).toHaveAttribute('aria-pressed', 'false');
-    await userEvent.click(button);
-    expect(button).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(root().textSize).toBe(String(LOW_VISION_PRESET.textSize));
-    expect(root().font).toBe('legible');
-    expect(root().motion).toBe('reduced');
-    expect(root().theme).toBe(LOW_VISION_THEME);
-    await userEvent.click(button);
-    expect(button).toHaveAttribute('aria-pressed', 'false');
-    expect(root().textSize).toBe(String(STANDARD_DISPLAY.textSize));
-    // Back to the standard display, the theme kept.
-    expect(root().theme).toBe('light');
+    expect(screen.queryByRole('button', { name: /malvoyant/iu })).toBeNull();
+    expect(root()).toMatchObject({ theme: 'dark', textSize: '100', contrast: 'standard', font: 'roboto', motion: 'device' });
     expect(await axeViolations(container)).toEqual([]);
+  });
+  it('leaves the settings chosen one by one as they are', () => {
+    const own = { ...STANDARD_DISPLAY, textSize: 140 as const, contrast: 'high' as const };
+    expect(affichageVisible(own)).toEqual(own);
+    expect(affichageVisible({ ...LOW_VISION_PRESET, textSize: 140 })).toEqual(STANDARD_DISPLAY);
   });
 });
