@@ -361,14 +361,15 @@ describe('printed from the templates of Paramètres › Modèles (13/12/2026)', 
       // The number alone was provisional.
       expect(preview.html.replaceAll(provisional, made.number), series).toBe(await printed(made.id));
     }
-    // A credit note on that invoice, on its first line.
+    // A credit note on that invoice, on its costs: the lines come in no fixed order.
     const [corrected] = creditNotesData
       .parse((await test.call('GET', '/staff/credit-notes', { as: 'director' })).body)
       .invoices.filter((item) => item.id === first);
+    const costs = corrected!.lines.find((line) => line.label.startsWith('Frais de greffe'))!;
     const credit = {
       invoiceId: first,
       scope: 'PARTIAL',
-      lines: [{ lineId: corrected!.lines[0]!.id, net: 1_000 }],
+      lines: [{ lineId: costs.id, net: 1_000 }],
       reason: 'Erreur de quantité',
       followUp: 'DEDUCTED',
     };
