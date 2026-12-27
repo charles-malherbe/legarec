@@ -118,7 +118,8 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 ## Tête des pages (26/12/2026)
 - `EcranApplication` (`packages/ui`) entoure la page dans `DesktopFrame` et dit à `PageHeader` quelle entrée du menu est choisie. Une page du menu n'écrit ni titre ni sous-titre ; son `h1` reste lu par les lecteurs d'écran. Une étape à l'intérieur d'une page du menu garde le sien avec `titled`.
 - Un sous-titre qui contient un nombre et l'état d'un service vont dans la barre d'état (`FaitsDePage`). Sans barre de filtres, le nombre reste à gauche des boutons (Tous les documents).
-- `Toolbar main` reçoit les boutons de la page et, dessous, ses chiffres en bande fine. Elle reste en haut quand la page défile. Une nouvelle page met `main` sur sa barre principale, une seule par page.
+- `Toolbar main` reçoit les boutons de la page et, dessous, ses chiffres en bande fine. Elle reste en haut quand la page défile. Une nouvelle page met `main` sur sa barre principale, une seule par page. Une page à sections soulignées sans cette barre les entoure de `LigneSections`, qui prend les boutons au bout de leur ligne (Trésorerie, 27/12/2026).
+- Tailles (27/12/2026) : 32 px pour un bouton, un champ ou une liste ; 8 px au-dessus et au-dessous des textes d'une ligne de tableau, deux lignes de texte par cellule au plus ; 8 px entre les éléments d'une barre. Un message qui attend une action tient sur une ligne (`Avis` au lieu d'`Alerte` quand `AffichageCompact`).
 - `small` sur une action : son icône seule dans la barre.
 - Lignes d'une même hauteur : `lignesEgales` (`packages/ui`), déjà dans `Tableau` et `ListeElements`. Un texte trop long se raccourcit à l'écriture (`lastStep`, dans `DocumentList`), jamais par une coupure : une date ou un montant coupé fait échouer `e2e/malvoyants.spec.ts`.
 - L'application web garde ses titres : rien ne change sans `EcranApplication`.

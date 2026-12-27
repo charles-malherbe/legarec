@@ -50,6 +50,11 @@
   border-bottom: 1px solid var(--surface-3);
   vertical-align: middle;
 }
+/* In the desktop application, a row keeps its texts and loses 8 px around them: more of the list in the same window
+   (27/12/2026). `:where` weighs nothing: the cards of a narrow list keep their own room. */
+:where(:global(html[data-frame])) .table td {
+  padding-block: var(--sp-2);
+}
 .root[data-own-heights] .table td {
   vertical-align: top;
 }

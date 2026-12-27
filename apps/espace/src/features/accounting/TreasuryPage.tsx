@@ -1,5 +1,5 @@
 import { bankData, commissionData, formatCents, remittanceBatches, remittanceDraft } from '@legarec/contracts';
-import { Onglets, PageHeader, type PageHeaderProps } from '@legarec/ui';
+import { LigneSections, Onglets, PageHeader, type PageHeaderProps } from '@legarec/ui';
 import { useState } from 'react';
 import { useApi } from '../../app/data';
 import { useTabParam } from '../../app/tabs';
@@ -71,16 +71,18 @@ export function TreasuryPage() {
         loading={draft.isPending || commissions.isPending || bank.isPending}
         stats={figures}
       />
-      <Onglets
-        label="Sections de la trésorerie"
-        variant="underline"
-        items={[
-          // To validate, then to transfer: what waits for the firm.
-          { label: 'Reversements', count: ready.length + transfers.length, selected: tab === 'remittances', pick: () => setTab('remittances') },
-          { label: 'Banque', count: waiting.length, selected: tab === 'bank', pick: () => setTab('bank') },
-          { label: 'Commission', count: drafts.length, selected: tab === 'commission', pick: () => setTab('commission') },
-        ]}
-      />
+      <LigneSections>
+        <Onglets
+          label="Sections de la trésorerie"
+          variant="underline"
+          items={[
+            // To validate, then to transfer: what waits for the firm.
+            { label: 'Reversements', count: ready.length + transfers.length, selected: tab === 'remittances', pick: () => setTab('remittances') },
+            { label: 'Banque', count: waiting.length, selected: tab === 'bank', pick: () => setTab('bank') },
+            { label: 'Commission', count: drafts.length, selected: tab === 'commission', pick: () => setTab('commission') },
+          ]}
+        />
+      </LigneSections>
       {tab === 'remittances' ? (
         <Remittances retained={retained} setRetained={setRetained} />
       ) : tab === 'bank' ? (
