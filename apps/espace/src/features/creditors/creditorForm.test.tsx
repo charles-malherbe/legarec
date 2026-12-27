@@ -49,12 +49,12 @@ describe('who opens the screen', () => {
 
   it('dev (Developer) does, as the Director (19/12/2026)', async () => {
     openAs('dev', '/creanciers');
-    await userEvent.click(await screen.findByRole('link', { name: /Nouveau créancier/ }));
+    await userEvent.click(await screen.findByRole('link', { name: /^Nouveau/ }));
     expect(await screen.findByRole('heading', { name: 'Nouveau créancier' })).toBeVisible();
     expect(screen.queryByText(/réservé/i)).toBeNull();
   });
 
-  it('an officer sees neither « Nouveau créancier » nor « Modifier »', async () => {
+  it('an officer sees neither « Nouveau » nor « Modifier »', async () => {
     openAs('hb', '/creanciers/demo');
     expect(await screen.findByText('Honoraires amiable')).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
@@ -62,7 +62,7 @@ describe('who opens the screen', () => {
 
   it('the manager does, from the list and from the file', async () => {
     openAs('cl', '/creanciers');
-    await userEvent.click(await screen.findByRole('link', { name: /Nouveau créancier/ }));
+    await userEvent.click(await screen.findByRole('link', { name: /^Nouveau/ }));
     expect(await screen.findByRole('heading', { name: 'Nouveau créancier' })).toBeVisible();
   });
 });

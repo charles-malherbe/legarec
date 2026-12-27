@@ -245,8 +245,8 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
           { label: 'Cette semaine', value: String(items.filter((item) => item.date >= from && item.date <= to).length), sub: 'relances planifiées' },
         ]}
         actions={[
-          // « Exporter l'agenda » (13/12/2026): a file for Outlook, Google Agenda or Calendrier, the reminders of one's own cases.
-          { label: 'Exporter l’agenda', loading: exporting, onPress: () => void exportFile('/reminders/calendar') },
+          // « Exporter » (13/12/2026): a file for Outlook, Google Agenda or Calendrier, the reminders of one's own cases.
+          { label: 'Exporter', loading: exporting, onPress: () => void exportFile('/reminders/calendar') },
           { label: 'Démarrer ma session d’appels', href: '/appels', soon: soonAt('/appels') },
           { label: 'Planifier une relance', primary: true, kbd: 'N', expanded: planning, onPress: () => setPlanning(!planning) },
         ]}

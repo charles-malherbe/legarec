@@ -189,12 +189,12 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
       }}
       actions={[
         {
-          label: 'Exporter Excel',
+          label: 'Exporter',
           loading: exporting,
           onPress: () => void exportFile(`/reports/export?creditor=${scope.id}&period=${period}${withTemplate}`),
         },
         {
-          label: 'Générer le PDF',
+          label: 'Générer',
           primary: true,
           kbd: 'N',
           loading: report.pending,

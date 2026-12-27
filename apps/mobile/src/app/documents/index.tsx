@@ -158,7 +158,7 @@ export default function Documents() {
           <Button
             look="secondary"
             icon="upload"
-            label="Importer des fichiers"
+            label="Importer"
             hint="PDF, Word, images, 25 Mo au plus"
             onPress={() => {
               setPanel(null);

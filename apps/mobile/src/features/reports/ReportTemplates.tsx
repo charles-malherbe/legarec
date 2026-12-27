@@ -41,7 +41,7 @@ const FAILURES = {
 } as const;
 type Opened = { kind: 'ai' } | { kind: 'form'; id?: string; initial?: ReportTemplateBody };
 
-/** « Modèles de rapport »: what « Générer le PDF » and « Exporter Excel » take once a template is chosen. */
+/** « Modèles de rapport »: what « Générer » and « Exporter » take once a template is chosen. */
 export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]; ai: boolean }) {
   const change = useChange();
   const confirm = useConfirm();
@@ -72,7 +72,7 @@ export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]
     });
   return (
     <Card title="Modèles de rapport">
-      <Txt kind="small">Les parties du PDF et les feuilles Excel que « Générer le PDF » et « Exporter Excel » reprennent quand un modèle est choisi.</Txt>
+      <Txt kind="small">Les parties du PDF et les feuilles Excel que « Générer » et « Exporter » reprennent quand un modèle est choisi.</Txt>
       {templates.length === 0 && <Txt color="text-2">Aucun modèle : le PDF et l’export Excel suivent le rapport standard.</Txt>}
       {templates.map((item) => (
         <View key={item.id} style={{ gap: 4 }}>

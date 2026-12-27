@@ -589,9 +589,9 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
             </span>
             {!batch && !lost && <Bouton variant="link" size="sm" label="Enregistrer le brouillon" onPress={() => void draft()} />}
             <div className={css.actions}>
-              {!downloadOnly && <Bouton variant="secondary" label="Générer le PDF" disabled={fileBlocked} onPress={generate} />}
+              {!downloadOnly && <Bouton variant="secondary" label="Générer" disabled={fileBlocked} onPress={generate} />}
               <Bouton
-                label={downloadOnly ? 'Générer le PDF' : batch ? `Générer et envoyer (${count})` : 'Générer et envoyer'}
+                label={downloadOnly ? 'Générer' : batch ? `Générer et envoyer (${count})` : 'Générer et envoyer'}
                 disabled={blocked}
                 loading={comparing}
                 onPress={() => void send()}
