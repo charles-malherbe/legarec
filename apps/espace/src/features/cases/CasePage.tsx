@@ -138,7 +138,14 @@ function CaseView({ data }: { data: CaseDetail }) {
       )}
       {/* Watch of the BODACC: above everything, as nothing more may be asked of the debtor. */}
       {data.insolvency && <InsolvencyAlert caseId={data.id} insolvency={data.insolvency} />}
-      {data.status === 'DISPUTE' && (
+      {data.status === 'DISPUTE' && !data.disputeHeld && (
+        <Alerte
+          tone="info"
+          title="Facture contestée"
+          text="Une facture contestée n’est plus réclamée ; les autres le restent. Son statut se change dans l’onglet Factures."
+        />
+      )}
+      {data.status === 'DISPUTE' && data.disputeHeld && (
         <Alerte
           tone="warning"
           title="Créance contestée"
@@ -147,7 +154,7 @@ function CaseView({ data }: { data: CaseDetail }) {
           onAction={() => setPanel('dispute')}
         />
       )}
-      {panel === 'dispute' && data.canAct && data.status === 'DISPUTE' && <DisputeLift data={data} onClose={() => setPanel(null)} />}
+      {panel === 'dispute' && data.canAct && data.disputeHeld && <DisputeLift data={data} onClose={() => setPanel(null)} />}
       <HoldAlert data={data} />
       {panel === 'hold' && canHold(data) && <CaseHold data={data} onClose={() => setPanel(null)} />}
       <CaseHeader data={data} panel={panel} open={setPanel}>

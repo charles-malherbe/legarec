@@ -8,9 +8,10 @@ import { failureText } from '../../ui/feedback';
 import { caseOf, type SheetProps } from './shared';
 
 const choices = <T extends string>(values: readonly T[]) => values.map((value) => ({ value, label: value }));
-/** The statuses a case is held from: a dispute, a litigation, a procedure or a closed case holds it already. */
+/** The statuses a case is held from: a dispute of the whole case, a litigation, a procedure or a closed case holds it already. */
 export const canHold = (data: CaseDetail) =>
-  data.canAct && ['NEW', 'OVERDUE', 'REMINDER', 'FORMAL_NOTICE', 'PROMISE', 'PLAN', 'UNREACHABLE'].includes(data.status);
+  data.canAct &&
+  (['NEW', 'OVERDUE', 'REMINDER', 'FORMAL_NOTICE', 'PROMISE', 'PLAN', 'UNREACHABLE'].includes(data.status) || (data.status === 'DISPUTE' && !data.disputeHeld));
 
 export function HoldSheet({ data, onClose }: SheetProps) {
   const change = useChange();

@@ -6,9 +6,10 @@ import { useChange } from '../../app/data';
 
 const REASONS = HOLD_REASONS.map((value) => ({ value, label: value }));
 const caseOf = (data: CaseDetail) => `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${caseLabel(data.identifier, data.reference)}`;
-/** The statuses a case is held from: a dispute, a litigation, a procedure or a closed case holds it already. */
+/** The statuses a case is held from: a dispute of the whole case, a litigation, a procedure or a closed case holds it already. */
 export const canHold = (data: CaseDetail) =>
-  data.canAct && ['NEW', 'OVERDUE', 'REMINDER', 'FORMAL_NOTICE', 'PROMISE', 'PLAN', 'UNREACHABLE'].includes(data.status);
+  data.canAct &&
+  (['NEW', 'OVERDUE', 'REMINDER', 'FORMAL_NOTICE', 'PROMISE', 'PLAN', 'UNREACHABLE'].includes(data.status) || (data.status === 'DISPUTE' && !data.disputeHeld));
 
 /** « Suspendre à la demande du créancier » (21/12/2026): the reminders wait until « Reprendre le recouvrement ». */
 export function CaseHold({ data, onClose }: { data: CaseDetail; onClose: () => void }) {

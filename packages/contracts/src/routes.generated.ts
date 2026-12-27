@@ -14709,6 +14709,7 @@ export interface operations {
                         missing: ("SIRET" | "ADDRESS" | "EMAIL" | "PHONE")[];
                         path: string;
                         creditorRef: string;
+                        disputeHeld: boolean;
                         isIndividual: boolean;
                         principal: number;
                         interest: number;

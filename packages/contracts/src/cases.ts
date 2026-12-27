@@ -309,6 +309,11 @@ export const caseDetail = caseListItem.extend({
   /** What follows `/debiteurs/` for this reader (`CASE_KEY`); the identifier for a person, a sole trader or without a SIRET. */
   path: z.string(),
   creditorRef: z.string(),
+  /**
+   * The whole case is in dispute: everything is suspended until « Lever la contestation ». False when « Contesté » only
+   * comes from one of its invoices (27/12/2026), which alone is no longer claimed.
+   */
+  disputeHeld: z.boolean(),
   isIndividual: z.boolean(),
   principal: cents,
   interest: cents,
