@@ -34,6 +34,7 @@ pub struct Shown {
     pub startup: bool,
     pub lock_after: u8,
     pub locks_with_computer: bool,
+    pub lock_figures: bool,
     pub widget: bool,
     pub widget_on_top: bool,
     pub widget_amounts: bool,
@@ -51,6 +52,7 @@ pub fn shown(app: &AppHandle) -> Shown {
         startup,
         lock_after,
         locks_with_computer: kept.locks_with_computer,
+        lock_figures: kept.lock_figures,
         widget: kept.widget,
         widget_on_top: kept.widget_on_top,
         widget_amounts: kept.widget_amounts,
@@ -110,9 +112,11 @@ pub fn widget_at(app: &AppHandle, at: (i32, i32)) {
 /// The delays offered, in minutes: the last one is that of the site.
 const DELAYS: [u8; 4] = [5, 10, 15, LONGEST];
 
-pub fn lock_after(app: &AppHandle, minutes: u8, with_computer: bool) {
+pub fn lock_after(app: &AppHandle, minutes: u8, with_computer: bool, figures: bool) {
     if DELAYS.contains(&minutes) {
-        keep(app, |preferences| (preferences.lock_after, preferences.locks_with_computer) = (minutes, with_computer));
+        keep(app, |preferences| {
+            (preferences.lock_after, preferences.locks_with_computer, preferences.lock_figures) = (minutes, with_computer, figures);
+        });
     }
 }
 

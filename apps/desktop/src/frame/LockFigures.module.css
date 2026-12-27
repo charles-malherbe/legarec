@@ -1,0 +1,62 @@
+/* On the navy of the lock screen, between the date and the card: numbers in white, without a frame of their own. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  color: var(--on-dark);
+}
+/* The dark theme frames the navy surfaces: this one is the page itself. */
+:global(:root[data-theme='dark']) .root[data-dark] {
+  border: 0;
+}
+.list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-0h);
+  min-width: 0;
+  text-align: center;
+}
+.count {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1h);
+  color: var(--on-dark-accent);
+}
+.count strong {
+  font-size: var(--fs-xl);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-dark);
+}
+.label {
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  color: var(--on-dark-2);
+}
+/* Nothing to do there: the others are read first. */
+.list li[data-none] strong {
+  font-weight: 400;
+  color: var(--on-dark-2);
+}
+.when {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--on-dark-accent);
+}
+/* A narrow window: two or three on a line rather than cut words. */
+@media (max-width: 479px) {
+  .list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

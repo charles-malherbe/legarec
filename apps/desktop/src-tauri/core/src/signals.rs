@@ -8,14 +8,60 @@ pub struct Shell {
     #[serde(default)]
     pub notifications: Vec<Item>,
 }
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Counts {
     #[serde(default)]
     pub reminders_today: Option<u32>,
     #[serde(default)]
     pub unread_emails: Option<u32>,
+    #[serde(default)]
+    pub call_queue: Option<u32>,
+    #[serde(default)]
+    pub unread_sms: Option<u32>,
+    #[serde(default)]
+    pub litigation_urgent: Option<u32>,
 }
+
+/// The last reading of the counters, kept behind the lock screen: numbers alone, and their time in seconds.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Day {
+    pub reminders_today: u32,
+    pub call_queue: u32,
+    pub unread_emails: u32,
+    pub unread_sms: u32,
+    pub litigation_urgent: u32,
+    pub at: u64,
+}
+
+impl Day {
+    pub fn new(counts: Counts, at: u64) -> Self {
+        Self {
+            reminders_today: counts.reminders_today.unwrap_or_default(),
+            call_queue: counts.call_queue.unwrap_or_default(),
+            unread_emails: counts.unread_emails.unwrap_or_default(),
+            unread_sms: counts.unread_sms.unwrap_or_default(),
+            litigation_urgent: counts.litigation_urgent.unwrap_or_default(),
+            at,
+        }
+    }
+
+    /// « 7 relances · 1 e-mail non lu »: what waits, for the notification of a locked Windows. Nothing when nothing does.
+    pub fn told(self) -> Option<String> {
+        let lines = [
+            (self.reminders_today, "relance", "relances"),
+            (self.call_queue, "appel en file", "appels en file"),
+            (self.unread_emails, "e-mail non lu", "e-mails non lus"),
+            (self.unread_sms, "SMS non lu", "SMS non lus"),
+            (self.litigation_urgent, "contentieux urgent", "contentieux urgents"),
+        ];
+        let said: Vec<String> =
+            lines.into_iter().filter(|(count, ..)| *count > 0).map(|(count, one, many)| format!("{count} {}", if count == 1 { one } else { many })).collect();
+        (!said.is_empty()).then(|| said.join(" · "))
+    }
+}
+
 /// The messages of a mailbox, from the count of those not read: how many came that nobody has seen yet. Nothing the first time.
 #[derive(Debug, Default)]
 pub struct Unread {
@@ -154,6 +200,15 @@ mod tests {
         assert_eq!(serde_json::from_str::<Incoming>(ringing).expect("a call").call.map(|call| (call.case_id, call.source)), Some(("1".into(), Source::Pbx)));
         let placed = ringing.replace(r#""last":"l""#, r#""last":"l","source":"placed""#);
         assert_eq!(serde_json::from_str::<Incoming>(&placed).expect("a call").call.map(|call| call.source), Some(Source::Placed));
+    }
+
+    #[test]
+    fn tells_what_waits_in_numbers_alone() {
+        let shell: Shell = serde_json::from_str(r#"{"counts":{"remindersToday":7,"callQueue":1,"unreadEmails":3,"litigationUrgent":2}}"#).expect("the shell");
+        let day = Day::new(shell.counts, 12);
+        assert_eq!(day.told().as_deref(), Some("7 relances · 1 appel en file · 3 e-mails non lus · 2 contentieux urgents"));
+        assert_eq!(serde_json::to_value(day).expect("the day")["unreadSms"], 0);
+        assert_eq!(Day::new(Counts::default(), 12).told(), None);
     }
 
     #[test]

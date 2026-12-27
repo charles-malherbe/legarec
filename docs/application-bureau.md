@@ -71,7 +71,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - **Réglages de l'ordinateur** : `Choices`, dans `preferences.json`. Un choix par sujet, son, noms et montants, durée de « Plus tard ». L'ancien `sounds` est repris une fois. « Ne pas déranger » : `do_not_disturb` (sans limite) ou `quiet_until`.
 - **Windows** : `core/src/toast.rs`. Groupe par sujet (`header`, qui ouvre `legarec://notifications`), icône du sujet, nom (`tag`) pour remplacer ou retirer. `notice_allowed` lit si Windows les bloque. Oubliées au redémarrage de l'ordinateur.
 - **macOS** : `mac-notification-sys` ne sait ni nommer ni retirer une notification, et ne dit pas si elles sont permises. Le centre de notifications récent d'Apple demande un certificat (question 532).
-- **Vie privée** : retirées à la déconnexion et au verrouillage, avec celles remises à plus tard. Rien n'est écrit sur le disque. Les e-mails ne donnent ni expéditeur ni objet.
+- **Vie privée** : retirées à la déconnexion et au verrouillage, avec celles remises à plus tard ; seul le résumé chiffré du verrouillage de Windows reste. Rien n'est écrit sur le disque. Les e-mails ne donnent ni expéditeur ni objet.
 - **Couleurs du widget et des notifications** : fond gris clair `--ground` et lignes `--line` (`natif.css`), tuiles blanches, une couleur par sujet (`tones.module.css`), la même dans la carte, le centre et le widget. Barre marine en haut du widget.
 - **Icônes** : `node scripts/icones-avis.mjs`, mêmes couleurs que `apps/desktop/src/notices/kinds.ts`.
 - **Lecture** : `/shell` toutes les 30 secondes. L'API n'envoie rien d'elle-même : une notification peut avoir ce retard.
@@ -127,6 +127,9 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - **Délai de cet ordinateur** : 5, 10, 15 ou 30 minutes (`preferences.json`, `lock_after` ; `PortalHost.lockAfter`, `useIdle`), seulement avec un code : personne n'est déconnecté après quelques minutes. Un clic, une touche ou le défilement comptent.
 - **Avec l'ordinateur** (`presence.rs`) : l'état de l'écran du système est lu toutes les 3 secondes (`WTSSessionInfoEx` ; `CGSSessionScreenIsLocked`). La fenêtre principale verrouille alors la session par l'API ; un appel suivi par Legarec se termine d'abord. Sans code, rien.
 - « Verrouiller » : Ctrl + L, ⌘ L, menu de l'icône, menu du compte. Réglages : Mon compte › Sécurité et connexion (`LockSettings`).
+- **Chiffres une fois verrouillé** (27/12/2026) : l'API ne répond plus derrière le verrou. La partie native garde les cinq compteurs du dernier `/shell` et son heure (`signals::Day`), en mémoire seulement, oubliés à la déconnexion. `LockFigures` les lit par `locked_day` et les place entre la date et la carte (`PortalHost.LockFigures`, `EcranVerrouillage.figures`) ; rien si rien n'a été lu. `POST /auth/lock` accepté ferme tout de suite ce que tient la partie native.
+- **Résumé au verrouillage de Windows** : `presence.rs` attend que l'API ait verrouillé la session (6 secondes au plus), car le verrouillage retire les notifications, puis `signals::away` en montre une, silencieuse, sans les zéros ; `signals::back` la retire au retour. Rien si Legarec était déjà verrouillé, pendant un appel, avec « Ne pas déranger », ou si le sujet « Legarec » est désactivé. Windows la montre sur son écran verrouillé selon ses propres réglages. Pas sur macOS, qui ne sait pas la retirer.
+- Un seul réglage pour les deux, par ordinateur : `lock_figures`, activé au départ.
 
 ## Couleurs, icône et nom (26/12/2026)
 - Jamais de texte bleu sur un fond bleu pâle : badges bleus et gris blancs avec un filet, ligne choisie blanche avec un trait à gauche, entrée active du menu neutre.

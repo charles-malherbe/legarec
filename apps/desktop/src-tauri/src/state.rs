@@ -4,7 +4,7 @@ use legarec_core::{
     jar::Jar,
     letters::Letter,
     notices::{Choices, Desk},
-    signals::{Call, Unread},
+    signals::{Call, Day, Unread},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -36,6 +36,8 @@ pub struct Preferences {
     pub lock_after: u8,
     /// Legarec locks when the computer does.
     pub locks_with_computer: bool,
+    /// The numbers of the day on the lock screen, and in a notification when Windows locks.
+    pub lock_figures: bool,
     /// The widget: open whenever somebody is signed in, in front of the other windows, with its amounts, and where it was left.
     pub widget: bool,
     pub widget_on_top: bool,
@@ -64,6 +66,7 @@ impl Default for Preferences {
             identifier: None,
             lock_after: LONGEST,
             locks_with_computer: true,
+            lock_figures: true,
             widget: false,
             widget_on_top: true,
             widget_amounts: false,
@@ -92,6 +95,10 @@ pub struct Signals {
     pub answered: bool,
     /// When 3CX last told of a number, in seconds: the settings of the calls say that it does.
     pub told_at: Option<u64>,
+    /// The last reading of the counters: it outlives the lock, never the session.
+    pub day: Option<Day>,
+    /// Windows is locked, and was told what waits.
+    pub away: bool,
 }
 
 /// Where the main window is asked to go, with the message to write when a link brought one: never in the address.

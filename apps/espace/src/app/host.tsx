@@ -47,6 +47,8 @@ export interface PortalHost {
   ownUnread?: number;
   /** Minutes without activity before the lock screen, chosen on this computer: 30 in a browser, as the API. */
   lockAfter?: number;
+  /** On the lock screen, over its card: what waits, in numbers alone (27/12/2026). The application alone knows them. */
+  LockFigures?: ComponentType;
   /** That choice, in Mon compte › Sécurité et connexion, under the code; `code`: whether one is set. */
   LockSettings?: ComponentType<{ code: boolean }>;
   /** How this computer says what has just come, in Mon compte › Notifications. */

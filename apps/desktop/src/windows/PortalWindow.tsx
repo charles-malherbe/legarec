@@ -10,6 +10,7 @@ import { WindowControls } from '../frame/WindowControls';
 import { hasCasePane } from '../frame/pane';
 import { SidePane } from '../frame/SidePane';
 import { AboutContext, useAbout } from '../frame/about';
+import { LockFigures } from '../frame/LockFigures';
 import { LockSettings } from '../frame/LockSettings';
 import type { About } from '../native/bridge';
 import { NoticeSettings } from '../notices/NoticeSettings';
@@ -26,7 +27,7 @@ export function PortalWindow({ about, detached }: { about: About; detached: bool
     () => ({
       Frame: detached ? CaseFrame : DesktopFrame,
       pageClassName: frame.page,
-      ...(detached ? {} : { CasePane, SidePane, hasCasePane, OwnMailbox, LockSettings, NoticeSettings }),
+      ...(detached ? {} : { CasePane, SidePane, hasCasePane, OwnMailbox, LockFigures, LockSettings, NoticeSettings }),
       ownUnread,
       lockAfter,
       ownIncomingCall: true,

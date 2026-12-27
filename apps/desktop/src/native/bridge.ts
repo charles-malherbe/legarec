@@ -44,11 +44,23 @@ export interface Preferences {
   /** Minutes without activity before the lock screen, on this computer. */
   lockAfter: number;
   locksWithComputer: boolean;
+  /** The numbers of the day on the lock screen, and in a notification when Windows locks. */
+  lockFigures: boolean;
   widget: boolean;
   widgetOnTop: boolean;
   widgetAmounts: boolean;
 }
+export type LockChoice = Pick<Preferences, 'lockAfter' | 'locksWithComputer' | 'lockFigures'>;
 export type WidgetChoice = Pick<Preferences, 'widget' | 'widgetOnTop' | 'widgetAmounts'>;
+/** The counters of the last reading before the lock, and its time in seconds. */
+export interface LockedDay {
+  remindersToday: number;
+  callQueue: number;
+  unreadEmails: number;
+  unreadSms: number;
+  litigationUrgent: number;
+  at: number;
+}
 /** A file just written, known by its place among the others: a screen never handles a path. */
 export interface Saved {
   id: number;
@@ -163,7 +175,10 @@ export const native = {
   fit: (height: number) => tell('fit', { height }),
   tellWindows: (channel: string) => tell('tell', { channel }),
   contextMenu: (kind: 'text' | 'edit' | 'case' | 'phone' | 'email', key?: string) => tell('context_menu', { kind, key }),
-  lockAfter: (minutes: number, withComputer: boolean) => void invoke('lock_after', { minutes, withComputer }),
+  lockAfter: ({ lockAfter, locksWithComputer, lockFigures }: LockChoice) =>
+    tell('lock_after', { minutes: lockAfter, withComputer: locksWithComputer, figures: lockFigures }),
+  /** Null while nothing was read, once signed out, or when the choice of this computer is to show none. */
+  lockedDay: () => invoke<LockedDay | null>('locked_day'),
   widget: ({ widget, widgetOnTop, widgetAmounts }: WidgetChoice) => tell('widget', { shown: widget, onTop: widgetOnTop, amounts: widgetAmounts }),
   /** A menu of the system for what a screen shows; it answers with the line chosen. */
   choose: (entries: MenuEntry[]) => invoke<string | null>('choose', { entries }),

@@ -1,7 +1,7 @@
 import { formatDate } from '@legarec/contracts';
 import { PiegeFocus } from './hooks';
 import { Input } from './shadcn/input';
-import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { titreDePage } from './AnnonceDePage';
 import { Avatar } from './Avatar';
 import { Bouton } from './Bouton';
@@ -18,6 +18,8 @@ export interface EcranVerrouillageProps {
   initials: string;
   /** When the session was locked (ISO 8601); by default, when this screen appeared. */
   lockedAt?: string;
+  /** Between the date and the card, on the navy: numbers alone, never a name nor an amount (27/12/2026, desktop application). */
+  figures?: ReactNode;
   /** Sends the code; the session is opened again by the API alone. */
   onUnlock: (code: string) => Promise<ReponseDeverrouillage>;
   /** « Se déconnecter », and « Code oublié ? »: a real sign-out, back to the sign-in with the password. */
@@ -48,7 +50,7 @@ const sinceText = (from: string, now: number) => {
  * at once under it, so that the four boxes stay in view above the keyboard. The card: the person, the time of the lock and
  * how long ago, the four digits.
  */
-export function EcranVerrouillage({ firstName, initials, lockedAt, onUnlock, onSignOut }: EcranVerrouillageProps) {
+export function EcranVerrouillage({ firstName, initials, lockedAt, figures, onUnlock, onSignOut }: EcranVerrouillageProps) {
   const id = useId();
   const ids = {
     title: `${id}-titre`,
@@ -131,6 +133,7 @@ export function EcranVerrouillage({ firstName, initials, lockedAt, onUnlock, onS
       {/* Nothing else is left on the page: Tab goes round the card, from the code to « Se déconnecter ». */}
       <PiegeFocus>
         <div className={cadre.place}>
+          {figures}
           <main className={cadre.panel} aria-labelledby={ids.title}>
             <div className={css.intro}>
               <div className={css.head}>

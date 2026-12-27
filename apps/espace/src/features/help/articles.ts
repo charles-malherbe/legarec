@@ -3048,6 +3048,7 @@ export const ARTICLES: Article[] = [
               'Le code n’est jamais une preuve d’identité : une action sensible vous redemande votre mot de passe ou votre double authentification.',
               '« Retirer le code » revient à la déconnexion après 30 minutes d’inactivité.',
               'Dans l’application pour ordinateur, « Verrouillage de l’application », sous le code, règle cet ordinateur : « Verrouiller sans activité après » (5, 10, 15 ou 30 minutes, avec un avertissement une à deux minutes avant) et « Verrouiller en même temps que l’ordinateur », activé au départ. Ctrl + L (⌘ + L sur un Mac) verrouille tout de suite, comme « Verrouiller » dans le menu de l’icône de Legarec.',
+              'L’écran verrouillé de l’application compte ce qui vous attend : relances du jour, appels en file, e-mails et SMS non lus, contentieux, avec l’heure du relevé. Sous Windows, une notification silencieuse dit la même chose quand vous verrouillez l’ordinateur ; elle part à votre retour. Des nombres seulement, jamais un nom ni un montant. Pour ne rien afficher : « Afficher les chiffres du jour une fois verrouillé », dans « Verrouillage de l’application ».',
               '« Rester connecté » garde votre session quand vous fermez puis rouvrez l’application ou le navigateur ; les 30 minutes sans activité et les 12 heures restent les mêmes.',
             ],
           },
@@ -3055,7 +3056,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['mon-compte', 'roles-et-permissions'],
-    updated: '26/12/2026',
+    updated: '27/12/2026',
   },
   {
     slug: 'mon-compte',

@@ -15,7 +15,7 @@ import {
   ToastProvider,
 } from '@legarec/ui';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { lazy, useState } from 'react';
+import { lazy, use, useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { ApplicationPage } from '../features/application/ApplicationPage';
 import { SignInHelpPage } from '../features/help/SignInHelpPage';
@@ -23,6 +23,7 @@ import { ErrorDemoPage, ErrorPage } from '../features/error/ErrorPage';
 import { LoginPage } from '../features/login/LoginPage';
 import { CreditorScopeProvider } from './creditorScope';
 import { ready } from './features';
+import { HostContext } from './host';
 import { lazyPage } from './lazyPage';
 import { SoonPage } from '../features/soon/SoonPage';
 import { Ouverture } from './Ouverture';
@@ -68,13 +69,17 @@ function RequireSession() {
   const { data, isPending, error, refetch } = useSession();
   const client = useQueryClient();
   const { unlock, signOut } = useUnlock();
+  const { LockFigures } = use(HostContext);
   useSessionEnd();
   if (isPending) return <Ouverture />;
   // A single answer that fails changes nothing: what is on screen stays. Without any answer yet, the page says that the
   // service does not answer (14/12/2026); the session is asked again every 10 seconds, and « Réessayer » asks at once.
   if (data === undefined) return <PageErreur portal="espace" kind="session" reference={referenceErreur(error)} onRetry={() => void refetch()} />;
   // Locked (12/12/2026): the page is unmounted, and the lock screen alone is left.
-  if (isLocked(data)) return <EcranVerrouillage firstName={data.firstName} initials={data.initials} onUnlock={unlock} onSignOut={signOut} />;
+  if (isLocked(data))
+    return (
+      <EcranVerrouillage firstName={data.firstName} initials={data.initials} figures={LockFigures && <LockFigures />} onUnlock={unlock} onSignOut={signOut} />
+    );
   return data ? (
     // Another person, another screen: nothing typed, asked nor about to be confirmed by the former one is left.
     <CurrentUser key={data.userId} value={data}>

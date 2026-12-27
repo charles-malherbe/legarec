@@ -28,6 +28,7 @@ export async function simulate(): Promise<void> {
             startup: true,
             lockAfter: 30,
             locksWithComputer: true,
+            lockFigures: true,
             widget: false,
             widgetOnTop: true,
             widgetAmounts: asked.has('montants'),
@@ -36,6 +37,8 @@ export async function simulate(): Promise<void> {
           signed_in: true,
         };
       if (command === 'current_call') return call;
+      if (command === 'locked_day')
+        return { remindersToday: 7, callQueue: 24, unreadEmails: 3, unreadSms: 0, litigationUrgent: 1, at: Math.floor(Date.now() / 1000) - 60 };
       if (command === 'check_update') return null;
       if (command === 'notify' || command === 'notice_try') return true;
       if (command === 'notice_allowed') return !asked.has('bloquees');
