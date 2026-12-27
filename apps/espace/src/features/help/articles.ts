@@ -359,7 +359,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Le menu de gauche montre la page ouverte : son nom n’est pas répété au-dessus.',
+              'Dans le menu de gauche, la page ouverte est sur fond bleu marine : son nom n’est pas répété au-dessus. Menu réduit, c’est son icône ; rubrique repliée, c’est le nom de la rubrique.',
               'Les filtres, la recherche et les boutons sont réunis dans une barre, qui reste en haut quand vous faites défiler la page.',
               'Le nombre de dossiers ou de factures et l’heure de la dernière synchronisation se lisent tout en bas de la fenêtre.',
             ],
