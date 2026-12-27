@@ -2,16 +2,16 @@ import { dashboard, formatDate, type Dashboard } from '@legarec/contracts';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { count, euros, late, STATUS_TONE, together } from '../../lib/cases';
+import { euros, late, STATUS_TONE, together } from '../../lib/cases';
 import { useApi, useShell } from '../../lib/data';
-import { menuOf } from '../../lib/menu';
+import { menuOf, spoken, type MenuItem } from '../../lib/menu';
 import { open } from '../../lib/open';
 import { useUser } from '../../lib/session';
-import { Badge, Card, Chips, css, Empty, Failure, Icon, Outline, Row, Stat, Txt } from '../../ui/kit';
+import { Badge, Card, Chips, css, Empty, Failure, Icon, Outline, Row, Txt } from '../../ui/kit';
 import type { IconName } from '../../ui/icons';
 import { useGutter } from '../../ui/gutter';
-import { useColors, type Tone } from '../../ui/theme';
-import { Disc, Tiles } from '../../ui/tiles';
+import { toneColors, useBigText, useColors, type Tone } from '../../ui/theme';
+import { Counter, Disc } from '../../ui/tiles';
 
 type Period = keyof Dashboard['periods'];
 const PERIODS: { value: Period; label: string }[] = [
@@ -73,11 +73,17 @@ export default function Home() {
             </Txt>
           </Pressable>
         </View>
+        {/* What to do first (27/12/2026): what waits, then the cases to act on; the figures of the firm come after. */}
         <View style={{ gap: 16, paddingHorizontal: gutter }}>
           {today.length > 0 && (
-            <View style={{ paddingHorizontal: 16, gap: 10 }}>
-              <Txt kind="heading">À traiter</Txt>
-              <Tiles compact items={today} />
+            <View style={{ paddingHorizontal: 16 }}>
+              <Card title="À traiter">
+                <View>
+                  {today.map((item, index) => (
+                    <Waiting key={item.path} item={item} last={index === today.length - 1} />
+                  ))}
+                </View>
+              </Card>
             </View>
           )}
           {home.isPending ? (
@@ -86,19 +92,17 @@ export default function Home() {
             <Failure error={home.error} onRetry={again} />
           ) : (
             <>
-              <Chips label="Période" value={period} choices={PERIODS} onChange={setPeriod} />
-              <View style={{ paddingHorizontal: 16, gap: 16 }}>
-                <View style={[css.wrap, { alignItems: 'stretch' }]}>
-                  <Stat label="Recouvré" value={euros(data.periods[period].recovered)} sub={data.periods[period].recoveredSub} tone="success" />
-                  <Stat label="Encours" value={euros(data.outstanding)} sub={`${count(data.debtors)} débiteurs`} />
-                  <Stat label="Retard de plus de 30 j" value={euros(data.overdue30)} sub={data.overdue30Sub} tone="danger" />
-                  <Stat label="Délai moyen" value={`${data.dsoDays} j`} sub={data.dsoSub} />
-                </View>
+              <View style={{ paddingHorizontal: 16 }}>
                 <Card title="Priorités">
                   {data.priorities.length ? (
                     <View>
                       {data.priorities.map((item, index) => (
-                        <Row key={item.id} last={index === data.priorities.length - 1} onPress={() => open(item.href)} label={`${item.title}. ${item.meta}`}>
+                        <Row
+                          key={item.id}
+                          last={index === data.priorities.length - 1}
+                          onPress={() => open(item.href)}
+                          label={`${item.title}. ${item.meta}. ${item.cta}`}
+                        >
                           <View style={{ flexDirection: 'row', gap: 12 }}>
                             <Disc icon={item.icon} tone={STATUS_TONE[item.tone]} />
                             <View style={css.grow}>
@@ -107,6 +111,12 @@ export default function Home() {
                               <View style={[css.wrap, { marginTop: 6 }]}>
                                 <Badge label={item.tag} tone={STATUS_TONE[item.tone]} />
                                 {item.done && <Badge label="Fait" tone="success" />}
+                                {/* What the line leads to, in the words of the server: the whole line is pressed, this is no second button. */}
+                                {!item.done && (
+                                  <Txt kind="label" color="marine-text">
+                                    {item.cta}
+                                  </Txt>
+                                )}
                               </View>
                             </View>
                           </View>
@@ -115,6 +125,34 @@ export default function Home() {
                     </View>
                   ) : (
                     <Txt color="text-2">Rien d’urgent pour l’instant.</Txt>
+                  )}
+                </Card>
+              </View>
+              <Chips label="Période" value={period} choices={PERIODS} onChange={setPeriod} />
+              <View style={{ paddingHorizontal: 16, gap: 16 }}>
+                <Figures
+                  items={[
+                    { label: 'Recouvré', value: euros(data.periods[period].recovered), tone: 'success' },
+                    { label: 'Encours', value: euros(data.outstanding) },
+                    { label: 'Retard de plus de 30 j', value: euros(data.overdue30), tone: 'danger' },
+                    { label: 'Délai moyen', value: `${data.dsoDays} j` },
+                  ]}
+                />
+                <Card title="Activité récente">
+                  {data.feed.length ? (
+                    <View>
+                      {data.feed.slice(0, 5).map((item, index, shown) => (
+                        <Row key={item.id} last={index === shown.length - 1}>
+                          <Disc icon={FEED[item.kind].icon} tone={FEED[item.kind].tone} size={34} />
+                          <View style={css.grow}>
+                            <Txt>{item.text}</Txt>
+                            <Txt kind="small">{[item.time, item.meta].filter(Boolean).join(' · ')}</Txt>
+                          </View>
+                        </Row>
+                      ))}
+                    </View>
+                  ) : (
+                    <Empty title="Aucune activité" />
                   )}
                 </Card>
                 {data.topDebtors.length > 0 && (
@@ -139,28 +177,46 @@ export default function Home() {
                     </View>
                   </Card>
                 )}
-                <Card title="Activité récente">
-                  {data.feed.length ? (
-                    <View>
-                      {data.feed.slice(0, 8).map((item, index, shown) => (
-                        <Row key={item.id} last={index === shown.length - 1}>
-                          <Disc icon={FEED[item.kind].icon} tone={FEED[item.kind].tone} size={34} />
-                          <View style={css.grow}>
-                            <Txt>{item.text}</Txt>
-                            <Txt kind="small">{[item.time, item.meta].filter(Boolean).join(' · ')}</Txt>
-                          </View>
-                        </Row>
-                      ))}
-                    </View>
-                  ) : (
-                    <Empty title="Aucune activité" />
-                  )}
-                </Card>
               </View>
             </>
           )}
         </View>
       </ScrollView>
+    </View>
+  );
+}
+
+/** One thing that waits, on one line: its page, and how many. Gold when it waits for the reader. */
+function Waiting({ item, last }: { item: MenuItem; last: boolean }) {
+  return (
+    <Row last={last} chevron={false} label={spoken(item)} onPress={() => open(item.path)}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Icon name={item.icon} color="marine-text" />
+        <Txt kind="strong" style={css.grow}>
+          {item.label}
+        </Txt>
+        <Counter value={item.count ?? 0} action={item.action} />
+      </View>
+    </Row>
+  );
+}
+
+/** The figures of the firm in one card, two to a row: half the height of four tiles. One to a row when the letters are enlarged. */
+function Figures({ items }: { items: { label: string; value: string; tone?: Tone }[] }) {
+  const colors = useColors();
+  const big = useBigText();
+  return (
+    <View
+      style={[css.card, { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12, columnGap: 16, backgroundColor: colors.surface, borderColor: colors.border }]}
+    >
+      {items.map(({ label, value, tone }) => (
+        <View key={label} accessible style={{ flexGrow: 1, flexBasis: big ? '100%' : '40%' }}>
+          <Txt kind="small">{label}</Txt>
+          <Txt kind="heading" heading={false} color={tone ? toneColors(tone).fg : 'text'} style={{ fontVariant: ['tabular-nums'] }}>
+            {value}
+          </Txt>
+        </View>
+      ))}
     </View>
   );
 }

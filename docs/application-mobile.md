@@ -22,6 +22,8 @@ La barre bleue porte « L. » à droite (`src/ui/Mark.tsx`) : une signature, jam
 
 **Barre du bas** (refonte du 27/12/2026, `src/app/(tabs)/_layout.tsx`) : Accueil, Débiteurs, Relances, Messages, Menu. « Messages » réunit la boîte partagée et les conversations SMS, chacune telle que sa page la montre. Les créanciers, ouverts bien moins souvent, sont dans le menu. Un point or marque ce qui attend une action (relances du jour, accords attendus au contentieux), un point marine les messages non lus ; un lecteur d'écran dit le nombre.
 
+**Accueil** (refonte du 27/12/2026, `src/app/(tabs)/index.tsx`) : ce qu'il y a à faire d'abord. « À traiter » en lignes (une par page où quelque chose attend, avec son nombre), puis « Priorités », dont chaque ligne dit où elle mène (« Appeler », « Relancer »…, le mot du serveur) et s'ouvre d'un seul toucher. Les chiffres du cabinet viennent ensuite, dans une seule carte, deux par rangée : en euros entiers, quatre ne tiennent pas sur la largeur d'un téléphone. Puis l'activité récente et les plus gros débiteurs.
+
 Le menu (`src/lib/menu.ts`) reprend les groupes, les libellés et l'ordre de l'application web ; sa page laisse de côté ce que la barre du bas ouvre déjà (`beyondBar`). Une page s'y ouvre dans l'application dès qu'elle est dans `PAGES` (`src/lib/cases.ts`) ; sinon elle porte l'icône de lien extérieur et s'ouvre dans le navigateur, après confirmation.
 
 ## Modifier
