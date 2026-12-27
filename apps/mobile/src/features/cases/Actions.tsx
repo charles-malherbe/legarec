@@ -1,10 +1,12 @@
 import type { CaseDetail, ReminderChannel } from '@legarec/contracts';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatPhone } from '@legarec/contracts';
 import { Sheet } from '../../ui/feedback';
 import type { IconName } from '../../ui/icons';
 import { Button, css, Icon, Row, Txt } from '../../ui/kit';
+import { useColors } from '../../ui/theme';
 import { PlanSheet } from '../plans/PlanSheet';
 import { AddContactSheet, CreditorRequestSheet, DebtorSheet } from './ContactSheets';
 import { PaymentSheet } from './PaymentSheet';
@@ -40,12 +42,16 @@ export function CasePanel(props: {
   return <Form data={data} onClose={onClose} />;
 }
 
-/** « Appeler » and « Enregistrer un paiement » under the thumb; the others in a list. */
-export function CaseActions(props: { data: CaseDetail; phone: string | undefined; dial: (phone: string) => void; open: (panel: Panel) => void }) {
+/**
+ * The bar of a case, which stays under the thumb whatever is read above it: the call, the payment and the reminder;
+ * the others in a list. Their names alone, said whole to a screen reader.
+ */
+export function CaseBar(props: { data: CaseDetail; phone: string | undefined; dial: (phone: string) => void; open: (panel: Panel) => void }) {
   const { data, phone, dial, open } = props;
+  const colors = useColors();
+  const { bottom } = useSafeAreaInsets();
   const [listed, setListed] = useState(false);
   const others: [Panel, string, IconName][] = [
-    ['reminder', 'Envoyer une relance', 'send'],
     ['link', 'Envoyer un lien de paiement', 'link'],
     ['plan', 'Proposer un échéancier', 'calendar'],
     ['note', 'Ajouter une note', 'note'],
@@ -56,10 +62,11 @@ export function CaseActions(props: { data: CaseDetail; phone: string | undefined
     ...(canHold(data) ? ([['hold', 'Suspendre à la demande du créancier', 'clock']] as [Panel, string, IconName][]) : []),
   ];
   return (
-    <>
-      {!!phone && <Button label={`Appeler le ${formatPhone(phone)}`} onPress={() => dial(phone)} />}
-      <Button look="secondary" label="Enregistrer un paiement" onPress={() => open('payment')} />
-      <Button look="secondary" label="Autres actions" onPress={() => setListed(true)} />
+    <View style={[local.bar, { paddingBottom: bottom + 8, backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+      {!!phone && <Button compact label="Appeler" spoken={`Appeler le ${formatPhone(phone)}`} style={local.call} onPress={() => dial(phone)} />}
+      <Button compact look="secondary" label="Paiement" spoken="Paiement : enregistrer un paiement" onPress={() => open('payment')} />
+      <Button compact look="secondary" label="Relancer" spoken="Relancer : envoyer une relance" onPress={() => open('reminder')} />
+      <Button compact look="secondary" label="Plus" spoken="Plus d’actions" onPress={() => setListed(true)} />
       {listed && (
         <Sheet title="Actions du dossier" onClose={() => setListed(false)}>
           <View>
@@ -82,6 +89,12 @@ export function CaseActions(props: { data: CaseDetail; phone: string | undefined
           </View>
         </Sheet>
       )}
-    </>
+    </View>
   );
 }
+
+const local = StyleSheet.create({
+  // Enlarged, or on a narrow phone, what does not fit goes to a second row rather than be cut.
+  bar: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 8, paddingHorizontal: 12, borderTopWidth: 1 },
+  call: { flexGrow: 2 },
+});
