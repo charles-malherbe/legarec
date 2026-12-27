@@ -1,4 +1,4 @@
-import { billingPdfAsked, portalBilling } from '@legarec/contracts';
+import { billingPdfAsked, billingPreview, creditNotesData, portalBilling } from '@legarec/contracts';
 import { catalogueZones, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -299,6 +299,114 @@ describe('printed from the templates of Paramètres › Modèles (13/12/2026)', 
     const formerQuote = await printed(quote);
     expect(formerQuote).toContain(FORMER);
     expect(formerQuote).toMatch(row('Frais de greffe \\(Lyon\\) \\(2,5 × 15\\.01 €\\)', '37\\.53\\s€', '7\\.51\\s€', '45\\.04\\s€'));
+  });
+
+  it('previews, before it is issued, the very page the PDF then prints; nothing is kept (27/12/2026)', async () => {
+    for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+    const { creditor } = await documents();
+    const year = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 4);
+    const send = (as: string, path: string, body: unknown) => test.call('POST', `/staff${path}`, { as, body, headers: { 'idempotency-key': randomUUID() } });
+    const seen = async (path: string, body: unknown) => {
+      const answer = await send('director', `${path}/preview`, body);
+      expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+      return billingPreview.parse(answer.body);
+    };
+    const issued = async (path: string, body: unknown) => {
+      const answer = await send('director', path, body);
+      expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+      return answer.body as { id: string; number: string };
+    };
+    const counts = 'SELECT (SELECT count(*) FROM billing_documents)::int + (SELECT count(*) FROM commercial_documents)::int AS count';
+    // Rounded line by line, the last one takes the difference: 0.33 €, 0.33 € and 0.33 € before tax.
+    const lines = [1, 2, 3].map((line) => ({ label: `Prestation ${line}`, quantity: 1, unitPrice: 33 }));
+    const typed = [{ label: 'Frais de greffe', quantity: 2.5, unitPrice: 1_501 }, ...lines];
+    // 37.53 + 3 × 0.33 = 38.52 € before tax, 7.70 € of tax.
+    const gross = 3_852 + 770;
+    const invoice = { type: 'INVOICE', templateId: 'forfait', clientId: creditor, lines: typed, terms: [] };
+    const quote = {
+      type: 'QUOTE',
+      templateId: 'amiable',
+      clientId: null,
+      prospect: { name: 'Boulangeries Rivaud', address: '3 place Bellecour, 69002 Lyon', siren: '512384920', signer: 'Paul Rivaud, gérant' },
+      lines: typed,
+      terms: [],
+    };
+    const contract = {
+      type: 'CONTRACT',
+      templateId: 'convention',
+      clientId: creditor,
+      lines: [],
+      terms: [
+        { id: 'rate', label: 'Taux de commission', value: '7,5 % HT' },
+        { id: 'fee', label: 'Frais d’ouverture par dossier', value: '15 € HT' },
+        { id: 'start', label: 'Date d’effet', value: '01/01/2027' },
+        { id: 'term', label: 'Durée', value: '12 mois, reconductible' },
+        { id: 'notice', label: 'Préavis de résiliation', value: '3 mois' },
+        { id: 'plan', label: 'Échéancier sans accord du créancier', value: 'jusqu’à 6 mois' },
+      ],
+    };
+    let first = '';
+    for (const [body, series] of [
+      [invoice, 'FA'],
+      [quote, 'DE'],
+      [contract, 'CT'],
+    ] as const) {
+      const provisional = `${series}-${year}-9999`;
+      const before = await rows(counts);
+      const preview = await seen('/billing', { ...body, number: provisional });
+      expect(preview.missing, series).toEqual([]);
+      expect(await rows(counts), series).toEqual(before);
+      const made = await issued('/billing', { ...body, draft: false, ...(series === 'CT' ? {} : { expectedGross: gross }) });
+      first ||= made.id;
+      // The number alone was provisional.
+      expect(preview.html.replaceAll(provisional, made.number), series).toBe(await printed(made.id));
+    }
+    // A credit note on that invoice, on its costs: the lines come in no fixed order.
+    const [corrected] = creditNotesData
+      .parse((await test.call('GET', '/staff/credit-notes', { as: 'director' })).body)
+      .invoices.filter((item) => item.id === first);
+    const costs = corrected!.lines.find((line) => line.label.startsWith('Frais de greffe'))!;
+    const credit = {
+      invoiceId: first,
+      scope: 'PARTIAL',
+      lines: [{ lineId: costs.id, net: 1_000 }],
+      reason: 'Erreur de quantité',
+      followUp: 'DEDUCTED',
+    };
+    const preview = await seen('/credit-notes', { ...credit, number: `AV-${year}-9999` });
+    const made = await issued('/credit-notes', { ...credit, expectedLeft: corrected!.left, draftId: null });
+    expect(preview.html.replaceAll(`AV-${year}-9999`, made.number)).toBe(await printed(made.id));
+  });
+
+  it('previews for those who issue alone, a line still empty included, and says what the firm has to fill in', async () => {
+    const { creditor } = await documents();
+    const send = (as: string, change: Record<string, unknown> = {}) =>
+      test.call('POST', '/staff/billing/preview', {
+        as,
+        body: { type: 'INVOICE', templateId: 'forfait', clientId: creditor, lines: [{ label: '', quantity: 1, unitPrice: 0 }], terms: [], ...change },
+        headers: { 'idempotency-key': randomUUID() },
+      });
+    expect((await send('officerA')).status).toBe(403);
+    expect((await send('director', { clientId: randomUUID() })).status).toBe(404);
+    // A template of the firm withdrawn since, or never published.
+    expect((await send('director', { templateId: 'perso-0123456789ab' })).status).toBe(409);
+    await setFirm('lateRate', '[TAUX DES PÉNALITÉS]');
+    await setFirm('address', '');
+    try {
+      const answer = await send('director');
+      expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+      expect(billingPreview.parse(answer.body).missing).toEqual(['address', 'lateRate']);
+    } finally {
+      for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+    }
+    const unknown = { invoiceId: randomUUID(), scope: 'TOTAL', lines: [], reason: '', followUp: null };
+    for (const [as, status] of [
+      ['officerA', 403],
+      ['director', 404],
+    ] as const)
+      expect((await test.call('POST', '/staff/credit-notes/preview', { as, body: unknown, headers: { 'idempotency-key': randomUUID() } })).status, as).toBe(
+        status,
+      );
   });
 
   it('keeps the version of a quote or a contract too, and never lets it be changed', async () => {

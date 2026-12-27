@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
@@ -36,6 +36,13 @@ export function openAs(account: string, path: string) {
     </MemoryRouter>,
   );
 }
+/** The words of the document previewed in Facturation, the page of its PDF, without its styles. */
+export const previewText = () => {
+  const frame = within(screen.getByRole('region', { name: 'Aperçu du document' })).getByTitle<HTMLIFrameElement>(/^(?:Facture|Devis|Contrat) /u);
+  const { body } = new DOMParser().parseFromString(frame.srcdoc, 'text/html');
+  body.querySelectorAll('style').forEach((item) => item.remove());
+  return body.textContent.replace(/\s+/gu, ' ');
+};
 /** Calls the simulated API directly, to check what a role may do beyond the screens. */
 export async function call(account: string, path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST') {
   setAccount(account);

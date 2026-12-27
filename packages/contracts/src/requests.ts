@@ -337,6 +337,18 @@ export const billingBody = z.object({
   /** Total with tax as confirmed: anything else and nothing is issued (409 CHANGED). */
   expectedGross: cents.min(0).max(AMOUNT_MAX).optional(),
 });
+/** The number a document would take, as the screen shows it: provisional, drawn at the issuance only. */
+const provisionalNumber = z
+  .string()
+  .regex(/^(?:FA|DE|CT|AV)-\d{4}-\d{4,9}$/u)
+  .optional();
+/** What is being typed, for its preview (27/12/2026): as `billingBody`, but a line or the prospect may still be empty. */
+export const billingPreviewBody = billingBody.pick({ type: true, templateId: true, clientId: true, terms: true }).extend({
+  prospect: billingProspect.extend({ name: z.string().trim().max(200) }).optional(),
+  lines: z.array(z.object({ label: z.string().trim().max(200), quantity, unitPrice: enteredAmount.min(-AMOUNT_MAX) })).max(100),
+  number: provisionalNumber,
+});
+export const creditNotePreviewBody = creditNoteDraftBody.extend({ number: provisionalNumber });
 /** The answer of the client to a quote or a contract, noted by hand once (question 299): with its day. */
 export const commercialDecision = z.object({
   decision: z.enum(['ACCEPTED', 'REFUSED', 'SIGNED']),
@@ -541,6 +553,7 @@ export const REQUEST_BODIES = {
     'POST /sms/:id/link': linkBody,
     'POST /sms/:id/stop-lift': smsStopLiftBody,
     'POST /billing': billingBody,
+    'POST /billing/preview': billingPreviewBody,
     'POST /billing/:id/settlement': invoiceSettlement,
     'POST /billing/:id/decision': commercialDecision,
     'POST /remittances': remittanceValidation,
@@ -562,6 +575,7 @@ export const REQUEST_BODIES = {
     'POST /accounting/bank/transactions/:id/proposals/reject': bankRejectBody,
     'POST /accounting/bank/sync': bankSyncBody,
     'POST /credit-notes': creditNoteIssue,
+    'POST /credit-notes/preview': creditNotePreviewBody,
     'POST /remittances/statements': staffStatementBody,
     'POST /credit-notes/drafts': creditNoteDraftBody,
     'PUT /credit-notes/drafts/:id': creditNoteDraftBody,

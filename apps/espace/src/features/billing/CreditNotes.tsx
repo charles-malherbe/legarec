@@ -6,13 +6,10 @@ import {
   creditNotesData,
   formatCents,
   formatDate,
-  formatLongDate,
   formatSiren,
   fullName,
   parseCents,
-  sirenText,
   softCapitals,
-  type CorrectableInvoice,
   type CreditNoteDraft,
   type CreditNoteFollowUp,
   type CreditNoteRow,
@@ -29,9 +26,7 @@ import {
   ChampNombre,
   EtatListe,
   Identifiant,
-  LienTelephone,
   Tableau,
-  TexteIdentifiants,
   useConfirm,
   usePages,
   useToast,
@@ -48,25 +43,14 @@ import { useCurrentUser } from '../../app/session';
 import { listState, matches } from '../../shared/listState';
 import { useBillingPdf, useSendDocument } from './billingPdf';
 import css from './Billing.module.css';
+import { DocumentPreview, FIRM_LABELS } from './DocumentPreview';
 import type { Template } from './templates';
 
 const PLACEHOLDER = /\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/gu;
 const money = (value: number) => formatCents(value, { decimals: 'always' });
 /** Typed amount, as the field shows it: « 208.80 », or « 208,80 » under the comma of the firm (14/12/2026); the other one typed is read too. */
 const typed = (cents: number) => (cents / 100).toFixed(2).replace('.', centsMark());
-const sirenLine = (client: CorrectableInvoice['client']) =>
-  client.siren ? `SIREN ${formatSiren(client.siren)}${client.vatNumber ? ` · TVA ${client.vatNumber}` : ''}` : 'SIREN à renseigner';
 type Failure = { kind: 'firm'; missing: string[] } | { kind: 'changed' } | { kind: 'debtor' } | { kind: 'error' };
-/** A field of the firm left empty, as Paramètres › Cabinet names it. */
-export const FIRM_LABELS: Record<string, string> = {
-  name: 'Nom du cabinet',
-  address: 'Adresse',
-  phone: 'Téléphone',
-  siren: 'SIREN',
-  vat: 'N° TVA',
-  rcs: 'Capital et RCS',
-};
-
 /** Badge of a credit note in the list « Avoirs »: what became of its amount. */
 export function creditNoteStatus(item: CreditNoteRow): { label: string; tone: Tone } {
   if (item.followUp === 'DEDUCTED') return { label: 'Déduit de la facture', tone: 'success' };
@@ -327,11 +311,6 @@ function Form({
   };
   const missingFirm = Object.entries(data.firm).flatMap(([field, value]) => (value.trim() ? (value.match(PLACEHOLDER) ?? []) : [field]));
   const firmGaps = (failure?.kind === 'firm' && failure.missing.length ? failure.missing : missingFirm).map((item) => FIRM_LABELS[item] ?? item);
-  const sentence = {
-    NEXT_REMITTANCE: data.nextRemittance ? `Montant ajouté au reversement du ${formatDate(data.nextRemittance)}.` : 'Montant ajouté au prochain reversement.',
-    TRANSFER: 'Montant remboursé par virement.',
-    DEDUCTED: `Montant déduit de la facture ${invoice.number}.`,
-  }[followUp];
 
   return (
     <Carte
@@ -513,83 +492,12 @@ function Form({
             <Bouton label="Émettre l’avoir" onPress={issue} />
           </div>
         </div>
-        <div className={css.paper}>
-          <article aria-label="Aperçu de l’avoir" tabIndex={0} className={css.sheet}>
-            <header className={css.docHead}>
-              <span className={layout.text}>
-                <strong className={css.firm}>{companyName(data.firm.name)}</strong>
-                <span>Cabinet de recouvrement de créances</span>
-                <span>
-                  {data.firm.address} · <LienTelephone number={data.firm.phone} />
-                </span>
-                {data.firm.email && <span>{data.firm.email}</span>}
-                <span>
-                  SIREN <Identifiant value={sirenText(data.firm.siren)} /> · TVA <Identifiant value={data.firm.vat} />
-                </span>
-              </span>
-              <span className={`${layout.text} ${css.right}`}>
-                <strong className={css.kind}>Avoir</strong>
-                <span>
-                  <Identifiant value={data.nextNumber} /> (provisoire)
-                </span>
-                <span>Paris, le {formatLongDate(new Date())}</span>
-              </span>
-            </header>
-            <div className={css.client}>
-              <strong>{softCapitals(invoice.client.legalName)}</strong>
-              <span>{invoice.client.address}</span>
-              <span>
-                <TexteIdentifiants text={sirenLine(invoice.client)} />
-              </span>
-            </div>
-            <strong>
-              Objet : Avoir {scope === 'TOTAL' || gross === invoice.left ? 'total' : 'partiel'} sur la facture <Identifiant value={invoice.number} /> du{' '}
-              {formatDate(invoice.issuedOn)}
-            </strong>
-            <table className={css.table}>
-              <thead>
-                <tr>
-                  <th scope="col">Désignation</th>
-                  <th scope="col">Qté</th>
-                  <th scope="col">PU HT</th>
-                  <th scope="col">Total HT</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines
-                  .filter((item) => item.net > 0)
-                  .map((item) => (
-                    <tr key={item.line.id}>
-                      <td>{item.line.label}</td>
-                      <td>1</td>
-                      <td>{money(item.net)}</td>
-                      <td>{money(item.net)}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-            <dl className={`${layout.facts} ${css.totals}`}>
-              <div>
-                <dt>Total HT</dt>
-                <dd>{money(net)}</dd>
-              </div>
-              <div>
-                <dt>TVA 20 %</dt>
-                <dd>{money(vat)}</dd>
-              </div>
-              <div>
-                <dt>Total TTC</dt>
-                <dd>{money(gross)}</dd>
-              </div>
-            </dl>
-            {reason.trim() && <p className={css.paragraph}>Motif : {reason.trim()}</p>}
-            <p className={css.paragraph}>{sentence}</p>
-            <p className={css.legal}>
-              Cet avoir corrige la facture <Identifiant value={invoice.number} /> du {formatDate(invoice.issuedOn)} ; la TVA correspondante vient en diminution
-              de la TVA déductible du client. Catégorie de l’opération : prestation de services. {data.firm.rcs}
-            </p>
-          </article>
-        </div>
+        <DocumentPreview
+          label="Aperçu de l’avoir"
+          title={`Avoir ${data.nextNumber}`}
+          path="/credit-notes/preview"
+          body={{ ...body(), followUp, number: data.nextNumber }}
+        />
       </div>
     </Carte>
   );
