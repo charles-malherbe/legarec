@@ -26,6 +26,7 @@ export function AppelEnCours({
   dispatch,
   noKey,
   ownIncomingCall,
+  short,
   transferOpen,
   onTransferOpen,
   onToggleCall,
@@ -42,6 +43,8 @@ export function AppelEnCours({
   /** 3CX without an API key: the call is held in its application, Legarec times it. */
   noKey: boolean;
   ownIncomingCall?: boolean;
+  /** A small window: mute, hold and transfer by their icons, so that the bar keeps two lines. */
+  short: boolean;
   transferOpen: boolean;
   onTransferOpen: (open: boolean) => void;
   onToggleCall: () => void;
@@ -123,6 +126,7 @@ export function AppelEnCours({
                 variant="secondary"
                 size="lg"
                 icon="mic-off"
+                iconOnly={short}
                 label={state.muted ? 'Micro coupé' : 'Muet'}
                 title="Raccourci : M"
                 pressed={state.muted}
@@ -132,6 +136,7 @@ export function AppelEnCours({
                 variant="secondary"
                 size="lg"
                 icon="pause"
+                iconOnly={short}
                 label={hold ? 'Reprendre' : 'Attente'}
                 title="Raccourci : A"
                 pressed={hold}
@@ -141,6 +146,7 @@ export function AppelEnCours({
                 variant="secondary"
                 size="lg"
                 icon="transfer"
+                iconOnly={short}
                 label="Transférer"
                 title="Raccourci : T"
                 expanded={transferOpen}
@@ -234,10 +240,12 @@ export function AppelEnCours({
             Annonce de l’enregistrement faite au débiteur <span className={layout.muted}>· obligatoire</span>
           </span>
         </label>
-        <span className={`${layout.hint} ${css.way}`}>
-          {noKey ? (inCall ? 'Lancé dans l’application 3CX' : 'Par l’application 3CX') : 'Via 3CX'} · poste {data.extension ?? '—'} · présentation {data.line}
-          {noKey && <Bouton variant="link" size="sm" label="En savoir plus" expanded={licence} onPress={() => setLicence(!licence)} />}
-        </span>
+        {(noKey || !short) && (
+          <span className={`${layout.hint} ${css.way}`}>
+            {noKey ? (inCall ? 'Lancé dans l’application 3CX' : 'Par l’application 3CX') : 'Via 3CX'} · poste {data.extension ?? '—'} · présentation {data.line}
+            {noKey && <Bouton variant="link" size="sm" label="En savoir plus" expanded={licence} onPress={() => setLicence(!licence)} />}
+          </span>
+        )}
       </div>
       {noKey && licence && (
         <Alerte

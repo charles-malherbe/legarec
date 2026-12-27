@@ -61,6 +61,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 - Les notifications sont silencieuses pendant un appel suivi par Legarec.
 - **Résultat de l'appel** (`CallSheet.tsx`) : les huit résultats se notent dans la fenêtre d'appel, par clic ou par leur touche, avec la même route que la page « Appels ». Les factures d'une promesse sont lues dans le dossier. Aucun envoi depuis cette fenêtre.
 - **Page « Appels »** (réécrite) : trois colonnes sur toute la hauteur : la file et sa recherche, l'appel réuni à ses outils (script, historique, clavier), la fiche. Statistiques et explication de la licence à la demande. L'état suit le débiteur par son dossier, jamais par sa place dans une file relue pendant l'appel ; la fin du compte à rebours compose vraiment le numéro ; quitter une fiche non enregistrée demande une confirmation. Clic droit de la file : menu du système (`nativeHost().menu`).
+- **« Appels » selon la place** (27/12/2026, `usePlace.ts`) : `all` (grand écran, ou téléphone en une colonne) montre toutes les parties ; `aside` (1280 à 1599 px de large, ou moins de 860 px de haut) garde la fiche et met la file, le script, l'historique, les coordonnées et le clavier sous des onglets à côté ; `tabs` (768 à 1279 px) met aussi la fiche sous un onglet, dans la barre de la page. Une partie masquée reste montée : ce qui est saisi n'est pas perdu.
 - Le nom exact des réglages de 3CX reste à vérifier sur un vrai poste.
 
 ## Notifications (réécrites le 26/12/2026)
