@@ -300,6 +300,7 @@ export const resetCases = () => {
   addedContacts.clear();
   contactChanges.clear();
   invoiceStates.clear();
+  owedStates.clear();
   codeVersions.clear();
   disputedByCall.clear();
   heldFrom.clear();
@@ -575,8 +576,20 @@ const bodaccOfItem = (item: Stored, session: Session) =>
 /** What some open cases lack (23/12/2026), as the API says it. */
 const GAPS: Record<string, CaseGap[]> = { helio: ['PHONE'], valmont: ['ADDRESS', 'EMAIL'] };
 const gapsOf = (item: Stored): CaseGap[] => (closed(item) ? [] : (GAPS[item.id] ?? []));
+/** The state of the invoices still owed of a case, once one was changed here. */
+const owedStates = new Map<string, InvoiceState[]>();
+/** As `SHOWN_STATUS` of the API (27/12/2026): the weightiest state of the invoices still owed, but on a case held or ended. */
+const byInvoices = (item: Stored): Partial<Pick<Stored, 'status' | 'statusLabel' | 'group'>> => {
+  const states = owedStates.get(item.id) ?? [];
+  if (closed(item) || ['LITIGATION', 'DISPUTE', 'ON_HOLD'].includes(item.status)) return {};
+  if (states.includes('DISPUTED')) return { status: 'DISPUTE', statusLabel: 'Contesté', group: 'dispute' };
+  if (states.includes('PLAN')) return { status: 'PLAN', statusLabel: 'Échéancier', group: 'promise' };
+  if (states.includes('PROMISE')) return { status: 'PROMISE', statusLabel: 'Promesse', group: 'promise' };
+  return {};
+};
+const groupOf = (item: Stored): CaseFilter => byInvoices(item).group ?? item.group;
 const toItem = (item: Stored, session: Session): CaseListItem => {
-  const { group: _group, ...rest } = item;
+  const { group: _group, ...rest } = { ...item, ...byInvoices(item) };
   const bodacc = bodaccOfItem(item, session);
   // As `SHOWN_STATUS` of the API (21/12/2026): a procedure not lifted comes before the status stored.
   const inProcedure = !closed(item) && item.status !== 'LITIGATION' && insolvent(item);
@@ -858,6 +871,7 @@ const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoice
   creditorRequestAi: assistant.creditorRequests,
   path: pathOf(item, session),
   creditorRef: body.externalReference || '—',
+  disputeHeld: item.status === 'DISPUTE',
   isIndividual: body.kind === 'INDIVIDUAL',
   correctable: correctableOf(item, session),
   addressCheck: addressChecks.get(item.id) ?? null,
@@ -1017,6 +1031,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
   return {
     ...toItem(item, session),
     path: pathOf(item, session),
+    disputeHeld: item.status === 'DISPUTE',
     creditorRef: isDemo ? 'CLI-08812' : `CLI-${item.reference.slice(-4)}`,
     isIndividual: item.identifier === 'Particulier',
     correctable: correctableOf(item, session),
@@ -1408,7 +1423,7 @@ const found = (session: Session, params: URLSearchParams, query: string) => {
   const age = AGE[params.get('age') ?? ''];
   const list = visible.filter(
     (item) =>
-      (status === 'all' || (status === 'unassigned' ? item.officerId === null : item.group === status)) &&
+      (status === 'all' || (status === 'unassigned' ? item.officerId === null : groupOf(item) === status)) &&
       (params.get('officer') === 'all' || item.officerId === params.get('officer')) &&
       (!age || (item.daysLate !== null && item.daysLate >= age[0] && item.daysLate <= age[1])) &&
       // « Score BODACC » (17/12/2026), as the API: a level, or the debtors without a score.
@@ -1529,7 +1544,7 @@ export const caseHandlers = [
           ? visible.length
           : group === 'unassigned'
             ? visible.filter((item) => item.officerId === null).length
-            : visible.filter((item) => item.group === group).length;
+            : visible.filter((item) => groupOf(item) === group).length;
       const counts = Object.fromEntries(
         (Object.keys(FIRM) as CaseFilter[]).map((group) => [group, whole && group !== 'unassigned' ? FIRM[group] : count(group)]),
       );
@@ -1854,6 +1869,12 @@ export const caseHandlers = [
       if (!invoiceStatesFor({ state: invoice.state, left: invoice.amount, paid }).includes(parsed.data.state))
         return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
       invoiceStates.set(invoice.id, parsed.data.state);
+      owedStates.set(
+        item.id,
+        detailOf(item, session)
+          .invoices.filter((entry) => entry.amount > 0)
+          .map((entry) => entry.state),
+      );
       log(
         item.id,
         session,

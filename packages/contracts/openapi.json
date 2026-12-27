@@ -21778,6 +21778,9 @@
                     "creditorRef": {
                       "type": "string"
                     },
+                    "disputeHeld": {
+                      "type": "boolean"
+                    },
                     "isIndividual": {
                       "type": "boolean"
                     },
@@ -23235,6 +23238,7 @@
                     "missing",
                     "path",
                     "creditorRef",
+                    "disputeHeld",
                     "isIndividual",
                     "principal",
                     "interest",

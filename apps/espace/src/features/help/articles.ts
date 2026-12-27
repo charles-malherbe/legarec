@@ -775,6 +775,9 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
+              'Quand un débiteur a plusieurs factures, son statut suit la plus importante de celles qui restent dues : une facture contestée d’abord, puis un échéancier, puis une promesse. Chaque facture garde son propre statut, dans l’onglet Factures. « Contentieux », « Procédure collective » et « Suspendu » passent avant.',
+              '« Nouveau » : rien n’a encore été fait. Dès le premier courrier, ou dès que le statut d’une facture change, le débiteur passe « En retard » si une échéance est dépassée.',
+              'Si une seule facture est contestée, le débiteur s’affiche « Contesté », mais seule cette facture n’est plus réclamée. Les relances continuent pour les autres.',
               '« Contesté » (auparavant « Litige ») : le débiteur conteste la créance, depuis l’espace de paiement ou au téléphone. Relances, rappels d’échéance et liens de paiement sont arrêtés jusqu’à « Lever la contestation », sur la fiche.',
               '« Procédure collective » : s’affiche seul dès qu’une procédure du débiteur est publiée au BODACC (sauvegarde, redressement, liquidation), et disparaît quand le Responsable ou un Directeur lève la suspension. Les relances sont arrêtées et la fiche indique la date limite pour déclarer la créance. Un dossier au contentieux garde « Contentieux ».',
               '« Injoignable » : s’affiche seul quand tous les numéros et adresses e-mail du dossier sont invalides et que les courriers reviennent, ou qu’il n’y a pas d’adresse postale. Ajoutez un contact ou corrigez l’adresse : le dossier retrouve son statut. Un dossier où rien n’a encore été saisi n’est pas « Injoignable ».',

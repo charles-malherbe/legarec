@@ -71,6 +71,15 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     expect((await detailOf('cl')).totals).toEqual(before.totals);
   });
 
+  it('shows the debtor « Contesté » for one disputed invoice, without anything to lift (27/12/2026)', async () => {
+    const [first] = (await detailOf('cl')).invoices;
+    expect((await call('cl', `/cases/demo/invoices/${first!.id}/state`, { state: 'DISPUTED' }, 'PUT')).ok).toBe(true);
+    expect(await detailOf('cl')).toMatchObject({ status: 'DISPUTE', statusLabel: 'Contesté', disputeHeld: false });
+    openAs('cl', '/debiteurs/demo');
+    expect(await screen.findByText('Facture contestée')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Lever la contestation' })).toBeNull();
+  });
+
   it('lists the principal, then the total to pay as the sum under the list, with what is left once something was paid (23/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo?onglet=factures');
     const table = await screen.findByRole('table', { name: 'Factures du dossier' });
