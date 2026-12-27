@@ -9,19 +9,6 @@
   gap: var(--sp-4);
   font-size: var(--fs-base);
 }
-.preset {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  padding-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--border);
-  font-weight: 600;
-}
-.hint {
-  color: var(--text-2);
-  font-weight: 400;
-  font-size: var(--fs-xs);
-}
 .group {
   margin: 0;
   padding: 0;

@@ -4,21 +4,6 @@
 /* global document, localStorage, window */
 (function () {
   var root = document.documentElement;
-  // LOW_VISION_PRESET of packages/contracts (13/12/2026, 130 % since 26/12/2026).
-  var preset = function () {
-    return {
-      lowVision: true,
-      textSize: 130,
-      contrast: 'enhanced',
-      spacing: 'standard',
-      font: 'legible',
-      underlineLinks: true,
-      strongFocus: true,
-      iconLabels: true,
-      messages: 'persistent',
-      motion: 'reduced',
-    };
-  };
   var theme;
   var display = {};
   var kept;
@@ -31,49 +16,9 @@
     } else {
       // The keys of the sign-in pages before the display settings.
       if (localStorage.getItem('lg-login-dark') === 'true') theme = 'dark';
-      // The former « Aa » becomes « Mode malvoyant » (LOW_VISION_PRESET and LOW_VISION_THEME in packages/contracts).
-      if (localStorage.getItem('lg-login-a11y') === 'true') {
-        theme = 'light';
-        display = preset();
-      }
     }
-    // A former preset (until 13/12/2026, then at 110 % until 26/12/2026), never adjusted since, is the preset of today
-    // (displayOf in packages/contracts): a setting missing is the standard one, a size the nearest one offered.
-    var standard = {
-      lowVision: false,
-      textSize: 100,
-      contrast: 'standard',
-      spacing: 'standard',
-      font: 'roboto',
-      underlineLinks: false,
-      strongFocus: false,
-      iconLabels: false,
-      messages: 'normal',
-      motion: 'device',
-    };
-    var former = {
-      lowVision: true,
-      textSize: 150,
-      contrast: 'enhanced',
-      spacing: 'airy',
-      font: 'roboto',
-      underlineLinks: true,
-      strongFocus: true,
-      iconLabels: true,
-      messages: 'persistent',
-      motion: 'device',
-    };
-    var recent = preset();
-    recent.textSize = 110;
-    var equals = function (one) {
-      for (var setting in one) {
-        var held = setting in display ? display[setting] : standard[setting];
-        if (setting === 'textSize' && typeof held === 'number') held = Math.min(150, Math.round(held / 10) * 10);
-        if (held !== one[setting]) return false;
-      }
-      return true;
-    };
-    if (equals(former) || equals(recent)) display = preset();
+    // Kept with the former « Mode malvoyant » (removed on 27/12/2026): the standard display (affichageVisible in packages/ui).
+    if (display.lowVision === true) display = {};
   } catch {
     return;
   }
