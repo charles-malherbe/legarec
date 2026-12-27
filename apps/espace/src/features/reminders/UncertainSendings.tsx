@@ -92,7 +92,7 @@ export function UncertainSendings() {
   );
   if (compact)
     return (
-      <Avis title={title} text="Sans nouvelle depuis 48 heures" actionLabel="Vérifier">
+      <Avis title={title} actionLabel="Vérifier">
         <p className={css.why}>{why}</p>
         {list}
       </Avis>

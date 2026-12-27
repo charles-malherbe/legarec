@@ -1347,9 +1347,12 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Le calendrier se lit par mois, par semaine, par jour ou en liste. La semaine et le jour sont découpés heure par heure, de 8 h à 20 h ; en vue Jour, les flèches passent d’un jour à l’autre. « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
+              'Le calendrier se lit par mois, par semaine, par jour ou en liste. La semaine et le jour sont découpés heure par heure, de 8 h à 20 h ; les flèches de la barre passent au mois, à la semaine ou au jour suivant selon l’affichage. « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
               'Filtrez par types de relance et, pour le Directeur et le Responsable, par gestionnaire : « Tous les gestionnaires », « Moi-même » ou un collègue parmi les comptes actifs de l’équipe.',
               'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »). Pour un courrier, « Rédiger » ouvre la page de rédaction sur son débiteur ; pour un e-mail ou un SMS, « Envoyer » ouvre la fenêtre d’envoi de son dossier. « Marquer comme faite » n’envoie rien : la relance est seulement notée comme faite. Une relance planifiée à la main et pas encore faite porte aussi « Modifier » (canal, date, heure, objet ; les plafonds de contact et les plages horaires sont relus, avec « Annuler » dans le message) et « Supprimer » (après confirmation ; l’historique du dossier le note). Une relance faite, une échéance ou un envoi automatique ne se modifie ni ne se supprime.',
+              'Faites glisser une relance vers un autre jour ou une autre heure pour la déplacer ; « Annuler » la remet à sa place. Elle ne va jamais avant aujourd’hui.',
+              'Au clavier, une fois le calendrier choisi : les flèches changent de jour ou de semaine, Page préc. et Page suiv. de mois (ou de semaine, ou de jour), Début revient à aujourd’hui, Entrée mène aux relances du jour.',
+              'Dans l’application de bureau, le calendrier et le jour choisi remplissent la fenêtre. Un clic droit sur une relance propose d’ouvrir le dossier, de la marquer comme faite, de la reporter, de la modifier ou de la supprimer ; sur un jour, d’y planifier une relance. Un double-clic ouvre le dossier, ou planifie sur le jour. « Planifier une relance » et « Modifier » s’ouvrent à la place du jour, sans cacher le calendrier.',
               '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
               '« Exporter » télécharge votre agenda, un fichier .ics à ouvrir dans Outlook, Google Agenda ou Calendrier : les relances encore à faire et les échéances à venir des dossiers qui vous sont attribués, d’aujourd’hui à trois mois. Chaque rendez-vous porte le type de relance et la référence du dossier, avec le lien vers sa fiche ; jamais le nom du débiteur ni un montant. Le fichier est une copie : refaites l’export après un changement, les rendez-vous déjà importés sont alors mis à jour.',
             ],
@@ -1362,7 +1365,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'qualifier-un-appel'],
-    updated: '19/12/2026',
+    updated: '27/12/2026',
   },
   {
     slug: 'envoyer-une-relance',

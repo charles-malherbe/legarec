@@ -42,6 +42,10 @@
   color: var(--text-2);
   cursor: pointer;
 }
+/* On the line of the name, whatever the hour takes of the width. */
+.event svg {
+  display: inline-block;
+}
 .event[data-done] {
   text-decoration: line-through;
 }
@@ -140,6 +144,7 @@
   gap: var(--sp-2);
 }
 .choiceLegend {
+  margin-bottom: var(--sp-2);
   padding: 0;
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -154,4 +159,122 @@
   margin: 0;
   padding: var(--sp-3) var(--sp-5);
   color: var(--text-3);
+}
+
+/* The desktop application (27/12/2026): the calendar and the day beside it fill the window, each with its own scroll. */
+.calendar[data-fill] {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.calendar[data-fill] .dayHeader {
+  padding-block: var(--sp-1);
+}
+/* Six weeks in the height of a laptop: the number of the day close to what the day holds. */
+.calendar[data-fill] .dayNumber.dayNumber.dayNumber {
+  margin-block: 0;
+  padding-block: 0;
+  line-height: 1.125rem;
+}
+.calendar[data-fill] .eventBox.eventBox.eventBox {
+  padding-block: 0;
+}
+.calendar:focus-visible {
+  outline: 2px solid var(--marine-text);
+  outline-offset: -2px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+.beside {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+/* Clipped without a scroll of its own: the buttons of a form stay at the foot of the pane. */
+.beside > :not(.pane) {
+  overflow: clip;
+}
+@media (max-width: 1200px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+  }
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.paneHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2h) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+.paneTitle {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.paneList {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-3);
+}
+.paneFoot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2h) var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+.sends {
+  margin: 0;
+  color: var(--text-2);
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding-block: var(--sp-2);
+  background: var(--surface);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-1h);
+  margin-top: auto;
+}
+.item[aria-current] {
+  border-color: var(--marine-text) !important;
+}
+/* Side by side while they are one line each; the one opened takes the whole width. */
+.notices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.notices:empty {
+  display: none;
+}
+.notices > * {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.notices > :has([aria-expanded='true']) {
+  flex-basis: 100%;
 }
