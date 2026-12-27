@@ -3,16 +3,18 @@ import { HostContext } from '@legarec/espace/src/app/host';
 import { LOW_VISION_PRESET } from '@legarec/contracts';
 import { currentSession, setAccount, state } from '@legarec/espace/src/mocks/state';
 import { mockApi } from '@legarec/espace/src/testing';
+import { axeViolations } from '../../../../packages/ui/src/testing';
 import { copySecret, setNativeHost, startCall } from '@legarec/platform';
 import { AffichageCompact } from '@legarec/ui';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { BrowserRouter, MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CasePane } from '../frame/CasePane';
 import { DesktopFrame } from '../frame/DesktopFrame';
 import { hasCasePane } from '../frame/pane';
 import type { Goal } from '../native/bridge';
+import { LockFigures } from '../frame/LockFigures';
 import { LockSettings } from '../frame/LockSettings';
 import { SidePane } from '../frame/SidePane';
 import { StatusBar } from '../frame/StatusBar';
@@ -47,7 +49,7 @@ afterEach(() => {
 const openApplication = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <HostContext value={{ Frame: DesktopFrame, CasePane, SidePane, hasCasePane, ownIncomingCall: true, quiet: true }}>
+      <HostContext value={{ Frame: DesktopFrame, CasePane, SidePane, hasCasePane, LockFigures, ownIncomingCall: true, quiet: true }}>
         <AffichageCompact value>
           <App />
         </AffichageCompact>
@@ -65,6 +67,30 @@ describe('the lock of the application (26/12/2026)', () => {
     act(() => say('lock'));
     expect(await locks()).toBeVisible();
     expect(screen.queryByRole('table')).toBeNull();
+    // Nothing was read before the lock: no numbers rather than zeros.
+    expect(screen.queryByRole('region', { name: 'À traiter à votre retour' })).toBeNull();
+  });
+  it('counts what waits over the lock screen, in numbers alone (27/12/2026)', async () => {
+    state.unlockCodes.set(currentSession()!.userId, '2580');
+    const at = Date.parse('2026-12-27T10:05:00Z') / 1000;
+    answers.locked_day = () => ({ remindersToday: 7, callQueue: 1240, unreadEmails: 3, unreadSms: 0, litigationUrgent: 1, at });
+    openApplication('/debiteurs');
+    await screen.findByText(/espace\.legarec\.fr · connecté/u);
+    act(() => say('lock'));
+    const waiting = await screen.findByRole('region', { name: 'À traiter à votre retour' });
+    const lines = within(waiting).getAllByRole('listitem');
+    expect(lines.map((line) => line.textContent.replace(/\s/gu, ' '))).toEqual([
+      '7Relances du jour',
+      '1 240Appels en file',
+      '3E-mails non lus',
+      '0SMS non lus',
+      '1Contentieux',
+    ]);
+    expect(waiting).toHaveTextContent(/Relevé à 11\sh\s05/u);
+    // The code comes first for the keyboard, and nothing here leads anywhere.
+    expect(within(waiting).queryByRole('button')).toBeNull();
+    expect(screen.getByLabelText('Chiffre 1 du code de verrouillage')).toHaveFocus();
+    expect(await axeViolations(document.body)).toEqual([]);
   });
   it('locks by Ctrl + L', async () => {
     state.unlockCodes.set(currentSession()!.userId, '2580');
@@ -83,10 +109,14 @@ describe('the lock of the application (26/12/2026)', () => {
   });
   it('is set on this computer, once a code can open it again', async () => {
     const { rerender } = render(<LockSettings code={false} />);
-    expect(screen.getByRole('switch')).toBeDisabled();
+    expect(screen.getByRole('switch', { name: /en même temps que l’ordinateur/u })).toBeDisabled();
     rerender(<LockSettings code />);
     await userEvent.click(screen.getByRole('switch', { name: /en même temps que l’ordinateur/u }));
-    expect(commands('lock_after')).toEqual([{ minutes: 30, withComputer: false }]);
+    expect(commands('lock_after')).toEqual([{ minutes: 30, withComputer: false, figures: true }]);
+    // Windows may be locked without a code: the numbers have their own choice.
+    rerender(<LockSettings code={false} />);
+    await userEvent.click(screen.getByRole('switch', { name: /chiffres du jour/u }));
+    expect(commands('lock_after').at(-1)).toEqual({ minutes: 30, withComputer: true, figures: false });
   });
 });
 
@@ -102,6 +132,73 @@ describe('the main window', () => {
     expect(await within(pane).findByText('Dernier échange')).toBeVisible();
     await userEvent.click(within(pane).getByRole('button', { name: 'Ouvrir le dossier dans sa propre fenêtre' }));
     expect(commands('open_case')).toHaveLength(1);
+  });
+  it('goes back and forth from the title bar, only where there is a page to reach', async () => {
+    // The pages before and after are those of the window itself.
+    window.history.replaceState(null, '', '/debiteurs');
+    render(
+      <BrowserRouter>
+        <HostContext value={{ Frame: DesktopFrame, CasePane, SidePane, hasCasePane, ownIncomingCall: true, quiet: true }}>
+          <AffichageCompact value>
+            <App />
+          </AffichageCompact>
+        </HostContext>
+      </BrowserRouter>,
+    );
+    const bar = within(await screen.findByRole('banner'));
+    const [back, forward] = [await bar.findByRole('button', { name: 'Page précédente' }), bar.getByRole('button', { name: 'Page suivante' })];
+    expect(back).toBeDisabled();
+    expect(forward).toBeDisabled();
+    const menu = within(screen.getByRole('navigation', { name: 'Navigation principale' }));
+    await userEvent.click(menu.getByRole('link', { name: /^Créanciers/ }));
+    await waitFor(() => expect(window.location.pathname).toBe('/creanciers'));
+    expect(within(bar.getByRole('navigation', { name: "Fil d'Ariane" })).getByText('Créanciers')).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(back);
+    await waitFor(() => expect(window.location.pathname).toBe('/debiteurs'));
+    await waitFor(() => expect(forward).toBeEnabled());
+    await userEvent.click(forward);
+    // The address changes first, the buttons with the page.
+    await waitFor(() => expect(forward).toBeDisabled());
+    expect(window.location.pathname).toBe('/creanciers');
+    expect(back).toBeEnabled();
+  });
+  it('folds its menu to the icons, from the title bar or by Ctrl + B, and moves in it with the arrows', async () => {
+    openApplication('/debiteurs');
+    const menu = within(await screen.findByRole('navigation', { name: 'Navigation principale' }));
+    // The same entries in the same order as in the web application.
+    expect(menu.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/',
+      '/rapports',
+      '/debiteurs',
+      '/creanciers',
+      '/relances',
+      '/appels',
+      '/echeanciers',
+      '/contentieux',
+      '/e-mails',
+      '/sms',
+      '/documents/courriers',
+      '/documents',
+      '/facturation',
+      '/tresorerie',
+      '/parametres',
+    ]);
+    menu.getByRole('link', { name: /^Débiteurs/ }).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(menu.getByRole('link', { name: /^Créanciers/ })).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(menu.getByRole('link', { name: 'Paramètres' })).toHaveFocus();
+    // A group closes on its title, never the one of the page shown at the next page.
+    await userEvent.click(menu.getByRole('button', { name: 'Finances' }));
+    expect(menu.queryByRole('link', { name: 'Trésorerie' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Réduire le menu' }));
+    expect(menu.queryByRole('button', { name: 'Finances' })).toBeNull();
+    // Folded, every icon says its name and its number.
+    expect(menu.getByRole('link', { name: 'Trésorerie' })).toBeVisible();
+    expect(menu.getByRole('link', { name: /^E-mails, \d+ e-mails non lus$/ })).toBeVisible();
+    await userEvent.keyboard('{Control>}b{/Control}');
+    expect(await screen.findByRole('button', { name: 'Réduire le menu' })).toHaveAttribute('aria-expanded', 'true');
+    expect(await axeViolations(document.body)).toEqual([]);
   });
   it('says the state of the link, of the extension and « Ne pas déranger »', async () => {
     openApplication('/debiteurs');
@@ -480,7 +577,7 @@ describe('the calls with the 3CX of this computer', () => {
     const program = String.raw`C:\Users\Accueil\AppData\Local\Legarec\Legarec.exe`;
     answers.phone = () => ({ handler: 'Microsoft Teams', program, toldAt: null });
     answers.try_call = () => 'unknown';
-    render(<StatusBar extension="104" presence="dispo" />);
+    render(<StatusBar extension="104" presence="dispo" page={null} />);
     await userEvent.click(screen.getByRole('button', { name: /3CX · poste 104/u }));
     const settings = await screen.findByRole('dialog', { name: 'Appels avec 3CX' });
     expect(await within(settings).findByText('Vos appels s’ouvrent avec « Microsoft Teams »')).toBeVisible();

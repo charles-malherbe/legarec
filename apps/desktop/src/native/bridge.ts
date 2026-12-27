@@ -13,17 +13,54 @@ export interface About {
   /** Somebody may be signed in: the native side holds a session, the API alone knows whether it still stands. */
   signedIn: boolean;
 }
+/** The subjects of `Kind` (src-tauri/core/src/notices.rs). */
+export type NoticeKind = 'PAYMENT' | 'MESSAGE' | 'DEADLINE' | 'CREDITOR' | 'EMAIL' | 'OWN_EMAIL' | 'CALL' | 'SYSTEM';
+/** By a banner; in the notification centre of the system alone; or in the bell of Legarec alone. */
+export type NoticeWay = 'banner' | 'centre' | 'off';
+export type NoticeAct = 'open' | 'read' | 'later';
+export interface NoticeChoices {
+  ways: Partial<Record<NoticeKind, NoticeWay>>;
+  sound: boolean;
+  /** The names and the amounts are shown. */
+  details: boolean;
+  /** Minutes before « Plus tard » says it again. */
+  later: number;
+}
+export interface Notice {
+  id: string;
+  kind: NoticeKind;
+  title: string;
+  body: string;
+  page: string | null;
+  /** Those of the bell it tells of. */
+  reads: string[];
+}
 export interface Preferences {
   doNotDisturb: boolean;
+  /** When it ends, in seconds; null until it is turned off. */
+  quietUntil: number | null;
+  notices: NoticeChoices;
   startup: boolean;
   /** Minutes without activity before the lock screen, on this computer. */
   lockAfter: number;
   locksWithComputer: boolean;
+  /** The numbers of the day on the lock screen, and in a notification when Windows locks. */
+  lockFigures: boolean;
   widget: boolean;
   widgetOnTop: boolean;
   widgetAmounts: boolean;
 }
+export type LockChoice = Pick<Preferences, 'lockAfter' | 'locksWithComputer' | 'lockFigures'>;
 export type WidgetChoice = Pick<Preferences, 'widget' | 'widgetOnTop' | 'widgetAmounts'>;
+/** The counters of the last reading before the lock, and its time in seconds. */
+export interface LockedDay {
+  remindersToday: number;
+  callQueue: number;
+  unreadEmails: number;
+  unreadSms: number;
+  litigationUrgent: number;
+  at: number;
+}
 /** A file just written, known by its place among the others: a screen never handles a path. */
 export interface Saved {
   id: number;
@@ -119,6 +156,14 @@ export const native = {
   print: () => invoke<void>('print_page'),
   openExternal: (url: string) => tell('open_external', { url }),
   notify: (title: string, body: string) => invoke<boolean>('notify', { title, body }),
+  noticeAct: (id: string, act: NoticeAct) => tell('notice_act', { id, act }),
+  noticeChoices: (choices: NoticeChoices) => tell('notice_choices', { choices }),
+  noticeTry: () => invoke<boolean>('notice_try'),
+  /** Null when the system does not say. */
+  noticeAllowed: () => invoke<boolean | null>('notice_allowed'),
+  noticeSettings: () => tell('notice_settings'),
+  /** « Ne pas déranger »; `until` in seconds, null until it is turned off. */
+  quiet: (on: boolean, until: number | null) => tell('quiet', { on, until }),
   openCase: (key: string) => tell('open_case', { key }),
   openPage: (page: string) => tell('open_page', { page }),
   takePage: () => invoke<Goal | null>('take_page'),
@@ -130,7 +175,10 @@ export const native = {
   fit: (height: number) => tell('fit', { height }),
   tellWindows: (channel: string) => tell('tell', { channel }),
   contextMenu: (kind: 'text' | 'edit' | 'case' | 'phone' | 'email', key?: string) => tell('context_menu', { kind, key }),
-  lockAfter: (minutes: number, withComputer: boolean) => void invoke('lock_after', { minutes, withComputer }),
+  lockAfter: ({ lockAfter, locksWithComputer, lockFigures }: LockChoice) =>
+    tell('lock_after', { minutes: lockAfter, withComputer: locksWithComputer, figures: lockFigures }),
+  /** Null while nothing was read, once signed out, or when the choice of this computer is to show none. */
+  lockedDay: () => invoke<LockedDay | null>('locked_day'),
   widget: ({ widget, widgetOnTop, widgetAmounts }: WidgetChoice) => tell('widget', { shown: widget, onTop: widgetOnTop, amounts: widgetAmounts }),
   /** A menu of the system for what a screen shows; it answers with the line chosen. */
   choose: (entries: MenuEntry[]) => invoke<string | null>('choose', { entries }),

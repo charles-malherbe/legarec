@@ -1,6 +1,7 @@
 //! Whoever leaves locks the computer: Legarec locks with it (26/12/2026), so that nothing of a debtor is there for whoever
 //! opens it again. Each system says whether its screen is locked; the portal locks its session by the API, as « Verrouiller ».
 use crate::{
+    signals,
     state::{App, lock},
     windows,
 };
@@ -8,23 +9,44 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
 const LOOKED_AT_EVERY: Duration = Duration::from_secs(3);
+/// So many looks for the API to lock the session, which takes the notifications away: what waits is said after it.
+const PATIENCE: u8 = 2;
+
+/// The computer, locked while somebody was signed in.
+struct Absence {
+    looks: u8,
+    said: bool,
+}
 
 pub fn watch(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut clock = tokio::time::interval(LOOKED_AT_EVERY);
         clock.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         let mut told = false;
+        // None before the first look at a locked computer; said at once when nobody was there.
+        let mut absence: Option<Absence> = None;
         loop {
             clock.tick().await;
             if !system::locked() {
                 told = false;
+                if absence.take().is_some() {
+                    signals::back(&app);
+                }
                 continue;
             }
+            let open = lock(&app.state::<App>().session).open;
             // A call followed here goes on, the computer locked or not: its result is awaited first.
             if !told && wanted(&app) {
                 told = true;
                 let _ = app.emit_to(windows::MAIN, "lock", ());
             }
+            let absence = absence.get_or_insert(Absence { looks: 0, said: !open });
+            // Windows alone (27/12/2026, request of the user): macOS takes no notification back by its name.
+            if cfg!(windows) && !absence.said && (!open || absence.looks >= PATIENCE) {
+                absence.said = true;
+                signals::away(&app);
+            }
+            absence.looks = absence.looks.saturating_add(1);
         }
     });
 }

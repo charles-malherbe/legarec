@@ -19,13 +19,16 @@ export async function simulate(): Promise<void> {
       calls.push({ command, args });
       if (command === 'about')
         return {
-          version: '1.0.5',
+          version: '1.0.6',
           mac,
           preferences: {
             doNotDisturb: false,
+            quietUntil: null,
+            notices: { ways: { CALL: 'centre' }, sound: true, details: true, later: 10 },
             startup: true,
             lockAfter: 30,
             locksWithComputer: true,
+            lockFigures: true,
             widget: false,
             widgetOnTop: true,
             widgetAmounts: asked.has('montants'),
@@ -34,8 +37,11 @@ export async function simulate(): Promise<void> {
           signed_in: true,
         };
       if (command === 'current_call') return call;
+      if (command === 'locked_day')
+        return { remindersToday: 7, callQueue: 24, unreadEmails: 3, unreadSms: 0, litigationUrgent: 1, at: Math.floor(Date.now() / 1000) - 60 };
       if (command === 'check_update') return null;
-      if (command === 'notify') return true;
+      if (command === 'notify' || command === 'notice_try') return true;
+      if (command === 'notice_allowed') return !asked.has('bloquees');
       if (command === 'phone')
         return { handler: asked.get('telephone') ?? '3CX', program: mac ? null : 'C:\\Users\\Accueil\\AppData\\Local\\Legarec\\Legarec.exe', toldAt: null };
       if (command === 'try_call') return 'case';

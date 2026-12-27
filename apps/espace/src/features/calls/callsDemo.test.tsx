@@ -38,7 +38,8 @@ describe('the page Appels while the telephony is « Simulé » in production (11
   it('shows the call as 3CX without an API key would leave it: timed by Legarec, mute, hold and transfer in 3CX', async () => {
     callState.demo = true;
     openAs('hb', '/appels');
-    expect(await screen.findByText('Licence 3CX 4 postes, sans clé API')).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: 'En savoir plus' }));
+    expect(screen.getByText('Licence 3CX 4 postes, sans clé API')).toBeVisible();
     expect(screen.getByText('3CX sans clé API · statut des postes non disponible')).toBeVisible();
     expect(screen.queryByRole('tab', { name: /Manqués/u })).toBeNull();
     expect(screen.getByText('Code gardé dans Legarec')).toBeVisible();
@@ -147,7 +148,8 @@ describe('the page Appels with the licence of 4 extensions, without the API of 3
       if (request.method !== 'GET' && new URL(request.url).pathname.startsWith('/api/calls/')) written.push(new URL(request.url).pathname);
     });
     openAs('hb', '/appels');
-    expect(await screen.findByText('Licence 3CX 4 postes, sans clé d’API')).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: 'En savoir plus' }));
+    expect(screen.getByText('Licence 3CX 4 postes, sans clé d’API')).toBeVisible();
     expect(screen.getAllByText(/aucun enregistrement n’est cherché ni écouté depuis Legarec/u)).toHaveLength(1);
     // Not the demonstration: neither its notice, nor its recordings, nor its examples' FTP server.
     expect(screen.queryByText('Démonstration')).toBeNull();

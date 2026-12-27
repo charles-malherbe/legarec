@@ -19,6 +19,20 @@ const SUPPORT: Record<SupportAction, (of: string) => string> = {
   INVITATION_LINK: (of) => `a tiré un lien d’activation à remettre ${of === '' ? 'pour votre compte' : `à ${of}`}`,
 };
 
+type StoredKind = Awaited<ReturnType<Database['tx']['notification']['findMany']>>[number]['kind'];
+/** The subject under which a notification is filed and coloured; whatever has none of its own stays with the system (26/12/2026). */
+const SUBJECTS: Partial<Record<StoredKind, NotificationItem['kind']>> = {
+  PLAN_DECIDED: 'REMINDER',
+  PLAN_SIGNED: 'REMINDER',
+  PLAN_EXPIRED: 'REMINDER',
+  SUPPORT_TICKET: 'MESSAGE',
+  SENDING_FAILED: 'MESSAGE',
+  EMAIL_BOUNCED: 'MESSAGE',
+  EMAIL_COMPLAINED: 'MESSAGE',
+  EMAIL_CHECK_INVALID: 'MESSAGE',
+  DEBTOR_INSOLVENT: 'LITIGATION',
+  CREDITOR_ANSWERED: 'CREDITOR',
+};
 const SHOWN = 500;
 const JOURNAL = { href: '/parametres/techniques/audit', cta: 'Voir le journal' };
 const HERE = { href: '/notifications', cta: 'Voir les notifications' };
@@ -303,7 +317,7 @@ export class NotificationsService {
       };
       return {
         id,
-        kind: 'SYSTEM',
+        kind: SUBJECTS[kind] ?? 'SYSTEM',
         unread: readAt === null,
         day,
         time: day === 'EARLIER' ? capitalized(ago(createdAt, now)) : timeOf(createdAt),

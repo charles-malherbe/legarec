@@ -49,7 +49,15 @@ export class ShellController {
   @Get('shell')
   @ApiOkResponse({ standardSchema: shellData })
   async shell(): Promise<ShellData> {
-    const bell = (await this.notifications.list(BELL)).map(({ id, text, meta, href, unread }) => ({ id, kind: 'SYSTEM' as const, text, meta, href, unread }));
+    const bell = (await this.notifications.list(BELL)).map(({ id, kind, text, meta, href, unread }) => ({
+      id,
+      // The installed applications read these five subjects: dues and litigation are one here.
+      kind: kind === 'REMINDER' || kind === 'LITIGATION' ? ('DEADLINE' as const) : kind,
+      text,
+      meta,
+      href,
+      unread,
+    }));
     const counts = { teamOnline: 0, remindersToday: 0, litigationUrgent: 0, callQueue: 0, unreadEmails: 0, unreadSms: 0 };
     if (this.withoutCases()) return { creditors: [], counts, notifications: bell, recentCases: [] };
     const actor = currentActor() as StaffActor;

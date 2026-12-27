@@ -52,7 +52,7 @@ const SHELL_EVERY = 60_000;
 const NOTIFICATION: Record<Notification['kind'], { icon: IconName; tone: Tone }> = {
   PAYMENT: { icon: 'euro', tone: 'success' },
   MESSAGE: { icon: 'mail', tone: 'info' },
-  DEADLINE: { icon: 'clock', tone: 'danger' },
+  DEADLINE: { icon: 'clock', tone: 'warning' },
   CREDITOR: { icon: 'building', tone: 'marine' },
   SYSTEM: { icon: 'info', tone: 'neutral' },
 };

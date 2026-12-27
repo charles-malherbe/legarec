@@ -1,59 +1,64 @@
-//! What the API says while nobody looks: the counters of the icon, the notifications just received and the ringing call.
+//! What the API says while nobody looks: the counters of the icon, the e-mails just received and the ringing call.
+use crate::notices::Item;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 #[derive(Debug, Deserialize)]
 pub struct Shell {
     pub counts: Counts,
     #[serde(default)]
-    pub notifications: Vec<Notice>,
+    pub notifications: Vec<Item>,
 }
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Counts {
     #[serde(default)]
     pub reminders_today: Option<u32>,
     #[serde(default)]
     pub unread_emails: Option<u32>,
-}
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
-pub struct Notice {
-    pub id: String,
-    pub text: String,
     #[serde(default)]
-    pub meta: String,
-    pub href: String,
+    pub call_queue: Option<u32>,
     #[serde(default)]
-    pub unread: bool,
+    pub unread_sms: Option<u32>,
+    #[serde(default)]
+    pub litigation_urgent: Option<u32>,
 }
 
-/// Beyond these, one notification says how many there are, as in the portal.
-const SAID: usize = 3;
-
-/// The notifications already there when the session opens say nothing; the next ones are said once each.
-#[derive(Debug, Default)]
-pub struct Seen(Option<BTreeSet<String>>);
-
-#[derive(Debug, PartialEq, Eq)]
-pub enum News {
-    Each(Vec<Notice>),
-    Many(usize),
+/// The last reading of the counters, kept behind the lock screen: numbers alone, and their time in seconds.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Day {
+    pub reminders_today: u32,
+    pub call_queue: u32,
+    pub unread_emails: u32,
+    pub unread_sms: u32,
+    pub litigation_urgent: u32,
+    pub at: u64,
 }
 
-impl Seen {
-    pub fn fresh(&mut self, notices: &[Notice]) -> Option<News> {
-        let known = self.0.replace(self.0.iter().flatten().cloned().chain(notices.iter().map(|notice| notice.id.clone())).collect())?;
-        let fresh: Vec<Notice> = notices.iter().filter(|notice| notice.unread && !known.contains(&notice.id)).cloned().collect();
-        match fresh.len() {
-            0 => None,
-            count if count > SAID => Some(News::Many(count)),
-            _ => Some(News::Each(fresh)),
+impl Day {
+    pub fn new(counts: Counts, at: u64) -> Self {
+        Self {
+            reminders_today: counts.reminders_today.unwrap_or_default(),
+            call_queue: counts.call_queue.unwrap_or_default(),
+            unread_emails: counts.unread_emails.unwrap_or_default(),
+            unread_sms: counts.unread_sms.unwrap_or_default(),
+            litigation_urgent: counts.litigation_urgent.unwrap_or_default(),
+            at,
         }
     }
 
-    /// Another person, or nobody: what is there next was already there.
-    pub fn forget(&mut self) {
-        self.0 = None;
+    /// « 7 relances · 1 e-mail non lu »: what waits, for the notification of a locked Windows. Nothing when nothing does.
+    pub fn told(self) -> Option<String> {
+        let lines = [
+            (self.reminders_today, "relance", "relances"),
+            (self.call_queue, "appel en file", "appels en file"),
+            (self.unread_emails, "e-mail non lu", "e-mails non lus"),
+            (self.unread_sms, "SMS non lu", "SMS non lus"),
+            (self.litigation_urgent, "contentieux urgent", "contentieux urgents"),
+        ];
+        let said: Vec<String> =
+            lines.into_iter().filter(|(count, ..)| *count > 0).map(|(count, one, many)| format!("{count} {}", if count == 1 { one } else { many })).collect();
+        (!said.is_empty()).then(|| said.join(" · "))
     }
 }
 
@@ -163,23 +168,6 @@ pub fn badge(count: u32) -> Option<String> {
 mod tests {
     use super::*;
 
-    fn notice(id: &str, unread: bool) -> Notice {
-        Notice { id: id.into(), text: id.into(), meta: String::new(), href: "/".into(), unread }
-    }
-
-    #[test]
-    fn says_each_notification_once() {
-        let mut seen = Seen::default();
-        assert_eq!(seen.fresh(&[notice("a", true)]), None);
-        assert_eq!(seen.fresh(&[notice("a", true)]), None);
-        assert_eq!(seen.fresh(&[notice("b", true), notice("c", false), notice("a", true)]), Some(News::Each(vec![notice("b", true)])));
-        assert_eq!(seen.fresh(&[notice("b", true)]), None);
-        let many: Vec<Notice> = (0..5).map(|id| notice(&id.to_string(), true)).collect();
-        assert_eq!(seen.fresh(&many), Some(News::Many(5)));
-        seen.forget();
-        assert_eq!(seen.fresh(&[notice("z", true)]), None);
-    }
-
     #[test]
     fn says_the_emails_that_came() {
         let mut unread = Unread::default();
@@ -212,6 +200,15 @@ mod tests {
         assert_eq!(serde_json::from_str::<Incoming>(ringing).expect("a call").call.map(|call| (call.case_id, call.source)), Some(("1".into(), Source::Pbx)));
         let placed = ringing.replace(r#""last":"l""#, r#""last":"l","source":"placed""#);
         assert_eq!(serde_json::from_str::<Incoming>(&placed).expect("a call").call.map(|call| call.source), Some(Source::Placed));
+    }
+
+    #[test]
+    fn tells_what_waits_in_numbers_alone() {
+        let shell: Shell = serde_json::from_str(r#"{"counts":{"remindersToday":7,"callQueue":1,"unreadEmails":3,"litigationUrgent":2}}"#).expect("the shell");
+        let day = Day::new(shell.counts, 12);
+        assert_eq!(day.told().as_deref(), Some("7 relances · 1 appel en file · 3 e-mails non lus · 2 contentieux urgents"));
+        assert_eq!(serde_json::to_value(day).expect("the day")["unreadSms"], 0);
+        assert_eq!(Day::new(Counts::default(), 12).told(), None);
     }
 
     #[test]

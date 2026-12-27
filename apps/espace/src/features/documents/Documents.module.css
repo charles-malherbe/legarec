@@ -38,6 +38,10 @@
   color: var(--text);
   font-weight: 600;
 }
+.list {
+  /* In cards, what follows a name starts under it, not under the kind of its file: 3.25rem and the gap of .pick. */
+  --tableau-card-indent: calc(3.25rem + var(--sp-2h));
+}
 .pick {
   display: flex;
   align-items: center;
@@ -113,6 +117,11 @@
   padding: 0;
   border: 0;
   border-radius: 0;
+}
+/* No page to draw: a few words, not the empty frame of a sheet (26/12/2026). */
+.viewer[data-message] {
+  min-height: 0;
+  padding: var(--sp-4);
 }
 /* The preview: one column beside the list; under it (768 to 1599 px), the sheet beside its details. */
 .details {
@@ -449,7 +458,8 @@
 
 /*
  * Without room for them beside the list, the categories come above it (22/12/2026) and the files to drop after it: the
- * documents are the first thing seen. All of them in sight, on two or three lines; one row to swipe on a phone only.
+ * documents are the first thing seen. All of them in sight, in columns, each number at the end of its own (26/12/2026);
+ * one row to swipe on a phone only.
  */
 @container library (max-width: 61.99rem) {
   .side {
@@ -459,15 +469,12 @@
     order: 2;
   }
   .nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-1);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+    gap: var(--sp-0h) var(--sp-1);
     min-width: 0;
   }
   .nav .category {
-    flex: 0 0 auto;
-    width: auto;
-    padding-inline: var(--sp-2);
     white-space: nowrap;
   }
   .nav .trashEntry {
@@ -478,11 +485,15 @@
 }
 @container library (max-width: 38rem) {
   .nav {
-    flex-wrap: nowrap;
+    display: flex;
+    gap: var(--sp-1);
     overflow-x: auto;
     scroll-snap-type: x proximity;
   }
   .nav .category {
+    flex: 0 0 auto;
+    width: auto;
+    padding-inline: var(--sp-2);
     min-height: var(--control-md);
     scroll-snap-align: start;
   }
@@ -532,6 +543,9 @@
   .aside .back {
     display: none;
   }
+  .aside .details {
+    padding-top: 0;
+  }
   .aside .buttons > button,
   .aside .buttons > a {
     flex: 1 1 auto;
@@ -543,6 +557,12 @@
   align-items: center;
   gap: var(--sp-1);
   white-space: nowrap;
+}
+/* On a phone, on their own line: as large under the finger, without an empty band above and under their icons. */
+@media (max-width: 767px) {
+  .rowActions {
+    margin-block: calc(-1 * var(--sp-2));
+  }
 }
 
 /* « Rédiger un courrier » in the desktop application (25/12/2026): the steps and the letter each scroll in the window. */
@@ -581,6 +601,9 @@
     gap: var(--sp-4);
     --tableau-gutter: var(--sp-3);
   }
+  :global(html[data-frame]) .list {
+    --tableau-card-indent: calc(2.75rem + var(--sp-2));
+  }
   :global(html[data-frame]) .pick {
     gap: var(--sp-2);
   }
@@ -598,14 +621,13 @@
   :global(html[data-frame]) .side > :global(#import-documents) {
     order: 2;
   }
+  /* « Tous les documents », the eight categories and « Corbeille »: two whole lines of five. */
   :global(html[data-frame]) .nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-1);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--sp-0h) var(--sp-1);
   }
   :global(html[data-frame]) .nav .category {
-    flex: 0 0 auto;
-    width: auto;
     padding-inline: var(--sp-2);
     white-space: nowrap;
   }
@@ -630,6 +652,13 @@
   }
   :global(html[data-frame]) .aside .viewer {
     margin-right: var(--sp-5);
+  }
+  :global(html[data-frame]) .aside .details {
+    padding-top: 0;
+  }
+  :global(html[data-frame]) .aside .buttons > button,
+  :global(html[data-frame]) .aside .buttons > a {
+    flex: 1 1 auto;
   }
   :global(html[data-frame]) .aside .back {
     display: none;

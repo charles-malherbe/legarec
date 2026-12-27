@@ -1,0 +1,192 @@
+/* The side bar of the desktop application (26/12/2026): one light ground, a white tile and a marine edge for the page shown. */
+.root {
+  /* « Conversations SMS » and its pill in full, at every size of text. */
+  --menu: 13.75rem;
+  position: relative;
+  z-index: 60;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+:global(:root[data-text-size='150']) .root {
+  --menu: 17rem;
+}
+.nav {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: var(--menu);
+  min-height: 0;
+  padding: var(--sp-2) var(--sp-2) 0;
+  /* 32 px a row where there is room, never under 24 px (WCAG 2.5.8). The 250 px: the title and status
+     bars, « Paramètres », the creditor and the gaps. */
+  --row: clamp(24px, (100dvh - 250px) / var(--rows), 32px);
+  transition: width 0.15s ease;
+}
+.nav[data-folded] {
+  width: 56px;
+}
+/* Over the page, in a narrow window: the page keeps its place beside the icons. */
+.root[data-over] {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 480;
+  box-shadow: var(--shadow-lg);
+}
+.groups {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: clamp(2px, var(--row) * 0.2, var(--sp-2));
+  min-height: 0;
+  /* The focus ring and the pill of a folded icon are not cut by the scrolling area. */
+  margin: 0 calc(-1 * var(--sp-2));
+  padding: 2px var(--sp-2);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.root ul {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.root ul[hidden] {
+  display: none;
+}
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: clamp(24px, var(--row) * 0.8, 26px);
+  min-height: 0;
+  padding: 0 var(--sp-2) 0 var(--sp-2h);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  text-align: left;
+}
+.title:hover {
+  color: var(--text);
+}
+.title > svg {
+  transition: transform 0.15s ease;
+}
+.title[aria-expanded='false'] > svg {
+  transform: rotate(-90deg);
+}
+.nav[data-folded] .group[data-named] {
+  padding-top: clamp(2px, var(--row) * 0.2, var(--sp-2));
+  border-top: 1px solid var(--border);
+}
+/* The links of the dark mode have a colour of their own (tokens.css): the menu keeps its own, hence the « ! ». */
+.root .link {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2h);
+  height: var(--row);
+  padding: 0 var(--sp-2) 0 var(--sp-2h);
+  border-radius: var(--r-sm);
+  color: var(--text) !important;
+  font-size: var(--fs-sm);
+  line-height: 1.2;
+  text-decoration: none;
+}
+.root .link:hover {
+  background: var(--surface-3);
+}
+.root .link[data-soon] {
+  color: var(--text-3) !important;
+}
+.root .link[aria-current] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--marine-text) !important;
+  font-weight: 600;
+}
+.link[aria-current]::before {
+  position: absolute;
+  left: 0;
+  width: 3px;
+  height: 60%;
+  border-radius: var(--r-full);
+  background: var(--marine-text);
+  content: '';
+}
+.icon {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  color: var(--text-3);
+  --pill-ring: var(--surface-2);
+}
+.link[aria-current] .icon {
+  color: var(--marine-text);
+  --pill-ring: var(--surface);
+}
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A figure that asks for nothing: no pill. */
+.figure {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.soon {
+  color: var(--text-3);
+  font-size: var(--fs-2xs);
+}
+.nav[data-folded] .link {
+  justify-content: center;
+  padding: 0;
+}
+/* « 99+ » stays in the folded menu: there the pill grows to the left, over the top of the icon. */
+.nav[data-folded] .icon [data-corner] {
+  bottom: calc(100% - 8px);
+  left: auto;
+  right: -11px;
+}
+.foot {
+  flex: none;
+  padding: var(--sp-1) 0 !important;
+}
+.foot .link {
+  height: 32px;
+}
+.creditor {
+  box-sizing: border-box;
+  flex: none;
+  width: var(--menu);
+  padding: var(--sp-2);
+  border-top: 1px solid var(--border);
+}
+.creditor[data-folded] {
+  width: 56px;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

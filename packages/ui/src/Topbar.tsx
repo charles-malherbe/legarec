@@ -1,6 +1,6 @@
 import { emailText, fullName } from '@legarec/contracts';
 import { Button } from './shadcn/button';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { nativeHost } from '@legarec/platform';
 import type { Affichage } from './affichage';
@@ -9,6 +9,7 @@ import { BandeauDelegation } from './BandeauDelegation';
 import { Bouton } from './Bouton';
 import { CadreFenetre } from './CadreFenetre';
 import { Icone } from './Icone';
+import { lignesEgales } from './lignesEgales';
 import { NonLus, unreadText } from './NonLus';
 import { PaletteRecherche, type SearchHit } from './PaletteRecherche';
 import { toggledLowVision } from './BoutonMalvoyant';
@@ -27,6 +28,10 @@ export interface TopbarNotification {
   icon: IconName;
   tone: Tone;
   unread: boolean;
+}
+/** The notification centre of the application, in place of the list under the bell. */
+export interface CentreProps {
+  onClose: () => void;
 }
 export interface TopbarProps {
   trail: { label: string; href?: string }[];
@@ -64,8 +69,8 @@ export interface TopbarProps {
   onLock?: () => void;
   /** Without a code yet, the same entry leads where it is chosen (13/12/2026). */
   lockHref?: string;
-  /** The title bar of the desktop application (24/12/2026): on navy, the search in its middle, no breadcrumb. */
-  desktop?: { lead: ReactNode; searchKeys: string };
+  /** The title bar of the desktop application (26/12/2026): on navy, where one is on the left, the search in the middle, the tools on the right. */
+  desktop?: { lead: ReactNode; searchKeys: string; Centre?: ComponentType<CentreProps> };
 }
 const PRESENCE = {
   dispo: ['Disponible', 'Reçoit les appels de la file'],
@@ -87,7 +92,9 @@ export function Topbar(props: TopbarProps) {
   const root = useRef<HTMLDivElement>(null);
   const accountButton = useRef<HTMLButtonElement>(null);
   const accountPanel = useRef<HTMLElement>(null);
+  const bell = useRef<HTMLButtonElement>(null);
   const goAt = useRef(0);
+  const Centre = props.desktop?.Centre;
   const { account, presence, display, notifications, search } = props;
   const unread = notifications.items.filter((item) => item.unread).length;
   const shown = notifications.items.filter((item) => !onlyUnread || item.unread);
@@ -203,28 +210,30 @@ export function Topbar(props: TopbarProps) {
   return (
     <div ref={root} className={css.wrap} data-desktop={props.desktop ? '' : undefined}>
       <header className={css.root}>
-        {props.desktop?.lead}
-        <nav aria-label="Fil d'Ariane" className={css.crumbs}>
-          <ol>
-            {props.trail.map((step, index) => {
-              const last = index === props.trail.length - 1;
-              return (
-                <li key={step.label} data-last={last || undefined}>
-                  {index > 0 && <Icone icon="chevron-right" size={14} color="var(--text-3)" />}
-                  {!last && step.href ? (
-                    <Link to={step.href} title={step.label}>
-                      {step.label}
-                    </Link>
-                  ) : (
-                    <span aria-current={last ? 'page' : undefined} title={step.label}>
-                      {step.label}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+        <div className={css.start}>
+          {props.desktop?.lead}
+          <nav aria-label="Fil d'Ariane" className={css.crumbs}>
+            <ol>
+              {props.trail.map((step, index) => {
+                const last = index === props.trail.length - 1;
+                return (
+                  <li key={step.label} data-last={last || undefined}>
+                    {index > 0 && <Icone icon="chevron-right" size={14} color="var(--text-3)" />}
+                    {!last && step.href ? (
+                      <Link to={step.href} title={step.label}>
+                        {step.label}
+                      </Link>
+                    ) : (
+                      <span aria-current={last ? 'page' : undefined} title={step.label}>
+                        {step.label}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </div>
         <div role="search" className={css.searchBox}>
           <Button
             variant="bare"
@@ -289,6 +298,7 @@ export function Topbar(props: TopbarProps) {
           <div className={css.anchor}>
             <Named name="Notifications" keys="Maj N">
               <Button
+                ref={bell}
                 variant="bare"
 
                 className={css.iconButton}
@@ -309,7 +319,15 @@ export function Topbar(props: TopbarProps) {
                 </span>
               </Button>
             </Named>
-            {panel === 'notif' && (
+            {panel === 'notif' && Centre && (
+              <Centre
+                onClose={() => {
+                  close();
+                  bell.current?.focus();
+                }}
+              />
+            )}
+            {panel === 'notif' && !Centre && (
               <section aria-label="Notifications" className={css.panel} data-width="notif">
                 <div className={css.notifHead}>
                   <span className={css.strong}>Notifications</span>
@@ -329,7 +347,7 @@ export function Topbar(props: TopbarProps) {
                     {onlyUnread ? 'Aucune notification non lue' : 'Aucune notification'}
                   </p>
                 )}
-                <ul className={css.notifs}>
+                <ul ref={lignesEgales} className={css.notifs}>
                   {shown.map((item) => (
                     <li key={item.id}>
                       <Link

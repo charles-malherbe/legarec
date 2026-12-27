@@ -1,6 +1,6 @@
 import { companyName, creditorListItem, creditorFigures, formatCents, fullName, sirenText, directs } from '@legarec/contracts';
-import { Badge, Carte, Chiffre, EtatListe, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
-import { useState } from 'react';
+import { AffichageCompact, Badge, Carte, Chiffre, EtatListe, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
+import { use, useState } from 'react';
 import { z } from 'zod';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
@@ -17,6 +17,7 @@ const SORTS = [
 export function CreditorsPage() {
   const user = useCurrentUser();
   const canCreate = directs(user.role) || user.role === 'COLLECTION_MANAGER';
+  const compact = use(AffichageCompact);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<(typeof SORTS)[number][0]>('outstanding');
   const { data = [], isPending, error, refetch } = useApi(z.array(creditorListItem), '/creditors');
@@ -75,7 +76,8 @@ export function CreditorsPage() {
           ...(canCreate ? [{ label: 'Nouveau créancier', primary: true, kbd: 'N', href: '/creanciers/nouveau' }] : []),
         ]}
       />
-      {data.length > 0 && (
+      {/* The status bar of the application counts them. */}
+      {data.length > 0 && !compact && (
         <>
           <div className={css.path}>
             {['Votre cabinet', `${data.length} créanciers`, `${sum('debtors')} débiteurs`, `${sum('invoices').toLocaleString('fr-FR')} factures`].map(
@@ -96,6 +98,7 @@ export function CreditorsPage() {
         </>
       )}
       <Toolbar
+        main
         label="Filtrer les créanciers"
         placeholder="Créancier, SIREN, secteur…"
         query={query}

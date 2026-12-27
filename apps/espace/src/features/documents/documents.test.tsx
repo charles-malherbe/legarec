@@ -323,8 +323,9 @@ it('says the last sending of a document under « Suivi », and nothing before on
   openAs('cl', '/documents');
   const list = await listed();
   await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Quittance 12 500 €/ }));
-  // On its row, and in the detail.
-  expect(await screen.findAllByText('Courrier simple · envoyé le 20/11/2026')).toHaveLength(2);
+  // Its last step on the row, all of it in the detail.
+  expect(await screen.findByText('Courrier simple · envoyé le 20/11/2026')).toBeVisible();
+  expect(list.getByText('Envoyé le 20/11/2026')).toBeVisible();
   await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger |Supprimer ).*F-2026-0712/ }));
   await detail('F-2026-0712.pdf');
   expect(screen.queryByText('Suivi')).toBeNull();

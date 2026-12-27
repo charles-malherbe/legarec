@@ -14,6 +14,7 @@
   margin: 0;
   color: var(--marine-text);
   font-size: var(--fs-md);
+  font-weight: 600;
 }
 .servers {
   display: grid;
@@ -107,7 +108,7 @@
 }
 .row[data-unread] :is(strong, .subject) {
   color: var(--text);
-  font-weight: 700;
+  font-weight: 600;
 }
 .head,
 .title {
@@ -231,6 +232,7 @@
 .settings h2 {
   color: var(--marine-text);
   font-size: var(--fs-md);
+  font-weight: 600;
 }
 .leave {
   display: flex;

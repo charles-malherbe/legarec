@@ -25,7 +25,7 @@ export function ReportsFrame({
     <>
       <PageHeader title="Rapports" description={description} actions={actions} />
       {sections}
-      <Toolbar {...toolbar} />
+      <Toolbar main {...toolbar} />
       {figures.stats.length > 0 && <ChiffresCles {...figures} />}
       {children}
     </>

@@ -9,32 +9,35 @@ import frame from '../frame/Frame.module.css';
 import { WindowControls } from '../frame/WindowControls';
 import { hasCasePane } from '../frame/pane';
 import { SidePane } from '../frame/SidePane';
-import { AboutContext, useKept } from '../frame/about';
+import { AboutContext, useAbout } from '../frame/about';
+import { LockFigures } from '../frame/LockFigures';
 import { LockSettings } from '../frame/LockSettings';
 import type { About } from '../native/bridge';
+import { NoticeSettings } from '../notices/NoticeSettings';
 import { OwnMailbox } from '../mail/OwnMailbox';
 import { totalOf, useUnread } from '../mail/unread';
 import { UpdateWindow } from './UpdateWindow';
 
 /** The portal itself, every screen of it, in the frame of the application; `detached`: a case in its own window. */
 export function PortalWindow({ about, detached }: { about: About; detached: boolean }) {
-  const { lockAfter } = useKept(about);
+  const now = useAbout(about);
+  const { lockAfter } = now.preferences;
   const ownUnread = totalOf(useUnread());
   const host = useMemo<PortalHost>(
     () => ({
       Frame: detached ? CaseFrame : DesktopFrame,
       pageClassName: frame.page,
-      ...(detached ? {} : { CasePane, SidePane, hasCasePane, OwnMailbox, LockSettings }),
+      ...(detached ? {} : { CasePane, SidePane, hasCasePane, OwnMailbox, LockFigures, LockSettings, NoticeSettings }),
       ownUnread,
       lockAfter,
       ownIncomingCall: true,
-      // The notifications of the system say it, whatever window is in front.
+      // The native side says what has just come, by a banner of the system or a card (notices.rs).
       quiet: true,
     }),
     [detached, lockAfter, ownUnread],
   );
   return (
-    <AboutContext value={about}>
+    <AboutContext value={now}>
       <BrowserRouter>
         <HostContext value={host}>
           {/* The sign-in, lock and error pages have no frame: they scroll here. */}

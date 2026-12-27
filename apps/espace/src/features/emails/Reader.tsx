@@ -8,7 +8,7 @@ import { soonAt } from '../../app/features';
 import { AiAnalysis } from './AiAnalysis';
 import css from './Emails.module.css';
 import { ForwardMessage } from './ForwardMessage';
-import { TONE, type Sender } from './mailbox';
+import { TONE, type ReplyKeeper, type Sender } from './mailbox';
 import { Address } from './parts';
 import { refusalText } from './refusals';
 import { ReplyPanel } from './ReplyPanel';
@@ -24,10 +24,11 @@ interface ReaderProps {
   onDraftAsked: () => void;
   /** Back to the list, where the pane replaces it (one column, below 1280 px). */
   onBack: () => void;
+  replies: ReplyKeeper;
 }
 
 /** The message read: its actions, sender, linked case, text, attachment, analysis, then the answers. */
-export function Reader({ mail, sender, templates, drafting, onDraftAsked, onBack }: ReaderProps) {
+export function Reader({ mail, sender, templates, drafting, onDraftAsked, onBack, replies }: ReaderProps) {
   const change = useChange();
   const toast = useToast();
   const [forwarding, setForwarding] = useState(false);
@@ -93,7 +94,7 @@ export function Reader({ mail, sender, templates, drafting, onDraftAsked, onBack
           </span>
         )}
         {mail.ai?.summary && <AiAnalysis mail={mail} ai={mail.ai} canAct={canAct} />}
-        <ReplyPanel mail={mail} sender={sender} templates={templates} drafting={drafting} onDraftAsked={onDraftAsked} />
+        <ReplyPanel mail={mail} sender={sender} templates={templates} drafting={drafting} onDraftAsked={onDraftAsked} replies={replies} />
       </div>
     </article>
   );
@@ -160,11 +161,13 @@ function LinkedCase({ mail }: { mail: EmailThread }) {
           </Link>
           <span className={layout.hint}>Créancier : {companyName(mail.creditor)}</span>
         </span>
-        <span className={layout.text}>
-          <span className={layout.hint}>Montant dû</span>
-          <strong className={layout.num}>{formatCents(mail.due)}</strong>
+        <span className={css.caseDue}>
+          <span className={layout.text}>
+            <span className={layout.hint}>Montant dû</span>
+            <strong className={layout.num}>{formatCents(mail.due)}</strong>
+          </span>
+          <Badge label={EMAIL_CATEGORIES[mail.category].tag} tone={TONE[mail.category]} />
         </span>
-        <Badge label={EMAIL_CATEGORIES[mail.category].tag} tone={TONE[mail.category]} />
       </div>
     );
   // No case, but a creditor's contact picked in « Destinataire » (07/12/2026).

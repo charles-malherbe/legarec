@@ -3,9 +3,11 @@ import { firmSignatureHtml, type EmailConfig, type FirmSignatory, type StaffMess
 export interface SignatureProps {
   sender: StaffMessageData['sender'];
   config: Pick<EmailConfig, 'phone' | 'phone_href' | 'firm_address'>;
+  /** `false`: shown under a message being written, where nothing is to be called or opened. */
+  links?: boolean;
 }
 
-export const signatory = ({ sender, config }: SignatureProps): FirmSignatory => ({
+export const signatory = ({ sender, config }: Omit<SignatureProps, 'links'>): FirmSignatory => ({
   name: sender.full_name,
   jobTitle: sender.job_title,
   phone: sender.phone || config.phone,
@@ -20,4 +22,4 @@ export const signatory = ({ sender, config }: SignatureProps): FirmSignatory => 
  * application show too (26/12/2026, requests of the user). The 3CX number stays: only the signature gives the extension.
  * Each detail is escaped there.
  */
-export const Signature = (props: SignatureProps) => <div dangerouslySetInnerHTML={{ __html: firmSignatureHtml(signatory(props)) }} />;
+export const Signature = (props: SignatureProps) => <div dangerouslySetInnerHTML={{ __html: firmSignatureHtml(signatory(props), props.links) }} />;

@@ -3,7 +3,8 @@ use crate::mail::{Line, Watched};
 use legarec_core::{
     jar::Jar,
     letters::Letter,
-    signals::{Call, Seen, Unread},
+    notices::{Choices, Desk},
+    signals::{Call, Day, Unread},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -19,9 +20,14 @@ use tokio::sync::oneshot;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
+    /// Until it is turned off.
     pub do_not_disturb: bool,
-    /// The notifications are heard, when they are shown.
-    pub sounds: bool,
+    /// Until this time, in seconds.
+    pub quiet_until: Option<u64>,
+    pub notices: Choices,
+    /// « Son des notifications » of the versions before 1.0.6, read once into `notices`.
+    #[serde(skip_serializing)]
+    pub sounds: Option<bool>,
     /// Each file asks where it goes, in place of « Téléchargements ».
     pub ask_where: bool,
     /// The « Identifiant » of whoever chose « Rester connecté », as typed.
@@ -30,6 +36,8 @@ pub struct Preferences {
     pub lock_after: u8,
     /// Legarec locks when the computer does.
     pub locks_with_computer: bool,
+    /// The numbers of the day on the lock screen, and in a notification when Windows locks.
+    pub lock_figures: bool,
     /// The widget: open whenever somebody is signed in, in front of the other windows, with its amounts, and where it was left.
     pub widget: bool,
     pub widget_on_top: bool,
@@ -40,15 +48,25 @@ pub struct Preferences {
 /// The API closes or locks a session by itself after this long.
 pub const LONGEST: u8 = 30;
 
+impl Preferences {
+    /// « Ne pas déranger », now.
+    pub fn quiet(&self) -> bool {
+        self.do_not_disturb || self.quiet_until.is_some_and(|until| until > now())
+    }
+}
+
 impl Default for Preferences {
     fn default() -> Self {
         Self {
             do_not_disturb: false,
-            sounds: true,
+            quiet_until: None,
+            notices: Choices::default(),
+            sounds: None,
             ask_where: false,
             identifier: None,
             lock_after: LONGEST,
             locks_with_computer: true,
+            lock_figures: true,
             widget: false,
             widget_on_top: true,
             widget_amounts: false,
@@ -70,7 +88,6 @@ pub struct Session {
 
 #[derive(Default)]
 pub struct Signals {
-    pub seen: Seen,
     pub unread: Unread,
     pub read_at: Option<Instant>,
     pub call: Option<Call>,
@@ -78,6 +95,10 @@ pub struct Signals {
     pub answered: bool,
     /// When 3CX last told of a number, in seconds: the settings of the calls say that it does.
     pub told_at: Option<u64>,
+    /// The last reading of the counters: it outlives the lock, never the session.
+    pub day: Option<Day>,
+    /// Windows is locked, and was told what waits.
+    pub away: bool,
 }
 
 /// Where the main window is asked to go, with the message to write when a link brought one: never in the address.
@@ -91,6 +112,7 @@ pub struct App {
     pub client: reqwest::Client,
     pub session: Mutex<Session>,
     pub signals: Mutex<Signals>,
+    pub desk: Mutex<Desk>,
     pub preferences: Mutex<Preferences>,
     /// The files written since the start: only those may be opened or shown again, by their place here.
     pub files: Mutex<Vec<PathBuf>>,
@@ -115,6 +137,7 @@ impl App {
             client,
             session: Mutex::new(Session { kept: jar.clone(), jar, ..Session::default() }),
             signals: Mutex::default(),
+            desk: Mutex::default(),
             preferences: Mutex::new(preferences),
             files: Mutex::default(),
             menu: Mutex::default(),

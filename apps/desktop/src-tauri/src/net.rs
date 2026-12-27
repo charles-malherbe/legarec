@@ -116,9 +116,10 @@ fn follow(app: &AppHandle, path: &str, status: u16, body: &[u8]) {
     let route = path.split('?').next().unwrap_or_default();
     let signing = route.starts_with("/auth/");
     let ended = (status == 401 && !signing) || (route == "/auth/logout" && status < 400);
-    let locked = status == 423 && body.windows(8).any(|part| part == b"\"LOCKED\"");
+    // Refused behind the lock, or locked just now: at once, before the next question.
+    let locked = (status == 423 && body.windows(8).any(|part| part == b"\"LOCKED\"")) || (route == "/auth/lock" && status < 300);
     if ended || locked {
-        signals::close(app);
+        signals::close(app, ended);
         // Locked, each window shows the lock screen, and what was typed there is found again.
         if ended {
             windows::close_cases(app);

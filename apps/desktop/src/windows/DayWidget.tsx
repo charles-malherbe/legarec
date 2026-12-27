@@ -1,8 +1,10 @@
 import { dashboard, formatCents, shellData, type Dashboard, type ShellData } from '@legarec/contracts';
 import { api } from '@legarec/platform';
-import { Bouton, Initiale, Progression, BoutonLibre } from '@legarec/ui';
+import { BoutonLibre, Icone, Initiale, Progression, type IconName, type Tone } from '@legarec/ui';
+import tones from '@legarec/ui/tones.module.css';
 import { useEffect, useState } from 'react';
 import { useKept } from '../frame/about';
+import { COUNTERS } from '../frame/counters';
 import { native, type About } from '../native/bridge';
 import css from './DayWidget.module.css';
 import { useFit } from './fit';
@@ -39,19 +41,19 @@ function wordsOf({ periods: { month }, outstanding, debtors, overdue30, overdue3
     facts: [
       amounts ? { label: 'Encours', value: shortEuros(outstanding) } : { label: 'Débiteurs', value: debtors.toLocaleString('fr-FR') },
       // « 23 dossiers »: the number alone.
-      { label: 'Retard + 30 j', value: amounts ? shortEuros(overdue30) : overdue30Sub.replace(/\s\D+$/u, '') },
+      { label: 'Retard + 30 j', late: true, value: amounts ? shortEuros(overdue30) : overdue30Sub.replace(/\s\D+$/u, '') },
       { label: 'Délai moyen', value: `${dsoDays} j` },
     ],
   };
 }
 
-const todoOf = ({ day, counts }: Read) => [
-  { label: 'Relances du jour', count: counts.remindersToday, page: '/relances' },
-  { label: 'Appels en file', count: counts.callQueue, page: '/appels' },
-  ...(day.depositsWaiting === null ? [] : [{ label: 'Dépôts à valider', count: day.depositsWaiting, page: '/debiteurs?onglet=depots' }]),
-  { label: 'E-mails non lus', count: counts.unreadEmails, page: '/e-mails' },
-  { label: 'SMS non lus', count: counts.unreadSms, page: '/sms' },
-  { label: 'Contentieux', count: counts.litigationUrgent, page: '/contentieux' },
+/** After the calls, the deposits that wait: the dashboard counts them, for whoever may take them. */
+const todoOf = ({ day, counts }: Read): { label: string; count: number; page: string; icon: IconName; tone: Tone }[] => [
+  ...COUNTERS.slice(0, 2).map(({ key, ...line }) => ({ ...line, count: counts[key] })),
+  ...(day.depositsWaiting === null
+    ? []
+    : [{ label: 'Dépôts à valider', count: day.depositsWaiting, page: '/debiteurs?onglet=depots', icon: 'building' as const, tone: 'marine' as const }]),
+  ...COUNTERS.slice(2).map(({ key, ...line }) => ({ ...line, count: counts[key] })),
 ];
 
 /**
@@ -86,39 +88,28 @@ export function DayWidget({ about }: { about: About }) {
   const words = read && wordsOf(read.day, widgetAmounts);
   return (
     <main ref={box} aria-label="Widget" className={css.root}>
-      <header data-tauri-drag-region="deep" className={css.head}>
+      <header data-tauri-drag-region="deep" data-dark className={css.head}>
         <Initiale label="" />
         <h1 className={css.title}>{read ? WHOSE[read.day.scope] : 'Legarec'}</h1>
-        <Bouton
-          iconOnly
-          variant="ghost"
-          size="sm"
+        <Tool
           icon={widgetAmounts ? 'eye-off' : 'eye'}
           label={widgetAmounts ? 'Masquer les montants' : 'Montrer les montants'}
           onPress={() => native.widget({ ...kept, widgetAmounts: !widgetAmounts })}
         />
-        <Bouton
-          iconOnly
-          variant="ghost"
-          size="sm"
-          icon="pin"
-          label="Toujours devant"
-          pressed={widgetOnTop}
-          onPress={() => native.widget({ ...kept, widgetOnTop: !widgetOnTop })}
-        />
-        <Bouton iconOnly variant="ghost" size="sm" icon="x" label="Fermer le widget" onPress={() => native.widget({ ...kept, widget: false })} />
+        <Tool icon="pin" label="Toujours devant" pressed={widgetOnTop} onPress={() => native.widget({ ...kept, widgetOnTop: !widgetOnTop })} />
+        <Tool icon="x" label="Fermer le widget" onPress={() => native.widget({ ...kept, widget: false })} />
       </header>
       {read && words ? (
         <>
           <section aria-label="Chiffres du mois" className={css.month}>
-            <p>
+            <p className={css.figure}>
               <strong>{words.month.value}</strong> {words.month.label}
             </p>
-            {words.share !== null && <Progression value={words.share} label="Objectif du mois" />}
+            {words.share !== null && <Progression value={words.share} label="Objectif du mois" size="md" tone="success" />}
             {words.month.more && <p className={css.more}>{words.month.more}</p>}
             <dl className={css.facts}>
-              {words.facts.map(({ label, value }) => (
-                <div key={label}>
+              {words.facts.map(({ label, value, late }) => (
+                <div key={label} data-late={late}>
                   <dt>{label}</dt>
                   <dd>{value}</dd>
                 </div>
@@ -126,10 +117,13 @@ export function DayWidget({ about }: { about: About }) {
             </dl>
           </section>
           <nav aria-label="À traiter" className={css.todo}>
-            {todoOf(read).map(({ label, count, page }) => (
+            {todoOf(read).map(({ label, count, page, icon, tone }) => (
               <BoutonLibre key={page} data-none={count === 0 || undefined} onClick={() => native.openPage(page)}>
+                <span aria-hidden className={`${tones.tone} ${css.mark}`} data-tone={count === 0 ? 'neutral' : tone}>
+                  <Icone icon={icon} size={16} />
+                </span>
                 <strong>{count.toLocaleString('fr-FR')}</strong>
-                <span>{label}</span>
+                <span className={css.label}>{label}</span>
               </BoutonLibre>
             ))}
           </nav>
@@ -143,5 +137,14 @@ export function DayWidget({ about }: { about: About }) {
         </p>
       )}
     </main>
+  );
+}
+
+/** A button of the navy bar. */
+function Tool({ icon, label, pressed, onPress }: { icon: IconName; label: string; pressed?: boolean; onPress: () => void }) {
+  return (
+    <BoutonLibre className={css.tool} aria-label={label} title={label} aria-pressed={pressed} onClick={onPress}>
+      <Icone icon={icon} size={16} />
+    </BoutonLibre>
   );
 }

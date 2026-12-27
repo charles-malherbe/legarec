@@ -1,5 +1,5 @@
 import { companyName, EMAIL_CATEGORIES, emailCategory, mailboxData, shellData, type EmailDraft, type EmailThread } from '@legarec/contracts';
-import { Onglets, PageHeader, Toolbar, useToast } from '@legarec/ui';
+import { Alerte, Onglets, PageHeader, Toolbar, useToast } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -16,7 +16,8 @@ import { AutomaticFolder } from './AutomaticFolder';
 import { DraftsFolder } from './DraftsFolder';
 import css from './Emails.module.css';
 import { FolderNav } from './FolderNav';
-import { FILTER_SLUGS, FILTERS, FOLDER_SLUGS, FOLDERS, isThreadFolder, SYNC_LATE_MINUTES, threadsOf, type Filter, type Mailbox } from './mailbox';
+import { FILTER_SLUGS, FILTERS, FOLDER_SLUGS, FOLDERS, isThreadFolder, replyKeeper, SYNC_LATE_MINUTES, threadsOf, type Filter, type Mailbox } from './mailbox';
+import { SEARCH_KEY, searchMailbox, useMailSearch } from './mailSearch';
 import { MessageList } from './MessageList';
 import { Reader, SUBJECT_ID } from './Reader';
 import { StaffMessageForm } from './StaffMessageForm';
@@ -61,6 +62,12 @@ function useNewEmails(unread: number | undefined) {
       (next) => client.setQueryData(['/emails'], next),
       () => undefined,
     );
+    // The search on the screen too: the message that came in may be the one looked for.
+    for (const { queryKey } of client.getQueryCache().findAll({ queryKey: [SEARCH_KEY], type: 'active' }))
+      void searchMailbox(String(queryKey[1]), true).then(
+        (next) => client.setQueryData(queryKey, next),
+        () => undefined,
+      );
   }, [client, unread]);
 }
 
@@ -174,12 +181,22 @@ function FirmMailbox() {
   const shell = useCounters();
   useNewEmails(shell?.counts.unreadEmails);
   const inScope = (item: { creditorId: string }) => scope.id === 'all' || item.creditorId === scope.id;
-  const threads = data?.threads ?? [];
+  /** The whole mailbox, asked to the database as one types (26/12/2026); the messages loaded are filtered until it answers. */
+  const search = useMailSearch(query);
+  const { found } = search;
+  const loaded = data?.threads ?? [];
+  const threads = found?.threads ?? loaded;
   const test = FILTERS.find((item) => item.id === filter)?.test ?? (() => true);
   const inFolder = threadsOf(threads, folder).filter(inScope);
   const filtered = inFolder.filter((item) => test(item) && (label === 'all' || item.category === label));
-  const rows = filtered.filter((item) =>
-    matches(query, item.from, item.email, item.subject, item.body, item.debtor, item.reference, item.siren, item.siret ?? undefined, item.creditor),
+  const rows = filtered.filter(
+    (item) =>
+      !!found ||
+      matches(query, item.from, item.email, item.subject, item.body, item.debtor, item.reference, item.siren, item.siret ?? undefined, item.creditor),
+  );
+  /** Found, but not in the folder shown with its filters: said, with the way there. */
+  const elsewhere = found?.threads.find(
+    (item) => inScope(item) && (item.archived ? folder !== 'archive' : folder !== 'inbox' || filter !== 'all' || label !== 'all'),
   );
   const paged = pageOf(rows, page, size);
   const current = rows.find((item) => item.id === selected) ?? paged.shown[0];
@@ -187,8 +204,9 @@ function FirmMailbox() {
     setFilter('all');
     setLabel('all');
   };
+  const folderName = FOLDERS.find((item) => item.id === folder)?.label ?? '';
   const state = listState({
-    pending: isPending,
+    pending: isPending || (rows.length === 0 && search.searching),
     error,
     count: rows.length,
     query,
@@ -202,10 +220,27 @@ function FirmMailbox() {
   const listedState =
     state?.kind === 'empty' && filtered.length === 0 && inFolder.length > 0
       ? { kind: 'noresult' as const, title: 'Aucun e-mail avec ces filtres', actionLabel: 'Effacer les filtres', onAction: clearFilters }
-      : state;
+      : state?.kind === 'noresult' && elsewhere
+        ? {
+            ...state,
+            title: `Aucun résultat dans « ${folderName} »`,
+            text: `Le message cherché est dans « ${elsewhere.archived ? 'Archivés' : 'Boîte de réception'} ».`,
+            actionLabel: 'Voir le message',
+            onAction: () => {
+              clearFilters();
+              setFolder(elsewhere.archived ? 'archive' : 'inbox');
+              setSelected(elsewhere.id);
+            },
+          }
+        : state;
   // The tabs count what the creditor of the menu leaves in the inbox, as the list.
-  const inbox = threadsOf(threads, 'inbox').filter(inScope);
-  const folderName = FOLDERS.find((item) => item.id === folder)?.label ?? '';
+  const inbox = threadsOf(loaded, 'inbox').filter(inScope);
+
+  /** The answers being written: another message read, or a new one written, loses none. */
+  const [replies] = useState(replyKeeper);
+  /** The figures of the page: put away until asked for (request of the user, 26/12/2026). */
+  const [figures, setFigures] = useState(false);
+  const stats = headStats(data, !!error);
 
   /** Where the pane replaces the list (one column), the list is hidden by the style: the reading starts at the subject. */
   const listRef = useRef<HTMLElement>(null);
@@ -240,48 +275,27 @@ function FirmMailbox() {
         description="Messages reçus et envoyés par le cabinet"
         status={data && syncStatus(data.syncedMinutesAgo)}
         statsLabel="Indicateurs e-mails"
-        stats={headStats(data, !!error)}
-        actions={[
-          { label: 'Actualiser', icon: 'refresh', loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
-          { label: 'Modèles', href: '/parametres/modeles' },
-          {
-            label: 'Rédiger',
-            primary: true,
-            kbd: 'N',
-            expanded: !!composer,
-            onPress: () => setComposer(composer ? null : { to: '' }),
-          },
-        ]}
+        stats={figures ? stats : undefined}
+        statsSize="line"
+        // While a message is written, its own buttons alone.
+        actions={
+          composer
+            ? undefined
+            : [
+                ...(stats ? [{ label: 'Statistiques', icon: 'chart' as const, expanded: figures, onPress: () => setFigures(!figures) }] : []),
+                { label: 'Actualiser', icon: 'refresh', small: true, loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
+                { label: 'Modèles', href: '/parametres/modeles' },
+                {
+                  label: 'Rédiger',
+                  primary: true,
+                  kbd: 'N',
+                  onPress: () => setComposer({ to: '' }),
+                },
+              ]
+        }
       />
-      <Toolbar
-        label="Filtrer les e-mails"
-        placeholder="Débiteur, SIRET, objet…"
-        query={query}
-        onQuery={setQuery}
-        // Counted once the mailbox is read: never « 0 » while it loads or failed.
-        tabs={FILTERS.map((item) => ({
-          label: item.label,
-          count: data ? inbox.filter(item.test).length : undefined,
-          selected: item.id === filter,
-          pick: () => setFilter(item.id),
-        }))}
-        scope={{
-          name: scope.id === 'all' ? 'Tous les créanciers' : companyName(shell?.creditors.find((item) => item.id === scope.id)?.name ?? 'Créancier'),
-          onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
-        }}
-        filters={[
-          {
-            label: 'Étiquette',
-            value: label,
-            options: [
-              { value: 'all', label: 'Toutes les étiquettes' },
-              ...emailCategory.options.map((value) => ({ value, label: EMAIL_CATEGORIES[value].tag })),
-            ],
-            onChange: setLabel,
-          },
-        ]}
-      />
-      {composer && data && (
+      {composer && data ? (
+        // In the place of the list (26/12/2026): one thing at a time, with the whole width.
         <StaffMessageForm
           key={composer.draft?.id ?? 'new'}
           sender={data.sender}
@@ -305,76 +319,127 @@ function FirmMailbox() {
           }
           onClose={() => setComposer(null)}
         />
-      )}
-      <div
-        data-panes="any"
-        className={css.grid}
-        data-wide={!isThreadFolder(folder) || undefined}
-        data-reading={(reading && !!current && current.id === selected) || undefined}
-      >
-        <FolderNav
-          folder={folder}
-          counts={{ inbox: data?.folders.inbox, drafts: data?.folders.drafts, auto: data?.folders.automatic }}
-          label={label}
-          onFolder={setFolder}
-          onLabel={setLabel}
-        />
-        {folder === 'drafts' && (
-          <DraftsFolder
-            items={data?.drafts.filter((item) => matches(query, item.to, item.subject, item.text, item.recipient?.name ?? ''))}
-            failed={!!error}
-            onRetry={() => void refetch()}
-            searching={!!query.trim()}
-            onClear={() => setQuery('')}
-            onOpen={(draft) => setComposer({ to: '', draft })}
+      ) : (
+        <>
+          <Toolbar
+            main
+            label="Filtrer les e-mails"
+            placeholder="Débiteur, SIRET, objet…"
+            query={query}
+            onQuery={setQuery}
+            // Counted once the mailbox is read: never « 0 » while it loads or failed.
+            tabs={FILTERS.map((item) => ({
+              label: item.label,
+              count: data ? inbox.filter(item.test).length : undefined,
+              selected: item.id === filter,
+              pick: () => setFilter(item.id),
+            }))}
+            scope={{
+              name: scope.id === 'all' ? 'Tous les créanciers' : companyName(shell?.creditors.find((item) => item.id === scope.id)?.name ?? 'Créancier'),
+              onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
+            }}
+            filters={[
+              {
+                label: 'Étiquette',
+                value: label,
+                options: [
+                  { value: 'all', label: 'Toutes les étiquettes' },
+                  ...emailCategory.options.map((value) => ({ value, label: EMAIL_CATEGORIES[value].tag })),
+                ],
+                onChange: setLabel,
+              },
+            ]}
           />
-        )}
-        {folder === 'auto' && (
-          <AutomaticFolder
-            items={data?.automatic.filter((item) => inScope(item) && matches(query, item.debtor, item.creditor, item.subject))}
-            failed={!!error}
-            onRetry={() => void refetch()}
-            searching={!!query.trim()}
-            onClear={() => setQuery('')}
-          />
-        )}
-        {isThreadFolder(folder) && (
-          <>
-            <MessageList
-              ref={listRef}
-              title={folderName}
-              summary={
-                // Counted once the mailbox is read; the API lists the most recent conversations only: said when there are more.
-                data && (
-                  <>
-                    {counted(rows.length, 'message')}
-                    {data.total > threads.length && ` · ${threads.length.toLocaleString('fr-FR')} plus récents sur ${data.total.toLocaleString('fr-FR')}`}
-                  </>
-                )
-              }
-              state={listedState}
-              rows={paged.shown}
-              currentId={current?.id}
-              paging={data && { total: paged.total, page: paged.current, size, onPage: setPage, onSize: setSize }}
-              onOpen={open}
+          <div
+            data-panes="any"
+            className={css.grid}
+            data-wide={!isThreadFolder(folder) || undefined}
+            data-reading={(reading && !!current && current.id === selected) || undefined}
+          >
+            <FolderNav
+              folder={folder}
+              counts={{ inbox: data?.folders.inbox, drafts: data?.folders.drafts, auto: data?.folders.automatic }}
+              onFolder={setFolder}
             />
-            {current && data ? (
-              <Reader
-                key={current.id}
-                mail={current}
-                sender={data.sender}
-                templates={data.templates.filter((item) => item.use !== 'NEW')}
-                drafting={mailbox.drafting(current.id)}
-                onDraftAsked={() => mailbox.awaitDraft(current.id)}
-                onBack={back}
+            {folder === 'drafts' && (
+              <DraftsFolder
+                items={data?.drafts.filter((item) => matches(query, item.to, item.subject, item.text, item.recipient?.name ?? ''))}
+                failed={!!error}
+                onRetry={() => void refetch()}
+                searching={!!query.trim()}
+                onClear={() => setQuery('')}
+                onOpen={(draft) => setComposer({ to: '', draft })}
               />
-            ) : (
-              // Nothing to read (loading, error, empty folder, no result): the list says it; the pane stays blank.
-              <div aria-hidden className={css.blankReader} />
             )}
-          </>
-        )}
-      </div>
+            {folder === 'auto' && (
+              <AutomaticFolder
+                items={
+                  data && [
+                    ...data.automatic.filter((item) => inScope(item) && matches(query, item.debtor, item.creditor, item.subject)),
+                    ...(found?.automatic ?? []).filter((item) => inScope(item) && !data.automatic.some((own) => own.id === item.id)),
+                  ]
+                }
+                failed={!!error}
+                onRetry={() => void refetch()}
+                searching={!!query.trim()}
+                onClear={() => setQuery('')}
+              />
+            )}
+            {isThreadFolder(folder) && (
+              <>
+                <MessageList
+                  notice={
+                    search.failed && (
+                      <Alerte
+                        tone="warning"
+                        compact
+                        text="La recherche complète n’a pas répondu : seuls les messages récents sont cherchés."
+                        actionLabel="Réessayer"
+                        onAction={search.retry}
+                      />
+                    )
+                  }
+                  ref={listRef}
+                  title={folderName}
+                  summary={
+                    // Counted once the mailbox is read; the API lists the most recent conversations only: said when there are more.
+                    data && (
+                      <>
+                        {counted(rows.length, 'message')}
+                        {search.searching && ' · recherche dans toute la messagerie…'}
+                        {found && (found.more ? ' · les 200 plus récents' : ' · dans toute la messagerie')}
+                        {!query.trim() &&
+                          data.total > threads.length &&
+                          ` · ${threads.length.toLocaleString('fr-FR')} plus récents sur ${data.total.toLocaleString('fr-FR')}`}
+                      </>
+                    )
+                  }
+                  state={listedState}
+                  rows={paged.shown}
+                  currentId={current?.id}
+                  paging={data && { total: paged.total, page: paged.current, size, onPage: setPage, onSize: setSize }}
+                  onOpen={open}
+                />
+                {current && data ? (
+                  <Reader
+                    key={current.id}
+                    mail={current}
+                    sender={data.sender}
+                    templates={data.templates.filter((item) => item.use !== 'NEW')}
+                    drafting={mailbox.drafting(current.id)}
+                    onDraftAsked={() => mailbox.awaitDraft(current.id)}
+                    onBack={back}
+                    replies={replies}
+                  />
+                ) : (
+                  // Nothing to read (loading, error, empty folder, no result): the list says it; the pane stays blank.
+                  <div aria-hidden className={css.blankReader} />
+                )}
+              </>
+            )}
+          </div>
+        </>
+      )}
     </>
   );
 }

@@ -1,6 +1,20 @@
 import { emailText, supportTicket, ticketSent } from '@legarec/contracts';
-import { Faits, ListeElements, ElementListe, Alerte, Badge, Bouton, Carte, Champ, Icone, LienEmail, useConfirm, BoutonLibre } from '@legarec/ui';
-import { useEffect, useState } from 'react';
+import {
+  AffichageCompact,
+  Faits,
+  ListeElements,
+  ElementListe,
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  Icone,
+  LienEmail,
+  useConfirm,
+  BoutonLibre,
+} from '@legarec/ui';
+import { use, useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
@@ -24,6 +38,7 @@ const MESSAGE_MAX = 5000;
 const SUBJECTS = ['Question sur une fonctionnalité', 'Signaler un problème', 'Accès et compte', 'Facturation'];
 
 export function HelpPage() {
+  const compact = use(AffichageCompact);
   const [query, setQuery] = useState('');
   // Kept here: « Contactez le support » under an empty search starts the message with what was looked for.
   const [message, setMessage] = useState('');
@@ -51,8 +66,8 @@ export function HelpPage() {
   return (
     <>
       <section aria-labelledby="aide-titre" className={css.hero}>
-        <h1 id="aide-titre">Comment pouvons-nous vous aider ?</h1>
-        <p>Guides, questions fréquentes et support</p>
+        <h1 id="aide-titre">{compact ? 'Aide' : 'Comment pouvons-nous vous aider ?'}</h1>
+        {!compact && <p>Guides, questions fréquentes et support</p>}
         <div className={css.search}>
           <Champ
             type="search"

@@ -1,13 +1,12 @@
 //! The windows: the portal, a case in its own window, two small ones above the others (search, call), and the widget.
 use crate::{
-    commands,
-    notices::{self, Notice},
-    preferences, signals,
+    commands, notices, preferences, signals,
     state::{App, Goal, lock},
 };
 use legarec_core::{
     addresses::{Link, is_case_key, is_page, link},
     letters::Letter,
+    notices::Notice,
     signals::Source,
 };
 use std::{
@@ -242,6 +241,11 @@ pub fn show_main(app: &AppHandle) {
     }
 }
 
+/// The main window has the keyboard: what comes is said in it.
+pub fn in_front(app: &AppHandle) -> bool {
+    app.get_webview_window(MAIN).is_some_and(|main| main.is_focused().unwrap_or_default())
+}
+
 /// Whether somebody looks at the e-mails now, `own`: at those of their personal mailboxes. What comes is seen there.
 pub fn reads_emails(app: &AppHandle, own: bool) -> bool {
     let Some(main) = app.get_webview_window(MAIN).filter(|main| main.is_focused().unwrap_or_default()) else { return false };
@@ -461,5 +465,5 @@ fn still_active(app: &AppHandle) {
         return;
     }
     let body = "Les appels et les paiements continuent de vous être signalés.".into();
-    notices::show(app, &Notice { title: "Legarec reste actif".into(), body, ..Notice::default() });
+    notices::say(app, Notice { id: "actif".into(), title: "Legarec reste actif".into(), body, ..Notice::default() });
 }

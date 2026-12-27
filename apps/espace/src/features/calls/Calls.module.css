@@ -1,11 +1,36 @@
+/* Three columns from top to bottom (26/12/2026): the queue, the call with its tools, its sheet. */
 .workspace {
   display: grid;
-  grid-template-columns: 17rem minmax(0, 1fr) 24rem;
+  grid-template-columns: clamp(16rem, 19%, 20rem) minmax(0, 1fr) clamp(23rem, 29%, 30rem);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--sp-4);
   align-items: start;
 }
 .workspace[data-collapsed] {
-  grid-template-columns: 52px minmax(0, 1fr) 24rem;
+  grid-template-columns: 52px minmax(0, 1fr) clamp(23rem, 32%, 32rem);
+}
+.workspace > * {
+  grid-row: 1;
+}
+:is(.queue, .rail) {
+  grid-column: 1;
+}
+.queue {
+  min-width: 0;
+}
+.find {
+  padding: 0 var(--sp-3) var(--sp-3);
+}
+.find label {
+  max-width: none;
+}
+.centre {
+  grid-column: 2;
+  min-width: 0;
+  container-type: inline-size;
+}
+.panel {
+  grid-column: 3;
 }
 .rail {
   min-height: 200px;
@@ -32,12 +57,28 @@
   font-weight: 600;
 }
 .call {
-  grid-column: 1 / -1;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
-  padding: var(--sp-4) var(--sp-5);
+  padding: var(--sp-4);
+}
+.licence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.tools {
+  border-top: 1px solid var(--border);
+}
+.toolBody {
+  padding: var(--sp-4);
+}
+/* Wide enough: the script or the exchanges read on lines of a comfortable length. */
+.toolBody > * {
+  max-width: 48rem;
 }
 /* On the line: said by the edge as well as by the badge and the time. */
 .call[data-live] {
@@ -77,9 +118,9 @@
 }
 .live {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-0h);
+  gap: var(--sp-0h) var(--sp-2);
 }
 .timer {
   font-size: var(--fs-2xl);
@@ -89,7 +130,9 @@
 }
 .controls {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--sp-2);
 }
 .box {
@@ -129,22 +172,22 @@
   flex-direction: column;
 }
 .panelHead {
-  padding: var(--sp-4) var(--sp-5);
+  padding: var(--sp-4);
   border-bottom: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
 }
 .panelBody {
-  padding: var(--sp-5);
+  padding: var(--sp-4);
   display: flex;
   flex-direction: column;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
   max-height: 570px;
   overflow-y: auto;
 }
 .panelFoot {
-  padding: var(--sp-4) var(--sp-5);
+  padding: var(--sp-3) var(--sp-4);
   border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -376,15 +419,18 @@
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 1279px) {
-  .workspace,
   .workspace[data-collapsed] {
     grid-template-columns: 52px minmax(0, 1fr);
   }
   .workspace:not([data-collapsed]) {
     grid-template-columns: 260px minmax(0, 1fr);
   }
+  .workspace {
+    grid-template-rows: auto auto;
+  }
   .panel {
     grid-column: 1 / -1;
+    grid-row: 2;
   }
   .journal {
     grid-template-columns: minmax(0, 1fr);
@@ -395,6 +441,11 @@
   .workspace:not([data-collapsed]),
   .workspace[data-collapsed] {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .workspace > * {
+    grid-row: auto;
+    grid-column: 1;
   }
   .rail {
     min-height: 0;
@@ -406,20 +457,14 @@
   }
 }
 
-/* The sheet stands beside the call and its queue, from top to bottom. */
-@media (min-width: 1280px) {
-  .workspace {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .call {
-    grid-column: 1 / 3;
-  }
-  .panel {
-    grid-column: 3;
-    grid-row: 1 / 3;
+/* The card of the call is narrow: the time on its line, then its buttons two by two, as wide as each other. */
+@container (max-width: 36rem) {
+  .controls {
+    display: grid;
+    flex: 1 0 100%;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   }
 }
-
 /* The desktop application (25/12/2026): the queue, the call and its sheet each scroll in a window they fill. */
 @media (min-width: 1280px) {
   :global(html[data-frame]) .workspace {
@@ -429,12 +474,47 @@
     min-height: 0;
     overflow-y: auto;
   }
+  /* The frame of the queue is that of the part one sees: its lower edge is never cut. */
+  :global(html[data-frame]) .workspace > .queue {
+    align-self: start;
+    max-height: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+  :global(html[data-frame]) .workspace > .queue > * {
+    border: 0;
+    box-shadow: none;
+  }
   :global(html[data-frame]) .workspace > .panel {
     overflow: hidden;
+  }
+  /* The head of the queue and that of the call stay in view; what is under them scrolls. */
+  :global(html[data-frame]) .workspace > .centre {
+    display: flex;
+    flex-direction: column;
+  }
+  :global(html[data-frame]) .call {
+    flex: none;
   }
   :global(html[data-frame]) .panelBody {
     flex: 1;
     min-height: 0;
     max-height: none;
+  }
+}
+/* The kind, the time and the priority of a call hold on one line of the queue: a long time is cut, its title says it. */
+@media (min-width: 768px) {
+  .when,
+  .when > :first-child {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .when > :first-child > :last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }

@@ -38,3 +38,24 @@
   background: var(--bleu-200);
   color: var(--marine-text);
 }
+/* The mark its notifications carry in the list, in the same colour. */
+.kind {
+  display: flex;
+  flex: none;
+  color: var(--text-3);
+}
+.kind[data-tone='success'] {
+  color: var(--success-fg);
+}
+.kind[data-tone='info'] {
+  color: var(--info-fg);
+}
+.kind[data-tone='warning'] {
+  color: var(--warning-fg);
+}
+.kind[data-tone='danger'] {
+  color: var(--danger-fg);
+}
+.kind[data-tone='marine'] {
+  color: var(--marine-text);
+}

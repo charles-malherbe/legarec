@@ -1,7 +1,7 @@
 import { caseDetail, caseLabel } from '@legarec/contracts';
 import { useApi } from '@legarec/espace/src/app/data';
 import type { FrameProps } from '@legarec/espace/src/app/host';
-import { BandeauDelegation, Initiale, Sidebar, Topbar, useToast } from '@legarec/ui';
+import { BandeauDelegation, EcranApplication, Initiale, MenuBureau, Topbar, useToast, type FaitsDePage } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -10,8 +10,12 @@ import { caseOf } from '../native/feel';
 import { useCurrentUser } from '@legarec/espace/src/app/session';
 import { useWatchUnread } from '../mail/unread';
 import { onSaved } from '../native/host';
+import { NoticeCentre } from '../notices/NoticeCentre';
+import { useNotices } from '../notices/useNotices';
 import { AboutContext } from './about';
 import css from './Frame.module.css';
+import { useMenu } from './menu';
+import { TitleLead } from './TitleLead';
 import { PaneSlot } from './pane';
 import { StatusBar } from './StatusBar';
 
@@ -156,36 +160,41 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
   const { mac } = use(AboutContext);
   const { delegation, ...bar } = topbar;
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [facts, setFacts] = useState<FaitsDePage | null>(null);
+  const { pathname } = useLocation();
+  const entries = [...sidebar.groups.flatMap((group) => group.items), ...(sidebar.footer ?? [])];
+  const place = { label: entries.find((entry) => entry.href === sidebar.active)?.label, exact: pathname === sidebar.active };
   const lock = lockOf(topbar);
+  const { folded, over, toggle, leave } = useMenu(sidebar.collapsed ?? false, sidebar.onCollapsed);
   useFrame(44, 28);
   useWatchUnread(useCurrentUser().userId);
   useMenus(useRefresh(), lock);
   useKeys(mac, lock);
   useLockWithComputer(topbar.onLock);
   useSavedFiles();
-  const lead = (
-    <span data-dark className={css.brand} data-mac={mac || undefined}>
-      <Initiale size="lg" />
-    </span>
-  );
+  useNotices();
+  const lead = <TitleLead mac={mac} folded={folded} onMenu={toggle} />;
   return (
     <div className={css.root} data-density={density} data-mac={mac || undefined}>
       <a href="#contenu" className={css.skip}>
         Aller au contenu
       </a>
-      <Topbar {...bar} desktop={{ lead, searchKeys: mac ? '⌘ K' : 'Ctrl K' }} />
+      <Topbar {...bar} desktop={{ lead, searchKeys: mac ? '⌘ K' : 'Ctrl K', Centre: NoticeCentre }} />
       <div className={css.body}>
-        <Sidebar {...sidebar} desktop />
+        {over && <div aria-hidden className={css.held} />}
+        <MenuBureau {...sidebar} folded={folded} over={over} onLeave={leave} />
         <PaneSlot value={slot}>
           {/* Above the page alone: the menu never moves from one page to another. */}
           <div className={css.column}>
             {delegation && <BandeauDelegation {...delegation} />}
-            <Page>{children}</Page>
+            <EcranApplication menu={place} onFacts={setFacts}>
+              <Page>{children}</Page>
+            </EcranApplication>
           </div>
         </PaneSlot>
         <div ref={setSlot} className={css.slot} />
       </div>
-      <StatusBar extension={topbar.account.extension} presence={topbar.presence.value} />
+      <StatusBar extension={topbar.account.extension} presence={topbar.presence.value} page={facts} />
     </div>
   );
 }

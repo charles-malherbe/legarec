@@ -1,0 +1,294 @@
+/* A subject: its picture on a disc of its colour, the same in a card, the centre and the settings. */
+.mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-8);
+  height: var(--sp-8);
+  border-radius: var(--r-full);
+  background: var(--t-bg);
+  color: var(--t-fg);
+}
+.words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.body {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+/* A card over the page, its edge in the colour of its subject. */
+.card {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-3h) var(--sp-3h) var(--sp-3) calc(var(--sp-3h) + var(--sp-1));
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+.card::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--sp-1);
+  background: var(--t-dot);
+  content: '';
+}
+.subject {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--t-fg);
+}
+.title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+}
+.close:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: var(--sp-1h);
+}
+/* The centre: from the title bar to the status bar, on the right of the window. */
+:global(:root):has(.centre) {
+  --centre: min(400px, 100vw);
+  /* A card shows beside the centre, never over it. */
+  --messages-right: var(--centre);
+}
+.centre {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 300;
+  top: var(--title-bar);
+  right: 0;
+  bottom: var(--status-bar);
+  display: flex;
+  flex-direction: column;
+  width: var(--centre);
+  border-left: 1px solid var(--line);
+  background: var(--ground);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-3) var(--sp-2) var(--sp-4);
+}
+:global(:root) .head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text);
+  outline: none;
+}
+.quiet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 var(--sp-3) var(--sp-3);
+  padding: var(--sp-2h) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.quiet[data-on] {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+.quiet > :nth-child(2) {
+  flex: 1;
+  font-weight: 600;
+}
+.lengths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1h);
+}
+.lengths > button {
+  height: var(--control-xs);
+  padding: 0 var(--sp-2h);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+.tabs {
+  display: flex;
+  gap: var(--sp-0h);
+  margin: 0 var(--sp-3);
+  padding: var(--sp-0h);
+  border-radius: var(--r-md);
+  background: var(--line);
+}
+.tabs > button {
+  display: inline-flex;
+  align-items: center;
+  flex: 1;
+  justify-content: center;
+  gap: var(--sp-1h);
+  height: var(--control-xs);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.tabs > button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+}
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.list h3 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-1h);
+  background: var(--ground);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-3);
+}
+.list ul {
+  overflow: hidden;
+  margin: 0 var(--sp-3) var(--sp-1);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  list-style: none;
+}
+.row {
+  position: relative;
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+.row > a {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-2h) var(--sp-10) var(--sp-2h) var(--sp-3);
+  color: var(--text);
+  text-decoration: none;
+}
+.row > a:hover,
+.row:focus-within > a {
+  background: var(--surface-2);
+}
+.row > a:focus-visible {
+  outline: 2px solid var(--marine);
+  outline-offset: -2px;
+}
+.text {
+  color: var(--text);
+  font-size: var(--fs-base);
+  line-height: 1.35;
+}
+/* Unread: a bar on the edge, of its subject, and heavier words, never the colour alone. */
+.row[data-unread] > a {
+  box-shadow: inset 3px 0 0 var(--t-dot);
+}
+.row[data-unread] .text {
+  font-weight: 600;
+}
+.turn {
+  position: absolute;
+  top: var(--sp-2h);
+  right: var(--sp-2h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+}
+.turn:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.foot {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: centre 160ms ease-out;
+  }
+  .centre {
+    animation: centre 160ms ease-out;
+  }
+}
+@keyframes centre {
+  from {
+    transform: translateX(var(--sp-8));
+  }
+}
+/* The settings. */
+.blocked,
+.attempt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.blocked {
+  padding: 0 var(--sp-5) var(--sp-3);
+}
+.attempt {
+  padding: var(--sp-3) var(--sp-5) 0;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  padding-left: var(--sp-5);
+  border-top: 1px solid var(--border);
+}
+.setting > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+.settings .quiet {
+  margin: 0 var(--sp-5) var(--sp-3);
+}

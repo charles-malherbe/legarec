@@ -78,7 +78,7 @@ export function ElementListe({ icon, tone = 'neutral', media, title, description
     </>
   );
   return (
-    <Item className={css.item} data-free={children ? '' : undefined} data-unread={unread || undefined} data-done={done || undefined}>
+    <Item className={css.item} data-free={children ? '' : undefined} data-unread={unread ? tone : undefined} data-done={done || undefined}>
       {href ? (
         <Link to={href} className={css.link}>
           {content}

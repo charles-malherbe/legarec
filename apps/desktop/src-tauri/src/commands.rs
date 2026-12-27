@@ -2,7 +2,7 @@
 use crate::{
     menus,
     net::{self, Ask, Refusal},
-    notices::{self, Notice},
+    notices,
     preferences::{self, Shown},
     signals,
     state::{App, Goal, lock},
@@ -12,6 +12,7 @@ use legarec_core::{
     addresses::{is_external, is_phone, portal_page},
     files::{numbered, safe_name},
     letters::{Letter, is_email},
+    notices::Notice,
     signals::{Call, Source},
 };
 use serde::Serialize;
@@ -229,7 +230,8 @@ pub fn open_external(app: AppHandle, url: String) {
 
 #[tauri::command]
 pub fn notify(app: AppHandle, title: String, body: String) -> bool {
-    notices::show(&app, &Notice { title, body, ..Notice::default() })
+    let id = title.clone();
+    notices::say(&app, Notice { id, title, body, ..Notice::default() })
 }
 
 #[tauri::command]
@@ -366,17 +368,23 @@ pub fn dial(app: AppHandle, phone: String, call: Option<Call>) {
 }
 
 #[tauri::command]
-pub fn toggle_quiet(app: AppHandle) {
-    preferences::toggle_quiet(&app);
-}
-#[tauri::command]
 pub fn toggle_startup(app: AppHandle) {
     preferences::toggle_startup(&app);
 }
-/// When this computer locks Legarec: after so many minutes without activity, and with the computer itself.
+/// When this computer locks Legarec: after so many minutes without activity, and with the computer itself; with the numbers of
+/// the day or not.
 #[tauri::command]
-pub fn lock_after(app: AppHandle, minutes: u8, with_computer: bool) {
-    preferences::lock_after(&app, minutes, with_computer);
+pub fn lock_after(app: AppHandle, minutes: u8, with_computer: bool, figures: bool) {
+    preferences::lock_after(&app, minutes, with_computer, figures);
+}
+
+/// What waits, for the lock screen.
+#[tauri::command]
+pub fn locked_day(app: AppHandle) -> Option<legarec_core::signals::Day> {
+    let state = app.state::<App>();
+    let wanted = lock(&state.preferences).lock_figures;
+    let day = lock(&state.signals).day;
+    day.filter(|_| wanted)
 }
 
 /// The widget: open or not, in front of the other windows or not, with its amounts or not.
