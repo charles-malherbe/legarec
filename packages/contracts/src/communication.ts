@@ -370,6 +370,10 @@ export const mailboxData = z.object({
   stats: z.object({ unread: z.number().int(), todo: z.number().int(), delay: z.string(), automatic: z.number().int() }),
 });
 
+/** What the search of the page finds in the whole mailbox (26/12/2026): `more` when there are more than those given. */
+export const mailboxFound = z.object({ threads: z.array(emailThread), automatic: z.array(automaticEmail), more: z.boolean() });
+export const mailboxSearch = z.object({ query: z.string().trim().min(2).max(120) });
+
 export const smsThread = z.object({
   id: z.string(),
   linked: z.boolean(),

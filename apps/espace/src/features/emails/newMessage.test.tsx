@@ -8,7 +8,7 @@ import { resetMessages, subjectAssistant } from '../../mocks/routes/messages';
 import { mockApi, openAs } from '../../testing';
 import { recapTable } from './recap';
 
-mockApi();
+const server = mockApi();
 afterEach(() => {
   resetCases();
   resetMessages();
@@ -109,5 +109,74 @@ describe('a new message (22/12/2026)', () => {
     await compose('cl');
     expect(screen.getByRole('button', { name: 'Proposer un objet avec l’IA' })).toBeDisabled();
     expect(screen.getByText(/« Objet des e-mails » s’active dans/)).toBeVisible();
+  });
+});
+
+describe('the writing and the search of the e-mails (26/12/2026)', () => {
+  const bodies = (path: string) => {
+    const sent: Record<string, unknown>[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.url.endsWith(path) && request.method === 'POST')
+        void request
+          .clone()
+          .json()
+          .then((body) => sent.push(body as Record<string, unknown>));
+    });
+    return sent;
+  };
+
+  it('finds an address by several words, says what is missing and takes the place of the list', async () => {
+    const { to } = await compose('cl');
+    expect(screen.queryByRole('region', { name: 'Liste des e-mails' })).toBeNull();
+    expect(screen.getByText('À compléter : une adresse complète, l’objet, le message.')).toBeVisible();
+    await userEvent.type(to, 'compta bati');
+    await userEvent.click((await screen.findAllByRole('option', { name: /Débiteur/ }))[0]!);
+    expect(screen.getByText('À compléter : l’objet, le message.')).toBeVisible();
+    await userEvent.type(screen.getByRole('textbox', { name: /^Objet/ }), 'Point');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'Bonjour');
+    expect(screen.queryByText(/^À compléter/)).toBeNull();
+    // Ctrl + Entrée asks for the confirmation: nothing leaves without it.
+    await userEvent.keyboard('{Control>}{Enter}{/Control}');
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Envoyer ce message ?');
+  });
+
+  it('keeps by itself what is written, and « Annuler » takes it away, undone from the message', async () => {
+    const saved = bodies('/emails/drafts');
+    await compose('cl');
+    await userEvent.type(screen.getByRole('textbox', { name: /^Objet/ }), 'Point de dossier');
+    expect(await screen.findByText(/^Brouillon enregistré à \d{2}:\d{2}$/, undefined, { timeout: 5_000 })).toBeVisible();
+    expect(saved.at(-1)).toMatchObject({ subject: 'Point de dossier' });
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    const gone = await screen.findByText('Message abandonné.');
+    await userEvent.click(within(gone.parentElement!).getByRole('button', { name: 'Annuler' }));
+    expect(await screen.findByText('Message remis dans « Brouillons ».')).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: /^Brouillons/ }));
+    expect(await screen.findByRole('button', { name: 'Reprendre : Point de dossier' })).toBeVisible();
+  });
+
+  it('keeps an answer while another message is read', async () => {
+    openAs('cl', '/e-mails');
+    await userEvent.type(await screen.findByLabelText('Votre réponse'), 'Merci de votre retour');
+    const list = within(screen.getByRole('region', { name: 'Liste des e-mails' }));
+    const [first, second] = list.getAllByRole('button').filter((item) => item.dataset.id);
+    await userEvent.click(second!);
+    expect(await screen.findByLabelText('Votre réponse')).not.toHaveTextContent('Merci de votre retour');
+    await userEvent.click(first!);
+    expect(await screen.findByLabelText('Votre réponse')).toHaveTextContent('Merci de votre retour');
+  });
+
+  it('asks the database as one types, and chooses the label in one place only', async () => {
+    const asked = bodies('/emails/search');
+    const { container } = openAs('cl', '/e-mails');
+    const list = within(await screen.findByRole('region', { name: 'Liste des e-mails' }));
+    await list.findAllByRole('listitem');
+    expect(screen.getAllByText('Toutes les étiquettes')).toHaveLength(1);
+    expect(within(screen.getByRole('navigation', { name: 'Dossiers de messagerie' })).queryByText('Litige')).toBeNull();
+    await userEvent.type(screen.getByPlaceholderText('Débiteur, SIRET, objet…'), 'mistral contestons');
+    expect(await list.findByText(/dans toute la messagerie$/)).toBeVisible();
+    expect(asked).toEqual([{ query: 'mistral contestons' }]);
+    // The rows alone: the pages under them are a list too.
+    expect(within(list.getByRole('list', { name: 'Messages' })).getAllByRole('listitem')).toHaveLength(1);
+    expect(await axeViolations(container)).toEqual([]);
   });
 });

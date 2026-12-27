@@ -431,6 +431,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { to: 'contact@mediatel.example', subject: 'Point mensuel', paragraphs: ['Bonjour'], caseId: null, creditorId: 'md' },
     ],
     'POST /emails/recipients': [{ query: 'bati' }],
+    'POST /emails/search': [{ query: 'échéancier bati' }],
     'POST /emails/ai-subject': [{ caseId: 'demo', text: 'Bonjour,\n\nVoici votre proposition d’échéancier.' }],
     'POST /emails/drafts': [
       { to: '', subject: 'Confirmation de votre engagement', text: 'Bonjour,\n\nMerci.', caseId: null },

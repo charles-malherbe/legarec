@@ -134,6 +134,8 @@ describe('what a route receives', () => {
       'POST /staff/emails/:id/read',
       // « Destinataire » of a new message: a reading, its text in the body (07/12/2026).
       'POST /staff/emails/recipients',
+      // The search of the page « E-mails »: a reading, its text in the body (26/12/2026).
+      'POST /staff/emails/search',
       'POST /staff/notifications/read',
       // The list of the payment plans in Excel (17/12/2026): its search in the body, nothing leaves.
       'POST /staff/payment-plans/export',

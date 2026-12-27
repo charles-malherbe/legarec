@@ -435,96 +435,22 @@
   clip-path: inset(50%);
 }
 
-/* The desktop application (24/12/2026, mock-up of 24/12/2026): beside the page, under the title bar that holds the brand. */
-.root[data-desktop] {
-  flex: none;
-  min-height: 0;
-  background: var(--surface-2);
-}
-.root[data-desktop] .nav {
-  position: relative;
-  /* « Conversations SMS » and its pill in full, at every size of text. */
-  width: 13.75rem;
-  height: 100%;
-  min-height: 0;
-  padding: var(--sp-2);
-  background: var(--surface-2);
-  --frame: 220px;
-  --link: clamp(24px, (100dvh - var(--frame)) / var(--rows), 30px);
-}
-.root[data-desktop] .nav[data-collapsed] {
-  width: 56px;
-}
-:global(:root[data-text-size='150']) .root[data-desktop] .nav:not([data-collapsed]) {
-  width: 17rem;
-}
-.root[data-desktop] .head {
-  display: none;
-}
-.root[data-desktop] .groups {
-  background: none;
-}
-.root[data-desktop] [data-slot='sidebar-menu-button'] {
-  font-size: var(--fs-sm);
-  font-weight: 400;
-}
-.root[data-desktop] [data-slot='sidebar-menu-button'][data-active='true'] {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--border);
-  font-weight: 600;
-}
-.root[data-desktop] [data-slot='sidebar-group-label'] {
-  font-weight: 400;
-}
-.root[data-desktop] .switch {
+/* At the foot of the menu of the desktop application (`MenuBureau`): lower, and its list opens above it. */
+.switcher[data-up] .switch {
   min-height: var(--control-md);
   padding: var(--sp-1);
 }
-.root[data-desktop] .badge {
+.switcher[data-up] .badge {
   width: 28px;
   height: 28px;
 }
-.root[data-desktop] .switchName {
+.switcher[data-up] .switchName {
   font-size: var(--fs-sm);
 }
-.root[data-desktop] .menu {
+.switcher[data-up] .menu {
   top: auto;
   bottom: calc(100% + var(--sp-1));
 }
-@media (max-width: 1023px) {
-  /* One bar only (25/12/2026): the button of the menu stands in the title bar, before the brand; the drawer has the creditor. */
-  .root[data-desktop] {
-    flex: none;
-    width: 0;
-    border: 0;
-  }
-  .root[data-desktop] .mobile {
-    position: fixed;
-    top: 0;
-    left: var(--title-lead, 0);
-    height: 44px;
-    padding: 0 0 0 var(--sp-1);
-    background: none;
-  }
-  .root[data-desktop] .mobile > :not(.burger) {
-    display: none;
-  }
-  .root[data-desktop] .burger {
-    width: 36px;
-    height: 36px;
-    border-color: transparent;
-    background: transparent;
-    color: var(--on-dark);
-  }
-  .root[data-desktop] .burger:hover {
-    background: var(--surface-dark-2);
-  }
-  .root[data-desktop] .nav[data-open] {
-    position: fixed;
-    width: 300px;
-    height: auto;
-  }
-  .root[data-desktop] .nav[data-open] .head {
-    display: flex;
-  }
+.switcher[data-folded] .switch {
+  justify-content: center;
 }

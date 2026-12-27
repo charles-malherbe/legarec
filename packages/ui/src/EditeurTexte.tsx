@@ -20,7 +20,7 @@ export interface EditeurTexteProps extends LayoutProps {
   error?: string;
   required?: boolean;
   disabled?: boolean;
-  /** What closes the message after the text, in the same frame, and is not written here: the signature of an e-mail (26/12/2026). */
+  /** What ends the message without being typed (a signature): drawn under the text, in the same frame, and scrolled with it. */
   end?: ReactNode;
 }
 
@@ -375,8 +375,22 @@ export function EditeurTexte({ label, value, onChange, help, error, required, di
             ))}
           </div>
         )}
-        <EditorContent editor={editor} className={css.area} />
-        {end && <div className={css.end}>{end}</div>}
+        {end ? (
+          <div
+            className={css.page}
+            // A click beside the text writes at its end, as on a sheet.
+            onMouseDown={(event) => {
+              if (!editor || editor.view.dom.contains(event.target as Node)) return;
+              event.preventDefault();
+              editor.commands.focus('end');
+            }}
+          >
+            <EditorContent editor={editor} className={css.area} />
+            <div className={css.end}>{end}</div>
+          </div>
+        ) : (
+          <EditorContent editor={editor} className={css.area} />
+        )}
       </div>
       {help && !error && (
         <span id={`${id}-help`} className={css.help}>

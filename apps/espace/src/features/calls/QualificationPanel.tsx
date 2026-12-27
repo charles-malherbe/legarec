@@ -540,9 +540,6 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
           />
         )}
         <Coordinates target={target} onEditing={setEditing} onDial={onDial} openPhone={state.outcome === 'WRONG_NUMBER'} />
-        <p className={css.next}>
-          <strong>Prochaine action :</strong> {state.outcome ? next[state.outcome] : 'choisissez un résultat (touches 1 à 8) pour afficher l’action suivante.'}
-        </p>
         <Champ label="Notes d'appel" type="textarea" rows={3} value={notes} onChange={setNotes} />
         <Case
           label={
@@ -562,6 +559,10 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         )}
       </div>
       <div className={css.panelFoot}>
+        {/* What follows, always in view above the button that saves (26/12/2026). */}
+        <p className={css.next}>
+          <strong>Prochaine action :</strong> {state.outcome ? next[state.outcome] : 'choisissez un résultat (touches 1 à 8) pour afficher l’action suivante.'}
+        </p>
         {tried && errors.length > 0 && <Alerte tone="danger" compact title="À compléter avant d'enregistrer :" text={errors.join(' · ')} />}
         {failed && <Alerte tone="danger" compact text="La fiche n’a pas été enregistrée. Vos saisies sont conservées : réessayez." />}
         {refusal && (

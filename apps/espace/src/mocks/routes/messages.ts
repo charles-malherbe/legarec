@@ -4,6 +4,7 @@ import {
   outgoingMessage,
   emailSubjectAsk,
   recipientSearch,
+  mailboxSearch,
   ROLE_LABELS,
   smsBody,
   type EmailDraft,
@@ -21,6 +22,12 @@ import { creditorContactList } from './creditors';
 
 /** Lower case, without accents: as `unaccent` and ILIKE in the API. */
 const fold = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
+/** Each word somewhere in the texts, digits alone as one number, as `wordsOf` of the API. */
+const holdsAll = (query: string, texts: (string | null | undefined)[]) => {
+  const all = fold(texts.filter(Boolean).join(' '));
+  const typed = fold(query);
+  return /^[\d\s]+$/.test(typed) ? all.replace(/\s/g, '').includes(typed.replace(/\s/g, '')) : typed.split(/\s+/).every((word) => all.includes(word));
+};
 import type { Session } from '@legarec/contracts';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -546,6 +553,16 @@ const AUTOMATIC = [
   ['au4', 'nordis', 'Rappel avant échéance', 'Hier 08:00', 'DELIVERED'],
   ['au5', 'lagarde', 'Rappel avant échéance', '19 nov. 08:00', 'PENDING'],
 ] as const;
+const threadOf = (session: Session, item: EmailThread) => ({
+  ...item,
+  siret: siretOfCase(readable(session).find((entry) => entry.id === item.caseId)),
+  canAct: mayAnswer(session, item.caseId),
+});
+const automaticOf = (session: Session) =>
+  AUTOMATIC.flatMap(([id, caseId, subject, when, status]) => {
+    const item = readable(session).find((entry) => entry.id === caseId);
+    return item ? [{ id, caseId, debtor: item.name, creditorId: item.creditorId, creditor: item.creditor, subject, when, status }] : [];
+  });
 /** « Proposer un objet » in the demonstration: a test switches it off. */
 export const subjectAssistant = { on: true };
 /** Drafts belong to their author only. */
@@ -607,11 +624,7 @@ export const messageHandlers = [
         },
         syncedMinutesAgo: Math.floor((Date.now() - Date.parse(mailState.syncedAt)) / 60_000),
         syncedAt: mailState.syncedAt,
-        threads: visible.map((item) => ({
-          ...item,
-          siret: siretOfCase(readable(session).find((entry) => entry.id === item.caseId)),
-          canAct: mayAnswer(session, item.caseId),
-        })),
+        threads: visible.map((item) => threadOf(session, item)),
         total: session.role === 'CLAIMS_OFFICER' ? visible.length : 128,
         drafts: draftsOf(session).map((item) => {
           const target = item.caseId && actsOn(session, item.caseId) ? readable(session).find((entry) => entry.id === item.caseId) : undefined;
@@ -619,12 +632,40 @@ export const messageHandlers = [
         }),
         templates: TEMPLATES,
         subjectAi: subjectAssistant.on,
-        automatic: AUTOMATIC.flatMap(([id, caseId, subject, when, status]) => {
-          const item = readable(session).find((entry) => entry.id === caseId);
-          return item ? [{ id, caseId, debtor: item.name, creditorId: item.creditorId, creditor: item.creditor, subject, when, status }] : [];
-        }),
+        automatic: automaticOf(session),
         folders: { inbox: 12, drafts: draftsOf(session).length, automatic: session.role === 'CLAIMS_OFFICER' ? 2 : 48 },
         stats: { unread: 12, todo: 4, delay: '3 h 20', automatic: 34 },
+      });
+    }),
+  ),
+  // The search of the page (26/12/2026): the whole mailbox, received or sent.
+  http.post(
+    '/api/emails/search',
+    guarded(readsCases, async ({ request }, session) => {
+      const parsed = mailboxSearch.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const { query } = parsed.data;
+      return HttpResponse.json({
+        threads: mails
+          .filter((item) => ids(session).has(item.caseId))
+          .map((item) => threadOf(session, item))
+          .filter((item) =>
+            holdsAll(query, [
+              item.from,
+              item.email,
+              item.subject,
+              item.body,
+              item.attachment,
+              item.debtor,
+              item.creditor,
+              item.reference,
+              item.siren,
+              item.siret,
+              ...item.replies.map((reply) => reply.text),
+            ]),
+          ),
+        automatic: automaticOf(session).filter((item) => holdsAll(query, [item.debtor, item.creditor])),
+        more: false,
       });
     }),
   ),
@@ -687,12 +728,12 @@ export const messageHandlers = [
     guarded(readsCases, async ({ request }, session) => {
       const parsed = recipientSearch.safeParse(await request.json());
       if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
-      const q = fold(parsed.data.query);
+      const q = parsed.data.query;
       const debtors = readable(session)
         .filter((item) => actsOn(session, item.id))
         .flatMap((item) =>
           contactsOf(item.id)
-            .filter((email) => [email, item.name, item.reference, item.identifier].some((text) => fold(text).includes(q)))
+            .filter((email) => holdsAll(q, [email, item.name, item.reference, item.identifier]))
             .map((email) => ({
               kind: 'DEBTOR' as const,
               email,
@@ -706,7 +747,7 @@ export const messageHandlers = [
         )
         .slice(0, 8);
       const creditors = creditorContactList()
-        .filter((item) => [item.email, item.name, item.creditor].some((text) => fold(text).includes(q)))
+        .filter((item) => holdsAll(q, [item.email, item.name, item.creditor]))
         .slice(0, 8)
         .map((item) => ({
           kind: 'CREDITOR' as const,
@@ -720,7 +761,7 @@ export const messageHandlers = [
       const withheld = new Set(
         readable(session)
           .filter((item) => !actsOn(session, item.id))
-          .flatMap((item) => contactsOf(item.id).filter((email) => [email, item.name, item.reference, item.identifier].some((text) => fold(text).includes(q)))),
+          .flatMap((item) => contactsOf(item.id).filter((email) => holdsAll(q, [email, item.name, item.reference, item.identifier]))),
       ).size;
       return HttpResponse.json({ items: [...debtors, ...creditors], withheld });
     }),

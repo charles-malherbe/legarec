@@ -2840,6 +2840,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/emails/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/emails/refresh": {
         parameters: {
             query?: never;
@@ -12225,6 +12241,83 @@ export interface operations {
                             delay: string;
                             automatic: number;
                         };
+                    };
+                };
+            };
+        };
+    };
+    EmailsController_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        threads: {
+                            id: string;
+                            /** @enum {string} */
+                            source: "EMAIL" | "DEBTOR_PORTAL";
+                            verified: boolean;
+                            /** @enum {string} */
+                            category: "PAYMENT_PLAN" | "DISPUTE" | "PAYMENT" | "PROMISE" | "BOUNCE" | "OTHER";
+                            recategorized: boolean;
+                            unread: boolean;
+                            from: string;
+                            email: string;
+                            caseId: string;
+                            debtor: string;
+                            creditor: string;
+                            creditorId: string;
+                            reference: string;
+                            siren?: string;
+                            siret?: string | null;
+                            due: number;
+                            time: string;
+                            date: string;
+                            subject: string;
+                            body: string;
+                            attachment: string | null;
+                            archived: boolean;
+                            canAct?: boolean;
+                            replies: {
+                                id: string;
+                                text: string;
+                                /** @enum {string} */
+                                status: "SENT" | "FAILED";
+                                when: string;
+                            }[];
+                            ai: {
+                                summary: string;
+                                facts: {
+                                    k: string;
+                                    v: string;
+                                }[];
+                                actions: string[];
+                                draft: string | null;
+                                categoryProposed?: boolean;
+                                draftable?: boolean;
+                            } | null;
+                        }[];
+                        automatic: {
+                            id: string;
+                            caseId: string;
+                            debtor: string;
+                            creditorId: string;
+                            creditor: string;
+                            subject: string;
+                            when: string;
+                            /** @enum {string} */
+                            status: "PENDING" | "SENT" | "DELIVERED" | "UNCERTAIN" | "FAILED";
+                        }[];
+                        more: boolean;
                     };
                 };
             };

@@ -65,8 +65,6 @@ export interface SidebarProps {
   /** The groups closed when the page opens; told when the person changes them, to remember them. */
   closedGroups?: string[];
   onClosedGroups?: (ids: string[]) => void;
-  /** The menu of the desktop application (24/12/2026): the brand is in its title bar, the creditor under « Paramètres ». */
-  desktop?: boolean;
 }
 
 /** Beyond this number of entries, the creditor switcher offers a search field. */
@@ -86,7 +84,6 @@ export function Sidebar({
   onCollapsed,
   closedGroups = [],
   onClosedGroups,
-  desktop = false,
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(collapsedAtFirst);
   const [drawer, setDrawer] = useState(false);
@@ -178,11 +175,11 @@ export function Sidebar({
   // them, so that nothing scrolls. A closed group counts too: opening one moves nothing else.
   const rows = groups.reduce((sum, group) => sum + group.items.length + (group.label ? 1 : 0), 0);
   const switcher = current && (
-    <Switcher creditors={creditors} creditorId={creditorId} creditorsHref={creditorsHref} expanded={expanded} onCreditor={onCreditor} />
+    <CreditorSwitcher creditors={creditors} creditorId={creditorId} creditorsHref={creditorsHref} expanded={expanded} onCreditor={onCreditor} />
   );
   return (
     <SidebarProvider open={!collapsed} onOpenChange={toggleCollapsed} openMobile={drawer} onOpenMobileChange={setDrawer}>
-      <div ref={root} className={css.root} data-desktop={desktop || undefined}>
+      <div ref={root} className={css.root}>
         <section aria-label="Menu et créancier actif" className={css.mobile}>
           <Button variant="bare" ref={burger} className={css.burger} aria-label="Ouvrir le menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
             <Icone icon="menu" size={18} />
@@ -220,7 +217,7 @@ export function Sidebar({
                 <Icone icon="x" size={18} />
               </Button>
             </div>
-            {!desktop && switcher}
+            {switcher}
           </SidebarHeader>
           {/* Only the groups scroll: the head, the creditor and the footer stay in view (DECISIONS.md, 28/11/2026). */}
           <SidebarContent className={css.groups}>
@@ -260,7 +257,6 @@ export function Sidebar({
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
-            {desktop && switcher}
           </SidebarFooter>
           <SidebarRail className={css.rail} />
         </SidebarPanel>
@@ -275,6 +271,8 @@ interface SwitcherProps {
   creditorsHref: string;
   expanded: boolean;
   onCreditor: (id: string) => void;
+  /** At the foot of the menu of the desktop application: a lower button, whose list opens above it. */
+  up?: boolean;
 }
 
 /**
@@ -282,7 +280,7 @@ interface SwitcherProps {
  * chooses; Escape, a click or the focus elsewhere close it, Escape giving the focus back to the button. Beyond
  * SEARCH_FROM entries, a search field leads (DECISIONS.md, 28/11/2026).
  */
-function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }: SwitcherProps) {
+export function CreditorSwitcher({ creditors, creditorId, creditorsHref, expanded, onCreditor, up = false }: SwitcherProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [wasExpanded, setWasExpanded] = useState(expanded);
@@ -357,6 +355,8 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
     <div
       ref={box}
       className={css.switcher}
+      data-up={up || undefined}
+      data-folded={(up && !expanded) || undefined}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return;
         // Only the list closes, not the drawer around it.
