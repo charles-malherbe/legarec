@@ -2548,7 +2548,8 @@ export const ARTICLES: Article[] = [
               '« Supprimer », au bout de chaque ligne et dans le détail d’un document (et dans les actions groupées du Directeur), met le document à la corbeille : réservé au Directeur sur ses dossiers, au Responsable du recouvrement et au Développeur. Après confirmation, le document disparaît des listes, du dossier et des espaces créancier et débiteur ; « Annuler » le remet aussitôt. Une preuve reste toujours : courrier ou LRAR envoyé, accusé de réception, original avec code, quittance, échéancier, pièce d’un message ou d’une réponse au créancier, document comptable ; un document partagé au créancier ou visible du débiteur aussi, et un fichier en cours d’analyse attend son résultat. Le détail dit alors pourquoi.',
               '« Corbeille », sous les catégories : les documents mis à la corbeille sur les dossiers où vous agissez, avec qui les y a mis, quand, et le jour où ils seront effacés. « Restaurer » remet un document à sa place, pendant 30 jours ; ensuite il est effacé définitivement, la nuit, avec son fichier. L’historique du dossier et le journal d’audit notent chaque mise à la corbeille et chaque restauration.',
               'Un dossier préparé pour le créancier avant le 21/12/2026 (« dossier-creancier-… » ; cette préparation a été retirée de la fiche) indique dans son détail le nombre de commentaires internes inclus ; il se partage au créancier, mais ne s’envoie jamais au débiteur.',
-              'Dans l’application pour ordinateur, un double-clic sur un document, « Ouvrir » dans son détail ou Ctrl + O l’ouvre avec le programme de l’ordinateur (Word, lecteur de PDF) ; une copie est enregistrée dans Téléchargements. Un clic droit propose « Ouvrir », « Télécharger », « Voir le dossier du débiteur » et « Supprimer » ; la touche Suppr demande aussi la suppression, avec la même confirmation.',
+              'Dans l’application pour ordinateur, la fenêtre se partage en trois volets fixes : les catégories, la liste et le document choisi. Dans ce dernier, « Aperçu », « Détails » et « Historique » se suivent en onglets, et l’onglet ouvert reste le même d’un document au suivant ; les boutons restent en bas. « Volet d’aperçu », dans la barre, le masque pour donner toute la place à la liste. « Importer », ou des fichiers glissés sur la fenêtre, ouvrent l’import à la place du document ; « Fermer » y revient, sans perdre les fichiers déjà choisis.',
+              'Toujours dans l’application, un double-clic sur un document, Entrée, Ctrl + O ou « Ouvrir » l’ouvrent avec le programme de l’ordinateur (Word, lecteur de PDF) ; une copie est enregistrée dans Téléchargements. Un clic droit propose « Ouvrir », « Télécharger », « Voir le dossier du débiteur » et, quand ils sont possibles, « Partager au créancier », « Envoyer » et « Supprimer » ; la touche Suppr demande aussi la suppression, avec la même confirmation. Le Directeur coche plusieurs documents avec Ctrl + clic, une suite avec Maj + clic, toute la page avec Ctrl + A ; Échap décoche tout.',
               '« Nouveau » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
           },
@@ -2595,7 +2596,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '26/12/2026',
+    updated: '27/12/2026',
   },
   {
     slug: 'modeles-de-documents',

@@ -126,7 +126,6 @@ function Zoom({ scale, onScale, onFit }: { scale: number; onScale: (scale: numbe
       <Bouton variant="ghost" size="sm" iconOnly icon="search-minus" label="Réduire" disabled={!smaller} onPress={() => smaller && onScale(smaller)} />
       <Button
         variant="bare"
-
         className={css.percent}
         title="Revenir à 100 %"
         aria-label={`Zoom ${Math.round(scale * 100)} %, revenir à 100 %`}
@@ -136,10 +135,10 @@ function Zoom({ scale, onScale, onFit }: { scale: number; onScale: (scale: numbe
       </Button>
       <Bouton variant="ghost" size="sm" iconOnly icon="search-plus" label="Agrandir" disabled={!larger} onPress={() => larger && onScale(larger)} />
       {onFit && (
-        <>
+        <span className={css.extra}>
           <Bouton variant="ghost" size="sm" iconOnly icon="fit-width" label="Toute la largeur" onPress={() => onFit('page-width')} />
           <Bouton variant="ghost" size="sm" iconOnly icon="fit-page" label="Page entière" onPress={() => onFit('page-fit')} />
-        </>
+        </span>
       )}
     </span>
   );
@@ -236,6 +235,20 @@ function Pdf({ bytes, name, onError }: VisionneuseMoteurProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bytes]);
 
+  // The width of the page follows that of its box: first drawn while the box is still hidden, it had none; then the panes
+  // of a window open and close beside it (27/12/2026). A zoom chosen by hand is kept.
+  useEffect(() => {
+    const box = container.current;
+    if (state !== 'ready' || !box || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => {
+      const shown = tools.current?.viewer;
+      const fit = shown?.currentScaleValue;
+      if (shown?.pagesCount && box.clientWidth && (fit === 'page-width' || fit === 'page-fit')) shown.currentScaleValue = fit;
+    });
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [state]);
+
   const viewer = () => tools.current?.viewer;
   const go = (number: number) => {
     const shown = viewer();
@@ -295,17 +308,19 @@ function Pdf({ bytes, name, onError }: VisionneuseMoteurProps) {
               if (shown) shown.currentScaleValue = mode;
             }}
           />
-          <Bouton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            icon="rotate"
-            label="Tourner"
-            onPress={() => {
-              const shown = viewer();
-              if (shown) shown.pagesRotation = (shown.pagesRotation + 90) % 360;
-            }}
-          />
+          <span className={css.extra}>
+            <Bouton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon="rotate"
+              label="Tourner"
+              onPress={() => {
+                const shown = viewer();
+                if (shown) shown.pagesRotation = (shown.pagesRotation + 90) % 360;
+              }}
+            />
+          </span>
           <Bouton
             variant="ghost"
             size="sm"
@@ -314,7 +329,9 @@ function Pdf({ bytes, name, onError }: VisionneuseMoteurProps) {
             label="Rechercher dans le document"
             onPress={() => setSearch((now) => ({ ...now, open: !now.open }))}
           />
-          <Print run={(print) => (tools.current ? printPdf(tools.current.doc, print) : Promise.reject(new Error('closed')))} />
+          <span className={css.extra}>
+            <Print run={(print) => (tools.current ? printPdf(tools.current.doc, print) : Promise.reject(new Error('closed')))} />
+          </span>
         </Toolbar>
       )}
       {state === 'ready' && search.open && (

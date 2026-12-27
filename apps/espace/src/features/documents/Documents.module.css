@@ -83,6 +83,16 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+.list[data-pane] .pick {
+  gap: var(--sp-2);
+}
+.list[data-pane] .pick > :first-child {
+  min-width: 2.75rem;
+  padding-inline: var(--sp-1);
+}
+.tile[data-checked] {
+  background: var(--surface-3);
+}
 .tile[aria-pressed='true'] {
   outline: 2px solid var(--marine);
 }
@@ -536,10 +546,6 @@
     max-height: calc(100dvh - 2 * var(--sp-5));
     overflow-y: auto;
   }
-  /* The title bar and the status bar of the application. */
-  :global(html[data-frame]) .aside {
-    max-height: calc(100dvh - 2 * var(--sp-5) - 4.5rem);
-  }
   .aside .back {
     display: none;
   }
@@ -588,79 +594,5 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-  }
-}
-
-/*
- * « Tous les documents » in the desktop application, at its usual size (26/12/2026): the categories on their own lines above,
- * so that the preview stands beside the list and follows the document chosen, as in any software. On the site, it stays under.
- */
-@container library (min-width: 62rem) and (max-width: 83.99rem) {
-  :global(html[data-frame]) .grid3 {
-    grid-template-columns: minmax(0, 1fr) 18.5rem;
-    gap: var(--sp-4);
-    --tableau-gutter: var(--sp-3);
-  }
-  :global(html[data-frame]) .list {
-    --tableau-card-indent: calc(2.75rem + var(--sp-2));
-  }
-  :global(html[data-frame]) .pick {
-    gap: var(--sp-2);
-  }
-  :global(html[data-frame]) .pick > :first-child {
-    min-width: 2.75rem;
-    padding-inline: var(--sp-1);
-  }
-  :global(html[data-frame]) .side {
-    display: contents;
-  }
-  :global(html[data-frame]) .nav,
-  :global(html[data-frame]) .side > :global(#import-documents) {
-    grid-column: 1 / -1;
-  }
-  :global(html[data-frame]) .side > :global(#import-documents) {
-    order: 2;
-  }
-  /* « Tous les documents », the eight categories and « Corbeille »: two whole lines of five. */
-  :global(html[data-frame]) .nav {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--sp-0h) var(--sp-1);
-  }
-  :global(html[data-frame]) .nav .category {
-    padding-inline: var(--sp-2);
-    white-space: nowrap;
-  }
-  :global(html[data-frame]) .nav .trashEntry {
-    margin-top: 0;
-    border-top: 0;
-    border-radius: var(--r-sm);
-  }
-  :global(html[data-frame]) .grid3 > .aside,
-  :global(html[data-frame]) .grid3 > :nth-child(3) {
-    grid-column: auto;
-  }
-  :global(html[data-frame]) .grid3 > .trash {
-    grid-column: 1 / -1;
-  }
-  :global(html[data-frame]) .aside {
-    display: block;
-    position: sticky;
-    top: var(--sp-5);
-    max-height: calc(100dvh - 2 * var(--sp-5) - 4.5rem);
-    overflow-y: auto;
-  }
-  :global(html[data-frame]) .aside .viewer {
-    margin-right: var(--sp-5);
-  }
-  :global(html[data-frame]) .aside .details {
-    padding-top: 0;
-  }
-  :global(html[data-frame]) .aside .buttons > button,
-  :global(html[data-frame]) .aside .buttons > a {
-    flex: 1 1 auto;
-  }
-  :global(html[data-frame]) .aside .back {
-    display: none;
   }
 }

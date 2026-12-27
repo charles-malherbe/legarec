@@ -5,7 +5,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { useRef, useState } from 'react';
 
 /** « Déposez vos fichiers ici »: each file attached to its case by invoice number, or left to file. */
-export function ImportPanel({ onImported }: { onImported: () => Promise<unknown> }) {
+export function ImportPanel({ onImported, onFiles }: { onImported: () => Promise<unknown>; onFiles?: (count: number) => void }) {
   const confirm = useConfirm();
   const toast = useToast();
   const [files, setFiles] = useState<File[]>([]);
@@ -68,6 +68,7 @@ export function ImportPanel({ onImported }: { onImported: () => Promise<unknown>
         files={files}
         onChange={(next) => {
           setFiles(next);
+          onFiles?.(next.length);
           // Dropped elsewhere on the page, or chosen from its title: the list and « Importer » come into view.
           if (next.length > files.length) requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'nearest' }));
         }}
@@ -83,6 +84,7 @@ export function ImportPanel({ onImported }: { onImported: () => Promise<unknown>
           label="Effacer les fichiers importés"
           onPress={() => {
             setFiles(toSend);
+            onFiles?.(toSend.length);
             setProblem('');
           }}
         />

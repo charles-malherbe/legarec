@@ -4,6 +4,7 @@
   min-height: 20rem;
 }
 .root[data-fill] {
+  container: viewer / inline-size;
   height: 100%;
   min-height: 0;
 }
@@ -43,6 +44,9 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.extra {
+  display: contents;
+}
 .percent {
   min-width: 4.5em;
   padding: var(--sp-1);
@@ -57,6 +61,28 @@
 }
 .percent:hover {
   background: var(--surface-2);
+}
+/* A narrow pane beside a list (27/12/2026): one line of tools, the page keeps the height. The others are in « Plein écran »
+   and in the window of the document, which have the room. */
+@container viewer (max-width: 23rem) {
+  .toolbar {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0;
+    padding-inline: 0;
+  }
+  .extra,
+  .percent {
+    display: none;
+  }
+}
+@container viewer (max-width: 18rem) {
+  .group {
+    gap: 0;
+  }
+  .page {
+    font-size: var(--fs-xs);
+  }
 }
 .search {
   display: flex;
