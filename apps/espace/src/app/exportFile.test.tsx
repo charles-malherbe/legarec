@@ -47,7 +47,7 @@ describe('Exporter, on each list', () => {
       'N° de suivi La Poste',
       'Export des échanges des débiteurs',
     ],
-    ['cl', '/equipe', 'Exporter le rapport', 'GET /api/team/export?period=day', 'equipe', 'Collaborateur', 'Export de l’équipe'],
+    ['cl', '/equipe', 'Exporter', 'GET /api/team/export?period=day', 'equipe', 'Collaborateur', 'Export de l’équipe'],
     ['ad', '/parametres/ia', 'Exporter le journal', 'GET /api/ai/journal/export', 'journal-ia', 'Fonction', 'Export du journal de l’IA'],
   ])('%s on %s: downloads the Excel file the API builds, under a neutral name (13/12/2026)', async (account, path, label, request, name, start, journal) => {
     openAs(account, path);

@@ -153,7 +153,7 @@ export default function Documents() {
       )}
       {panel === 'more' && (
         <Sheet title="Documents" onClose={() => setPanel(null)}>
-          <Button icon="edit" label="Nouveau courrier" onPress={() => leave('/documents/rediger')} />
+          <Button icon="edit" label="Nouveau" onPress={() => leave('/documents/rediger')} />
           <Button look="secondary" icon="mail" label="Suivi des courriers" onPress={() => leave('/documents/courriers')} />
           <Button
             look="secondary"

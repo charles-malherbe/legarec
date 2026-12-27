@@ -120,7 +120,7 @@ export function DocumentsPage() {
         description={data ? `${data.total.toLocaleString('fr-FR')} documents · ${data.size}` : ' '}
         actions={[
           { label: 'Importer', onPress: () => document.querySelector<HTMLElement>('#import-documents button')?.click() },
-          { label: 'Nouveau courrier', primary: true, kbd: 'N', href: '/documents/rediger', soon: soonAt('/documents/rediger') },
+          { label: 'Nouveau', primary: true, kbd: 'N', href: '/documents/rediger', soon: soonAt('/documents/rediger') },
         ]}
       />
       <div className={css.library}>

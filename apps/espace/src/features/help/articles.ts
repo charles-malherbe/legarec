@@ -2382,7 +2382,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Conversations SMS](/sms), choisissez une conversation ou « Nouveau SMS ».',
+              'Ouvrez [Conversations SMS](/sms), choisissez une conversation ou cliquez sur « Nouveau ».',
               'Rédigez « Votre SMS », ou partez d’une réponse rapide. « Ajouter le lien de l’espace paiement » ajoute à la fin l’adresse du portail de paiement (paiement.legarec.fr), où le débiteur s’identifie avec son code. Une valeur entre crochets, comme [DATE], doit être remplacée : le SMS part tel qu’il est écrit, et « Envoyer » reste grisé tant qu’elle y est.',
               '« Envoyer », ou « Programmer » pour plus tard. « Envoi groupé » vise plusieurs débiteurs.',
             ],
@@ -2564,7 +2564,7 @@ export const ARTICLES: Article[] = [
               '« Corbeille », sous les catégories : les documents mis à la corbeille sur les dossiers où vous agissez, avec qui les y a mis, quand, et le jour où ils seront effacés. « Restaurer » remet un document à sa place, pendant 30 jours ; ensuite il est effacé définitivement, la nuit, avec son fichier. L’historique du dossier et le journal d’audit notent chaque mise à la corbeille et chaque restauration.',
               'Un dossier préparé pour le créancier avant le 21/12/2026 (« dossier-creancier-… » ; cette préparation a été retirée de la fiche) indique dans son détail le nombre de commentaires internes inclus ; il se partage au créancier, mais ne s’envoie jamais au débiteur.',
               'Dans l’application pour ordinateur, un double-clic sur un document, « Ouvrir » dans son détail ou Ctrl + O l’ouvre avec le programme de l’ordinateur (Word, lecteur de PDF) ; une copie est enregistrée dans Téléchargements. Un clic droit propose « Ouvrir », « Télécharger », « Voir le dossier du débiteur » et « Supprimer » ; la touche Suppr demande aussi la suppression, avec la même confirmation.',
-              '« Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
+              '« Nouveau » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
           },
           {
