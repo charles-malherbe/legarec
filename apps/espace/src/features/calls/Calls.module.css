@@ -239,6 +239,16 @@
   flex-direction: column;
   gap: var(--sp-2h);
 }
+/* Whom and what, then what it asks for and the notes: one after the other, or beside each other where the height is short. */
+:is(.ask, .answer, .half) {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.half:is([hidden], :empty) {
+  display: none;
+}
 .fieldset {
   border: 0;
   margin: 0;
@@ -465,28 +475,13 @@
   }
 }
 @media (max-width: 1279px) {
-  .workspace:not([data-collapsed]) {
-    grid-template-columns: 16rem minmax(0, 1fr);
-    grid-template-areas: 'queue call' 'queue sheet' 'queue debtor' 'queue tools';
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-  }
   .journal {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* One column, wide enough: the telephones beside the e-mails. */
-@media (min-width: 768px) and (max-width: 1023px) {
-  .coordinates {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .coordinates > :not(.group) {
-    grid-column: 1 / -1;
-  }
-}
 /* A small screen: the queue folded on one line, then the call and its sheet at once. */
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .workspace,
-  .workspace:not([data-collapsed]),
   .workspace[data-collapsed] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'queue' 'call' 'sheet' 'debtor' 'tools';
@@ -540,10 +535,12 @@
   }
 }
 /* The desktop application (25/12/2026): the queue, the sheet, the tools and the coordinates each scroll under the bar of the call. */
-@media (min-width: 1280px) {
+@media (min-width: 768px) {
   :global(html[data-frame]) .workspace {
     align-items: stretch;
-    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  }
+  :global(html[data-frame]) .workspace[data-place='all'] {
+    grid-template-rows: auto fit-content(50%) minmax(0, 1fr);
   }
   :global(html[data-frame]) .workspace > :is(.queue, .tools, .coordinates) {
     min-height: 0;
@@ -578,4 +575,260 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+/* A laptop (27/12/2026): the sheet, and beside it one part at a time, under its tab. */
+.workspace[data-place='aside'] {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-areas: 'call call' 'sheet parts' 'sheet part';
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+/* A smaller window: the sheet is a tab as well, and those tabs are the ones of the page. */
+.workspace[data-place='tabs'] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'call' 'part';
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.parts {
+  grid-area: parts;
+  min-width: 0;
+}
+.workspace:not([data-place='all']) > :is(.queue, .tools, .coordinates) {
+  grid-area: part;
+}
+.workspace[data-place='tabs'] > .panel {
+  grid-area: part;
+}
+.workspace > [hidden] {
+  display: none;
+}
+@media (min-width: 768px) {
+  /* Who, the time, the announcement and the buttons: two lines in all. */
+  .workspace > .call {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-4);
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .workspace > .call > :not(.line, .callFoot) {
+    flex: 1 0 100%;
+  }
+  .workspace :is(.line, .callFoot) {
+    display: contents;
+  }
+  .workspace .identity {
+    flex-basis: 11rem;
+  }
+  .workspace .facts {
+    gap: var(--sp-1) var(--sp-4);
+  }
+  .workspace .announce {
+    order: 1;
+    flex: 0 1 15rem;
+  }
+  .workspace .way {
+    order: 1;
+    flex: 0 1 11rem;
+  }
+  .workspace .controls {
+    order: 2;
+    flex: 0 1 auto;
+    display: flex;
+    margin-left: auto;
+  }
+}
+.workspace:not([data-place='all']) .panelHead {
+  padding: var(--sp-2) var(--sp-4);
+}
+.workspace:not([data-place='all']) .panelBody {
+  padding: var(--sp-3) var(--sp-4);
+  gap: var(--sp-3);
+}
+.workspace:not([data-place='all']) :is(.ask, .answer, .half) {
+  gap: var(--sp-3);
+}
+.workspace:not([data-place='all']) .outcomes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.workspace:not([data-place='all']) .outcome {
+  min-height: 34px;
+  padding-block: var(--sp-1);
+}
+.workspace:not([data-place='all']) .toolBody {
+  padding: var(--sp-3) var(--sp-4);
+}
+@container (min-width: 34rem) {
+  .workspace:not([data-place='all']) .panelBody {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-content: start;
+    gap: var(--sp-3) var(--sp-5);
+  }
+  .workspace:not([data-place='all']) .panelBody > :not(.ask, .answer) {
+    grid-column: 1 / -1;
+  }
+  /* What follows beside the button that saves. */
+  .workspace:not([data-place='all']) .panelFoot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-4);
+    padding-block: var(--sp-2);
+  }
+  .workspace:not([data-place='all']) .panelFoot > :not(.next, button) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+/* Short of height: the same words on fewer lines. */
+.short {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.short > .why {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.slot {
+  display: flex;
+  flex: none;
+  gap: var(--sp-2);
+}
+.ai {
+  display: flex;
+  gap: var(--sp-2);
+  color: var(--violet-fg);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+.ai > svg {
+  flex: none;
+}
+.workspace:not([data-place='all']) .outcome {
+  gap: var(--sp-1h);
+  padding-inline: var(--sp-2);
+}
+.workspace:not([data-place='all']) .box2 {
+  gap: var(--sp-2);
+  padding: var(--sp-2h) var(--sp-3);
+}
+.workspace:not([data-place='all']) .next {
+  padding: var(--sp-1h) var(--sp-2h);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+/* Its name is that of its tab: still read. */
+.workspace:not([data-place='all']) .queue [data-slot='card-header'],
+.workspace[data-place='tabs'] .panelHead:not(:has([role='status'])) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.workspace:not([data-place='all']) > :is(.queue, .panel) {
+  position: relative;
+}
+.workspace:not([data-place='all']) .find {
+  padding: var(--sp-2);
+}
+.workspace:not([data-place='all']) .queue li {
+  padding-block: 0;
+}
+.workspace:not([data-place='all']) .queue li > button[data-line] {
+  padding-block: var(--sp-1h);
+}
+.workspace:not([data-place='all']) .box2 > :first-child:not(label, .half),
+.workspace:not([data-place='all']) .box2 > .half:first-child > :first-child {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2) var(--sp-3);
+}
+.workspace:not([data-place='all']) .box2 button:not([role]) {
+  min-height: 26px;
+  padding-inline: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+.workspace .coordinate {
+  gap: var(--sp-0h);
+  padding: var(--sp-1h) var(--sp-3);
+}
+.workspace .coordinate > :first-child > :first-child {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+}
+@media (min-width: 768px) {
+  .workspace .toolBody li:not(:last-child) {
+    padding-bottom: var(--sp-2);
+  }
+  .workspace > .coordinates {
+    gap: var(--sp-2) var(--sp-4);
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .workspace > .coordinates > .group {
+    gap: var(--sp-1h);
+  }
+  /* The number, what it is, and whether it is good: one line. */
+  .workspace .coordinate > :first-child {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .workspace .coordinate > :last-child {
+    gap: 0 var(--sp-2h);
+  }
+}
+@container (min-width: 44rem) {
+  .workspace[data-place='tabs'] .panelBody {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+  .workspace[data-place='tabs'] .outcomes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .workspace[data-place='tabs'] > .coordinates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+  }
+  .workspace[data-place='tabs'] > .coordinates > :not(.group) {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1400px) {
+  .workspace .identity {
+    flex-basis: 22rem;
+  }
+}
+/* The filters and the search of the queue share a line where it is as wide as the page. */
+.finds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.finds > :last-child {
+  flex: 1 1 14rem;
+}
+.workspace[data-place='tabs'] .panelBody {
+  padding-block: var(--sp-2);
+  row-gap: var(--sp-2);
+}
+.workspace[data-place='tabs'] :is(.ask, .answer, .half) {
+  gap: var(--sp-2);
+}
+.workspace:not([data-place='all']) .keypad button {
+  min-height: 34px;
+  height: auto;
+}
+.workspace[data-place='tabs'] .box2 {
+  padding-block: var(--sp-1h);
+}
+.workspace[data-place='tabs'] .box2 > .half {
+  gap: var(--sp-1h);
 }

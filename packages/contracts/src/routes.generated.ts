@@ -1824,6 +1824,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/credit-notes/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreditNotesController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/credit-notes/drafts": {
         parameters: {
             query?: never;
@@ -1882,6 +1898,22 @@ export interface paths {
         get: operations["BillingController_statistics"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/billing/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BillingController_preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9756,6 +9788,28 @@ export interface operations {
             };
         };
     };
+    CreditNotesController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        html: string;
+                        missing: string[];
+                    };
+                };
+            };
+        };
+    };
     CreditNotesController_create: {
         parameters: {
             query?: never;
@@ -10004,6 +10058,28 @@ export interface operations {
                             collected: number;
                             due: number;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    BillingController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        html: string;
+                        missing: string[];
                     };
                 };
             };

@@ -1,14 +1,20 @@
-import { creditNotesData, REQUEST_BODIES, type CreditNoteFollowUp, type CreditNoteScope } from '@legarec/contracts';
+import { billingPreview, type BillingPreview, creditNotesData, REQUEST_BODIES, type CreditNoteFollowUp, type CreditNoteScope } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { StaffOrDelegate } from '../../platform/access/access';
 import { Database } from '../../platform/database/database';
-import { forbidden } from '../../platform/errors/api-error';
+import { forbidden, notFound } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
+import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
+import { RateLimits } from '../../platform/limits/rate-limits';
+import type { StaffActor } from '../cases/cases.service';
 import { nextPayoutDay } from '../partners/payouts';
 import { SettingValues } from '../settings/values';
+import { TemplateEngine } from '../templates/engine';
+import { previewCreditNote } from './billing-preview';
+import { BILLING_PREVIEWS } from './billing.controller';
 import { firmToIssue } from './firm';
 
 const bodies = REQUEST_BODIES.staff;
@@ -30,7 +36,11 @@ const linesOf = (lines: { lineId: string; net: number }[]) => JSON.stringify(lin
 @Controller('staff/credit-notes')
 @StaffOrDelegate('ADMINISTRATIVE', 'DIRECTOR')
 export class CreditNotesController {
-  constructor(@Inject(Database) private readonly database: Database) {}
+  constructor(
+    @Inject(Database) private readonly database: Database,
+    @Inject(RateLimits) private readonly limits: RateLimits,
+    @Inject(TemplateEngine) private readonly engine: TemplateEngine,
+  ) {}
 
   @Get()
   @ApiOkResponse({ standardSchema: creditNotesData })
@@ -102,6 +112,20 @@ export class CreditNotesController {
         ${linesOf(body.lines)}::jsonb, ${body.reason}, ${body.followUp}::credit_note_follow_up, ${body.expectedLeft}::bigint, ${body.draftId}::uuid,
         ${JSON.stringify(firm)}::jsonb, ${body.templateId ?? null})`;
     return made!;
+  }
+
+  /** The credit note as it would be issued now (27/12/2026), written by what writes its PDF; nothing is kept nor numbered. */
+  @Post('preview')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: billingPreview })
+  async preview(@Body({ schema: bodies['POST /credit-notes/preview'] }) body: In<'POST /credit-notes/preview'>): Promise<BillingPreview> {
+    const tx = this.database.tx;
+    await this.limits.take(BILLING_PREVIEWS, (currentActor() as StaffActor).userId);
+    // Read as the list is: PostgreSQL refuses whoever may not, and an invoice with nothing left is not among them.
+    const [{ data }] = (await tx.$queryRaw<{ data: Read }[]>`SELECT app.credit_notes() AS data`) as [{ data: Read }];
+    const invoice = data.invoices.find((item) => item.id === body.invoiceId);
+    if (!invoice) throw notFound();
+    return previewCreditNote(tx, this.engine, body, invoice, dayOf(new Date()));
   }
 
   @Post('drafts')

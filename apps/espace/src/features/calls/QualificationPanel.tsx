@@ -17,7 +17,7 @@ import {
   type CallTarget,
   type CallDisputeReason,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Case, Champ, ChampNombre, Identifiant, SuggestionIA, useConfirm, BoutonLibre } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Case, Champ, ChampNombre, Icone, Identifiant, Onglets, SuggestionIA, useConfirm, BoutonLibre } from '@legarec/ui';
 import { useContext, useEffect, useImperativeHandle, useRef, useState, type Dispatch, type Ref } from 'react';
 import { ApiError } from '../../app/api';
 import { CallsDemo, CallsNoApi, useCallsChange } from './callsDemo';
@@ -25,6 +25,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { clock, qualificationErrors, type CallEvent, type CallState } from './callMachine';
 import css from './Calls.module.css';
 import { Coordinates } from './Coordinates';
+import type { Place } from './usePlace';
 
 export interface QualificationHandle {
   save: () => void;
@@ -79,11 +80,30 @@ interface Props {
   /** The announcement of the recording, from the panel; confirmed after the call, « Résumer » is offered. */
   onAnnounce: () => void;
   onDial: (value: string) => void;
+  place: Place;
+  /** Where the room is short, the sheet or the coordinates are under a tab: hidden, they keep what was typed. */
+  hidden?: boolean;
+  coordinatesHidden?: boolean;
   /** `sent` is true when a message left: the sheet can no longer be undone. */
   onSaved: (label: string, sent: boolean) => void;
 }
 
-export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterCall, summaryAsked, onSummarize, onAnnounce, onDial, onSaved }: Props) {
+export function QualificationPanel({
+  ref,
+  target,
+  state,
+  dispatch,
+  acw,
+  aiAfterCall,
+  summaryAsked,
+  onSummarize,
+  onAnnounce,
+  onDial,
+  place,
+  hidden,
+  coordinatesHidden,
+  onSaved,
+}: Props) {
   const change = useCallsChange();
   // 3CX without an API key, the licence of 4 extensions (19/12/2026), as the demonstration shows it (mock-up of 13/12/2026):
   // the code stays in Legarec. In the demonstration only, the transcription and the summary come after the call, with the
@@ -113,6 +133,8 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
   // Unticked by default (07/12/2026, question 386): a refusal of the recap refuses the whole sheet.
   const [recap, setRecap] = useState(false);
   const [editing, setEditing] = useState(false);
+  // Short of height, what the result asks for and the notes are under two tabs: neither has to be scrolled to.
+  const [part, setPart] = useState<'details' | 'payment' | 'notes'>('details');
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -147,17 +169,19 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
   const details = useRef<HTMLFieldSetElement>(null);
   // What the result asks for is under it: in sight at once, also when it is chosen by its key.
   useEffect(() => {
-    if (state.outcome) details.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-  }, [state.outcome]);
+    if (state.outcome && place === 'all') details.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }, [state.outcome, place]);
   const pick = (index: number) => {
     const item = CALL_OUTCOMES[index];
     if (!item) return;
     dispatch({ type: 'outcome', outcome: item.code });
+    setPart('details');
     setTried(false);
   };
   const save = async () => {
     if (errors.length > 0 || !state.outcome || saving) {
       setTried(true);
+      setPart('details');
       return;
     }
     const sheet: CallQualification = {
@@ -279,9 +303,11 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
     WRONG_NUMBER: 'appeler un autre numéro du débiteur, ou en trouver un vous-même et l’ajouter avec « Saisir le bon numéro ».',
   };
 
+  const split = place !== 'all' && !!state.outcome && state.outcome !== 'NO_ANSWER';
+  const paid = split && state.outcome === 'PROMISE_TO_PAY';
   return (
     <>
-      <section aria-labelledby="qualif-titre" className={`${layout.card} ${css.panel}`}>
+      <section aria-labelledby="qualif-titre" hidden={hidden} className={`${layout.card} ${css.panel}`}>
         <div className={css.panelHead}>
           <div className={layout.between}>
             <h2 id="qualif-titre" className={css.h2}>
@@ -376,169 +402,198 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
               </div>
             </SuggestionIA>
           )}
-          <Champ
-            label="1. Interlocuteur"
-            type="select"
-            value={who}
-            options={[
-              { value: 'main', label: `${fullName(target.contact)} · ${target.role}` },
-              { value: 'other', label: "Autre personne de l'entreprise" },
-              { value: 'desk', label: 'Standard / accueil' },
-              { value: 'none', label: 'Personne non identifiée' },
-            ]}
-            onChange={setWho}
-          />
-          {who === 'other' && <Champ label="Nom de l'interlocuteur" value={otherName} placeholder="Nom et prénom" onChange={setOtherName} />}
-          <fieldset ref={details} className={css.fieldset}>
-            <legend>
-              2. Résultat de l&apos;appel <span className={layout.hint}>· touches 1 à 8</span>
-            </legend>
-            <div className={css.outcomes}>
-              {CALL_OUTCOMES.map((item, index) => (
-                <BoutonLibre key={item.code} aria-pressed={state.outcome === item.code} className={css.outcome} onClick={() => pick(index)}>
-                  <kbd>{index + 1}</kbd>
-                  <span>{item.button ?? item.label}</span>
-                </BoutonLibre>
-              ))}
-            </div>
-          </fieldset>
-          {state.outcome === 'PROMISE_TO_PAY' && (
-            <div className={css.box2}>
-              <div className={layout.form}>
-                <ChampNombre
-                  label="Montant promis"
-                  kind="amount"
-                  min={0}
-                  suffix="€"
-                  value={promise}
-                  error={tried && !amount ? 'Indiquez le montant promis.' : undefined}
-                  onChange={setPromise}
-                />
-                <Champ label="Date de paiement" type="date" value={promiseDate} onChange={setPromiseDate} />
-              </div>
-              <div className={layout.chips}>
-                {first && (
-                  <BoutonLibre className={layout.chip} onClick={() => setPromise(typedAmount(first.amount))}>
-                    Facture <Identifiant value={first.number} /> · {formatCents(first.amount)}
-                  </BoutonLibre>
-                )}
-                <BoutonLibre className={layout.chip} onClick={() => setPromise(typedAmount(Math.round(target.amount / 2)))}>
-                  La moitié · {formatCents(Math.round(target.amount / 2))}
-                </BoutonLibre>
-                <BoutonLibre className={layout.chip} onClick={() => setPromise(typedAmount(target.amount))}>
-                  Totalité · {formatCents(target.amount)}
-                </BoutonLibre>
-              </div>
-              <Champ
-                label="Moyen de paiement"
-                type="select"
-                value={method}
-                options={[
-                  { value: 'TRANSFER', label: 'Virement' },
-                  { value: 'CHEQUE', label: 'Chèque' },
-                ]}
-                onChange={(value) => setMethod(value as 'TRANSFER' | 'CHEQUE')}
-              />
-              <div role="group" aria-label="Factures concernées" className={layout.tightStack}>
-                <span className={layout.muted}>Factures concernées</span>
-                {target.invoices.map((invoice) => (
-                  <Case
-                    key={invoice.number}
-                    checked={invoices.includes(invoice.number)}
-                    label={`${invoice.number} · échue le ${formatDate(invoice.due).slice(0, 5)} · ${formatCents(invoice.amount)}`}
-                    identifiers={[invoice.number]}
-                    onToggle={(on) => setInvoices(on ? [...invoices, invoice.number] : invoices.filter((item) => item !== invoice.number))}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-          {state.outcome === 'PAYMENT_PLAN' && (
-            <div className={css.box2}>
-              <Champ label="Mensualités souhaitées" type="select" value={months} options={['3', '6', '8', '12']} onChange={setMonths} />
-              <span>
-                {months} mensualités de {formatCents(plan)} pour {formatCents(target.amount)}
-              </span>
-              <span className={Number(months) > target.planMonths ? layout.danger : layout.success}>
-                {Number(months) > target.planMonths
-                  ? `Plus de ${target.planMonths} mois : validation d’un responsable puis accord du créancier.`
-                  : 'Dans la limite autorisée : envoi direct au débiteur.'}
-              </span>
-            </div>
-          )}
-          {state.outcome === 'CALLBACK' && (
-            <div className={css.box2}>
-              <div className={layout.chips}>
-                {RECALLS.map(([id, label]) => (
-                  <BoutonLibre key={id} className={layout.chip} aria-pressed={recall === id} onClick={() => setRecall(id)}>
-                    {label}
-                  </BoutonLibre>
-                ))}
-              </div>
-              <span>
-                {/* « Autre date » plans nothing: the date is chosen in the agenda. */}
-                Rappel prévu : <strong>{recallText}</strong>
-                {recall !== 'custom' && <> · ajouté à votre file et à l&apos;agenda</>}
-              </span>
-            </div>
-          )}
-          {state.outcome === 'DISPUTE' && (
-            <div className={css.box2}>
-              <Champ label="Motif de la contestation" type="select" value={reason} options={[...CALL_DISPUTE_REASONS]} onChange={setReason} />
-              <Case label="Suspendre les relances automatiques le temps de l'analyse" checked={suspend} onToggle={setSuspend} />
-              <Case
-                label="Demander l'avis du créancier dans son espace"
-                checked={asking}
-                disabled={accounts === 0}
-                description={accounts === 0 ? 'Aucun compte actif dans l’espace de ce créancier : personne ne pourrait lire la demande.' : undefined}
-                onToggle={setAskCreditor}
-              />
-            </div>
-          )}
-          {state.outcome === 'ALREADY_PAID' && (
-            <div className={css.box2}>
-              <div className={layout.form}>
-                <Champ label="Payé le" type="date" value={paidOn} onChange={setPaidOn} />
-                <Champ
-                  label="Référence du paiement"
-                  value={paymentReference}
-                  placeholder="N° de virement, chèque…"
-                  error={tried && !paymentReference.trim() ? 'Indiquez la référence.' : undefined}
-                  onChange={setPaymentReference}
-                />
-              </div>
-            </div>
-          )}
-          {state.outcome === 'ABSENT' && (
-            <div className={css.box2}>
-              <Case label="Message vocal laissé (sans mention du montant ni de la dette)" checked={voicemail} onToggle={setVoicemail} />
-              <Case label="Envoyer un SMS avec le lien de l’espace paiement au mobile" checked={smsLink} onToggle={setSmsLink} />
-            </div>
-          )}
-          {state.outcome === 'WRONG_NUMBER' && (
-            <Alerte
-              tone="neutral"
-              compact
-              text="Marquez le numéro appelé comme invalide dans « Coordonnées du débiteur ». Saisissez le bon numéro s'il vous a été donné, ou choisissez un autre numéro du débiteur."
+          <div className={css.ask}>
+            <Champ
+              label="1. Interlocuteur"
+              type="select"
+              value={who}
+              options={[
+                { value: 'main', label: `${fullName(target.contact)} · ${target.role}` },
+                { value: 'other', label: "Autre personne de l'entreprise" },
+                { value: 'desk', label: 'Standard / accueil' },
+                { value: 'none', label: 'Personne non identifiée' },
+              ]}
+              onChange={setWho}
             />
-          )}
-          <Champ label="Notes d'appel" type="textarea" rows={3} value={notes} onChange={setNotes} />
-          <Case
-            label={
-              state.outcome === 'PROMISE_TO_PAY'
-                ? 'Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace paiement'
-                : 'Envoyer un récapitulatif de l’échange par e-mail'
-            }
-            checked={recapping}
-            disabled={!!recapBlocked}
-            description={recapBlocked ?? (recapTo ? `Depuis votre boîte e-mail, à ${emailText(recapTo)}, après confirmation.` : undefined)}
-            onToggle={setRecap}
-          />
-          {!noKey && aiMode === 'waiting' && (
-            <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
-              <p className={layout.body}>Une fois l’appel terminé, « Résumer » demande sa transcription et son résumé à l’assistant.</p>
-            </SuggestionIA>
-          )}
+            {who === 'other' && <Champ label="Nom de l'interlocuteur" value={otherName} placeholder="Nom et prénom" onChange={setOtherName} />}
+            <fieldset ref={details} className={css.fieldset}>
+              <legend>
+                2. Résultat de l&apos;appel <span className={layout.hint}>· touches 1 à 8</span>
+              </legend>
+              <div className={css.outcomes}>
+                {CALL_OUTCOMES.map((item, index) => (
+                  <BoutonLibre key={item.code} aria-pressed={state.outcome === item.code} className={css.outcome} onClick={() => pick(index)}>
+                    <kbd>{index + 1}</kbd>
+                    <span>{item.button ?? item.label}</span>
+                  </BoutonLibre>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+          <div className={css.answer}>
+            {split && (
+              <Onglets
+                label="Détail du résultat et notes"
+                items={[
+                  { label: outcome?.button ?? outcome?.label ?? '', selected: part === 'details', pick: () => setPart('details') },
+                  // How and for which invoices: apart, so that a promise is read without scrolling.
+                  ...(paid ? [{ label: 'Paiement', selected: part === 'payment', pick: () => setPart('payment') }] : []),
+                  { label: paid ? 'Notes' : 'Notes et e-mail', selected: part === 'notes', pick: () => setPart('notes') },
+                ]}
+              />
+            )}
+            <div className={css.half} hidden={split && part === 'notes'}>
+              {state.outcome === 'PROMISE_TO_PAY' && (
+                <div className={css.box2}>
+                  <div className={css.half} hidden={split && part !== 'details'}>
+                    <div className={layout.form}>
+                      <ChampNombre
+                        label="Montant promis"
+                        kind="amount"
+                        min={0}
+                        suffix="€"
+                        value={promise}
+                        error={tried && !amount ? 'Indiquez le montant promis.' : undefined}
+                        onChange={setPromise}
+                      />
+                      <Champ label="Date de paiement" type="date" value={promiseDate} onChange={setPromiseDate} />
+                    </div>
+                    <div className={layout.chips}>
+                      {first && (
+                        <BoutonLibre className={layout.chip} onClick={() => setPromise(typedAmount(first.amount))}>
+                          Facture <Identifiant value={first.number} /> · {formatCents(first.amount)}
+                        </BoutonLibre>
+                      )}
+                      <BoutonLibre className={layout.chip} onClick={() => setPromise(typedAmount(Math.round(target.amount / 2)))}>
+                        La moitié · {formatCents(Math.round(target.amount / 2))}
+                      </BoutonLibre>
+                      <BoutonLibre className={layout.chip} onClick={() => setPromise(typedAmount(target.amount))}>
+                        Totalité · {formatCents(target.amount)}
+                      </BoutonLibre>
+                    </div>
+                  </div>
+                  <div className={css.half} hidden={split && part !== 'payment'}>
+                    <Champ
+                      label="Moyen de paiement"
+                      type="select"
+                      value={method}
+                      options={[
+                        { value: 'TRANSFER', label: 'Virement' },
+                        { value: 'CHEQUE', label: 'Chèque' },
+                      ]}
+                      onChange={(value) => setMethod(value as 'TRANSFER' | 'CHEQUE')}
+                    />
+                    <div role="group" aria-label="Factures concernées" className={layout.tightStack}>
+                      <span className={layout.muted}>Factures concernées</span>
+                      {target.invoices.map((invoice) => (
+                        <Case
+                          key={invoice.number}
+                          checked={invoices.includes(invoice.number)}
+                          label={`${invoice.number} · échue le ${formatDate(invoice.due).slice(0, 5)} · ${formatCents(invoice.amount)}`}
+                          identifiers={[invoice.number]}
+                          onToggle={(on) => setInvoices(on ? [...invoices, invoice.number] : invoices.filter((item) => item !== invoice.number))}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+              {state.outcome === 'PAYMENT_PLAN' && (
+                <div className={css.box2}>
+                  <Champ label="Mensualités souhaitées" type="select" value={months} options={['3', '6', '8', '12']} onChange={setMonths} />
+                  <span>
+                    {months} mensualités de {formatCents(plan)} pour {formatCents(target.amount)}
+                  </span>
+                  <span className={Number(months) > target.planMonths ? layout.danger : layout.success}>
+                    {Number(months) > target.planMonths
+                      ? `Plus de ${target.planMonths} mois : validation d’un responsable puis accord du créancier.`
+                      : 'Dans la limite autorisée : envoi direct au débiteur.'}
+                  </span>
+                </div>
+              )}
+              {state.outcome === 'CALLBACK' && (
+                <div className={css.box2}>
+                  <div className={layout.chips}>
+                    {RECALLS.map(([id, label]) => (
+                      <BoutonLibre key={id} className={layout.chip} aria-pressed={recall === id} onClick={() => setRecall(id)}>
+                        {label}
+                      </BoutonLibre>
+                    ))}
+                  </div>
+                  <span>
+                    {/* « Autre date » plans nothing: the date is chosen in the agenda. */}
+                    Rappel prévu : <strong>{recallText}</strong>
+                    {recall !== 'custom' && <> · ajouté à votre file et à l&apos;agenda</>}
+                  </span>
+                </div>
+              )}
+              {state.outcome === 'DISPUTE' && (
+                <div className={css.box2}>
+                  <Champ label="Motif de la contestation" type="select" value={reason} options={[...CALL_DISPUTE_REASONS]} onChange={setReason} />
+                  <Case label="Suspendre les relances automatiques le temps de l'analyse" checked={suspend} onToggle={setSuspend} />
+                  <Case
+                    label="Demander l'avis du créancier dans son espace"
+                    checked={asking}
+                    disabled={accounts === 0}
+                    description={accounts === 0 ? 'Aucun compte actif dans l’espace de ce créancier : personne ne pourrait lire la demande.' : undefined}
+                    onToggle={setAskCreditor}
+                  />
+                </div>
+              )}
+              {state.outcome === 'ALREADY_PAID' && (
+                <div className={css.box2}>
+                  <div className={layout.form}>
+                    <Champ label="Payé le" type="date" value={paidOn} onChange={setPaidOn} />
+                    <Champ
+                      label="Référence du paiement"
+                      value={paymentReference}
+                      placeholder="N° de virement, chèque…"
+                      error={tried && !paymentReference.trim() ? 'Indiquez la référence.' : undefined}
+                      onChange={setPaymentReference}
+                    />
+                  </div>
+                </div>
+              )}
+              {state.outcome === 'ABSENT' && (
+                <div className={css.box2}>
+                  <Case label="Message vocal laissé (sans mention du montant ni de la dette)" checked={voicemail} onToggle={setVoicemail} />
+                  <Case label="Envoyer un SMS avec le lien de l’espace paiement au mobile" checked={smsLink} onToggle={setSmsLink} />
+                </div>
+              )}
+              {state.outcome === 'WRONG_NUMBER' && (
+                <Alerte
+                  tone="neutral"
+                  compact
+                  text="Marquez le numéro appelé comme invalide dans « Coordonnées du débiteur ». Saisissez le bon numéro s'il vous a été donné, ou choisissez un autre numéro du débiteur."
+                />
+              )}
+            </div>
+            <div className={css.half} hidden={split && part !== 'notes'}>
+              <Champ label="Notes d'appel" type="textarea" rows={{ all: 3, aside: 4, tabs: 2 }[place]} value={notes} onChange={setNotes} />
+              <Case
+                label={
+                  state.outcome === 'PROMISE_TO_PAY'
+                    ? 'Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace paiement'
+                    : 'Envoyer un récapitulatif de l’échange par e-mail'
+                }
+                checked={recapping}
+                disabled={!!recapBlocked}
+                description={recapBlocked ?? (recapTo ? `Depuis votre boîte e-mail, à ${emailText(recapTo)}, après confirmation.` : undefined)}
+                onToggle={setRecap}
+              />
+              {!noKey && aiMode === 'waiting' && place !== 'all' && (
+                <span className={css.ai}>
+                  <Icone icon="sparkle" size={14} />
+                  <span>Une fois l’appel terminé, « Résumer » demande sa transcription et son résumé à l’assistant.</span>
+                </span>
+              )}
+              {!noKey && aiMode === 'waiting' && place === 'all' && (
+                <SuggestionIA title="Assistant IA · après l’appel" note="Proposé par l’IA, à vérifier. Rien n’est enregistré sans votre validation.">
+                  <p className={layout.body}>Une fois l’appel terminé, « Résumer » demande sa transcription et son résumé à l’assistant.</p>
+                </SuggestionIA>
+              )}
+            </div>
+          </div>
         </div>
         <div className={css.panelFoot}>
           {/* What follows, always in view above the button that saves (26/12/2026). */}
@@ -555,7 +610,8 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
               text={`La fiche n’a pas été enregistrée : ${refusal}. Vos saisies sont conservées : vérifiez-les, puis enregistrez de nouveau.`}
             />
           )}
-          {outcome && (
+          {/* Short of height, the sheet itself says it: the result, the person, the code. */}
+          {outcome && place === 'all' && (
             <span className={layout.hint}>
               Récapitulatif : {outcome.label.toLowerCase()} · {shownContact} · durée {clock(state.secs)}
               {noKey
@@ -567,7 +623,7 @@ export function QualificationPanel({ ref, target, state, dispatch, acw, aiAfterC
         </div>
       </section>
       {/* A part of the sheet, in its own card: under the script, or under the sheet on a small screen. */}
-      <Coordinates target={target} onEditing={setEditing} onDial={onDial} openPhone={state.outcome === 'WRONG_NUMBER'} />
+      <Coordinates target={target} onEditing={setEditing} onDial={onDial} openPhone={state.outcome === 'WRONG_NUMBER'} hidden={coordinatesHidden} />
     </>
   );
 }

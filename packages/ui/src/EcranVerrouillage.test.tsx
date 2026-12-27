@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EcranVerrouillage, type ReponseDeverrouillage } from './EcranVerrouillage';
@@ -6,6 +6,7 @@ import { axeViolations, renderUi } from './testing';
 
 /** 14 h 05 in Paris. */
 const LOCKED_AT = '2026-12-13T13:05:00.000Z';
+const GROUP = 'Bonjour Camille, tapez votre code à 4 chiffres.';
 const digits = () => [1, 2, 3, 4].map((index) => screen.getByLabelText(`Chiffre ${index} du code de verrouillage`));
 /** `lockedAt`: null when the screen is not told the time of the lock. */
 const show = (answers: ReponseDeverrouillage[], lockedAt: string | null = LOCKED_AT) => {
@@ -33,7 +34,7 @@ describe('EcranVerrouillage', () => {
 
   it('says when the espace was locked, in Paris time', () => {
     show([]);
-    const when = screen.getByText(/^Verrouillé le/u);
+    const when = screen.getByText(/^Verrouillé/u);
     expect(when).toHaveTextContent('Verrouillé le 13/12/2026 à 14 h 05');
     expect(when.querySelector('time')).toHaveAttribute('datetime', LOCKED_AT);
   });
@@ -42,7 +43,8 @@ describe('EcranVerrouillage', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-13T07:42:00.000Z'));
     show([], null);
-    expect(screen.getByText(/^Verrouillé le/u)).toHaveTextContent('Verrouillé le 13/12/2026 à 08 h 42');
+    // Locked today: the date is already over the card.
+    expect(screen.getByText(/^Verrouillé/u)).toHaveTextContent('Verrouillé à 08 h 42');
   });
 
   it('leaves nothing of the former page in the title of the tab', () => {
@@ -53,17 +55,15 @@ describe('EcranVerrouillage', () => {
 
   it('names the four boxes with their visible label, and tells what to type in them', () => {
     show([]);
-    expect(screen.getByText('Code de verrouillage')).toBeVisible();
-    expect(screen.getByRole('group', { name: 'Code de verrouillage' })).toHaveAccessibleDescription(
-      'Bonjour Camille. Saisissez votre code de verrouillage à 4 chiffres pour reprendre là où vous en étiez. Après 5 codes incorrects, la session se ferme.',
-    );
+    expect(screen.getByText(/^Bonjour Camille/u)).toBeVisible();
+    expect(screen.getByRole('group', { name: GROUP })).toHaveAccessibleDescription('Après 5 codes incorrects, la session se ferme.');
   });
 
   it('announces a wrong code with the attempts left, marks the boxes and empties them', async () => {
     show([{ ok: false, attemptsLeft: 3 }]);
     await userEvent.keyboard('1470');
     expect(await screen.findByRole('alert')).toHaveTextContent('Code incorrect. 3 essais restants avant la déconnexion.');
-    expect(screen.getByRole('group', { name: 'Code de verrouillage' })).toHaveAccessibleDescription('Code incorrect. 3 essais restants avant la déconnexion.');
+    expect(screen.getByRole('group', { name: GROUP })).toHaveAccessibleDescription('Code incorrect. 3 essais restants avant la déconnexion.');
     for (const input of digits()) {
       expect(input).toHaveValue('');
       expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -73,8 +73,7 @@ describe('EcranVerrouillage', () => {
 
   it('asks for the four digits when fewer are sent, and goes back to the first empty box', async () => {
     const { onUnlock } = show([]);
-    await userEvent.keyboard('25');
-    await userEvent.click(screen.getByRole('button', { name: 'Déverrouiller' }));
+    await userEvent.keyboard('25{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent('Saisissez les 4 chiffres de votre code.');
     expect(digits()[2]).toHaveFocus();
     expect(onUnlock).not.toHaveBeenCalled();
@@ -96,7 +95,7 @@ describe('EcranVerrouillage', () => {
   it('signs out, for someone else or for the person who forgot the code', async () => {
     const { onSignOut, onUnlock } = show([]);
     expect(screen.getByText(/^Code oublié \?/u)).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Reconnectez-vous avec votre mot de passe' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Utiliser le mot de passe' }));
     await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
     expect(onSignOut).toHaveBeenCalledTimes(2);
     expect(onUnlock).not.toHaveBeenCalled();
@@ -137,6 +136,31 @@ describe('EcranVerrouillage', () => {
     expect(onUnlock).toHaveBeenCalledExactlyOnceWith('2580');
   });
 
+  it('takes the top row of a French keyboard without Maj, and the keypad without Verr. Num.', async () => {
+    const { onUnlock } = show([]);
+    const press = (key: string, code: string, more = {}) => fireEvent.keyDown(document.activeElement!, { key, code, ...more });
+    press('é', 'Digit2');
+    press('(', 'Digit5');
+    // A key held down, or a shortcut, is no digit.
+    press('(', 'Digit5', { repeat: true });
+    press('8', 'Digit8', { ctrlKey: true });
+    press('ArrowUp', 'Numpad8');
+    expect(onUnlock).not.toHaveBeenCalled();
+    press('Insert', 'Numpad0');
+    expect(onUnlock).toHaveBeenCalledExactlyOnceWith('2580');
+  });
+
+  it('takes the digits typed after a click beside the boxes, and the focus when the window is found again', async () => {
+    const { onUnlock } = show([]);
+    act(() => (document.activeElement as HTMLElement).blur());
+    expect(document.body).toHaveFocus();
+    act(() => void window.dispatchEvent(new Event('focus')));
+    expect(digits()[0]).toHaveFocus();
+    act(() => (document.activeElement as HTMLElement).blur());
+    await userEvent.keyboard('2580');
+    expect(onUnlock).toHaveBeenCalledExactlyOnceWith('2580');
+  });
+
   it('sends a code pasted at once, its digits only, wherever it is pasted', async () => {
     const { onUnlock } = show([]);
     await userEvent.click(digits()[2]!);
@@ -165,13 +189,13 @@ describe('EcranVerrouillage', () => {
     }
   });
 
-  it('is a single stop for Tab: from the code straight to « Déverrouiller »', async () => {
+  it('is a single stop for Tab: from the code straight to the ways out', async () => {
     show([]);
     expect(digits().filter((input) => input.tabIndex === 0)).toEqual([digits()[0]]);
     await userEvent.keyboard('25');
     expect(digits().filter((input) => input.tabIndex === 0)).toEqual([digits()[2]]);
     await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Déverrouiller' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Utiliser le mot de passe' })).toHaveFocus();
     await userEvent.tab({ shift: true });
     expect(digits()[2]).toHaveFocus();
   });
@@ -186,7 +210,7 @@ describe('EcranVerrouillage', () => {
     expect(screen.getByText('Vérification du code…').closest('[aria-live="polite"]')).not.toBeNull();
     expect(digits()[3]).toHaveFocus();
     expect(digits()[3]).toHaveAttribute('readonly');
-    expect(screen.getByRole('button', { name: 'Déverrouiller' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('group', { name: GROUP })).toHaveAttribute('aria-busy', 'true');
     await userEvent.keyboard('{Enter}5');
     expect(onUnlock).toHaveBeenCalledOnce();
     await act(async () => answer({ ok: false, attemptsLeft: 3 }));
@@ -199,11 +223,10 @@ describe('EcranVerrouillage', () => {
     show([{ ok: false, attemptsLeft: 2 }]);
     await userEvent.keyboard('1470');
     const alert = await screen.findByRole('alert');
-    const group = screen.getByRole('group', { name: 'Code de verrouillage' });
+    const group = screen.getByRole('group', { name: GROUP });
     expect(group.getAttribute('aria-describedby')).toBe(alert.id);
-    // Right under the boxes, before « Déverrouiller ».
+    // Right under the boxes.
     expect(group.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(alert.compareDocumentPosition(screen.getByRole('button', { name: 'Déverrouiller' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Typing again keeps the attempts left in sight.
     await userEvent.keyboard('25');
     expect(screen.getByRole('alert')).toHaveTextContent('Code incorrect. 2 essais restants avant la déconnexion.');
@@ -222,23 +245,23 @@ describe('EcranVerrouillage', () => {
     // 14 h 32 in Paris, 27 minutes after the lock.
     vi.setSystemTime(new Date('2026-12-13T13:32:00.000Z'));
     show([]);
-    expect(screen.getByText(/^Verrouillé le/u)).toHaveTextContent('Verrouillé le 13/12/2026 à 14 h 05, il y a 27 min');
+    expect(screen.getByText(/^Verrouillé/u)).toHaveTextContent('Verrouillé à 14 h 05, il y a 27 min');
     expect(screen.getByText('14 h 32')).toBeVisible();
     expect(screen.getByText('Dimanche 13 décembre 2026')).toBeVisible();
     act(() => {
       vi.advanceTimersByTime(60_000);
     });
-    expect(screen.getByText(/^Verrouillé le/u)).toHaveTextContent('il y a 28 min');
+    expect(screen.getByText(/^Verrouillé/u)).toHaveTextContent('il y a 28 min');
     expect(screen.getByText('14 h 33')).toBeVisible();
     act(() => {
       vi.advanceTimersByTime(60 * 60_000);
     });
-    expect(screen.getByText(/^Verrouillé le/u)).toHaveTextContent('il y a 1 h 28');
+    expect(screen.getByText(/^Verrouillé/u)).toHaveTextContent('il y a 1 h 28');
   });
 
   it('says « il y a moins d’une minute » as the screen appears', () => {
     show([], null);
-    expect(screen.getByText(/^Verrouillé le/u)).toHaveTextContent('il y a moins d’une minute');
+    expect(screen.getByText(/^Verrouillé/u)).toHaveTextContent('il y a moins d’une minute');
   });
 
   it('has no accessibility violation, a refused code included', async () => {

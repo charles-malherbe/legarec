@@ -1288,6 +1288,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
     // The identity of the firm is still between brackets in the test set: nothing is issued.
     expect: only({ director: 409, manager: 409, developer: 409 }),
   },
+  // The document being typed, as it would be issued (27/12/2026): the rights of its issuance, nothing kept.
+  'POST /staff/credit-notes/preview': {
+    body: () => ({ invoiceId: randomUUID(), scope: 'TOTAL', lines: [], reason: '', followUp: null }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
   'POST /staff/credit-notes/drafts': {
     body: () => ({ invoiceId: randomUUID(), scope: 'PARTIAL', lines: [], reason: '', followUp: null }),
     expect: only({ director: 404, manager: 404, developer: 404 }),
@@ -1408,6 +1413,10 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   'POST /staff/billing': {
     body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [], draft: true }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
+  'POST /staff/billing/preview': {
+    body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [] }),
     expect: only({ director: 404, manager: 404, developer: 404 }),
   },
   'DELETE /staff/billing/drafts/:id': { path: () => `/staff/billing/drafts/${randomUUID()}`, expect: only({ director: 404, manager: 404, developer: 404 }) },

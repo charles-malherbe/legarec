@@ -123,7 +123,7 @@
   text-underline-offset: 3px;
 }
 /* High enough: the time in large over the card, as on the lock screen of a computer. */
-@media (min-width: 768px) and (min-height: 760px) {
+@media (min-width: 768px) and (min-height: 720px) {
   .root[data-clock] .side {
     flex: none;
     flex-direction: column;
@@ -177,6 +177,9 @@
 }
 /* The lock screen of the desktop application holds its numbers too (27/12/2026). */
 @media (min-width: 960px) and (max-height: 759px) {
+  .root[data-clock] {
+    padding-block: var(--sp-6);
+  }
   .root[data-clock] .place > .panel {
     padding: var(--sp-6);
   }

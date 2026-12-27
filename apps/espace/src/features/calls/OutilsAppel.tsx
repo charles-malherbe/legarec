@@ -1,51 +1,64 @@
 import { companyName, formatCents, fullName, type CallTarget } from '@legarec/contracts';
-import { Bouton, Chronologie, Onglets, TexteIdentifiants } from '@legarec/ui';
+import { Bouton, Chronologie, Onglets, TexteIdentifiants, type OngletItem } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import css from './Calls.module.css';
 import { ClavierAppel } from './ClavierAppel';
+import type { Place } from './usePlace';
 
-export type Outil = 'script' | 'history' | 'keypad' | 'other';
+/** `queue`, `sheet` and `debtor` are tabs only where the page lacks the room to show them beside the others. */
+export type Outil = 'script' | 'history' | 'keypad' | 'other' | 'queue' | 'sheet' | 'debtor';
+export const isTool = (tool: Outil) => tool !== 'queue' && tool !== 'sheet' && tool !== 'debtor';
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
+
+/** The tabs of the tools; `more` stands around them where the page is short of room. */
+export function outilsTabs(
+  tool: Outil,
+  onTool: (tool: Outil) => void,
+  { noKey, demo, place, waiting }: { noKey: boolean; demo: boolean; place: Place; waiting: number },
+) {
+  const tab = (id: Outil, label: string, more?: Partial<OngletItem>): OngletItem => ({ label, selected: tool === id, pick: () => onTool(id), ...more });
+  return [
+    ...(place === 'all' ? [] : [tab('queue', 'File', { count: waiting, tip: 'File d’appels' })]),
+    ...(place === 'tabs' ? [tab('sheet', 'Fiche', { tip: 'Qualifier l’appel' })] : []),
+    tab('script', 'Script'),
+    tab('history', 'Historique'),
+    ...(place === 'all' ? [] : [tab('debtor', 'Coordonnées', { tip: 'Coordonnées du débiteur' })]),
+    // The keypad sends its tones through 3CX during the call: not without an API key.
+    ...(noKey ? [] : [tab('keypad', 'Clavier')]),
+    // Without a key, a number that is in no case is handed to the 3CX app, as at the end of the queue.
+    ...(noKey && !demo ? [tab('other', 'Autre numéro')] : []),
+  ];
+}
 
 /** What helps to hold the call, beside its sheet: the script, the last exchanges, the keypad. */
 export function OutilsAppel({
   target,
   tool,
-  onTool,
-  noKey,
-  demo,
+  tabs,
+  hidden,
   down,
   inCall,
   onDial,
 }: {
   target: CallTarget;
   tool: Outil;
-  onTool: (tool: Outil) => void;
-  noKey: boolean;
-  demo: boolean;
+  /** Its own tabs; none where they are those of the page. */
+  tabs: OngletItem[] | null;
+  hidden: boolean;
   down: boolean;
   inCall: boolean;
   onDial: (value: string) => void;
 }) {
   const [dialed, setDialed] = useState('');
   return (
-    <section aria-label="Outils d'appel" className={`${layout.card} ${css.tools}`}>
-      <div className={layout.tabs}>
-        <Onglets
-          variant="underline"
-          label="Outils"
-          items={[
-            { label: 'Script', selected: tool === 'script', pick: () => onTool('script') },
-            { label: 'Historique', selected: tool === 'history', pick: () => onTool('history') },
-            // The keypad sends its tones through 3CX during the call: not without an API key.
-            ...(noKey ? [] : [{ label: 'Clavier', selected: tool === 'keypad', pick: () => onTool('keypad') }]),
-            // Without a key, a number that is in no case is handed to the 3CX app, as at the end of the queue.
-            ...(noKey && !demo ? [{ label: 'Autre numéro', selected: tool === 'other', pick: () => onTool('other') }] : []),
-          ]}
-        />
-      </div>
+    <section aria-label="Outils d'appel" hidden={hidden} className={`${layout.card} ${css.tools}`}>
+      {tabs && (
+        <div className={layout.tabs}>
+          <Onglets variant="underline" label="Outils" items={tabs} />
+        </div>
+      )}
       <div className={css.toolBody}>
         {tool === 'script' && (
           <Chronologie

@@ -2,6 +2,7 @@ import {
   canAccessBilling,
   creditedVat,
   creditNoteDraftBody,
+  creditNotePreviewBody,
   creditNoteIssue,
   formatCents,
   type CorrectableInvoice,
@@ -14,7 +15,7 @@ import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, guarded, notFound } from '../http';
 import { firmText } from './settings';
-import { ownBillingTemplate } from './templates';
+import { billingPageFor, ownBillingTemplate } from './templates';
 
 type Info = { request: Request; params: Record<string, string | readonly string[] | undefined> };
 const PLACEHOLDER = /\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/u;
@@ -249,6 +250,36 @@ export const creditNoteHandlers = [
       drafts = drafts.filter((item) => item.id !== body.draftId);
       audit(session, 'Avoir émis', 'ADMINISTRATIVE');
       return HttpResponse.json({ id: number, number });
+    }),
+  ),
+  http.post(
+    '/api/credit-notes/preview',
+    guarded<Info>(canAccessBilling, async ({ request }) => {
+      const parsed = creditNotePreviewBody.safeParse(await request.json());
+      if (!parsed.success) return invalid();
+      const { invoiceId, scope, lines, reason, followUp, templateId, number = '' } = parsed.data;
+      if (templateId && !ownBillingTemplate(templateId, 'CREDIT_NOTE')) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      const source = INVOICES.find((item) => item.id === invoiceId && leftOf(item) > 0);
+      if (!source) return notFound();
+      const sequel = !source.settledOn
+        ? `Montant déduit de la facture ${source.number}.`
+        : followUp === 'TRANSFER'
+          ? 'Montant remboursé par virement.'
+          : 'Montant ajouté à votre prochain reversement.';
+      return HttpResponse.json(
+        billingPageFor({
+          kind: 'CREDIT_NOTE',
+          templateId: templateId ?? null,
+          number,
+          client: { name: source.client.legalName, address: source.client.address, siren: source.client.siren ?? '' },
+          lines: linesLeft(source).flatMap((item) => {
+            const net = scope === 'TOTAL' ? item.leftNet : Math.min(lines.find((entry) => entry.lineId === item.id)?.net ?? 0, item.leftNet);
+            return net > 0 ? [{ label: item.label, quantity: 1, unitPrice: net }] : [];
+          }),
+          corrected: `${source.number} du ${source.issuedOn.split('-').reverse().join('/')}`,
+          notes: [...(reason ? [`Motif : ${reason}`] : []), sequel],
+        }),
+      );
     }),
   ),
   http.post(

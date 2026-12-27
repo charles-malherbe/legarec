@@ -17,8 +17,9 @@ import { CampaignPanel } from './CampaignPanel';
 import { FileAppels } from './FileAppels';
 import { FileTerminee } from './FileTerminee';
 import css from './Calls.module.css';
-import { OutilsAppel, type Outil } from './OutilsAppel';
+import { isTool, OutilsAppel, outilsTabs, type Outil } from './OutilsAppel';
 import { QualificationPanel, type QualificationHandle } from './QualificationPanel';
+import { usePlace } from './usePlace';
 
 type Data = z.infer<typeof callsData>;
 const TABS = [
@@ -144,7 +145,15 @@ function Workspace({
   });
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
-  const [tool, setTool] = useState<Outil>('script');
+  const place = usePlace();
+  // What is asked first: the queue before a call, the script (or the sheet) once on the line.
+  const [chosen, setChosen] = useState<{ tool: Outil; during: string | null } | null>(null);
+  const called = state.inCall || state.secs > 0;
+  const setTool = useCallback((tool: Outil) => setChosen({ tool, during: called ? state.caseId : null }), [called, state.caseId]);
+  // The queue chosen before this call leaves its place to the script once it is dialled.
+  const asked = chosen && (chosen.tool !== 'queue' || !called || chosen.during === state.caseId) ? chosen.tool : called ? 'script' : 'queue';
+  // A window made larger shows the queue, the sheet and the coordinates by themselves: no tab is theirs any more.
+  const tool = isTool(asked) || place === 'tabs' || (place === 'aside' && asked !== 'sheet') ? asked : 'script';
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1280);
   const [transferOpen, setTransferOpen] = useState(false);
   /** The case whose summary is being asked to the assistant: until the API has answered, the panel says it is in preparation. */
@@ -274,16 +283,22 @@ function Workspace({
   useEffect(() => {
     // The keys of the queue, not of « Appels enregistrés ».
     if (section === 'recordings') return;
+    // What is missing is said on the sheet: it opens with it.
+    const save = () => {
+      if (place === 'tabs') setTool('sheet');
+      panel.current?.save();
+    };
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault();
-        panel.current?.save();
+        save();
         return;
       }
       if (isShortcutBlocked(event)) return;
       const digit = /^Digit([1-8])$/.exec(event.code);
       if (digit && tool !== 'keypad' && tool !== 'other') {
         event.preventDefault();
+        if (place === 'tabs') setTool('sheet');
         panel.current?.pick(Number(digit[1]) - 1);
         return;
       }
@@ -293,13 +308,13 @@ function Workspace({
       else if (key === 'a' && !noKey) dispatch({ type: 'hold' });
       else if (key === 't' && !noKey) setTransferOpen((open) => !open);
       else if (key === 'h') toggleCall();
-      else if (key === 'n') panel.current?.save();
+      else if (key === 'n') save();
       else return;
       event.preventDefault();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [tool, toggleCall, noKey, section]);
+  }, [tool, toggleCall, noKey, section, place, setTool]);
 
   const status = noKey
     ? { label: '3CX sans clé API · statut des postes non disponible', tone: 'neutral' as const }
@@ -365,6 +380,9 @@ function Workspace({
     );
   }
 
+  const filters = tabs.map(([id, label, check]) => ({ label, count: data.targets.filter(check).length, selected: id === tab, pick: () => setTab(id) }));
+  const parts = outilsTabs(tool, setTool, { noKey, demo: data.demo, place, waiting: rows.length });
+
   return (
     <>
       <PageHeader
@@ -411,17 +429,22 @@ function Workspace({
       )}
       <Toolbar
         main
-        label="Filtrer la file d'appels"
-        tabsLabel="File d'appels"
+        label={place === 'tabs' ? 'Parties de l’appel' : "Filtrer la file d'appels"}
+        tabsLabel={place === 'tabs' ? 'Parties de l’appel' : "File d'appels"}
         noSearch
         digitKeys={false}
-        tabs={tabs.map(([id, label, check]) => ({ label, count: data.targets.filter(check).length, selected: id === tab, pick: () => setTab(id) }))}
+        tabs={place === 'tabs' ? parts : filters}
         scope={{
           name: scope.id === 'all' ? 'Tous les créanciers' : (rows[0]?.creditor ?? 'Créancier'),
           onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
         }}
       />
-      <div data-panes="wide" className={css.workspace} data-collapsed={collapsed || undefined}>
+      <div data-panes="any" className={css.workspace} data-place={place} data-collapsed={(place === 'all' && collapsed) || undefined}>
+        {place === 'aside' && (
+          <div className={css.parts}>
+            <Onglets label="Autour de la fiche" items={parts} />
+          </div>
+        )}
         <FileAppels
           rows={rows}
           total={data.targets.length}
@@ -435,9 +458,12 @@ function Workspace({
             pick(caseId, () => {
               // Over the call on a small screen: once chosen, the queue makes room for it.
               if (window.innerWidth < 1024) setCollapsed(true);
+              if (place === 'tabs') setTool('sheet');
             })
           }
           onMenu={queueMenu}
+          tabs={place === 'all' ? null : place === 'tabs' ? filters : []}
+          hidden={place !== 'all' && tool !== 'queue'}
           onAll={() => {
             setTab('all');
             scope.setId('all');
@@ -451,6 +477,7 @@ function Workspace({
           dispatch={dispatch}
           noKey={noKey}
           ownIncomingCall={ownIncomingCall}
+          short={place === 'tabs'}
           transferOpen={transferOpen}
           onTransferOpen={setTransferOpen}
           onToggleCall={toggleCall}
@@ -475,9 +502,20 @@ function Workspace({
           onSummarize={() => void askSummary(current.caseId)}
           onAnnounce={announce}
           onDial={dial}
+          place={place}
+          hidden={place === 'tabs' && tool !== 'sheet'}
+          coordinatesHidden={place !== 'all' && tool !== 'debtor'}
           onSaved={onSaved}
         />
-        <OutilsAppel target={current} tool={tool} onTool={setTool} noKey={noKey} demo={data.demo} down={down} inCall={state.inCall} onDial={dial} />
+        <OutilsAppel
+          target={current}
+          tool={tool}
+          tabs={place === 'all' ? parts : null}
+          hidden={!isTool(tool)}
+          down={down}
+          inCall={state.inCall}
+          onDial={dial}
+        />
       </div>
     </>
   );

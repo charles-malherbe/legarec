@@ -1,16 +1,21 @@
 import {
   administersOffice,
+  billingTotals,
+  COMMERCIAL_SUBJECTS,
   checkTextTemplate,
   PLACEHOLDER,
   TEMPLATE_MAX_BYTES,
   whileHidden,
   type BillingModelKind,
+  type BillingPreview,
   type CustomTemplateKind,
   type Session,
   type TemplateDetail,
   type TemplateRender,
   type Zones,
   directs,
+  formatCents,
+  formatSiren,
 } from '@legarec/contracts';
 import {
   ACCESS_CODE_FIELD,
@@ -36,6 +41,7 @@ import { renderBilling, renderRecovery, smsText, type BillingBlocks, type Charte
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { personalMobileOf } from './account';
+import { firmText } from './settings';
 import { done, forbidden, guarded, notFound } from '../http';
 
 type Info = { request: Request; params: Record<string, unknown> };
@@ -196,6 +202,87 @@ export const letterFor = (id: string, own: Record<string, string>, invoices: Sam
     ...sampleTables(item.id, 0),
   };
   return renderRecovery(facts, ASSETS, highlight).html;
+};
+/** What a document of Facturation being typed gives its page: amounts in cents. */
+export interface TypedDocument {
+  kind: BillingModelKind;
+  templateId: string | null;
+  number: string;
+  client: { name: string; address: string; siren: string; signer?: string };
+  lines: { label: string; quantity: number; unitPrice: number }[];
+  terms?: { id: string; value: string }[];
+  corrected?: string;
+  notes?: string[];
+}
+/**
+ * « Créer depuis un modèle » (27/12/2026), as the API writes it: the version in service of its template, the firm of
+ * Paramètres › Cabinet and what is typed.
+ */
+export const billingPageFor = ({ kind, templateId, number, client, lines, terms = [], corrected, notes = [] }: TypedDocument): BillingPreview => {
+  const catalogue = { INVOICE: 'fac-com', QUOTE: 'dev-amiable', CONTRACT: 'con-convention', CREDIT_NOTE: 'avoir' }[kind];
+  const item = all().find((entry) => entry.id === templateId) ?? all().find((entry) => entry.id === catalogue)!;
+  const money = (cents: number) => formatCents(cents, { decimals: 'always' });
+  const inDays = (days: number) =>
+    new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(Date.now() + days * 86_400_000);
+  const totals = billingTotals(lines);
+  const term = (id: string) => terms.find((entry) => entry.id === id)?.value ?? '';
+  const values: Record<string, string> = {
+    'cabinet.nom': firmText('name'),
+    'cabinet.adresse': firmText('address'),
+    'cabinet.telephone': firmText('phone'),
+    'cabinet.email': firmText('billingEmail'),
+    'cabinet.siren': firmText('siren'),
+    'cabinet.tva': firmText('vat'),
+    'document.numero': number,
+    'document.date': inDays(0),
+    'document.echeance': kind === 'INVOICE' || kind === 'QUOTE' ? inDays(30) : '',
+    'document.periode': '',
+    'document.objet': templateId ? (COMMERCIAL_SUBJECTS[templateId] ?? item.name) : '',
+    'document.facture_corrigee': corrected ?? '',
+    'document.total_ht': money(totals.net),
+    'document.taux_tva': '20 %',
+    'document.tva': money(totals.vat),
+    'document.total_ttc': money(totals.gross),
+    'client.nom': client.name,
+    'client.adresse': client.address,
+    'client.siren': client.siren ? formatSiren(client.siren) : '',
+    'client.tva': '',
+    'client.contact': client.signer ?? '',
+    'commission.taux': term('rate'),
+    'contrat.frais_ouverture': term('fee'),
+    'contrat.echeancier': term('plan'),
+    'contrat.date_effet': term('start'),
+    'contrat.duree': term('term'),
+    'contrat.preavis': term('notice'),
+  };
+  const { html } = renderBilling(
+    {
+      family: kind === 'CREDIT_NOTE' ? 'INVOICE' : kind,
+      zones: sources[item.id]?.published ?? catalogueZones(item),
+      values,
+      lines: lines.map((line) => {
+        const own = billingTotals([line]);
+        return {
+          designation: line.label,
+          detail: '',
+          montant_ht: money(own.net),
+          tva: money(own.vat),
+          montant_ttc: money(own.gross),
+          quantite: line.quantity.toLocaleString('fr-FR', { maximumFractionDigits: 3 }),
+          prix_unitaire: money(line.unitPrice),
+        };
+      }),
+      bloc: {
+        ...blocOf(item, values),
+        adresse: client.address.split(/,\s*(?=\d{5}\s)/u),
+        notes,
+        identite: `${firmText('name')}, ${firmText('legalForm')}. ${firmText('rcs')}`,
+      },
+    },
+    ASSETS,
+  );
+  const printed = ['name', 'address', 'phone', 'siren', 'vat', 'rcs', 'legalForm', ...(kind === 'INVOICE' ? ['lateRate'] : [])];
+  return { html, missing: printed.filter((field) => !firmText(field).trim() || PLACEHOLDER.test(firmText(field))) };
 };
 const onTemplate = (allow: (session: Session) => boolean, resolve: (item: Stored, session: Session, info: Info) => Response | Promise<Response>) =>
   guarded<Info>(allow, (info, session) => {

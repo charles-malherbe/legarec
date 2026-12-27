@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -46,9 +46,14 @@ describe('credit notes', () => {
     await userEvent.type(amount, '208,80');
     await userEvent.type(screen.getByLabelText(/5\. Motif/u), 'Chèque revenu impayé après reversement (dossier LGR-2026-00188).');
     expect(screen.getByRole('radio', { name: /Prochain reversement/u })).toBeChecked();
-    const preview = within(screen.getByRole('article', { name: 'Aperçu de l’avoir' }));
-    expect(preview.getByText(wholeText(/Avoir partiel sur la facture FA-2026-0116 du 02\/11\/2026/u))).toBeVisible();
-    expect(preview.getByText('Montant ajouté au reversement du 15/12/2026.')).toBeVisible();
+    // The very credit note that would be issued (27/12/2026): the invoice it corrects, its reason and its follow-up.
+    const preview = within(screen.getByRole('region', { name: 'Aperçu de l’avoir' }));
+    await waitFor(() => {
+      const { srcdoc } = preview.getByTitle<HTMLIFrameElement>('Avoir AV-2026-0002');
+      expect(srcdoc).toMatch(/FA-2026-0116 du 02\/11\/2026/u);
+      expect(srcdoc).toContain('Motif : Chèque revenu impayé après reversement (dossier LGR-2026-00188).');
+      expect(srcdoc).toContain('Montant ajouté à votre prochain reversement.');
+    });
     await userEvent.click(screen.getByRole('button', { name: 'Émettre l’avoir' }));
     const dialog = await inDialog();
     expect(dialog.getByText(wholeText('Émettre l’avoir sur FA-2026-0116 ?'))).toBeVisible();

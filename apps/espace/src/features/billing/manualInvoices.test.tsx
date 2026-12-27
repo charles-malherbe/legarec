@@ -1,9 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, previewText } from '../../testing';
 import { wholeText } from '../../../../../packages/ui/src/testing';
 
 mockApi();
@@ -39,7 +39,7 @@ describe('invoices typed by hand (question 298)', () => {
     expect(screen.getByText(/le reversement émet sa facture/u)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Émettre la facture' })).toBeDisabled();
     await fillLine('Frais de greffe · requête en injonction de payer', '35.21');
-    expect(screen.getByText('Objet : Frais de greffe · requête en injonction de payer')).toBeVisible();
+    await waitFor(() => expect(previewText()).toContain('Frais de greffe · requête en injonction de payer'));
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
     expect(await screen.findByText(/Brouillon de facture enregistré pour Matériaux Delta : sans numéro, visible de vous seul\./u)).toBeVisible();
     const draft = await within(await invoices()).findByRole('row', { name: /Brouillon/u });

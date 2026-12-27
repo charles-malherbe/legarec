@@ -400,6 +400,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { invoiceId: 'fa-0114', scope: 'TOTAL', lines: [], reason: 'Erreur de taux', followUp: 'DEDUCTED', expectedLeft: 128_400, draftId: 'd1' },
     ],
     'POST /credit-notes/drafts': [{ invoiceId: 'fa-0116', scope: 'PARTIAL', lines: [{ lineId: 'l1', net: 0 }], reason: '', followUp: null }],
+    'POST /credit-notes/preview': [{ invoiceId: 'fa-0116', scope: 'TOTAL', lines: [], reason: '', followUp: null, number: 'AV-2026-0002' }],
     'PUT /credit-notes/drafts/:id': [{ invoiceId: 'fa-0116', scope: 'TOTAL', lines: [], reason: 'Erreur', followUp: 'TRANSFER' }],
     'PUT /gdpr/requests/:id': [
       { status: 'ANSWERED', reason: 'Copie envoyée par courrier' },
@@ -481,6 +482,18 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
         draft: false,
         draftId: 'd1',
         expectedGross: 3_600,
+      },
+    ],
+    // The document being typed: a line, a name still empty.
+    'POST /billing/preview': [
+      { type: 'INVOICE', templateId: 'forfait', clientId: 'md', lines: [{ quantity: 1, unitPrice: 0, label: '' }], terms: [], number: 'FA-2026-0118' },
+      {
+        type: 'QUOTE',
+        templateId: 'amiable',
+        clientId: null,
+        prospect: { name: '', address: '', siren: null, signer: '' },
+        lines: [],
+        terms: [],
       },
     ],
     'POST /billing/:id/settlement': [{ paidOn: '2026-12-04', method: 'TRANSFER', expectedLeft: 3_600 }],

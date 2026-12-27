@@ -1,9 +1,10 @@
 import { loginError, loginRequest, loginResponse, setupDone, staffLoginRequest, totpSetup, webauthnOptions, type LoginResponse } from '@legarec/contracts';
 import { api, ApiError, nativeHost, openExternal, securityKeysAvailable } from '@legarec/platform';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { Link, useLocation } from 'react-router';
 import { Alerte } from './Alerte';
+import { Avatar } from './Avatar';
 import { Bouton } from './Bouton';
 import { Case } from './Case';
 import { Champ } from './Champ';
@@ -20,6 +21,15 @@ type OpenSession = Extract<LoginResponse, { status: 'OK' }>['session'];
 const WRONG_CODE = 'Code incorrect ou expiré. Vérifiez l’heure de votre téléphone, puis saisissez le nouveau code affiché.';
 export const TOO_MANY = 'Trop de tentatives depuis votre réseau. Réessayez dans quelques minutes.';
 export const OFFLINE = 'Le service ne répond pas. Vérifiez votre connexion et réessayez.';
+/** « CL » for camille.laurent, or for the address that starts with it. */
+const initialsOf = (identifier: string) =>
+  identifier
+    .split('@')[0]!
+    .split(/[.\-_]/u)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('');
 const LOCKED = 'Compte bloqué pendant 15 minutes après 5 tentatives échouées.';
 
 /**
@@ -60,13 +70,16 @@ const failureOf = (error: unknown): Failure => {
 export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSession) => void }) {
   const name = useContext(PortailContext);
   const portal = PORTAILS[name];
-  const other = PORTAILS[name === 'espace' ? 'partenaires' : 'espace'].domain;
+  const otherDomain = PORTAILS[name === 'espace' ? 'partenaires' : 'espace'].domain;
   const [visible, setVisible] = useState(false);
   // The desktop application: what was typed in « Mot de passe oublié », or the person who chose « Rester connecté » here.
   const native = nativeHost();
   const known = native?.identifier() ?? '';
   const { identifier: typed } = (useLocation().state ?? {}) as { identifier?: string };
   const [remember, setRemember] = useState(known !== '');
+  /** « Changer »: someone else signs in on this computer. */
+  const [other, setOther] = useState(false);
+  const page = useRef<HTMLFormElement>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [methods, setMethods] = useState<('TOTP' | 'WEBAUTHN')[] | null>(null);
   const [setupKey, setSetupKey] = useState<string | null>(null);
@@ -78,6 +91,16 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
   const [backup, setBackup] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const form = useFormulaire(FIELDS[name] as typeof staffLoginRequest, { identifier: (native && typed) || known, password: '', portal: name });
+
+  // The person this computer knows: shown rather than typed again, only the password is asked (27/12/2026).
+  const recognised = known !== '' && !other && form.values.identifier === known && !form.errors.identifier;
+  useEffect(() => {
+    if (other) page.current?.querySelector('input')?.focus();
+  }, [other]);
+  // A wrong password: selected, ready to be typed again.
+  useEffect(() => {
+    if (failure?.kind === 'WRONG') page.current?.querySelector<HTMLInputElement>('input[autocomplete="current-password"]')?.select();
+  }, [failure]);
 
   const restart = (next: Failure | null = null) => {
     setMethods(null);
@@ -201,7 +224,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
   const locked = failure?.kind === 'LOCKED' || failure?.kind === 'CODES_LOCKED';
   return (
     <PageConnexion>
-      <form className={css.step} onSubmit={submit} noValidate>
+      <form ref={page} className={css.step} onSubmit={submit} noValidate>
         <div className={css.heading}>
           {/* The address to check before typing a password: that of a page, never of the desktop application. */}
           {!native && (
@@ -221,12 +244,28 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
                 ? 'Ce compte est un compte créancier : connectez-vous sur partenaires.legarec.fr, l’adresse des créanciers.'
                 : 'Ce compte est un compte Legarec : connectez-vous sur espace.legarec.fr, l’adresse des collaborateurs.'
             }
-            actionLabel={`Aller sur ${other}`}
+            actionLabel={`Aller sur ${otherDomain}`}
             onAction={() => openExternal(wrongPortal)}
           />
         )}
         <div className={css.fields}>
-          {name === 'espace' ? (
+          {recognised ? (
+            <div role="group" aria-label="Identifiant" className={css.whose}>
+              <Avatar title={known} initials={initialsOf(known)} size={32} />
+              <strong>{known}</strong>
+              <Bouton
+                variant="ghost"
+                size="sm"
+                label="Changer"
+                ariaLabel="Changer d’identifiant"
+                onPress={() => {
+                  setOther(true);
+                  setFailure(null);
+                  form.setFieldValue('identifier', '');
+                }}
+              />
+            </div>
+          ) : name === 'espace' ? (
             <Champ
               label="Identifiant"
               size="lg"
@@ -279,7 +318,8 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
         {failure && <Alerte tone={failure.kind === 'WRONG' ? 'warning' : 'danger'} text={messageOf(failure, name)} />}
         <div className={css.links}>
           <Bouton type="submit" size="lg" full label="Se connecter" loading={busy} disabled={locked} onPress={() => {}} />
-          <span>Vous avez reçu une invitation ? Ouvrez le lien de votre e-mail pour activer votre compte.</span>
+          {/* In the desktop application, « Aide à la connexion » says it: the card holds the form alone. */}
+          {!native && <span>Vous avez reçu une invitation ? Ouvrez le lien de votre e-mail pour activer votre compte.</span>}
           {!native && name === 'espace' && (
             <span>
               Sur Android, Windows ou Mac ? <Link to="/app">Télécharger l’application</Link>
@@ -287,7 +327,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
           )}
           {!native && (
             <span>
-              {name === 'espace' ? 'Vous êtes créancier ?' : 'Collaborateur Legarec ?'} <a href={`https://${other}`}>Aller sur {other}</a>
+              {name === 'espace' ? 'Vous êtes créancier ?' : 'Collaborateur Legarec ?'} <a href={`https://${otherDomain}`}>Aller sur {otherDomain}</a>
             </span>
           )}
         </div>
