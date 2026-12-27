@@ -114,7 +114,7 @@ const STEPS = {
       async () => {
         await tap('Responsable du recouvrement');
         await see('Bonjour Camille');
-        await see('Encours');
+        await see('Priorités');
       },
     ],
     [
@@ -599,7 +599,7 @@ const STEPS = {
       async () => {
         type('2580');
         await see('Bonjour Camille');
-        await see('Encours');
+        await see('Priorités');
       },
     ],
     [
@@ -827,7 +827,7 @@ const STEPS = {
         start();
         await tap('· Directeur');
         await see('Bonjour');
-        await see('Encours');
+        await see('À traiter');
         await choose('Mon compte');
         await swipeTo('Préférences');
         await reveal('Ajouter le widget du cabinet');
@@ -867,7 +867,7 @@ const STEPS = {
         await see('Démonstration', 60);
         await tap('Responsable du recouvrement');
         await see('Bonjour Camille');
-        await see('Encours');
+        await see('Priorités');
       },
     ],
     [
