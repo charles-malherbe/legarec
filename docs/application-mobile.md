@@ -36,6 +36,7 @@ Le moteur d'Android (Hermes) n'a pas toutes les fonctions d'un navigateur : `src
 
 Travail du jour (Relances, Échéanciers, Appels, E-mails, SMS, Contentieux) :
 - « Appeler » donne le numéro à l'application 3CX du téléphone : voir « Appels par 3CX » plus bas. Ce que 3CX enregistre, et l'annonce faite au débiteur, se règlent dans 3CX : la fiche d'appel n'annonce jamais d'enregistrement.
+- L'agenda des relances n'envoie rien lui-même : « Envoyer » ouvre la fenêtre d'envoi du dossier, « Rédiger » la rédaction d'un courrier, et « Faite » note seulement la relance.
 - Un e-mail ou un SMS reçu est affiché en texte : jamais de HTML, jamais d'image chargée.
 - `useKeepTyped()` (`src/features/useKeepTyped.ts`) fait confirmer « Retour » tant qu'un texte n'est ni envoyé ni enregistré.
 

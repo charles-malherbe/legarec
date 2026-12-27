@@ -360,6 +360,18 @@ const STEPS = {
       },
     ],
     [
+      // « Envoyer » opens the window where the reminder really leaves, on its channel: the agenda sends nothing itself.
+      'relance-envoi',
+      async () => {
+        await reveal('Envoyer : Fromagerie Durand');
+        await see('Marquer comme faite');
+        picture('relance-boutons');
+        await tap('Envoyer : Fromagerie Durand');
+        await see('Nouvelle relance');
+        await see('Par SMS, la relance part');
+      },
+    ],
+    [
       'appels',
       async () => {
         await choose('Appels');

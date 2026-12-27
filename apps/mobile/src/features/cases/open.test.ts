@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { knownCase, openCase, takeCall } from './open';
+import { forgetReminder, knownCase, openCase, reminderAsked, takeCall } from './open';
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock('expo-router', () => ({ router: { push } }));
@@ -34,5 +34,22 @@ describe('a case opened from a list', () => {
     expect(knownCase(client, 'c')?.id).toBe('c');
     expect(knownCase(client, 'd')).toBeUndefined();
     expect(client.isFetching()).toBe(0);
+  });
+
+  it('opens on the channel of a reminder, for that case alone and until it is forgotten (27/12/2026)', () => {
+    openCase('a', { remind: 'SMS' });
+    // Nothing of it in the address, which a link could write.
+    expect(push).toHaveBeenCalledWith({ pathname: '/debiteurs/[id]', params: { id: 'a' } });
+    expect(reminderAsked('b')).toBeUndefined();
+    expect(reminderAsked('a')).toBe('SMS');
+    forgetReminder();
+    expect(reminderAsked('a')).toBeUndefined();
+  });
+
+  it('forgets the reminder when a case is opened for something else', () => {
+    openCase('a', { remind: 'EMAIL' });
+    openCase('a', { call: true });
+    expect(reminderAsked('a')).toBeUndefined();
+    expect(takeCall('a')).toBe(true);
   });
 });
