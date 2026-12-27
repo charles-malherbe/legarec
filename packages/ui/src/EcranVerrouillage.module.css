@@ -34,7 +34,7 @@
   display: inline-block;
 }
 .greeting {
-  margin: 0;
+  margin: 0 0 var(--sp-2);
   font-size: var(--fs-md);
   line-height: 1.5;
   text-align: center;
@@ -69,14 +69,11 @@
   flex-direction: column;
   gap: var(--sp-2);
 }
-.form > [type='submit'] {
-  margin-top: var(--sp-3);
-}
-.label {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-align: center;
-  color: var(--text);
+/* The two ways out, side by side as long as they fit. */
+.ways {
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: var(--sp-1) var(--sp-6);
 }
 /* Four large boxes side by side at every width, in the middle of the card: they narrow on a small screen rather than wrap,
    and stay large enough for a thumb. */
@@ -134,6 +131,20 @@
   border-color: var(--marine-text);
   box-shadow: 0 0 0 1px var(--marine-text);
 }
+/* A refusal is seen without being read: the boxes say no, once. */
+@keyframes refus {
+  25% {
+    transform: translateX(calc(-1 * var(--sp-2)));
+  }
+  75% {
+    transform: translateX(var(--sp-2));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pin[data-refused] {
+    animation: refus 120ms ease-in-out 2;
+  }
+}
 /* After a refusal, the empty boxes are framed in red until they are typed again. */
 .cell:not([data-filled]) .digit[aria-invalid='true'] {
   border-color: var(--danger);
@@ -179,13 +190,12 @@
   margin-top: var(--sp-0h);
 }
 /* A low window: the person beside the title, so that the whole card stays in view. */
-@media (min-width: 768px) and (max-height: 759px) {
+@media (min-width: 768px) and (max-height: 719px) {
   .head {
     flex-direction: row;
     gap: var(--sp-4);
   }
-  .titles,
-  .greeting {
+  .titles {
     text-align: start;
   }
 }

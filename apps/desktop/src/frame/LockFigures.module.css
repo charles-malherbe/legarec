@@ -63,7 +63,7 @@
   }
 }
 /* A screen enlarged by its system: the code first, whole, without scrolling. */
-@media (max-height: 639px) {
+@media (max-height: 559px) {
   .root {
     display: none;
   }

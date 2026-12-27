@@ -14,7 +14,7 @@ interface StatusBarProps {
   /** What the page counts, as the « 248 éléments » of a file manager, and the state of its service. */
   page: FaitsDePage | null;
 }
-/** « espace.legarec.fr · connecté », the extension, the page, the last answer of the API and the version, as in the mock-up. */
+/** « api.legarec.fr · connecté », the only server the application talks to (27/12/2026), the extension, the page, the last answer of the API and the version, as in the mock-up. */
 export function StatusBar({ extension, presence, page }: StatusBarProps) {
   const { version } = use(AboutContext);
   const { online, at } = useLink();
@@ -34,7 +34,7 @@ export function StatusBar({ extension, presence, page }: StatusBarProps) {
     <footer className={css.root}>
       <span role="status" className={css.item}>
         <span aria-hidden className={css.dot} data-tone={online ? 'success' : 'danger'} />
-        espace.legarec.fr · {online ? 'connecté' : 'hors connexion'}
+        api.legarec.fr · {online ? 'connecté' : 'hors connexion'}
       </span>
       <button type="button" className={css.item} title="Appels avec 3CX" onClick={() => setSettings(true)}>
         <span aria-hidden className={css.dot} data-tone={followed?.tone ?? line[0]} />
