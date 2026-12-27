@@ -20,8 +20,13 @@
 .debtor[aria-expanded='true'] > svg {
   transform: rotate(90deg);
 }
+.due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-1h);
+}
 .late {
-  margin-inline-start: var(--sp-1);
   color: var(--danger-fg);
   font-weight: 500;
 }
