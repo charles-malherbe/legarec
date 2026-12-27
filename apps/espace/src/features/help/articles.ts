@@ -2150,7 +2150,7 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
               '« Statistiques », en haut, affiche les chiffres de votre journée (objectif, débiteurs joints, promesses, durée moyenne) et les masque. Ils sont masqués à chaque ouverture, et pendant un appel.',
               'Le premier débiteur dont la fiche reste à remplir s’affiche dans « Appel en cours », avec son historique et un script : « Appeler » compose son numéro. Après « Enregistrer et appel suivant », le débiteur suivant à appeler se prépare : son numéro est composé à la fin du compte à rebours, ou tout de suite avec « Appeler maintenant » ; « Passer ce débiteur » et « Mettre en pause » l’évitent. Un débiteur déjà qualifié n’est pas proposé une deuxième fois.',
-              'La page tient en trois colonnes : la file avec sa recherche, l’appel avec le script et l’historique, puis la fiche à remplir, dont la « Prochaine action » reste visible au-dessus du bouton.',
+              'La file est à gauche. À droite, la barre de l’appel : le débiteur, le montant dû, le chronomètre et les boutons ; elle reste visible pendant que vous remplissez la fiche. En dessous, la fiche « Qualifier l’appel », avec les notes et la « Prochaine action » au-dessus du bouton ; à côté, le script, l’historique, puis les coordonnées du débiteur. Sur un petit écran, la file est repliée : « Afficher la file d’appels » l’ouvre, et choisir un débiteur la referme.',
               'Dans la file, les flèches ↑ et ↓ passent d’un débiteur à l’autre, Entrée le choisit. Si l’appel affiché n’est pas encore enregistré, « Changer de débiteur » le demande d’abord. Dans l’application Windows ou Mac, le clic droit sur un débiteur propose « Appeler », « Copier le numéro » et « Voir le dossier du débiteur ».',
               'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui : c’est la campagne « Appels du jour », écrite sous le titre de la page. « Changer de campagne » ouvre une fenêtre où choisir une campagne d’appels (un choix la referme, comme la croix ou Échap) : ses dossiers s’ajoutent après les appels du jour, avec le badge « Campagne » et leur retard (« Campagne « Retards 60 j + » · 97 jours de retard »), 100 au plus, du plus grand retard au plus petit. Une campagne réunit les dossiers ouverts dont la plus ancienne facture impayée a au moins le retard choisi, pour le montant dû minimal et le créancier choisis s’il y en a, dès que le premier courrier est parti, hors litige, contentieux, échéancier en cours et promesse de paiement à venir. Le Directeur, le Responsable du recouvrement, les gestionnaires et le Développeur, créent une campagne (« Nouvelle campagne » : nom, retard minimal en jours, montant dû minimal, créancier) et l’archivent (« Annuler » dans le message la rétablit) ; chacun choisit la sienne parmi les campagnes proposées. La campagne choisie reste dans l’adresse de la page ; une campagne archivée ramène aux appels du jour. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher. La liste du transfert donne l’état de chaque collègue dans 3CX, relu toutes les 15 secondes : « Disponible », « En pause », « En appel » ou « Absent » (« Absent » : le collègue a choisi dans 3CX un statut d’absence du bureau ou « Ne pas déranger » ; « En pause » : tout autre statut que « Disponible »). Un collègue en appel ou absent est grisé (« Indisponible dans 3CX »). « Statut inconnu » : 3CX ne donne pas son état (téléphone non connecté, ou 3CX injoignable depuis plus d’une minute) ; le transfert reste possible.',
@@ -2173,7 +2173,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Avec la licence 3CX « Licence 4 postes, sans clé d’API » (Paramètres techniques › Téléphonie), le bandeau « Licence 3CX 4 postes, sans clé d’API » le dit en haut de [Appels](/appels) : l’appel part de l’application 3CX de votre poste, Legarec le chronomètre et garde votre fiche, mais ne suit pas l’appel chez 3CX. Pas de fenêtre « Appel entrant » dans le navigateur (dans l’application Windows, elle se règle avec « 3CX », en bas de la fenêtre), pas d’état des postes ni de transfert, pas de raccrochage depuis Legarec (« Appel terminé » arrête seulement le chronomètre), pas d’onglet « Manqués », et aucun enregistrement n’est cherché ni écouté depuis Legarec : « Résumer » n’est donc pas proposé. Ce qui suit sur l’appel entrant, le transfert et les enregistrements vaut pour la licence 8 postes.',
+            text: 'Avec la licence 3CX « Licence 4 postes, sans clé d’API » (Paramètres techniques › Téléphonie), « En savoir plus », dans la barre de l’appel, l’explique sur [Appels](/appels) : l’appel part de l’application 3CX de votre poste, Legarec le chronomètre et garde votre fiche, mais ne suit pas l’appel chez 3CX. Pas de fenêtre « Appel entrant » dans le navigateur (dans l’application Windows, elle se règle avec « 3CX », en bas de la fenêtre), pas d’état des postes ni de transfert, pas de raccrochage depuis Legarec (« Appel terminé » arrête seulement le chronomètre), pas d’onglet « Manqués », et aucun enregistrement n’est cherché ni écouté depuis Legarec : « Résumer » n’est donc pas proposé. Ce qui suit sur l’appel entrant, le transfert et les enregistrements vaut pour la licence 8 postes.',
           },
           {
             kind: 'p',
@@ -2188,7 +2188,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Les boutons « Promesse » et « Échéancier » sont les résultats « Promesse de paiement » et « Demande d’échéancier ». Sous les coordonnées, « Prochaine action » dit ce que fait l’enregistrement, et seulement cela : rien d’autre n’est planifié ni envoyé d’office. Le reste est à faire vous-même, depuis l’écran que la ligne nomme.',
+            text: 'Les boutons « Promesse » et « Échéancier » sont les résultats « Promesse de paiement » et « Demande d’échéancier ». Au-dessus de « Enregistrer et appel suivant », « Prochaine action » dit ce que fait l’enregistrement, et seulement cela : rien d’autre n’est planifié ni envoyé d’office. Le reste est à faire vous-même, depuis l’écran que la ligne nomme.',
           },
           {
             kind: 'table',
@@ -2255,7 +2255,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: '26/12/2026',
+    updated: '27/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',

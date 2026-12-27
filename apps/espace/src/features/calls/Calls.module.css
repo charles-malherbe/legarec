@@ -1,36 +1,36 @@
-/* Three columns from top to bottom (26/12/2026): the queue, the call with its tools, its sheet. */
+/* The queue beside the call; under the bar of the call, its sheet first, then what helps to hold it (27/12/2026). */
 .workspace {
   display: grid;
-  grid-template-columns: clamp(16rem, 19%, 20rem) minmax(0, 1fr) clamp(23rem, 29%, 30rem);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: 17.5rem minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas: 'queue call call' 'queue sheet tools' 'queue sheet debtor';
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: var(--sp-4);
   align-items: start;
 }
 .workspace[data-collapsed] {
-  grid-template-columns: 52px minmax(0, 1fr) clamp(23rem, 32%, 32rem);
-}
-.workspace > * {
-  grid-row: 1;
+  grid-template-columns: 52px minmax(0, 1.15fr) minmax(0, 1fr);
 }
 :is(.queue, .rail) {
-  grid-column: 1;
+  grid-area: queue;
 }
+/* One frame around the search and the lines: they scroll in it. */
 .queue {
   min-width: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.queue.queue > * {
+  border: 0;
+  box-shadow: none;
 }
 .find {
   padding: 0 var(--sp-3) var(--sp-3);
 }
 .find label {
   max-width: none;
-}
-.centre {
-  grid-column: 2;
-  min-width: 0;
-  container-type: inline-size;
-}
-.panel {
-  grid-column: 3;
 }
 .rail {
   min-height: 200px;
@@ -45,6 +45,16 @@
   color: var(--text);
   font: inherit;
   cursor: pointer;
+  position: relative;
+}
+/* Beside the call, the count alone; its name is still read. */
+.rail > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .h2 {
   margin: 0;
@@ -57,21 +67,19 @@
   font-weight: 600;
 }
 .call {
+  grid-area: call;
   box-sizing: border-box;
+  min-width: 0;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
   padding: var(--sp-4);
 }
-.licence {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--sp-2);
-  font-size: var(--fs-sm);
-}
 .tools {
-  border-top: 1px solid var(--border);
+  grid-area: tools;
+  min-width: 0;
+  padding-top: var(--sp-2);
 }
 .toolBody {
   padding: var(--sp-4);
@@ -95,13 +103,17 @@
   gap: var(--sp-3) var(--sp-6);
 }
 .identity {
-  flex: 1 1 18rem;
+  flex: 1 1 13rem;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 .name {
   font-size: var(--fs-lg);
+  overflow-wrap: anywhere;
 }
 .facts {
+  flex: 0 1 auto;
   margin: 0;
   display: flex;
   flex-wrap: wrap;
@@ -113,6 +125,7 @@
 }
 .facts dd {
   margin: var(--sp-0h) 0 0;
+  font-size: var(--fs-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -120,7 +133,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-0h) var(--sp-2);
+  gap: var(--sp-0h) var(--sp-3);
+}
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-0h);
 }
 .timer {
   font-size: var(--fs-2xl);
@@ -130,7 +149,8 @@
 }
 .controls {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
+  margin-left: auto;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--sp-2);
@@ -144,6 +164,26 @@
   border-radius: var(--r-md);
   background: var(--surface-2);
 }
+.colleagues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--sp-2);
+}
+.callFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-6);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+}
+.way {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-2);
+}
 .announce {
   position: relative;
   display: flex;
@@ -153,9 +193,6 @@
 }
 .announce [role='checkbox'] {
   flex-shrink: 0;
-}
-.entry strong {
-  overflow-wrap: anywhere;
 }
 .keypad {
   display: grid;
@@ -168,50 +205,39 @@
   font-variant-numeric: tabular-nums;
 }
 .panel {
+  grid-area: sheet;
+  min-width: 0;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
 }
 .panelHead {
-  padding: var(--sp-4);
+  padding: var(--sp-3h) var(--sp-4);
   border-bottom: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
 }
 .panelBody {
   padding: var(--sp-4);
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  max-height: 570px;
-  overflow-y: auto;
 }
+/* A card cuts what goes over its corners: its foot could not stay in view. */
+.panel.panel {
+  overflow: visible;
+}
+/* What follows and the button that saves, in view however long the sheet. */
 .panelFoot {
+  z-index: 2;
   padding: var(--sp-3) var(--sp-4);
   border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   gap: var(--sp-2h);
-}
-.steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-1h);
-  overflow-wrap: anywhere;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--text-3);
-}
-.steps li {
-  border-top: 4px solid var(--border);
-  padding-top: var(--sp-1h);
-}
-.steps li[data-done] {
-  border-color: var(--success);
-  color: var(--success-fg);
 }
 .fieldset {
   border: 0;
@@ -272,6 +298,19 @@
   border-radius: var(--r-md);
   background: var(--surface-2);
   font-size: var(--fs-sm);
+}
+.coordinates {
+  grid-area: debtor;
+  min-width: 0;
+  padding: var(--sp-4);
+  display: grid;
+  gap: var(--sp-3) var(--sp-4);
+}
+.coordinates > .group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
 }
 .coordinate {
   display: flex;
@@ -413,96 +452,115 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-/* Goes to the next line whole; cut only where it is wider than the line (large text on a small phone). */
-.together {
-  display: inline-block;
-  font-variant-numeric: tabular-nums;
+/* The eight results, two by two, or on two lines. */
+@container (min-width: 40rem) {
+  .outcomes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-height: 780px) {
+  .panelFoot {
+    position: sticky;
+    bottom: 0;
+  }
 }
 @media (max-width: 1279px) {
-  .workspace[data-collapsed] {
-    grid-template-columns: 52px minmax(0, 1fr);
-  }
   .workspace:not([data-collapsed]) {
-    grid-template-columns: 260px minmax(0, 1fr);
-  }
-  .workspace {
-    grid-template-rows: auto auto;
-  }
-  .panel {
-    grid-column: 1 / -1;
-    grid-row: 2;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    grid-template-areas: 'queue call' 'queue sheet' 'queue debtor' 'queue tools';
+    grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   .journal {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* One column, wide enough: the telephones beside the e-mails. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .coordinates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .coordinates > :not(.group) {
+    grid-column: 1 / -1;
+  }
+}
+/* A small screen: the queue folded on one line, then the call and its sheet at once. */
 @media (max-width: 1023px) {
   .workspace,
   .workspace:not([data-collapsed]),
   .workspace[data-collapsed] {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'queue' 'call' 'sheet' 'debtor' 'tools';
     grid-template-rows: none;
   }
-  .workspace > * {
-    grid-row: auto;
-    grid-column: 1;
-  }
   .rail {
-    min-height: 0;
+    min-height: 44px;
     flex-direction: row;
     justify-content: center;
+    padding: var(--sp-2) var(--sp-4);
+    font-size: var(--fs-sm);
   }
-  .panelBody {
-    max-height: none;
+  .rail > span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+/* The browser: the queue and the bar of the call stay in view while the sheet is filled. */
+@media (min-width: 1024px) and (min-height: 640px) {
+  :global(html:not([data-frame])) .workspace > :is(.queue, .rail) {
+    position: sticky;
+    top: 0;
+  }
+  :global(html:not([data-frame])) .workspace > .queue {
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+  }
+}
+/* Not on a low screen, where the bar would leave no room to the sheet. */
+@media (min-width: 1024px) and (min-height: 780px) {
+  :global(html:not([data-frame])) .workspace > .call {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+  /* Brought in sight when a result is chosen: under that bar, not behind it. */
+  :global(html:not([data-frame])) .fieldset {
+    scroll-margin-top: 15rem;
   }
 }
 
-/* The card of the call is narrow: the time on its line, then its buttons two by two, as wide as each other. */
+/* The card of the call is narrow: its buttons two by two, as wide as each other. */
 @container (max-width: 36rem) {
   .controls {
     display: grid;
     flex: 1 0 100%;
+    margin-left: 0;
     grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   }
 }
-/* The desktop application (25/12/2026): the queue, the call and its sheet each scroll in a window they fill. */
+/* The desktop application (25/12/2026): the queue, the sheet, the tools and the coordinates each scroll under the bar of the call. */
 @media (min-width: 1280px) {
   :global(html[data-frame]) .workspace {
     align-items: stretch;
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
   }
-  :global(html[data-frame]) .workspace > * {
+  :global(html[data-frame]) .workspace > :is(.queue, .tools, .coordinates) {
     min-height: 0;
     overflow-y: auto;
   }
-  /* The frame of the queue is that of the part one sees: its lower edge is never cut. */
   :global(html[data-frame]) .workspace > .queue {
     align-self: start;
     max-height: 100%;
-    box-sizing: border-box;
-    border: 1px solid var(--border);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
   }
-  :global(html[data-frame]) .workspace > .queue > * {
-    border: 0;
-    box-shadow: none;
-  }
-  :global(html[data-frame]) .workspace > .panel {
+  :global(html[data-frame]) .workspace > .panel.panel {
+    min-height: 0;
     overflow: hidden;
-  }
-  /* The head of the queue and that of the call stay in view; what is under them scrolls. */
-  :global(html[data-frame]) .workspace > .centre {
-    display: flex;
-    flex-direction: column;
-  }
-  :global(html[data-frame]) .call {
-    flex: none;
   }
   :global(html[data-frame]) .panelBody {
     flex: 1;
     min-height: 0;
-    max-height: none;
+    overflow-y: auto;
   }
 }
 /* The kind, the time and the priority of a call hold on one line of the queue: a long time is cut, its title says it. */
@@ -511,6 +569,9 @@
   .when > :first-child {
     flex-wrap: nowrap;
     min-width: 0;
+  }
+  .when > :last-child {
+    flex: none;
   }
   .when > :first-child > :last-child {
     overflow: hidden;
