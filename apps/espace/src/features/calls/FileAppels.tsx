@@ -107,9 +107,8 @@ export function FileAppels({
                 aside={<strong className={layout.num}>{formatCents(item.amount, { decimals: 'never' })}</strong>}
               >
                 <span className={`${layout.muted} ${layout.ellipsis}`}>{companyName(item.creditor)}</span>
-                <span className={`${layout.muted} ${layout.ellipsis}`} title={item.reason}>
-                  {item.reason}
-                </span>
+                {/* Never cut: it may hold an amount and its date. */}
+                <span className={layout.muted}>{item.reason}</span>
                 <span className={`${layout.between} ${css.when}`}>
                   <span className={layout.inline}>
                     <Badge label={KIND[item.kind].label} tone={KIND[item.kind].tone} />
