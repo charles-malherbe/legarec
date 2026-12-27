@@ -2,7 +2,7 @@
 // same machine, so that its own slowness weighs on both. The figures compare two versions; they say nothing of a real phone.
 // Usage: node infra/ci/android-mesures.mjs <application.apk> [<the one before.apk>]
 import { appendFileSync } from 'node:fs';
-import { adb, see, shell, tap, wait } from './android-ecran.mjs';
+import { adb, look, see, shell, tap, wait } from './android-ecran.mjs';
 
 const app = 'fr.legarec.espace.demo';
 const ROUNDS = 5;
@@ -37,6 +37,18 @@ const drawn = (percent) => Number(new RegExp(`${percent}th percentile: (\\d+)ms`
 const reset = () => shell('dumpsys', 'gfxinfo', app, 'reset');
 const fling = (from, to) => shell('input', 'swipe', '500', String(from), '500', String(to), '120');
 
+/**
+ * The home page once its figures are read. The same trial runs on the build before: « Priorités » is at the top since the
+ * redesign of 27/12/2026, where « Encours » was.
+ */
+async function either(...wanted) {
+  for (let tries = 0; tries < 36; tries += 1) {
+    if (look().some(({ text }) => wanted.some((one) => text.includes(one)))) return;
+    await wait(700);
+  }
+  throw new Error(`None of « ${wanted.join(' », « ')} » is on the screen.`);
+}
+
 async function measure(apk) {
   adb('install', '-r', apk);
   shell('am', 'force-stop', app);
@@ -50,7 +62,7 @@ async function measure(apk) {
   };
   taken['Ouverture (ms)'] = Number(/TotalTime: (\d+)/u.exec(shell('am', 'start', '-W', '-n', `${app}/${app}.MainActivity`))[1]);
   await tap('Responsable du recouvrement');
-  await see('Encours');
+  await either('Priorités', 'Encours');
   await tap('Débiteurs');
   const line = await see('Bâtiplus SAS');
   await wait(1500);
