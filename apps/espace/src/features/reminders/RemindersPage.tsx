@@ -200,6 +200,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
           // « Exporter » (13/12/2026): a file for Outlook, Google Agenda or Calendrier, the reminders of one's own cases.
           { label: 'Exporter', icon: 'download', small: true, loading: exporting, onPress: () => void exportFile('/reminders/calendar') },
           { label: 'Démarrer ma session d’appels', icon: 'phone', small: true, href: '/appels', soon: soonAt('/appels') },
+          { label: 'Rédiger un courrier', icon: 'file', small: true, href: '/documents/rediger', soon: soonAt('/documents/rediger') },
           { label: 'Planifier une relance', primary: true, kbd: 'N', expanded: planning, onPress: () => (planning ? setPlanning(false) : plan()) },
         ]}
       />

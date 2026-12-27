@@ -87,7 +87,8 @@ function CaseView({ data }: { data: CaseDetail }) {
   const [historyPage, setHistoryPage] = useState(1);
   const [historySize, setHistorySize] = useState(25);
   // « Relancer » beside the list of the desktop application (24/12/2026): the case opens with the window of the reminder.
-  const asked = (useLocation().state as { panel?: unknown } | null)?.panel === 'reminder';
+  const from = useLocation().state as { panel?: unknown; channel?: unknown } | null;
+  const asked = from?.panel === 'reminder';
   const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | 'hold' | 'plan' | null>(
     asked && data.canAct ? 'reminder' : null,
   );
@@ -158,7 +159,7 @@ function CaseView({ data }: { data: CaseDetail }) {
         />
       </CaseHeader>
       {data.contactLimit && data.canAct && <Alerte tone="warning" text={data.contactLimit} />}
-      {panel === 'reminder' && <ReminderForm data={data} onClose={() => setPanel(null)} />}
+      {panel === 'reminder' && <ReminderForm data={data} sms={from?.channel === 'SMS'} onClose={() => setPanel(null)} />}
       {panel === 'payment' && <PaymentForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'link' && <PaymentLinkForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'plan' && data.canAct && (

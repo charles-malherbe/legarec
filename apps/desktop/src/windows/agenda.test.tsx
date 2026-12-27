@@ -105,6 +105,15 @@ describe('the agenda of the application (27/12/2026)', () => {
     expect(off).toEqual(expect.arrayContaining(['edit', 'remove']));
     expect(off).not.toContain('open');
   });
+  it('notes as done without sending, from the same menu', async () => {
+    const { day } = await open();
+    choice = 'finish';
+    fireEvent.contextMenu(day.getByRole('button', { name: 'Envoyer : Atelier Mistral' }).closest('li')!);
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText(/^Rien n’est envoyé/u)).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Marquer comme faite' }));
+    expect(await screen.findByText('Relance marquée comme faite.')).toBeVisible();
+  });
   it('plans from a right click on a day, never a past one', async () => {
     const { calendar, day } = await open();
     const cell = (date: string) => calendar.querySelector(`[data-date="${date}"]`)!;

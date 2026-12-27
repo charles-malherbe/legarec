@@ -55,7 +55,7 @@ Réglages (Mon compte, Aide, Paramètres, Paramètres techniques, modèles) :
 - Les règles d'enregistrement d'une section (confirmation, « Annuler ») sont dans `src/features/settings/form.ts`.
 
 Y restent sur le site :
-- **Mon compte** : clé de sécurité, QR code (la clé est donnée en texte), densité des tableaux, « Mode malvoyant » et autres réglages d'affichage.
+- **Mon compte** : clé de sécurité, QR code (la clé est donnée en texte), densité des tableaux et autres réglages d'affichage.
 - **Aide** : raccourcis clavier.
 - **Paramètres techniques** : saisir, renouveler ou révoquer une clé, comptes de service, créer une boîte, changer son mot de passe, étapes du départ d'un collaborateur.
 - **Modèles** : importer un fichier, modifier un e-mail transactionnel (Handlebars), aperçu fidèle d'un e-mail.

@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
+import { soonAt } from '../../app/features';
 import { useCurrentUser } from '../../app/session';
 import { useExport } from '../../app/exportFile';
 import css from './Documents.module.css';
@@ -170,6 +171,7 @@ export function LettersPage() {
                 },
               ]
             : []),
+          { label: 'Nouveau courrier', primary: true, kbd: 'N', href: '/documents/rediger', soon: soonAt('/documents/rediger') },
         ]}
       />
       {imports && asking && <ImportAsk id={ASK_PANEL} onClose={() => setAsking(false)} onAsked={() => setAskedAt(Date.now())} />}

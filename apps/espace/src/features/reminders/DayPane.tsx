@@ -5,7 +5,7 @@ import { use, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { soonAt } from '../../app/features';
 import { capital, fr } from './days';
-import { ctaOf, ownedBy, statusOf, TONE } from './kinds';
+import { ctaOf, notedByHand, ownedBy, statusOf, TONE } from './kinds';
 import type { ReminderActions } from './useReminderActions';
 import css from './Reminders.module.css';
 
@@ -28,12 +28,20 @@ export function DayPane({ day, today, items, weekly, current, actions }: Props) 
   }, [current, day]);
 
   const main = (item: Reminder) => {
+    if (!actions.actable(item)) return null;
     const page = actions.pageOf(item);
     const label = ctaOf(item);
     const name = companyName(item.debtor);
+    const leads = item.type === 'CALL' || item.type === 'COURT_DEADLINE';
     // Without the calls page, « Appeler » says « Bientôt » and leads to its page.
     return page ? (
-      <Bouton size="sm" label={label} ariaLabel={`${label} ${name}`} href={page} soon={item.type === 'CALL' ? soonAt(page) : undefined} />
+      <Bouton
+        size="sm"
+        label={label}
+        ariaLabel={leads ? `${label} ${name}` : `${label} : ${name}`}
+        href={page}
+        soon={item.type === 'COURT_DEADLINE' ? undefined : soonAt(page.split('?')[0]!)}
+      />
     ) : (
       <Bouton size="sm" label={label} ariaLabel={`${label} : ${name}`} onPress={() => actions.act(item)} />
     );
@@ -48,6 +56,17 @@ export function DayPane({ day, today, items, weekly, current, actions }: Props) 
         title="Reporter au lendemain"
         onPress={() => void actions.postpone(item)}
       />
+      {notedByHand(item) && (
+        <Bouton
+          variant="secondary"
+          size="sm"
+          icon={compact ? 'check' : undefined}
+          iconOnly={compact}
+          label="Marquer comme faite"
+          ariaLabel={`Marquer comme faite : ${companyName(item.debtor)}`}
+          onPress={() => actions.finish(item)}
+        />
+      )}
       {ownedBy(item) && (
         <>
           <Bouton

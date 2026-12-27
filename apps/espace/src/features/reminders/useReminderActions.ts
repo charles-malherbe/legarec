@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router';
 import { useChange } from '../../app/data';
 import { soonAt } from '../../app/features';
 import { addDays, frShort } from './days';
-import { ctaOf, ownedBy } from './kinds';
+import { ctaOf, notedByHand, ownedBy } from './kinds';
 
 /** What can be done with a reminder, the same from the day beside the calendar, from the calendar and from a right click. */
 export function useReminderActions({ today, onEdit }: { today: string; onEdit: (item: Reminder) => void }) {
@@ -39,12 +39,12 @@ export function useReminderActions({ today, onEdit }: { today: string; onEdit: (
       undo: () => void put(item, { date: item.date, ...(item.time ? { time: item.time } : {}) }),
     });
   };
-  const send = (item: Reminder) =>
+  /** The agenda sends nothing itself: a reminder already made is only noted as done (27/12/2026). */
+  const finish = (item: Reminder) =>
     confirm({
-      title: `Envoyer cette relance à ${companyName(item.debtor)} ?`,
-      body: item.limit ?? 'L’envoi part immédiatement et est ajouté à l’historique du dossier.',
-      tone: item.limit ? 'danger' : 'primary',
-      confirmLabel: 'Envoyer',
+      title: `Marquer comme faite la relance de ${companyName(item.debtor)} ?`,
+      body: 'Rien n’est envoyé : la relance est notée comme faite dans l’historique du dossier. Elle ne pourra plus être modifiée.',
+      confirmLabel: 'Marquer comme faite',
       details: [
         { k: 'Débiteur', v: companyName(item.debtor) },
         { k: 'Créancier', v: companyName(item.creditor) },
@@ -53,7 +53,7 @@ export function useReminderActions({ today, onEdit }: { today: string; onEdit: (
       ],
       onConfirm: async () => {
         await put(item, { done: true });
-        toast({ message: 'Relance envoyée.' });
+        toast({ message: 'Relance marquée comme faite.' });
       },
     });
   const remove = (item: Reminder) =>
@@ -77,9 +77,22 @@ export function useReminderActions({ today, onEdit }: { today: string; onEdit: (
     await put(item, { done: true });
     toast({ message: 'Échéance pointée.', undo: () => void put(item, { done: false }) });
   };
-  /** « Appeler » and « Ouvrir » lead to a page; the others act here. */
-  const pageOf = (item: Reminder) => ({ CALL: '/appels', COURT_DEADLINE: '/contentieux' })[item.type as string];
-  const act = (item: Reminder) => (item.type === 'INSTALLMENT' ? void point(item) : send(item));
+  /**
+   * Where the reminder is made: the calls, the procedures, or the letter page on its debtor. An e-mail and an SMS are written
+   * in the window of a reminder of the case; an installment is pointed here.
+   */
+  const pageOf = (item: Reminder) =>
+    item.type === 'CALL'
+      ? '/appels'
+      : item.type === 'COURT_DEADLINE'
+        ? '/contentieux'
+        : item.type === 'LETTER' && item.caseId
+          ? `/documents/rediger?dossier=${encodeURIComponent(item.caseId)}`
+          : undefined;
+  /** Without a case, an e-mail, an SMS or a letter has nowhere to be written. */
+  const actable = (item: Reminder) => !!item.caseId || !notedByHand(item);
+  const act = (item: Reminder) =>
+    item.type === 'INSTALLMENT' ? void point(item) : void navigate(`/debiteurs/${item.caseId}`, { state: { panel: 'reminder', channel: item.type } });
   const open = (item: Reminder) => item.caseId && void navigate(`/debiteurs/${item.caseId}`);
 
   const host = nativeHost();
@@ -90,14 +103,14 @@ export function useReminderActions({ today, onEdit }: { today: string; onEdit: (
     (async (item: Reminder) => {
       const free = !item.done && item.canAct;
       const page = pageOf(item);
-      const asks = !page && item.type !== 'INSTALLMENT';
       const picked = await host.menu([
         { id: 'open', label: 'Ouvrir le dossier', off: !item.caseId },
         {
           id: 'act',
-          label: item.type === 'COURT_DEADLINE' ? 'Ouvrir Contentieux' : `${ctaOf(item)}${asks ? '…' : ''}`,
-          off: !free || (!!page && !!soonAt(page)),
+          label: item.type === 'COURT_DEADLINE' ? 'Ouvrir Contentieux' : `${ctaOf(item)}${notedByHand(item) ? '…' : ''}`,
+          off: !free || !actable(item) || (!!page && !!soonAt(page.split('?')[0]!)),
         },
+        { id: 'finish', label: 'Marquer comme faite…', off: !free || !notedByHand(item) },
         line,
         { id: 'postpone', label: 'Reporter au lendemain', off: !free },
         { id: 'edit', label: 'Modifier', off: !ownedBy(item) },
@@ -107,7 +120,8 @@ export function useReminderActions({ today, onEdit }: { today: string; onEdit: (
       else if (picked === 'act') {
         if (page) void navigate(page);
         else act(item);
-      } else if (picked === 'postpone') await postpone(item);
+      } else if (picked === 'finish') finish(item);
+      else if (picked === 'postpone') await postpone(item);
       else if (picked === 'edit') onEdit(item);
       else if (picked === 'remove') remove(item);
     });
@@ -122,6 +136,6 @@ export function useReminderActions({ today, onEdit }: { today: string; onEdit: (
       if (picked === 'plan') pick.plan();
       else if (picked === 'hours') pick.hours();
     });
-  return { postpone, move, remove, act, open, pageOf, menu, dayMenu, edit: onEdit };
+  return { postpone, move, remove, finish, act, actable, open, pageOf, menu, dayMenu, edit: onEdit };
 }
 export type ReminderActions = ReturnType<typeof useReminderActions>;

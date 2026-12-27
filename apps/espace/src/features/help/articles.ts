@@ -34,7 +34,7 @@ export type Article = {
 
 export const CATEGORIES = [
   { id: 'start', label: 'Prise en main', text: 'Premiers pas, navigation, recherche et raccourcis', icon: 'layers', tone: 'bleu-pale|marine-text' },
-  { id: 'display', label: 'Affichage et mode malvoyant', text: 'Taille du texte, contraste, thème, repères', icon: 'eye', tone: 'surface-3|text-2' },
+  { id: 'display', label: 'Affichage', text: 'Taille du texte, contraste, thème, repères', icon: 'eye', tone: 'surface-3|text-2' },
   { id: 'cases', label: 'Dossiers et débiteurs', text: 'Créer, affecter et suivre un dossier', icon: 'user', tone: 'surface-3|text-2' },
   {
     id: 'creditors',
@@ -149,7 +149,7 @@ export const ARTICLES: Article[] = [
               'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
               '« Créer » range ses actions comme le menu : débiteur, créancier ou import de factures ; relance planifiée ou échéancier ; courrier, selon vos droits. La lettre affichée à droite ouvre l’action quand la liste est ouverte.',
-              'Au survol, le point d’interrogation (« Centre d’aide ») et la cloche disent leur nom. La cloche affiche les notifications, chacune avec l’icône de son sujet (paiement, message, échéance, créancier, système) ; la pastille rouge compte celles non lues (« 99+ » au-delà). Un message d’information ou de réussite se ferme avec sa croix « Masquer le message » ; il revient s’il change. Un avertissement, une erreur ou un message qui demande une action reste affiché. Votre avatar, tout à droite, suivi de votre nom sur un grand écran (1440 px et plus), ouvre le menu du compte, dans cet ordre : votre nom et « Voir mon profil » ; le statut 3CX si vous avez un poste (« Disponible », « En pause », « Absent », côte à côte, le détail du statut choisi en dessous) ; « Affichage », avec « Mode malvoyant » (voir [régler l’affichage](/aide/regler-l-affichage)) et le thème ; « Raccourcis clavier » ; puis, en bas, « Verrouiller » et « Se déconnecter ».',
+              'Au survol, le point d’interrogation (« Centre d’aide ») et la cloche disent leur nom. La cloche affiche les notifications, chacune avec l’icône de son sujet (paiement, message, échéance, créancier, système) ; la pastille rouge compte celles non lues (« 99+ » au-delà). Un message d’information ou de réussite se ferme avec sa croix « Masquer le message » ; il revient s’il change. Un avertissement, une erreur ou un message qui demande une action reste affiché. Votre avatar, tout à droite, suivi de votre nom sur un grand écran (1440 px et plus), ouvre le menu du compte, dans cet ordre : votre nom et « Voir mon profil » ; le statut 3CX si vous avez un poste (« Disponible », « En pause », « Absent », côte à côte, le détail du statut choisi en dessous) ; « Affichage », avec le thème (voir [régler l’affichage](/aide/regler-l-affichage)) ; « Raccourcis clavier » ; puis, en bas, « Verrouiller » et « Se déconnecter ».',
               'Le menu de votre compte mène à votre profil par le bouton « Voir mon profil », en haut à droite ; Sécurité et connexion, Notifications et Préférences sont des onglets de [Mon compte](/compte). « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
               'Un petit « i » à côté d’un titre ou d’un champ ouvre une fenêtre avec les explications complémentaires. Fermez-la avec la croix, la touche Échap ou un clic à côté.',
             ],
@@ -283,7 +283,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Quand l’API a donné un numéro à la demande qui a échoué, il s’affiche sous « Référence à communiquer au support » : le citer dans le message permet de retrouver l’incident. Sans numéro, rien n’est affiché ; aucune référence n’est inventée.',
               'Aucune page d’erreur n’affiche le détail technique de l’erreur ni une donnée d’un dossier.',
-              'Les boutons « Mode malvoyant » et « Mode sombre » restent en haut de ces pages. Pour les créanciers et les débiteurs, voir [Guide de l’espace créancier](/aide/espace-creancier) et [Questions fréquentes des débiteurs](/aide/espace-debiteur).',
+              'Le bouton « Mode sombre » reste en haut de ces pages. Pour les créanciers et les débiteurs, voir [Guide de l’espace créancier](/aide/espace-creancier) et [Questions fréquentes des débiteurs](/aide/espace-debiteur).',
             ],
           },
         ],
@@ -398,7 +398,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Une fois connecté, cliquez sur vos initiales en haut à droite, puis sur « Clair », « Sombre » ou « Système ». L’écran de connexion garde le dernier choix fait sur cet ordinateur.',
               'Avec « Système », l’application suit Windows ou macOS, même quand il change pendant la journée. Les menus de l’application prennent le même thème.',
-              '« Mode malvoyant » n’existe que dans l’application web. Ici, la taille du texte, le contraste et les repères se choisissent un par un dans [Mon compte › Préférences](/compte?onglet=preferences), sous « Réglages détaillés ».',
+              'La taille du texte, le contraste et les repères se choisissent un par un dans [Mon compte › Préférences](/compte?onglet=preferences), sous « Réglages détaillés ».',
             ],
           },
         ],
@@ -565,8 +565,8 @@ export const ARTICLES: Article[] = [
   {
     slug: 'regler-l-affichage',
     category: 'display',
-    title: 'Régler l’affichage et activer le mode malvoyant',
-    summary: 'Agrandir le texte, renforcer le contraste ou passer en thème sombre, en un clic ou réglage par réglage.',
+    title: 'Régler l’affichage',
+    summary: 'Agrandir le texte, renforcer le contraste ou passer en thème sombre.',
     audience: 'Tous les utilisateurs, collaborateurs, créanciers et débiteurs',
     popular: true,
     screens: [{ label: 'Mon compte › Préférences', href: '/compte?onglet=preferences' }],
@@ -578,32 +578,14 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Dans l’espace, « Mode malvoyant » est dans le menu du compte, ouvert en cliquant sur votre avatar en haut à droite : un clic l’active ou le retire. Sur les pages publiques, le bouton « Mode malvoyant » (un œil) est en haut de l’écran, et la lune y règle le mode sombre.',
+              'Sur les pages publiques, la lune en haut de l’écran règle le mode sombre.',
               'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système ; tous les autres réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences).',
-              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Mode malvoyant » (deux boutons, « Activé » et « Désactivé », comme « Densité des tableaux ») et « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
+              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
             ],
           },
           {
             kind: 'p',
-            text: 'Les réglages sont gardés dans votre profil et vous suivent sur chaque appareil. Le bouton « Aa » a été retiré le 13/12/2026.',
-          },
-        ],
-      },
-      {
-        id: 'malvoyant',
-        title: 'Le mode malvoyant',
-        blocks: [
-          {
-            kind: 'p',
-            text: '« Mode malvoyant », dans le menu ouvert par votre avatar en haut à droite (et en haut des pages publiques), l’active ou le retire en un clic ; une coche le signale tant que le mode est actif.',
-          },
-          {
-            kind: 'p',
-            text: 'Activé, il applique en un clic un affichage complet : thème clair, texte à 130 %, contraste renforcé, espacement standard, police très lisible, liens soulignés, focus renforcé, icônes avec libellé, messages persistants et animations réduites. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés, thème compris. Le retirer revient à l’affichage standard, sans changer le thème.',
-          },
-          {
-            kind: 'p',
-            text: 'Pour un texte plus grand, choisissez jusqu’à 150 % dans « Taille du texte ». À 150 %, la plus grande taille, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
+            text: 'Les réglages sont gardés dans votre profil et vous suivent sur chaque appareil. « Mode malvoyant » a été retiré le 27/12/2026 : qui l’avait activé retrouve l’affichage standard.',
           },
         ],
       },
@@ -618,14 +600,14 @@ export const ARTICLES: Article[] = [
               'Contraste.',
               'Espacement.',
               'Police.',
-              'Repères : Liens soulignés, Focus renforcé (sans lui, aucun cadre n’entoure l’élément actif, même au clavier ; avec lui, un cadre doré et marine, et le Mode malvoyant l’active), Icônes avec libellé (le nom s’affiche à côté des boutons qui n’ont qu’une icône).',
+              'Repères : Liens soulignés, Focus renforcé (sans lui, aucun cadre n’entoure l’élément actif, même au clavier ; avec lui, un cadre doré et marine), Icônes avec libellé (le nom s’affiche à côté des boutons qui n’ont qu’une icône).',
               'Messages : combien de temps les messages de confirmation restent à l’écran.',
               'Animations.',
             ],
           },
           {
             kind: 'p',
-            text: '« Thème » (clair, sombre ou celui de l’appareil) reste visible sous « Mode malvoyant ». « Réinitialiser » revient à l’affichage standard.',
+            text: '« Thème » (clair, sombre ou celui de l’appareil) reste visible en tête. À 150 %, la plus grande taille de texte, les tableaux s’affichent en fiches : tout reste lisible sans défilement horizontal. « Réinitialiser » revient à l’affichage standard.',
           },
         ],
       },
@@ -841,7 +823,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement » et « Modifier le débiteur »).',
+            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement », « Rédiger un courrier » et « Modifier le débiteur »). Sur un très grand écran, « Rédiger un courrier » est dans « Autres actions ».',
           },
           {
             kind: 'p',
@@ -1367,10 +1349,10 @@ export const ARTICLES: Article[] = [
             items: [
               'Le calendrier se lit par mois, par semaine, par jour ou en liste. La semaine et le jour sont découpés heure par heure, de 8 h à 20 h ; les flèches de la barre passent au mois, à la semaine ou au jour suivant selon l’affichage. « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
               'Filtrez par types de relance et, pour le Directeur et le Responsable, par gestionnaire : « Tous les gestionnaires », « Moi-même » ou un collègue parmi les comptes actifs de l’équipe.',
-              'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »). Une relance planifiée à la main et pas encore faite porte aussi « Modifier » (canal, date, heure, objet ; les plafonds de contact et les plages horaires sont relus, avec « Annuler » dans le message) et « Supprimer » (après confirmation ; l’historique du dossier le note). Une relance faite, une échéance ou un envoi automatique ne se modifie ni ne se supprime.',
+              'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »). Pour un courrier, « Rédiger » ouvre la page de rédaction sur son débiteur ; pour un e-mail ou un SMS, « Envoyer » ouvre la fenêtre d’envoi de son dossier. « Marquer comme faite » n’envoie rien : la relance est seulement notée comme faite. Une relance planifiée à la main et pas encore faite porte aussi « Modifier » (canal, date, heure, objet ; les plafonds de contact et les plages horaires sont relus, avec « Annuler » dans le message) et « Supprimer » (après confirmation ; l’historique du dossier le note). Une relance faite, une échéance ou un envoi automatique ne se modifie ni ne se supprime.',
               'Faites glisser une relance vers un autre jour ou une autre heure pour la déplacer ; « Annuler » la remet à sa place. Elle ne va jamais avant aujourd’hui.',
               'Au clavier, une fois le calendrier choisi : les flèches changent de jour ou de semaine, Page préc. et Page suiv. de mois (ou de semaine, ou de jour), Début revient à aujourd’hui, Entrée mène aux relances du jour.',
-              'Dans l’application de bureau, le calendrier et le jour choisi remplissent la fenêtre. Un clic droit sur une relance propose de l’ouvrir, de la reporter, de la modifier ou de la supprimer ; sur un jour, d’y planifier une relance. Un double-clic ouvre le dossier, ou planifie sur le jour. « Planifier une relance » et « Modifier » s’ouvrent à la place du jour, sans cacher le calendrier.',
+              'Dans l’application de bureau, le calendrier et le jour choisi remplissent la fenêtre. Un clic droit sur une relance propose d’ouvrir le dossier, de la marquer comme faite, de la reporter, de la modifier ou de la supprimer ; sur un jour, d’y planifier une relance. Un double-clic ouvre le dossier, ou planifie sur le jour. « Planifier une relance » et « Modifier » s’ouvrent à la place du jour, sans cacher le calendrier.',
               '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
               '« Exporter » télécharge votre agenda, un fichier .ics à ouvrir dans Outlook, Google Agenda ou Calendrier : les relances encore à faire et les échéances à venir des dossiers qui vous sont attribués, d’aujourd’hui à trois mois. Chaque rendez-vous porte le type de relance et la référence du dossier, avec le lien vers sa fiche ; jamais le nom du débiteur ni un montant. Le fichier est une copie : refaites l’export après un changement, les rendez-vous déjà importés sont alors mis à jour.',
             ],
@@ -1501,7 +1483,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rédiger un courrier](/documents/rediger) (« Créer › Courrier », en haut de l’écran). Depuis l’onglet « Documents » d’un dossier, « Nouveau courrier » l’ouvre avec son débiteur déjà choisi.',
+              'Ouvrez [Rédiger un courrier](/documents/rediger) : « Rédiger un courrier » dans [Relances](/relances), « Nouveau courrier » dans [Suivi des courriers](/documents/courriers), ou « Créer › Courrier » en haut de l’écran. Depuis la fiche d’un débiteur (« Plus d’actions », ou « Nouveau courrier » dans l’onglet « Documents ») et depuis une relance de type courrier (« Rédiger »), son débiteur est déjà choisi.',
               'Choisissez le modèle et le mode d’envoi : un débiteur (le champ de recherche trouve tous vos dossiers ouverts par le nom du débiteur, son créancier, son SIRET, la référence du dossier ou un numéro de facture ; six sont montrés à la fois), ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur, sur tous les dossiers).',
               'L’aperçu montre le courrier tel qu’il partira, rempli avec les données du dossier ; « Surligner les champs remplis automatiquement » aide à relire. Le code d’accès du débiteur et la signature du cabinet n’y figurent pas : ils sont ajoutés à l’envoi seulement.',
               'Pour un seul débiteur, « Adressé à » montre sous la liste le contact et l’adresse où part le courrier, son premier courrier et sa dernière relance : vérifiez-les avant l’envoi.',
