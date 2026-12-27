@@ -51,11 +51,14 @@ export function Coordinates({
   onEditing,
   onDial,
   openPhone,
+  hidden,
 }: {
   target: CallTarget;
   onEditing: (on: boolean) => void;
   onDial: (value: string) => void;
   openPhone: boolean;
+  /** Under a tab that is not open: a correction under way is kept. */
+  hidden?: boolean;
 }) {
   const change = useCallsChange();
   const confirm = useConfirm();
@@ -131,7 +134,7 @@ export function Coordinates({
     });
   };
   return (
-    <section aria-labelledby="coord-titre" className={`${layout.card} ${css.coordinates}`}>
+    <section aria-labelledby="coord-titre" hidden={hidden} className={`${layout.card} ${css.coordinates}`}>
       <div className={layout.between}>
         <h3 id="coord-titre" className={css.h3}>
           3. Coordonnées du débiteur
