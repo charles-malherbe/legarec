@@ -1,5 +1,7 @@
 # Plan : des portails lisibles pour les personnes malvoyantes
 
+**27/12/2026 : « Mode malvoyant » retiré des trois portails, à la demande de l'utilisateur.** Les réglages un par un de Mon compte › Préférences (taille du texte, contraste, espacement, police, repères, messages, animations) restent. Ce qui suit est gardé comme historique.
+
 **Statut : validé le 28/11/2026** (« Lancer mise en place du plan malvoyant. »), avec les recommandations de la section 6. Il remplace la décision du 24/11/2026 (« le mode de la maquette suffit, complété par le zoom du navigateur », question 25) et la règle « Mode malvoyant : celui de la maquette, à conserver tel quel » de `PROMPT-FRONT.md`. Demande du cabinet : « Le système avec le bouton actuel n'est pas suffisant. »
 
 Périmètre : les trois portails (espace, partenaires, paiement) et les pages de connexion. Les composants sont partagés (`packages/ui`, `packages/tokens`) : chaque amélioration profite aux trois.

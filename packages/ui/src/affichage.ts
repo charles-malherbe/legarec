@@ -1,5 +1,4 @@
-import { displayOf, LOW_VISION_PRESET, LOW_VISION_THEME, STANDARD_DISPLAY, type DisplaySettings, type ThemeChoice } from '@legarec/contracts';
-import { nativeHost } from '@legarec/platform';
+import { displayOf, STANDARD_DISPLAY, type DisplaySettings, type ThemeChoice } from '@legarec/contracts';
 import { applyDisplay, deviceDisplay } from '@legarec/tokens';
 import { useEffect, useRef, useState } from 'react';
 
@@ -9,10 +8,11 @@ export interface Affichage {
 }
 
 /**
- * No « Mode malvoyant » in the desktop application (25/12/2026, request of the user): the preset chosen in a browser is not
- * shown there, and stays as it is in the profile. The text size, the contrast and the rest are still set one by one.
+ * No « Mode malvoyant » any more (27/12/2026, request of the user; the desktop application since 25/12/2026): a display kept
+ * with it is shown as the standard one, as nothing could turn it off. The text size, the contrast and the rest are set one
+ * by one in Mon compte › Préférences.
  */
-export const affichageVisible = (display: DisplaySettings): DisplaySettings => (nativeHost() && display.lowVision ? STANDARD_DISPLAY : display);
+export const affichageVisible = (display: DisplaySettings): DisplaySettings => (display.lowVision ? STANDARD_DISPLAY : display);
 
 /** The device asks for more contrast (« contraste élevé » of the system). */
 const deviceWantsContrast = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-contrast: more)').matches;
@@ -25,12 +25,10 @@ export function affichageParDefaut(display: DisplaySettings = STANDARD_DISPLAY):
   return deviceWantsContrast() && display.contrast === 'standard' ? { ...display, contrast: 'enhanced' } : display;
 }
 
-/** The display kept on the device; the former « Aa » of the sign-in pages becomes the preset of « Mode malvoyant ». */
+/** The display kept on the device. */
 export function affichageDeLAppareil(): Affichage {
   const kept = deviceDisplay();
-  const former = kept.display && Object.keys(kept.display).length === 1 && kept.display.lowVision === true;
   if (!kept.theme && !kept.display) return { theme: 'system', display: affichageParDefaut() };
-  if (former && !nativeHost()) return { theme: LOW_VISION_THEME, display: LOW_VISION_PRESET };
   return { theme: kept.theme ?? 'system', display: affichageVisible(displayOf(kept.display)) };
 }
 const standard = (display: DisplaySettings) =>

@@ -10,7 +10,10 @@ export const TEXT_SIZES = [100, 110, 120, 130, 140, 150] as const;
 export const themeChoice = z.enum(['light', 'dark', 'system']);
 export type ThemeChoice = z.infer<typeof themeChoice>;
 export const displaySettings = z.strictObject({
-  /** The « Mode malvoyant » switch: its preset applied, perhaps adjusted since. */
+  /**
+   * The former « Mode malvoyant », removed on 27/12/2026 (request of the user). Still read: profiles, devices and installed
+   * applications hold it. A display kept with it is shown as the standard one (`affichageVisible` in packages/ui).
+   */
   lowVision: z.boolean(),
   /** In % of the size chosen in the browser, which it adds to. */
   textSize: z.literal(TEXT_SIZES),
@@ -42,8 +45,8 @@ export const STANDARD_DISPLAY: DisplaySettings = {
   motion: 'device',
 };
 /**
- * One click on « Mode malvoyant », as the user listed it on 13/12/2026 (« Clair, 110%, Renforcé, Standard, Très lisible,
- * Liens soulignés, Focus renforcé, Icones avec libellé, Persistants, Réduites »): the light theme (`LOW_VISION_THEME`),
+ * What the former « Mode malvoyant » applied, no longer offered (27/12/2026), as the user listed it on 13/12/2026 (« Clair, 110%, Renforcé, Standard, Très lisible,
+ * Liens soulignés, Focus renforcé, Icones avec libellé, Persistants, Réduites »): the light theme,
  * enhanced contrast, standard spacing, the very legible font, every marker, persistent messages, reduced animations. The
  * text at 130 % since 26/12/2026 (« mode malvoyant (gros alphabet) »): what is read is 18 px, and tables stay tables.
  */
@@ -59,8 +62,6 @@ export const LOW_VISION_PRESET: DisplaySettings = {
   messages: 'persistent',
   motion: 'reduced',
 };
-/** The theme « Mode malvoyant » sets: « Clair ». Turning the mode off keeps the theme as it is. */
-export const LOW_VISION_THEME: ThemeChoice = 'light';
 /** The presets of before: 150 %, airy spacing, standard font until 13/12/2026; 110 % until 26/12/2026. A display still equal to one is the preset now. */
 const FORMER_LOW_VISION_PRESETS: DisplaySettings[] = [
   { ...LOW_VISION_PRESET, textSize: 150, spacing: 'airy', font: 'roboto', motion: 'device' },
@@ -68,15 +69,6 @@ const FORMER_LOW_VISION_PRESETS: DisplaySettings[] = [
 ];
 const KEYS = Object.keys(STANDARD_DISPLAY) as (keyof DisplaySettings)[];
 const same = (one: DisplaySettings, other: DisplaySettings) => KEYS.every((key) => one[key] === other[key]);
-
-/**
- * The settings changed since the preset was applied, for « Mode malvoyant · 2 réglages modifiés »; the theme counts too
- * when it is given.
- */
-export function presetChanges(display: DisplaySettings, theme?: ThemeChoice): number {
-  if (!display.lowVision) return 0;
-  return KEYS.filter((key) => display[key] !== LOW_VISION_PRESET[key]).length + (theme !== undefined && theme !== LOW_VISION_THEME ? 1 : 0);
-}
 
 /** What was kept, completed: a setting missing, or no longer known, is the standard one. */
 /** A size kept before 13/12/2026, or typed by hand, as the nearest one offered: 125 → 130, 175 and 200 → 150. */
