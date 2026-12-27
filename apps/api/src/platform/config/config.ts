@@ -27,6 +27,8 @@ const apiSchema = z.object({
   ...common,
   ...accounts,
   DATABASE_URL: database,
+  /** The public site of the firm (26/12/2026), alone allowed to call `/public`: that of the firm, unless a machine says otherwise. */
+  SITE_URL: origin.default('https://www.legarec.fr'),
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   /** Number of proxies in front of the API: Caddy, and nothing else. */
   TRUSTED_PROXIES: z.coerce.number().int().min(0).max(2).default(1),
@@ -85,7 +87,9 @@ function read<T extends z.ZodType<Partial<Config> & Pick<Config, 'NODE_ENV'>>>(s
   }
   const config = parsed.data;
   if (config.NODE_ENV === 'production') {
-    const plain = (['STAFF_PORTAL_URL', 'PARTNER_PORTAL_URL', 'DEBTOR_PORTAL_URL'] as const).filter((name) => !env[name]?.startsWith('https://'));
+    const plain = ['STAFF_PORTAL_URL', 'PARTNER_PORTAL_URL', 'DEBTOR_PORTAL_URL'].filter((name) => !env[name]?.startsWith('https://'));
+    // The site has its address by default: checked when it is given.
+    if (env.SITE_URL !== undefined && !env.SITE_URL.startsWith('https://')) plain.push('SITE_URL');
     if (plain.length) throw new ConfigError(`https:// expected in production: ${plain.join(', ')}`);
     if (!config.DOCUMENTS_DIR) throw new ConfigError('Missing or invalid startup values: DOCUMENTS_DIR');
     return Object.freeze(config);

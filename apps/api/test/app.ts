@@ -15,7 +15,7 @@ import { connectValkey, type Valkey } from '../src/platform/queue/valkey';
 import type { Recordings } from '../src/platform/storage/recordings';
 import { createTestDatabase, seed, type Seed, type TestDatabase } from './database';
 
-export const ORIGINS = { staff: 'http://localhost:5173', partner: 'http://localhost:5174', debtor: 'http://localhost:5175' };
+export const ORIGINS = { staff: 'http://localhost:5173', partner: 'http://localhost:5174', debtor: 'http://localhost:5175', public: 'https://www.legarec.fr' };
 
 /** The test header names an actor of the set, unless the application is started with its real sessions. */
 export const ACTOR_HEADER = 'x-test-actor';

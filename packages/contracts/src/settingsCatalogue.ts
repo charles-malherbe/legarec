@@ -8,6 +8,7 @@ import { CALL_OUTCOMES, checkedPhone } from './communication';
 import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHours';
 import { SERVICE_MODE_OPTIONS, serviceFieldProblem, TCX_LICENCES } from './serviceSettings';
 import { CENTS_SEPARATOR_OPTIONS } from './money';
+import { SITE_CONTACT_EMAIL } from './site';
 import { CREDITOR_NOTE, permissionsTable } from './permissions';
 import {
   MAINTENANCE_FIELDS,
@@ -582,6 +583,42 @@ const technicalCatalogue = (): SettingGroup[] => [
           ),
         ]),
       ]),
+      // The public site of the firm, www.legarec.fr (request of the user, 26/12/2026): what was written in its page. The
+      // identity of the firm stays in Paramètres › Cabinet, typed once for the portals, the documents and the site.
+      section('site', 'Site vitrine', 'Formulaire de contact et mentions de www.legarec.fr', 'external', '', 'neutral', [
+        block('site-form', 'Formulaire de contact', 'Les messages partent par Resend, comme les e-mails automatiques, avec la même clé et le même mode.', [
+          sw('form', 'Formulaire en service', 'Coupé : le site affiche le téléphone et l’adresse e-mail à la place du formulaire'),
+          text(
+            'recipient',
+            'Adresse de réception',
+            'Une adresse @legarec.fr. « Répondre » écrit directement au visiteur. Cette adresse n’est pas montrée sur le site.',
+            SITE_CONTACT_EMAIL,
+          ),
+          value('site-sender', 'Expéditeur', 'Mode des envois : Paramètres techniques › E-mails', 'Legarec <ne-pas-repondre@mail.legarec.fr>'),
+        ]),
+        block(
+          'site-content',
+          'Contenu du site',
+          'Repris dans la rubrique Contact, les mentions légales et la politique de confidentialité, dès l’ouverture suivante de la page.',
+          [
+            text('email', 'E-mail affiché', 'Rubrique Contact, pied de page et politique de confidentialité', SITE_CONTACT_EMAIL),
+            text('insurance', 'Assurance professionnelle', 'Assureur et numéro de contrat. Vide : « À compléter » dans les mentions légales', ''),
+            text(
+              'mediator',
+              'Médiateur de la consommation',
+              'Nom et site du médiateur. Vide : la ligne n’est pas affichée (créanciers tous professionnels)',
+              '',
+            ),
+            text('retention', 'Durée de conservation des messages reçus', 'Messages du formulaire, une fois dans la messagerie. Vide : « À compléter »', ''),
+            value(
+              'site-identity',
+              'Identité du cabinet',
+              'Raison sociale, téléphone, adresse, forme et capital, RCS, TVA, directeur de la publication et hébergeur',
+              'Se saisit dans Paramètres › Cabinet',
+            ),
+          ],
+        ),
+      ]),
       // The dedicated account read through GoCardless Bank Account Data (17/12/2026), « Simulé » until it is changed; its two
       // keys in Secrets et clés (GOCARDLESS_SECRET_ID, GOCARDLESS_SECRET_KEY). Read-only: never a payment.
       section('banque', 'Banque', 'Lecture du compte dédié', 'euro', '', 'neutral', [
@@ -892,7 +929,7 @@ export const firmGroups = (): SettingGroup[] =>
   ]);
 export const technicalGroups = (): SettingGroup[] =>
   arranged(technicalCatalogue(), [
-    ['Communication', ['telephonie', 'emails', 'boites', 'courriers', 'smspartner']],
+    ['Communication', ['telephonie', 'emails', 'boites', 'courriers', 'smspartner', 'site']],
     ['Services connectés', ['integrations', 'banque', 'bodacc', 'assistant', 'stockage']],
     ['Sécurité et exploitation', ['securite', 'secrets', 'audit', 'maintenance']],
   ]);

@@ -6262,6 +6262,131 @@
         }
       }
     },
+    "/public/site": {
+      "get": {
+        "operationId": "SiteController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "siren": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vat": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "legalForm": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "rcs": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "host": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostAddress": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostPhone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "insurance": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "mediator": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "retention": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "form": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "phone",
+                    "address",
+                    "siren",
+                    "vat",
+                    "legalForm",
+                    "rcs",
+                    "publisher",
+                    "host",
+                    "hostAddress",
+                    "hostPhone",
+                    "email",
+                    "insurance",
+                    "mediator",
+                    "retention",
+                    "form"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ],
+        "x-access": {
+          "portal": "public"
+        }
+      }
+    },
+    "/public/contact": {
+      "post": {
+        "operationId": "SiteController_contact",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
+        ],
+        "x-access": {
+          "portal": "public"
+        }
+      }
+    },
     "/staff/cases/litigation": {
       "post": {
         "operationId": "LitigationController_open",
@@ -27981,6 +28106,7 @@
                               "staff-2fa-enabled",
                               "delegation-changed",
                               "scheduled-report",
+                              "contact-message",
                               "ops-alert",
                               "staff-message",
                               "notifications-digest",
@@ -28154,6 +28280,7 @@
                         "staff-2fa-enabled",
                         "delegation-changed",
                         "scheduled-report",
+                        "contact-message",
                         "ops-alert",
                         "staff-message",
                         "notifications-digest",

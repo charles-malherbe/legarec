@@ -304,6 +304,10 @@ export class SettingsController {
       integrations,
       courriers: said(services.letters, 'Serveur en production', 'Serveur en test · aucun courrier réel'),
       smspartner: said(services.sms, 'En production', 'Simulés · aucun SMS ne part'),
+      // The public site (26/12/2026): its form writes by Resend, so for real only in production.
+      site: !values.section('technical', 'site')!.blocks.some((block) => block.fields.some((field) => field.id === 'form' && field.checked))
+        ? { status: 'Formulaire coupé', statusTone: 'warning' as const }
+        : said(services.resend, 'Formulaire en service', 'E-mails en test · aucun message ne part'),
       telephonie: said(
         services.telephony,
         services.telephonyApi ? 'En production' : 'En production · licence 4 postes, sans clé d’API',

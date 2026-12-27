@@ -26,6 +26,21 @@ Deux points à voir avec le DPO :
 1. **Information des représentants** (article 14 du RGPD) : la page Confidentialité les mentionne désormais. Faut-il aussi le rappeler dans la mise en demeure qui leur est adressée ?
 2. **Opposition** : il n'existe pas de bouton pour retirer un seul représentant ; une demande se traite aujourd'hui à la main, et la relecture mensuelle le réécrirait.
 
+## Formulaire de contact du site vitrine (26/12/2026)
+
+| Rubrique | Contenu |
+|---|---|
+| Mise en service | À la mise en ligne de www.legarec.fr |
+| Finalité | Répondre à un créancier qui veut confier un dossier, ou à un débiteur qui écrit au cabinet |
+| Base légale | Mesures précontractuelles à la demande de la personne (créancier) ; intérêt légitime (débiteur). **À confirmer par le DPO** |
+| Personnes concernées | Visiteurs du site qui envoient le formulaire |
+| Données personnelles | Nom, société, e-mail, téléphone (facultatif), message ; montant, ancienneté et type de débiteur, ou motif et référence du dossier |
+| Destinataires | Collaborateurs qui lisent la boîte de réception réglée dans Paramètres techniques › Site vitrine ; Resend, pour l'envoi de l'e-mail |
+| Durée | Dans l'application : jusqu'à l'envoi, 30 jours au plus. Dans la boîte e-mail : **à compléter** |
+| Sécurité | Envoi chiffré, limite de débit, champ contre les robots, codes d'accès masqués, rien du message dans les journaux |
+| Décision automatique | Aucune |
+| Droits des personnes | dpo@legarec.fr |
+
 ## Lecture par Claude (MCP), du 21 au 23/12/2026 : traitement retiré
 
 Coupé par défaut, ce traitement laissait un membre de l'équipe lire ses dossiers depuis Claude (Anthropic) avec un jeton personnel. Il est retiré du site le 23/12/2026 : jetons et réglage effacés. Si l'accès a été ouvert entre-temps, le journal d'audit garde la liste des dossiers et des créanciers lus par Claude.
