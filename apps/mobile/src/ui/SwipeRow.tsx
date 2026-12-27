@@ -18,12 +18,13 @@ let closeLast: (() => void) | null = null;
 
 /**
  * A line of a list, pulled to the left to show its shortcut, which is then pressed: pulling alone never does anything.
- * The line itself offers the same to a screen reader (`spokenShortcut`).
+ * Pulled to the right, it shows `other`, when it has one. The line itself offers the same to a screen reader (`spokenShortcut`).
  */
-export function SwipeRow({ shortcut, children }: { shortcut: Shortcut; children: ReactNode }) {
-  const colors = useColors();
+export function SwipeRow({ shortcut, other, children }: { shortcut: Shortcut; other?: Shortcut; children: ReactNode }) {
   const { fontScale } = useWindowDimensions();
   const width = widthOf(fontScale);
+  /** How far it goes to the right: nowhere without a second shortcut. */
+  const far = other ? width : 0;
   /** Drawn only while the line is pulled: a long list does not carry one more button per line, nor a closed line its corners. */
   const [shown, setShown] = useState(false);
   const [open, setOpen] = useState(false);
@@ -49,8 +50,8 @@ export function SwipeRow({ shortcut, children }: { shortcut: Shortcut; children:
     feel('held');
   };
   const pull = usePanGesture({
-    // Closed, it goes one way only; up or down belongs to the list.
-    activeOffsetX: open ? [-16, 16] : -16,
+    // Closed and with one shortcut, it goes one way only; up or down belongs to the list.
+    activeOffsetX: open || other ? [-16, 16] : -16,
     failOffsetY: [-12, 12],
     onActivate: () => {
       'worklet';
@@ -59,13 +60,15 @@ export function SwipeRow({ shortcut, children }: { shortcut: Shortcut; children:
     },
     onUpdate: (event) => {
       'worklet';
-      x.set(Math.min(0, Math.max(-width, from.get() + event.translationX)));
+      x.set(Math.min(far, Math.max(-width, from.get() + event.translationX)));
     },
     onDeactivate: (event) => {
       'worklet';
-      const stays = x.get() + event.velocityX * 0.1 < -width / 2;
+      const thrown = x.get() + event.velocityX * 0.1;
+      const to = thrown < -width / 2 ? -width : far > 0 && thrown > far / 2 ? far : 0;
+      const stays = to !== 0;
       x.set(
-        withTiming(stays ? -width : 0, undefined, (finished) => {
+        withTiming(to, undefined, (finished) => {
           if (finished && !stays) scheduleOnRN(setShown, false);
         }),
       );
@@ -75,22 +78,8 @@ export function SwipeRow({ shortcut, children }: { shortcut: Shortcut; children:
   const moved = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   return (
     <View>
-      {shown && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={shortcut.label}
-          onPress={() => {
-            close();
-            shortcut.onPress();
-          }}
-          android_ripple={{ color: 'rgba(255,255,255,0.25)' }}
-          style={[css.shortcut, { width: width - 8, backgroundColor: colors.marine }]}
-        >
-          <Txt kind="label" color="on-primary" style={{ textAlign: 'center' }}>
-            {shortcut.label}
-          </Txt>
-        </Pressable>
-      )}
+      {shown && <Under shortcut={shortcut} side="right" width={width} close={close} />}
+      {shown && other && <Under shortcut={other} side="left" width={width} close={close} />}
       <GestureDetector gesture={pull}>
         <Animated.View style={moved}>{children}</Animated.View>
       </GestureDetector>
@@ -98,12 +87,34 @@ export function SwipeRow({ shortcut, children }: { shortcut: Shortcut; children:
   );
 }
 
-/** The shortcut of a line, among the actions that a screen reader lists for it. */
-export const spokenShortcut = (shortcut: Shortcut | undefined) =>
+/** What a pulled line leaves room for, on one of its sides: the line itself hides the other one. */
+function Under({ shortcut, side, width, close }: { shortcut: Shortcut; side: 'left' | 'right'; width: number; close: () => void }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={shortcut.label}
+      onPress={() => {
+        close();
+        shortcut.onPress();
+      }}
+      android_ripple={{ color: 'rgba(255,255,255,0.25)' }}
+      style={[css.shortcut, side === 'left' ? css.left : css.right, { width: width - 8, backgroundColor: colors.marine }]}
+    >
+      <Txt kind="label" color="on-primary" style={{ textAlign: 'center' }}>
+        {shortcut.label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+/** The shortcuts of a line, among the actions that a screen reader lists for it. */
+export const spokenShortcut = (shortcut: Shortcut | undefined, other?: Shortcut) =>
   shortcut && {
-    accessibilityActions: [{ name: 'shortcut', label: shortcut.label }],
+    accessibilityActions: [{ name: 'shortcut', label: shortcut.label }, ...(other ? [{ name: 'other', label: other.label }] : [])],
     onAccessibilityAction: ({ nativeEvent }: { nativeEvent: { actionName: string } }) => {
       if (nativeEvent.actionName === 'shortcut') shortcut.onPress();
+      if (nativeEvent.actionName === 'other') other?.onPress();
     },
   };
 
@@ -113,10 +124,11 @@ const css = StyleSheet.create({
     position: 'absolute',
     top: 0,
     bottom: 0,
-    right: 0,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  left: { left: 0 },
+  right: { right: 0 },
 });

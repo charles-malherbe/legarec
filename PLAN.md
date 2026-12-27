@@ -422,5 +422,5 @@ Demande de l'utilisateur : « Tout, dans l'ordre », six lots proposés le 27/12
 - [x] Refonte 2, relances (`lot/mobile-refonte-relances`) : recherche et « Filtres » sur une rangée, un bouton par carte, « Reporter » au glissement, le reste dans une liste, « Planifier une relance » en bouton flottant
 - [x] Refonte 3, barre du bas (`lot/mobile-refonte-barre`) : Accueil, Débiteurs, Relances, Messages (e-mails et SMS), Menu ; Créanciers dans le menu ; point or sur ce qui attend une action, marine sur les messages non lus
 - [x] Refonte 4, accueil (`lot/mobile-refonte-accueil`) : « À traiter » en lignes, priorités avec leur action juste dessous, chiffres dans une carte compacte (deux par rangée : quatre montants en euros entiers ne tiennent pas sur un téléphone), activité puis plus gros débiteurs
-- [ ] Refonte 5, liste des débiteurs : filtres et actions en icônes, dépôts à valider en une bande, retard coloré
+- [x] Refonte 5, liste des débiteurs (`lot/mobile-refonte-debiteurs`) : recherche, « Filtres » et actions sur une rangée, dépôts à valider en une bande, « Relancer » en glissant vers la droite, retard de plus de 30 jours en rouge
 - [ ] Refonte 6, menu : lignes groupées, « Créer » et « Session » déplacés
