@@ -154,6 +154,7 @@ export function AgendaCalendar({ view, today, selected, items, actions, fill, on
           ) : null;
         }}
         dayHeaderInnerClass={css.dayHeader}
+        eventInnerClass={css.eventBox}
         dayCellTopInnerClass={css.dayNumber}
         moreLinkInnerClass={css.dayNumber}
         dayCellClass={(info) => (info.date.toISOString().slice(0, 10) === selected ? (css.selected ?? '') : '')}
