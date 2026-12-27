@@ -169,6 +169,7 @@ export class BillingController {
         name: firm('name'),
         address: firm('address'),
         phone: firm('phone'),
+        email: firm('billingEmail'),
         siren: firm('siren'),
         vat: firm('vat'),
         legalForm: firm('legalForm'),

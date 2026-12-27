@@ -1522,7 +1522,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le créancier et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet), le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne (avec un QR code). Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’identité légale du cabinet est au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
+            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le créancier et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), avec le téléphone et l’e-mail du recouvrement, à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet), le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne (avec un QR code). Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’identité légale du cabinet, SIREN compris, est au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
           },
           {
             kind: 'p',
@@ -1918,13 +1918,13 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur et du client, détail et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client.',
+            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. L’aperçu à l’écran n’a pas la colonne TVA : elle figure dans les totaux. Une quantité a trois décimales au plus.',
           },
         ],
       },
     ],
     related: ['valider-les-reversements'],
-    updated: '24/12/2026',
+    updated: '26/12/2026',
   },
   {
     slug: 'valider-les-reversements',
@@ -2572,7 +2572,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro.',
+            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro. En tête de chacun : l’adresse, le téléphone, l’e-mail du recouvrement et le SIREN du cabinet.',
           },
         ],
       },
@@ -3417,7 +3417,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait après chaque changement de l’une de ces valeurs. Le titulaire, l’IBAN et le BIC servent aussi au QR code de virement des courriers et de l’espace de paiement, absent tant que l’un d’eux reste entre crochets.',
+            text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait, dans le même délai, après chaque changement de l’une de ces valeurs, ou de l’adresse, du téléphone, de l’e-mail du recouvrement et du SIREN qu’il porte aussi. Le titulaire, l’IBAN et le BIC servent aussi au QR code de virement des courriers et de l’espace de paiement, absent tant que l’un d’eux reste entre crochets. Deux adresses e-mail s’impriment sur les documents : « E-mail du recouvrement » sur les courriers, échéanciers, quittances, relevés, dossiers remis aux créanciers et sur le RIB, « E-mail administratif » sur les factures, avoirs, devis et contrats. Les changer ne change que ces documents : les e-mails automatiques et l’espace créancier gardent recouvrement@legarec.fr.',
           },
         ],
       },

@@ -57,7 +57,7 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
         const firm = (field: string) => values.text('firm', 'cabinet', field);
         const count = plan.installments.length;
         const data = {
-          firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
+          firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), email: firm('email'), siren: firm('siren') },
           creditor: { name: plan.case.creditor.name },
           debtor: { name: plan.case.debtor.name },
           case: { reference: plan.case.reference },
@@ -166,7 +166,7 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
         const firm = (field: string) => values.text('firm', 'cabinet', field);
         const count = plan.installments.length;
         const data = {
-          firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
+          firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), email: firm('email'), siren: firm('siren') },
           creditor: { name: plan.case.creditor.name },
           debtor: { name: plan.case.debtor.name },
           case: { reference: plan.case.reference },

@@ -20,7 +20,8 @@ export interface StatementParts {
 /** The name of the attachment: nothing of a person, as every file name (rules of `CLAUDE.md`). */
 export const STATEMENT_FILE = 'releve-de-compte.pdf';
 const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
-type Firm = Record<(typeof FIRM_FIELDS)[number], string>;
+/** And its e-mail, printed once typed, never required. */
+type Firm = Record<(typeof FIRM_FIELDS)[number], string> & { email?: string };
 const METHODS: Record<string, string> = { TRANSFER: 'Virement', CHEQUE: 'Chèque' };
 const day = (value: string) => value.slice(0, 10).split('-').reverse().join('/');
 const money = (cents: number) => formatCents(cents, { decimals: 'always' });
@@ -83,7 +84,10 @@ export function caseStatements(parts: StatementParts) {
     });
     if (!read) return 'NOT_AVAILABLE';
     const settings = await asApplication((tx: Transaction) => SettingValues.read(tx));
-    const firm = Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm;
+    const firm = {
+      ...(Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm),
+      email: settings.text('firm', 'cabinet', 'email'),
+    };
     if (FIRM_FIELDS.some((field) => !firm[field].trim())) return 'FIRM_INCOMPLETE';
     return parts.pdf.render(renderPage(createElement(CaseStatement, { data: caseStatementView(read.ledger, read.facts, firm, today), assets })));
   };

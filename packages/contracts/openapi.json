@@ -8437,6 +8437,9 @@
                         "phone": {
                           "type": "string"
                         },
+                        "email": {
+                          "type": "string"
+                        },
                         "siren": {
                           "type": "string"
                         },
@@ -8451,6 +8454,7 @@
                         "name",
                         "address",
                         "phone",
+                        "email",
                         "siren",
                         "vat",
                         "rcs"
@@ -8634,6 +8638,9 @@
                         "phone": {
                           "type": "string"
                         },
+                        "email": {
+                          "type": "string"
+                        },
                         "siren": {
                           "type": "string"
                         },
@@ -8657,6 +8664,7 @@
                         "name",
                         "address",
                         "phone",
+                        "email",
                         "siren",
                         "vat",
                         "signer",

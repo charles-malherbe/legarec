@@ -57,7 +57,7 @@ export const receiptJobs = (storage: Storage, pdf: PdfRenderer, templates: strin
         for (const entry of receipt.payment.allocations.filter((item) => item.reversesId === null))
           sums.set(entry.component, (sums.get(entry.component) ?? 0) + entry.amountCents);
         const data = {
-          firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
+          firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), email: firm('email'), siren: firm('siren') },
           receipt: { number: receipt.number, date: day(receipt.issuedAt) },
           creditor: { name: receipt.case.creditor.name },
           debtor: { name: receipt.case.debtor.name },

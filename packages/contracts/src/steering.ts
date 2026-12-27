@@ -448,6 +448,8 @@ export const billingData = z.object({
     name: z.string(),
     address: z.string(),
     phone: z.string(),
+    /** « E-mail administratif » (26/12/2026). */
+    email: z.string(),
     siren: z.string(),
     vat: z.string(),
     signer: z.string(),

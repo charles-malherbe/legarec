@@ -1,4 +1,6 @@
+import { z } from 'zod';
 import { FIRM_IDENTITY_FIELDS, firmIdentity, openingParts } from './firm';
+import { EMAIL_MAX } from './limits';
 import { PLAN_DAYS } from './collection';
 import type { SettingField, SettingsSection, SettingTable } from './settings';
 import { TCX_CODES } from './calls';
@@ -87,6 +89,9 @@ const section = (
   notes: string[] = [],
 ): SettingDefinition => ({ id, title, description, icon, status, tone, blocks, tables, notes });
 
+/** The two e-mail addresses of Paramètres › Cabinet, kept without the spaces around them. */
+export const FIRM_EMAIL_FIELDS: readonly string[] = ['email', 'billingEmail'];
+
 const firmCatalogue = (): SettingGroup[] => [
   {
     label: 'Organisation',
@@ -97,6 +102,14 @@ const firmCatalogue = (): SettingGroup[] => [
           text('display', 'Nom affiché', 'Utilisé dans les e-mails et l’espace de paiement', 'Legarec – Cabinet de recouvrement'),
           text('address', 'Adresse du siège', '', '[ADRESSE DU CABINET]'),
           text('phone', 'Téléphone du service', 'Affiché aux débiteurs', '01 87 88 02 98'),
+          // The two addresses of the cabinet's models (26/12/2026): the recovery on what leaves for a case, the office on Facturation.
+          text(
+            'email',
+            'E-mail du recouvrement',
+            'Imprimé sur les courriers, échéanciers, quittances, relevés, dossiers remis aux créanciers et sur le RIB. Les e-mails automatiques et l’espace créancier gardent recouvrement@legarec.fr',
+            'recouvrement@legarec.fr',
+          ),
+          text('billingEmail', 'E-mail administratif', 'Imprimé sur les factures, avoirs, devis et contrats', 'administratif@legarec.fr'),
           text('hours', 'Horaires d’ouverture', 'Utilisés pour les appels et la réponse automatique', 'Lundi au vendredi, 9 h – 19 h'),
         ]),
         block('bank', 'Identifiants et compte dédié', 'Saisis par le Directeur seulement, après confirmation. Affichés aux débiteurs et sur les factures.', [
@@ -995,6 +1008,8 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
       if (next.trim() && !PBX_URL.test(next.trim())) problems[id] = 'Saisissez une adresse en https, par exemple https://votre-cabinet.3cx.fr.';
     } else if (field.kind === 'text' && !next.trim() && !MAY_BE_EMPTY.includes(id)) problems[id] = 'Ce champ ne peut pas être vide.';
     else if (section.id === 'cabinet' && id === 'phone' && !PHONE.test(next)) problems[id] = 'Ce numéro de téléphone n’est pas valide.';
+    else if (section.id === 'cabinet' && FIRM_EMAIL_FIELDS.includes(id) && !z.email().max(EMAIL_MAX).safeParse(next.trim()).success)
+      problems[id] = 'Cette adresse e-mail n’est pas valide.';
     // The host may be abroad: a number its country's numbering plan knows, or still between brackets.
     else if (section.id === 'cabinet' && id === 'hostPhone' && !/^\[.*\]$/u.test(next.trim()) && !checkedPhone(next.trim()))
       problems[id] = 'Numéro inconnu du plan de numérotation : vérifiez-le, avec l’indicatif pour un numéro à l’étranger (+353 1 234 5678).';

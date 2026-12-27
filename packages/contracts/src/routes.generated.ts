@@ -9639,6 +9639,7 @@ export interface operations {
                             name: string;
                             address: string;
                             phone: string;
+                            email: string;
                             siren: string;
                             vat: string;
                             rcs: string;
@@ -9744,6 +9745,7 @@ export interface operations {
                             name: string;
                             address: string;
                             phone: string;
+                            email: string;
                             siren: string;
                             vat: string;
                             signer: string;

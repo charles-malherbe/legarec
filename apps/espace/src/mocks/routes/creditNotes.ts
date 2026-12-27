@@ -129,6 +129,7 @@ const data = (session: Session): CreditNotesData => ({
     name: firmText('name'),
     address: firmText('address'),
     phone: firmText('phone'),
+    email: firmText('billingEmail'),
     siren: firmText('siren'),
     vat: firmText('vat'),
     rcs: firmText('rcs'),

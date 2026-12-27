@@ -185,7 +185,9 @@ describe('printed from the templates of Paramètres › Modèles (13/12/2026)', 
     expect(await rows('SELECT template_version_id FROM billing_documents WHERE id = $1', [invoice])).toEqual([{ template_version_id: second }]);
     const first = await printed(invoice);
     expect(first).toContain('<h2>Détail de la prestation forfaitaire</h2>');
-    expect(first).toMatch(/<td>Forfait<\/td><td class="num">450\.00\s€<\/td><td class="num">90\.00\s€<\/td><td class="num">540\.00\s€<\/td>/u);
+    expect(first).toMatch(
+      /<td>Forfait<\/td><td class="num">1<\/td><td class="num">450\.00\s€<\/td><td class="num">20\s%<\/td><td class="num">450\.00\s€<\/td>/u,
+    );
     expect(first).not.toContain('{{');
 
     // A new version is published: the invoice issued before keeps its own, the next one takes the new one.
@@ -209,6 +211,94 @@ describe('printed from the templates of Paramètres › Modèles (13/12/2026)', 
     expect(page).not.toContain('<h2>Détail, version 3</h2>');
     expect(page).toContain('Total de l’avoir TTC');
     expect(third).not.toBe(second);
+  });
+
+  it('prints the quantity and the unit price of what is issued since 26/12/2026, and a document of before unchanged', async () => {
+    for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+    const { invoice: commission, credit, creditor } = await documents();
+    const issue = async (type: 'INVOICE' | 'QUOTE', templateId: string) => {
+      const answer = await test.call('POST', '/staff/billing', {
+        as: 'director',
+        body: {
+          type,
+          templateId,
+          clientId: creditor,
+          lines: [
+            { label: 'Frais de greffe (Lyon)', quantity: 2.5, unitPrice: 1_501 },
+            { label: 'Signification', quantity: 1, unitPrice: 8_967 },
+          ],
+          terms: [],
+          draft: false,
+          expectedGross: 15_264,
+        },
+        headers: { 'idempotency-key': randomUUID() },
+      });
+      expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+      return (answer.body as { id: string }).id;
+    };
+    const HEADS = '<th>Désignation</th><th class="num">Qté</th><th class="num">PU HT</th><th class="num">TVA</th><th class="num">Total HT</th>';
+    const FORMER = '<th>Désignation</th><th class="num">Montant HT</th><th class="num">TVA</th><th class="num">Montant TTC</th>';
+    const row = (...cells: string[]) => new RegExp(cells.map((cell, at) => `<td${at === 0 ? '' : ' class="num"'}>${cell}</td>`).join(''), 'u');
+
+    const invoice = await issue('INVOICE', 'forfait');
+    const quote = await issue('QUOTE', 'amiable');
+    for (const id of [invoice, quote]) {
+      const page = await printed(id);
+      expect(page).toContain(HEADS);
+      expect(page).toMatch(row('Frais de greffe \\(Lyon\\)', '2,5', '15\\.01\\s€', '20\\s%', '37\\.53\\s€'));
+      expect(page).toMatch(row('Signification', '1', '89\\.67\\s€', '20\\s%', '89\\.67\\s€'));
+      // In the order typed.
+      expect(page.indexOf('Frais de greffe')).toBeLessThan(page.indexOf('Signification'));
+    }
+    // The label of the screens and of the credit notes keeps the quantity.
+    expect(
+      await rows('SELECT label, designation, quantity::float AS quantity, unit_cents::int AS unit FROM billing_lines WHERE document_id = $1 ORDER BY line_no', [
+        invoice,
+      ]),
+    ).toEqual([
+      { label: 'Frais de greffe (Lyon) (2,5 × 15.01 €)', designation: 'Frais de greffe (Lyon)', quantity: 2.5, unit: 1_501 },
+      { label: 'Signification', designation: 'Signification', quantity: 1, unit: 8_967 },
+    ]);
+    // Nothing typed for a commission: one, at its amount, as the screen shows it.
+    expect(await printed(commission)).toMatch(row('Honoraires de recouvrement', '1', '170\\.00\\s€', '20\\s%', '170\\.00\\s€'));
+    await rows("INSERT INTO billing_lines (document_id, label, net_cents, vat_cents, gross_cents) VALUES ($1, 'Honoraires de recouvrement', 1000, 200, 1200)", [
+      credit,
+    ]);
+    expect(await printed(credit)).toMatch(row('Honoraires de recouvrement', '1', '10\\.00\\s€', '20\\s%', '10\\.00\\s€'));
+
+    // Its e-mail in its frame, kept at the issuance: the one of the day for a commission that kept no firm.
+    const EMAIL = '01 87 88 02 98 · administratif@legarec.fr<br/>SIREN 732 829 007';
+    for (const id of [invoice, quote, commission]) expect(await printed(id)).toContain(EMAIL);
+    await setFirm('billingEmail', 'nouvelle@cabinet.example');
+    for (const id of [invoice, quote]) expect(await printed(id)).toContain(EMAIL);
+    expect(await printed(commission)).toContain('nouvelle@cabinet.example');
+
+    // Issued before the migration: the label, the columns and the mentions of its day.
+    const old = randomUUID();
+    await rows(
+      `INSERT INTO billing_documents (id, kind, number, creditor_id, issued_on, net_cents, vat_cents, gross_cents, quantity_columns, created_by)
+       VALUES ($1, 'INVOICE', $2, $3, '2026-12-20', 17000, 3400, 20400, false, $4)`,
+      [old, `FA-2026-${(number += 1)}`, creditor, test.s.director],
+    );
+    await rows(
+      "INSERT INTO billing_lines (document_id, label, net_cents, vat_cents, gross_cents) VALUES ($1, 'Honoraires de recouvrement', 17000, 3400, 20400)",
+      [old],
+    );
+    const former = await printed(old);
+    expect(former).toContain(FORMER);
+    expect(former).toMatch(row('Honoraires de recouvrement', '170\\.00\\s€', '34\\.00\\s€', '204\\.00\\s€'));
+    expect(former).not.toContain('nouvelle@cabinet.example');
+    await rows("DELETE FROM settings WHERE key = 'firm.cabinet.billingEmail'");
+    // An issued quote never changes, even for the owner of the database: the trigger is set aside for this test alone.
+    await rows('ALTER TABLE commercial_documents DISABLE TRIGGER keep_issued');
+    try {
+      await rows('UPDATE commercial_documents SET quantity_columns = false WHERE id = $1', [quote]);
+    } finally {
+      await rows('ALTER TABLE commercial_documents ENABLE TRIGGER keep_issued');
+    }
+    const formerQuote = await printed(quote);
+    expect(formerQuote).toContain(FORMER);
+    expect(formerQuote).toMatch(row('Frais de greffe \\(Lyon\\) \\(2,5 × 15\\.01 €\\)', '37\\.53\\s€', '7\\.51\\s€', '45\\.04\\s€'));
   });
 
   it('keeps the version of a quote or a contract too, and never lets it be changed', async () => {
