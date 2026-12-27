@@ -452,6 +452,7 @@ export const ARTICLES: Article[] = [
               'Dans le menu, une pastille bleue compte les messages non lus à côté de « E-mails » (messagerie du cabinet) et de « Conversations SMS ». Menu réduit, elle reste sur l’icône, et le nom affiché au survol dit le nombre ; quand un groupe du menu est refermé, son titre porte le total de ce qui attend dedans. Au-delà de 99, elle affiche « 99+ », et elle disparaît quand tout est lu. « Mes messageries » a la sienne dans la colonne de gauche de la page E-mails.',
               'La page [E-mails](/e-mails) montre trois volets : les dossiers, la liste et le message choisi. « Répondre », ou la touche R, ouvre votre réponse sous le message, qui reste lisible ; « Réduire la réponse » la referme sans rien perdre. Les flèches haut et bas montrent chaque message au passage ; il n’est marqué comme lu, pour tout le cabinet, que si vous vous y arrêtez.',
               'Un clic droit sur un message propose « Répondre », « Transférer », « Archiver » et « Voir le dossier du débiteur ».',
+              'La page [Conversations SMS](/sms) fonctionne de la même façon : la liste, puis la conversation avec le montant dû et le retard. « Appeler » compose le numéro qui a écrit ; « Proposer un échéancier » s’ouvre sur ce dossier ; « Réponse rapide » remplit votre SMS. Ctrl et Entrée envoient, après confirmation.',
               'Une notification annonce les nouveaux e-mails de la messagerie du cabinet, sans montrer qui écrit. Cliquez dessus pour ouvrir [E-mails](/e-mails).',
               'Pour écrire : clic droit sur l’icône de Legarec dans la barre des tâches ou le Dock, puis « Écrire un e-mail ». Une adresse tapée dans la recherche rapide, ou sélectionnée puis cliquée à droite, ouvre aussi un nouveau message.',
               'Legarec peut s’ouvrir quand vous cliquez sur une adresse e-mail dans une autre application. Windows : Paramètres › Applications › Applications par défaut, puis Legarec. Mac : Mail › Réglages › Général, « Logiciel de courrier par défaut ». Le message est prêt, et ne part que si vous l’envoyez.',
@@ -2372,9 +2373,9 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Conversations SMS](/sms), choisissez une conversation ou cliquez sur « Nouveau ».',
+              'Ouvrez [Conversations SMS](/sms), choisissez une conversation ou cliquez sur « Nouveau » (dans l’application de bureau, écrivez sous la conversation, ou tapez R). Le texte commencé reste dans sa conversation si vous en ouvrez une autre.',
               'Rédigez « Votre SMS », ou partez d’une réponse rapide. « Ajouter le lien de l’espace paiement » ajoute à la fin l’adresse du portail de paiement (paiement.legarec.fr), où le débiteur s’identifie avec son code. Une valeur entre crochets, comme [DATE], doit être remplacée : le SMS part tel qu’il est écrit, et « Envoyer » reste grisé tant qu’elle y est.',
-              '« Envoyer », ou « Programmer » pour plus tard. « Envoi groupé » vise plusieurs débiteurs.',
+              '« Envoyer », ou « Programmer » pour plus tard (application web, bientôt). « Envoi groupé » vise plusieurs débiteurs.',
             ],
           },
           {

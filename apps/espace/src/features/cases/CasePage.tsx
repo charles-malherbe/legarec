@@ -88,9 +88,9 @@ function CaseView({ data }: { data: CaseDetail }) {
   const [historySize, setHistorySize] = useState(25);
   // « Relancer » beside the list of the desktop application (24/12/2026): the case opens with the window of the reminder.
   const from = useLocation().state as { panel?: unknown; channel?: unknown } | null;
-  const asked = from?.panel === 'reminder';
+  const asked = from?.panel === 'reminder' || from?.panel === 'plan' ? from.panel : null;
   const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | 'hold' | 'plan' | null>(
-    asked && data.canAct ? 'reminder' : null,
+    data.canAct ? asked : null,
   );
   /** « Modifier le plan » from the tab « Échéancier »: the plan the window replaces. */
   const [revising, setRevising] = useState<PaymentPlan | null>(null);

@@ -105,65 +105,130 @@
   border-top: 1px solid var(--border);
 }
 
-/* The desktop application (25/12/2026): the panes fill the window; the exchange scrolls, the answer stays under it. */
-:global(html[data-frame]) .shell {
-  flex-wrap: nowrap;
-  min-height: 0;
-}
-:global(html[data-frame]) .shell > * {
-  min-height: 0;
-  overflow-y: auto;
-}
-:global(html[data-frame]) .list {
-  flex: 0 1 300px;
-}
-:global(html[data-frame]) .list > ul {
-  flex: 1;
-  min-height: 0;
-  max-height: none;
-}
-:global(html[data-frame]) .shell[data-empty] > .list {
-  flex: 1;
-}
-:global(html[data-frame]) .conversation {
-  flex: 1 1 380px;
-}
-:global(html[data-frame]) .context {
-  flex: 0 1 240px;
-}
-:global(html[data-frame]) .thread {
-  flex: 1 0 9rem;
-  overflow-y: auto;
-}
-:global(html[data-frame]) .thread > li {
-  flex: none;
-}
-/* The quick answers slide on one line beside « Brouillon IA »: « Envoyer » stays in sight. */
-:global(html[data-frame]) .composer {
+/*
+ * The desktop application (27/12/2026): the list and the conversation fill the window; the exchange scrolls, the answer
+ * stays under it.
+ */
+.window {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--sp-2) var(--sp-3);
-  padding: var(--sp-3) var(--sp-4);
+  grid-template-columns: clamp(16rem, 32%, 24rem) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--sp-3);
 }
-:global(html[data-frame]) .composer > * {
-  grid-column: 1 / -1;
+.window[data-empty] {
+  grid-template-columns: minmax(0, 1fr);
 }
-:global(html[data-frame]) .composer > :first-child:not(:last-child) {
-  grid-column: 1;
-  flex-wrap: nowrap;
+.window > * {
+  min-width: 0;
+  min-height: 0;
+}
+.window .thread {
+  flex: 1 1 0;
+  min-height: 6rem;
+  padding: var(--sp-4);
+  overflow-y: auto;
+  user-select: text;
+}
+.window .thread > li {
+  flex: none;
+  max-width: min(78%, 40rem);
+}
+/* What leaves next, at the end of the exchange. */
+.window .thread > li[data-next] {
+  align-self: center;
+  text-align: center;
+}
+.stop {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-right: var(--sp-5);
-  mask-image: linear-gradient(to left, transparent, black var(--sp-5));
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
-:global(html[data-frame]) .composer > :first-child > * {
+.stop > svg {
   flex: none;
 }
-:global(html[data-frame]) .composer > :first-child + span {
-  grid-column: 2;
+.stop > span {
+  flex: 1 1 14rem;
 }
-:global(html[data-frame]) .composer textarea {
-  height: 4rem;
-  min-height: 4rem;
+.unknown {
+  margin-left: 0;
+  color: var(--text);
+}
+.writing {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: 65%;
+  padding: var(--sp-3) var(--sp-4);
+  overflow-y: auto;
+  border-top: 1px solid var(--border-strong);
+}
+.helps,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+/* One line: the name of the choice beside it. */
+.helps {
+  flex-wrap: nowrap;
+}
+.helps > :first-child {
+  display: grid;
+  flex: 0 1 24rem;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-3);
+}
+/* « Écrire un SMS à … » already names the field on screen. */
+.writing label[for='sms-draft'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.writing textarea {
+  height: 3.75rem;
+  min-height: 3.75rem;
+}
+.count {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+/* A small window: the exchange first. */
+@container message (max-height: 28rem) {
+  .window .thread {
+    padding-block: var(--sp-2);
+  }
+  .window .thread > li[data-next] {
+    display: none;
+  }
+  /* « Envoyer » always in sight, on the line of the link. */
+  .writing {
+    padding-block: var(--sp-2);
+  }
+  .writing textarea {
+    height: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .foot {
+    flex-wrap: nowrap;
+  }
+  .count {
+    flex-basis: 0;
+    font-size: var(--fs-xs);
+  }
 }
