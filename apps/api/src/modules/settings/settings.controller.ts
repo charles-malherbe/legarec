@@ -11,6 +11,7 @@ import {
   maintenanceInstant,
   maintenanceMoment,
   maintenanceSettingsOf,
+  FIRM_EMAIL_FIELDS,
   maintenanceState,
   settledMaintenanceSection,
   settleMaintenance,
@@ -232,7 +233,8 @@ export class SettingsController {
 
   private changes(item: SettingDefinition, sent: Record<string, Value>): { field: string; next: Value; former: Value }[] {
     const fields = new Map(item.blocks.flatMap((block) => block.fields).map((field) => [field.id, field]));
-    return Object.entries(sent).flatMap(([id, next]) => {
+    return Object.entries(sent).flatMap(([id, typed]) => {
+      const next = item.id === 'cabinet' && FIRM_EMAIL_FIELDS.includes(id) && typeof typed === 'string' ? typed.trim() : typed;
       const field = fields.get(id);
       if (!field || field.locked || field.kind === 'value') return [];
       const former = field.kind === 'switch' ? field.checked : field.value;
