@@ -60,6 +60,8 @@ export interface TableauProps<Row> extends LayoutProps {
   hideCaption?: boolean;
   sticky?: boolean;
   bordered?: boolean;
+  /** Each row its own height, its cells from the top: where one row holds a line and the next ten (27/12/2026). Elsewhere, rows share one height. */
+  ownHeights?: boolean;
   dense?: boolean;
   /** One row in two on light grey, as a table or as cards: every list since 24/12/2026. `false` where the ground says something else. */
   striped?: boolean;
@@ -175,6 +177,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
         'data-table-scroll': props.sticky === false ? undefined : '',
         'data-bordered': props.bordered !== false || undefined,
         'data-dense': props.dense || undefined,
+        'data-own-heights': props.ownHeights || undefined,
         'data-striped': striped || undefined,
         'data-tight': props.tight === 'fit' ? 'fit' : props.tight || undefined,
         'data-narrow-cards': props.narrowCards && !compact && !virtual ? (props.narrowCards === true ? '' : props.narrowCards) : undefined,
@@ -235,6 +238,7 @@ export function Tableau<Row extends object>(props: TableauProps<Row>) {
               <Fragment key={row.id}>
                 <TableRow
                   data-index={virtual ? index : undefined}
+                  data-free={props.ownHeights || undefined}
                   ref={virtual ? virtualizer.measureElement : undefined}
                   aria-rowindex={virtual ? index + 2 : undefined}
                   data-state={row.getIsSelected() ? 'selected' : undefined}

@@ -53,7 +53,7 @@
   gap: var(--sp-3);
   /* The links share the height of the screen, so that the menu does not scroll (request of the user, 23/12/2026): 36 px
      where there is room, never under 24 px (WCAG 2.5.8). `--frame`: the head, the creditor, the foot and the margins. */
-  --frame: 222px;
+  --frame: 223px;
   --link: clamp(24px, (100dvh - var(--frame)) / var(--rows), var(--control-sm));
   /* Folding and unfolding glide; « Animations réduites » stops it. */
   transition: width 0.2s ease;
@@ -72,6 +72,27 @@
 .nav [data-slot='sidebar-menu-button'] {
   height: var(--link);
 }
+/* The page one is on (27/12/2026): a bar at the edge, its icon and its name in marine. On grey alone it was hard to find. */
+.nav [data-slot='sidebar-menu-button'][data-active='true'] {
+  color: var(--marine-text) !important;
+}
+.nav [data-slot='sidebar-menu-button'][data-active='true'] > svg {
+  color: var(--marine-text);
+}
+.nav [data-slot='sidebar-menu-item']:has(> [data-active='true'])::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-block: 6px;
+  left: calc(-1 * var(--sp-2h));
+  width: 3px;
+  border-radius: 0 var(--r-full) var(--r-full) 0;
+  background: var(--marine-text);
+}
+.waiting {
+  margin-left: auto;
+  margin-right: var(--sp-2);
+}
 .nav [data-slot='sidebar-group-label'] {
   /* With the 2 px under it and the gap above, 24 px that no other target shares (WCAG 2.5.8). */
   height: clamp(20px, var(--link) * 0.75, var(--control-xs));
@@ -83,6 +104,10 @@
 }
 .nav [data-slot='sidebar-footer'] [data-slot='sidebar-menu-button'] {
   height: var(--control-sm);
+}
+/* What is not a page of the work stands apart, as the menu scrolls under it. */
+.nav [data-slot='sidebar-footer'] {
+  border-top: 1px solid var(--border);
 }
 .foot {
   flex-direction: row;
@@ -328,11 +353,12 @@
   margin: auto;
   --pill-ring: var(--surface-2);
 }
-/* « 99+ » stays in the folded menu: there the pill grows to the left, over the top of the icon. */
+/* « 99+ » stays in the folded menu: there the pill grows to the left, over the top of the icon; one figure
+   leaves it whole. */
 .nav .corner > [data-corner] {
-  bottom: calc(100% - 8px);
+  bottom: calc(100% - 7px);
   left: auto;
-  right: -11px;
+  right: -14px;
 }
 /* The link does not cut it. */
 .nav[data-collapsed] a:has(.corner) {
@@ -350,7 +376,7 @@
 /* A short screen (a laptop once the bars of the browser are taken off): the head takes less. */
 @media (max-height: 700px) {
   .nav {
-    --frame: 198px;
+    --frame: 199px;
     gap: var(--sp-2);
   }
   .switch {

@@ -3,11 +3,14 @@ import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetCreditors } from '../../mocks/routes/creditors';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 
 const server = mockApi();
 beforeEach(() => resetCreditors());
-const header = async () => within(await screen.findByRole('region', { name: 'Portefeuille des créanciers' }));
+const header = async () => {
+  await showStatistics();
+  return within(await screen.findByRole('region', { name: 'Portefeuille des créanciers' }));
+};
 const year = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric' }).format(new Date());
 
 /** The figures of the header come from the API (04/12/2026), never from the mockup. */

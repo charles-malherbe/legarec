@@ -1,4 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LigneChiffres } from './LigneChiffres';
 import { PageHeader } from './PageHeader';
@@ -68,5 +69,26 @@ describe('the row of figures', () => {
     row.scrollLeft = 359;
     act(() => void row.dispatchEvent(new Event('scroll')));
     expect(dots()).toEqual([false, true]);
+  });
+});
+
+describe('« Statistiques » (27/12/2026)', () => {
+  const stats = [{ label: 'Encours total', value: '1 200 €' }];
+
+  it('keeps the figures of a page away until they are asked for, then puts them away again', async () => {
+    render(<PageHeader title="Débiteurs" description="248 débiteurs" stats={stats} actions={[{ label: 'Importer' }]} />);
+    const button = screen.getByRole('button', { name: 'Statistiques' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Encours total')).toBeNull();
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(within(screen.getByRole('region', { name: 'Chiffres clés' })).getByText('Encours total')).toBeVisible();
+    await userEvent.click(button);
+    expect(screen.queryByText('Encours total')).toBeNull();
+  });
+
+  it('has no such button on a page without figures', () => {
+    render(<PageHeader title="Mon compte" description="Votre profil" />);
+    expect(screen.queryByRole('button', { name: 'Statistiques' })).toBeNull();
   });
 });

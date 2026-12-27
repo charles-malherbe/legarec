@@ -124,6 +124,7 @@ export function DepositsTab({
       <Tableau
         caption="Créances déposées à valider"
         hideCaption
+        narrowCards="wide"
         tight
         bordered={false}
         rows={rows}

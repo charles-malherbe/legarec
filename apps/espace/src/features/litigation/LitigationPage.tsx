@@ -343,6 +343,7 @@ export function LitigationPage() {
             caption="Procédures"
             opens="debtor"
             hideCaption
+            narrowCards="wide"
             tight
             bordered={false}
             rows={paged.shown}

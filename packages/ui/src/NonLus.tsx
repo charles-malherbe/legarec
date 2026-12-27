@@ -8,7 +8,7 @@ export interface NonLusProps {
   count: number | undefined;
   /** What it counts, for a screen reader: « non lus ». Without it, what holds the pill says it. */
   label?: string;
-  /** `new` (by default), in blue: it has just come; `alert`, in red: the bell; `action`, in gold: it waits for someone of the firm. */
+  /** `new` (by default), in blue: it has just come; `alert`, in pink: the bell; `action`, in pale gold: it waits for someone of the firm. */
   tone?: 'new' | 'alert' | 'action';
   /** Over the corner of the icon it counts for; what holds them is positioned. */
   corner?: boolean;

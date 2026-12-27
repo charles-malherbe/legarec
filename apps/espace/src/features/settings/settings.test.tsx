@@ -11,7 +11,7 @@ import { resetCollection } from '../../mocks/routes/collection';
 import { resetSettings } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
 import { resetTemplates } from '../../mocks/routes/templates';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 
 const server = mockApi();
 afterEach(() => {
@@ -541,6 +541,7 @@ describe('mailboxes', () => {
   });
   it('sums up the mailboxes, without a list of those to watch (13/12/2026)', async () => {
     openAs('dev', '/parametres/techniques/boites');
+    await showStatistics();
     const summary = await screen.findByRole('region', { name: 'Synthèse des boîtes' });
     expect(within(summary).getByText('7')).toBeVisible();
     expect(within(summary).getByText('6 / 7')).toBeVisible();
