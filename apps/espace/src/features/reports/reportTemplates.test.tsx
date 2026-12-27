@@ -61,13 +61,13 @@ describe('the templates of the reports', () => {
     expect(JSON.parse(sent!).sections).toEqual(['KEY_FIGURES', 'AMOUNTS', 'TEAM', 'OUTCOMES', 'AGED_BALANCE']);
   });
 
-  it('shape « Générer le PDF » and « Exporter Excel » once chosen in « Modèle »', async () => {
+  it('shape « Générer » and « Exporter » once chosen in « Modèle »', async () => {
     openAs('hb', '/rapports');
     await card();
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Modèle' }), 'Synthèse mensuelle de l’équipe');
-    await userEvent.click(screen.getByRole('button', { name: /^Exporter Excel/u }));
+    await userEvent.click(screen.getByRole('button', { name: /^Exporter/u }));
     await waitFor(() => expect(asked.some((url) => url.includes('/reports/export?creditor=all&period=month&template='))).toBe(true));
-    await userEvent.click(screen.getByRole('button', { name: /^Générer le PDF/u }));
+    await userEvent.click(screen.getByRole('button', { name: /^Générer/u }));
     await waitFor(() => expect(asked.some((body) => body.includes('"template":"0193f2a0-7c00-7000-8000-000000000001"'))).toBe(true));
   });
 

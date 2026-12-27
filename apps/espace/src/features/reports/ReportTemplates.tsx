@@ -334,7 +334,7 @@ function TemplateAssistant({ onApply, onClose }: { onApply: (template: ReportTem
 }
 
 /**
- * « Modèles de rapport » (17/12/2026): the templates of the firm that « Générer le PDF » and « Exporter Excel » may take,
+ * « Modèles de rapport » (17/12/2026): the templates of the firm that « Générer » and « Exporter » may take,
  * written by hand or proposed by the assistant. Changed or removed by their author, the Director or the manager.
  */
 export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]; ai: boolean }) {
@@ -369,7 +369,7 @@ export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]
     <Carte
       title="Modèles de rapport"
       fill
-      info="Les parties du PDF et les feuilles Excel que « Générer le PDF » et « Exporter Excel » reprennent quand un modèle est choisi."
+      info="Les parties du PDF et les feuilles Excel que « Générer » et « Exporter » reprennent quand un modèle est choisi."
       actionLabel={open === null ? 'Nouveau modèle' : undefined}
       actionVariant="secondary"
       onAction={() => setOpen({ kind: 'form' })}

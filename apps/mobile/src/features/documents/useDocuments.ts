@@ -203,7 +203,7 @@ export function useDocumentActions() {
 
 const MAX_BYTES = 25 * 1024 * 1024;
 const TYPES = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/png', 'image/jpeg'];
-/** « Importer des fichiers »: each one attached to its case by invoice number, or left to file. */
+/** « Importer »: each one attached to its case by invoice number, or left to file. */
 export function useImportDocuments() {
   const confirm = useConfirm();
   const toast = useToast();
