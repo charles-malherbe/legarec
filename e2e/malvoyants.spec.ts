@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { expect, test } from './fixtures';
 
 /**
  * Low vision plan, verification (docs/propositions/malvoyants.md, section 5; DECISIONS.md, 04/12/2026). For each
