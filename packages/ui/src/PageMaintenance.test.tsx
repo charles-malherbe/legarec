@@ -57,7 +57,7 @@ it('takes the focus on its title, offers the dark mode alone, and passes axe (14
   expect(screen.getByRole('heading', { level: 1, name: 'Legarec est en maintenance' })).toHaveFocus();
   expect(document.title).toBe('Legarec est en maintenance · Legarec');
   const display = within(screen.getByRole('banner')).getByRole('group', { name: 'Affichage' });
-  expect(within(display).getByRole('button', { name: 'Mode malvoyant' })).toBeVisible();
+  expect(within(display).queryByRole('button', { name: 'Mode malvoyant' })).toBeNull();
   expect(within(display).getByRole('button', { name: 'Mode sombre' })).toBeVisible();
   // Nothing can be opened while it lasts: the brand leads nowhere.
   expect(within(screen.getByRole('banner')).queryByRole('link')).toBeNull();
