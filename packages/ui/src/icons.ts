@@ -1,6 +1,9 @@
 import {
   IconAdjustmentsHorizontal,
   IconAlertTriangle,
+  IconArchive,
+  IconArrowBackUp,
+  IconArrowForwardUp,
   IconArrowLeft,
   IconArrowRight,
   IconArrowsHorizontal,
@@ -147,6 +150,9 @@ export const ICONS = {
   play: IconPlayerPlay,
   transfer: IconTransfer,
   mail: IconMail,
+  reply: IconArrowBackUp,
+  forward: IconArrowForwardUp,
+  archive: IconArchive,
   sms: IconMessage,
   send: IconSend,
   calendar: IconCalendar,
@@ -281,7 +287,7 @@ export const ICON_FAMILIES: { label: string; icons: IconName[] }[] = [
       'sparkle',
     ],
   },
-  { label: 'Canaux', icons: ['phone', 'phone-off', 'mic-off', 'transfer', 'mail', 'sms', 'lrar', 'bell', 'bell-off'] },
+  { label: 'Canaux', icons: ['phone', 'phone-off', 'mic-off', 'transfer', 'mail', 'reply', 'forward', 'archive', 'sms', 'lrar', 'bell', 'bell-off'] },
   {
     label: 'Recouvrement',
     icons: [

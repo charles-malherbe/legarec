@@ -112,7 +112,9 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 ## Page « E-mails » et barre du haut (26/12/2026)
 
 - **Chiffres masqués** à l'ouverture ; « Statistiques » les affiche en une bande fine (`statsSize="line"` de `PageHeader`). Rien n'est gardé d'une ouverture à l'autre.
-- Dossiers et liste gardent la largeur dont ils ont besoin (`html[data-frame]`, `Emails.module.css`) : le reste va au message.
+- **Réécrite le 27/12/2026** : trois volets dans la hauteur de la fenêtre (`MailWindow.module.css`), selon la place de la page. `MailColumn` réunit les dossiers du cabinet et « Mes messageries » (`HostContext.OwnMailbox` reçoit `firm`, le chemin du retour) ; icônes seules sous 58 rem. `MessagePane` garde en vue l'objet, le dossier et les actions ; la réponse et le transfert s'écrivent dessous (`ReplyPanel dock`, par un portail React), sur demande (« Répondre », touche R, clic droit).
+- Les flèches montrent chaque message ; il est marqué lu 1,5 s plus tard s'il reste affiché, car cette marque vaut pour tout le cabinet. Dans « Non lus », le message lu reste tant qu'il est à l'écran (application web comprise).
+- `useMailActions.ts` : archivage partagé avec l'application web, et menu du clic droit.
 - Barre du haut : sous 900 px, la recherche prend la place entre « L. » et la cloche au lieu du milieu ; sous 480 px, sa loupe seule. La fenêtre principale n'est jamais aussi étroite, sauf très fort agrandissement de l'écran.
 
 ## Tête des pages (26/12/2026)

@@ -1,5 +1,5 @@
 import type { EmailThread, mailboxData } from '@legarec/contracts';
-import type { Tone } from '@legarec/ui';
+import type { IconName, Tone } from '@legarec/ui';
 import type { z } from 'zod';
 
 export type Mailbox = z.infer<typeof mailboxData>;
@@ -39,6 +39,8 @@ export const FOLDERS: readonly { id: Folder; label: string; slug: string }[] = [
   { id: 'archive', label: 'Archivés', slug: 'archives' },
 ];
 export const FOLDER_SLUGS = Object.fromEntries(FOLDERS.map((item) => [item.id, item.slug])) as Record<Folder, string>;
+/** Their icons, in the column of the desktop application. */
+export const FOLDER_ICONS: Record<Folder, IconName> = { inbox: 'inbox', sent: 'send', drafts: 'edit', auto: 'route', archive: 'archive' };
 /** The folders that list conversations, with their labels and the reading pane; the others list their own rows. */
 export const isThreadFolder = (folder: Folder) => folder === 'inbox' || folder === 'sent' || folder === 'archive';
 

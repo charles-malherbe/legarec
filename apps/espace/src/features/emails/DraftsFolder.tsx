@@ -1,8 +1,11 @@
 import type { EmailDraft } from '@legarec/contracts';
-import { Bouton, ElementListe, EtatListe, ListeElements, useToast } from '@legarec/ui';
+import { AffichageCompact, Bouton, ElementListe, EtatListe, ListeElements, useToast } from '@legarec/ui';
+import layout from '@legarec/ui/layout.module.css';
+import { use } from 'react';
 import { z } from 'zod';
 import { useChange } from '../../app/data';
 import { counted } from '../../shared/groupAction';
+import panes from './MailWindow.module.css';
 import { Address, ListHead } from './parts';
 
 export interface FolderRowsProps<T> {
@@ -31,7 +34,7 @@ export function DraftsFolder({ items, failed, onRetry, searching, onClear, onOpe
     });
   };
   return (
-    <section aria-label="Brouillons">
+    <section aria-label="Brouillons" className={use(AffichageCompact) ? `${layout.card} ${panes.wide}` : undefined}>
       <ListHead title="Brouillons">{!!items?.length && counted(items.length, 'brouillon')}</ListHead>
       {!items ? (
         <EtatListe kind={failed ? 'error' : 'loading'} onAction={onRetry} />

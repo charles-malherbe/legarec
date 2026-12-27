@@ -178,7 +178,7 @@ describe('the personal mailbox', () => {
     answers.mail_remove = () => true;
     show();
     await screen.findByText('Objet 9');
-    await userEvent.click(screen.getByRole('tab', { name: 'asso@exemple.org' }));
+    await userEvent.click(screen.getByRole('button', { name: 'asso@exemple.org' }));
     expect(await screen.findByText('Objet 4')).toBeVisible();
     expect(screen.queryByText('Objet 9')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /^Rédiger/ }));
@@ -199,7 +199,7 @@ describe('the personal mailbox', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Retirer' }));
     expect(await screen.findByText('Objet 9')).toBeVisible();
     expect(asked('mail_remove')).toEqual([{ owner: 'u-1', address: 'asso@exemple.org' }]);
-    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'asso@exemple.org' })).toBeNull();
   });
 
   it('opens the mailbox just added, and replaces the password of one already there', async () => {
@@ -211,7 +211,7 @@ describe('the personal mailbox', () => {
     await userEvent.type(screen.getByLabelText(/Adresse e-mail/), 'asso@gmail.com');
     await userEvent.type(screen.getByLabelText(/Mot de passe/), 'abcd');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter ma boîte' }));
-    expect(await screen.findByRole('tab', { name: 'asso@gmail.com' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('button', { name: 'asso@gmail.com' })).toHaveAttribute('aria-current', 'true');
     expect(asked('mail_page').at(-1)).toMatchObject({ address: 'asso@gmail.com', page: 1 });
   });
 
@@ -432,16 +432,16 @@ describe('the personal mailbox', () => {
         </ConfirmProvider>
       </ToastProvider>,
     );
-    expect(await screen.findByRole('tab', { name: /^moi@exemple.fr\s*1\s*non lu$/ })).toBeVisible();
-    expect(screen.getByRole('tab', { name: /^asso@exemple.org\s*99\+\s*non lus$/ })).toBeVisible();
+    expect(await screen.findByRole('button', { name: /^moi@exemple.fr\s*1\s*non lu$/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^asso@exemple.org\s*99\+\s*non lus$/ })).toBeVisible();
     await userEvent.click(await screen.findByRole('button', { name: /Personne 9/ }));
-    expect(screen.getByRole('tab', { name: 'moi@exemple.fr' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'moi@exemple.fr' })).toBeVisible();
     // One came while the list is open: it goes above, once.
     answers.mail_page = () => ({ total: 4, rows: [row(10, true), row(9), row(8)] });
     [mine, theirs] = [1, 0];
     await userEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
     expect(await screen.findByText('Objet 10')).toBeVisible();
     expect(screen.getAllByText('Objet 9', { selector: 'button *' })).toHaveLength(1);
-    expect(screen.getByRole('tab', { name: 'asso@exemple.org' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'asso@exemple.org' })).toBeVisible();
   });
 });

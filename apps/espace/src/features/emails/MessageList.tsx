@@ -4,6 +4,7 @@ import layout from '@legarec/ui/layout.module.css';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import css from './Emails.module.css';
 import { TONE } from './mailbox';
+import panes from './MailWindow.module.css';
 import { ListHead } from './parts';
 
 interface MessageListProps {
@@ -19,10 +20,12 @@ interface MessageListProps {
   currentId?: string;
   paging?: { total: number; page: number; size: number; onPage: (page: number) => void; onSize: (size: number) => void };
   onOpen: (item: EmailThread) => void;
+  /** The desktop application: beside the message, without its excerpt; the arrows show each message as they pass. */
+  pane?: { onStep: (id: string) => void; onMenu: ((item: EmailThread) => void) | null };
 }
 
 /** Up and down arrows, Home and End move between the messages; Enter or Space opens the one that has the focus. */
-function moveFocus(event: KeyboardEvent<HTMLUListElement>) {
+function moveFocus(event: KeyboardEvent<HTMLUListElement>, onStep?: (id: string) => void) {
   const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
   if (!keys.includes(event.key)) return;
   const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button[data-id]')];
@@ -33,20 +36,22 @@ function moveFocus(event: KeyboardEvent<HTMLUListElement>) {
     event.key === 'Home' ? 0 : event.key === 'End' ? last : event.key === 'ArrowDown' ? Math.min(at + 1, last) : at === -1 ? last : Math.max(at - 1, 0);
   event.preventDefault();
   buttons[next]?.focus();
+  const id = buttons[next]?.dataset.id;
+  if (id) onStep?.(id);
 }
 
 /** The conversations of a folder, a page at a time: sender and time, whole subject, excerpt, then labels. */
-export function MessageList({ ref, title, summary, notice, state, rows, currentId, paging, onOpen }: MessageListProps) {
+export function MessageList({ ref, title, summary, notice, state, rows, currentId, paging, onOpen, pane }: MessageListProps) {
   return (
-    <section ref={ref} aria-label="Liste des e-mails" className={`${layout.card} ${css.listPane}`}>
+    <section ref={ref} aria-label="Liste des e-mails" className={`${layout.card} ${pane ? panes.list : css.listPane}`}>
       <ListHead title={title}>{summary}</ListHead>
       {notice}
       {state ? (
         <EtatListe {...state} />
       ) : (
-        <ListeElements label="Messages" scrolls className={`${layout.scroll} ${css.messages}`} onKeyDown={moveFocus}>
+        <ListeElements label="Messages" scrolls className={`${layout.scroll} ${css.messages}`} onKeyDown={(event) => moveFocus(event, pane?.onStep)}>
           {rows.map((item) => (
-            <MessageRow key={item.id} item={item} current={item.id === currentId} onOpen={() => onOpen(item)} />
+            <MessageRow key={item.id} item={item} current={item.id === currentId} onOpen={() => onOpen(item)} pane={pane} />
           ))}
         </ListeElements>
       )}
@@ -65,13 +70,21 @@ export function MessageList({ ref, title, summary, notice, state, rows, currentI
   );
 }
 
-function MessageRow({ item, current, onOpen }: { item: EmailThread; current: boolean; onOpen: () => void }) {
+function MessageRow({ item, current, onOpen, pane }: { item: EmailThread; current: boolean; onOpen: () => void; pane: MessageListProps['pane'] }) {
   const unread = item.unread || undefined;
   return (
     <ElementChoix
       data-id={item.id}
       aria-current={current}
       onClick={onOpen}
+      onContextMenu={
+        pane?.onMenu
+          ? (event) => {
+              event.preventDefault();
+              pane.onMenu?.(item);
+            }
+          : undefined
+      }
       // The accent of the mock-up, never the only sign: the name is bold, « non lu » is read.
       media={<span aria-hidden className={css.unreadDot} data-unread={unread} />}
       // The name wraps beside the time, which keeps its place on the right.
@@ -87,17 +100,19 @@ function MessageRow({ item, current, onOpen }: { item: EmailThread; current: boo
       <span className={css.itemSubject} data-unread={unread}>
         <TexteIdentifiants text={item.subject} />
       </span>
-      <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
-        <TexteIdentifiants text={item.body.replace(/\s+/g, ' ')} />
-      </span>
-      <span className={css.tags}>
+      {!pane && (
+        <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
+          <TexteIdentifiants text={item.body.replace(/\s+/g, ' ')} />
+        </span>
+      )}
+      <span className={pane ? panes.tags : css.tags}>
         <Badge
           label={EMAIL_CATEGORIES[item.category].tag}
           tone={TONE[item.category]}
           icon={item.ai?.categoryProposed ? 'sparkle' : undefined}
           title={item.ai?.categoryProposed ? 'Catégorie proposée par l’IA' : undefined}
         />
-        {item.creditor && <Badge label={companyName(item.creditor)} />}
+        {item.creditor && (pane ? <span className={layout.hint}>{companyName(item.creditor)}</span> : <Badge label={companyName(item.creditor)} />)}
         {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace paiement" tone="teal" />}
       </span>
     </ElementChoix>

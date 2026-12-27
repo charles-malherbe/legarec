@@ -1,5 +1,8 @@
+import type { MailPlaceOfFirm } from '@legarec/espace/src/app/host';
 import { useCurrentUser } from '@legarec/espace/src/app/session';
-import { Alerte, Avatar, Bouton, Champ, EtatListe, Onglets, PageHeader, useConfirm, useToast, BoutonLibre } from '@legarec/ui';
+import { MailColumn } from '@legarec/espace/src/features/emails/MailColumn';
+import mail from '@legarec/espace/src/features/emails/MailWindow.module.css';
+import { Alerte, Avatar, Bouton, Champ, EtatListe, PageHeader, useConfirm, useToast, BoutonLibre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { native, type MailAccount, type MailLogin, type MailMessage, type MailRow, type Tried } from '../native/bridge';
@@ -75,7 +78,7 @@ const answer = (mail: MailMessage): Draft => ({
  * « Mes messageries » (26/12/2026, request of the user), one or several: only in the application, whose native side speaks to the
  * provider directly. Neither the firm, its API nor the assistant sees any of it, and it is never filed with a case.
  */
-export function OwnMailbox() {
+export function OwnMailbox({ firm }: { firm?: MailPlaceOfFirm }) {
   const { userId } = useCurrentUser();
   /** Undefined while they are asked for. */
   const [accounts, setAccounts] = useState<MailAccount[]>();
@@ -98,6 +101,7 @@ export function OwnMailbox() {
   return accounts.length === 0 || adding ? (
     <AddAccount
       owner={userId}
+      firm={firm}
       known={accounts}
       onAdded={(account) => {
         // Already there, it keeps its signature.
@@ -113,6 +117,7 @@ export function OwnMailbox() {
   ) : (
     <Boxes
       owner={userId}
+      firm={firm}
       accounts={accounts}
       start={accounts.find((account) => account.address === added) ?? accounts[0]!}
       onAdd={() => setAdding(true)}
@@ -124,11 +129,12 @@ export function OwnMailbox() {
 
 interface AddAccountProps {
   owner: string;
+  firm?: MailPlaceOfFirm;
   known: MailAccount[];
   onAdded: (account: Omit<MailLogin, 'password'>) => void;
   onClose: () => void;
 }
-function AddAccount({ owner, known, onAdded, onClose }: AddAccountProps) {
+function AddAccount({ owner, firm, known, onAdded, onClose }: AddAccountProps) {
   const user = useCurrentUser();
   const [address, setAddress] = useState('');
   const [name, setName] = useState(() => startingName(user));
@@ -172,64 +178,104 @@ function AddAccount({ owner, known, onAdded, onClose }: AddAccountProps) {
   return (
     <>
       <PageHeader title="Mes messageries" description="Vos autres adresses e-mail, visibles de vous seul sur cet ordinateur" />
-      <form
-        className={`${layout.card} ${css.add}`}
-        aria-label="Ajouter une boîte"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void ask('add');
-        }}
-      >
-        <h2>{known.length > 0 ? 'Ajouter une autre adresse' : 'Ajouter mon adresse'}</h2>
-        <p className={layout.muted}>
-          Vos messages viennent directement de votre fournisseur. Ils ne passent pas par les serveurs de Legarec, et le cabinet ne les voit pas. Le mot de passe
-          est gardé par le coffre de votre ordinateur.
-        </p>
-        <Champ label="Adresse e-mail" type="email" required value={address} onChange={typing(setAddress)} autocomplete="off" />
-        {microsoft ? (
-          <Alerte
-            tone="warning"
-            title="Outlook et Hotmail ne sont pas encore possibles"
-            text="Microsoft demande une autorisation propre à chaque application, que Legarec n’a pas encore. Une adresse d’un autre fournisseur fonctionne."
-          />
-        ) : (
-          <>
-            <NameFields value={name} onChange={setName} />
-            <Champ label="Mot de passe" type="password" required value={password} onChange={typing(setPassword)} help={provider?.help} autocomplete="off" />
-            {provider && !provider.known && (
-              <div className={css.servers}>
-                <Champ label="Serveur de réception (IMAP)" value={imap} onChange={typing((value) => setServers({ ...servers, imap: value }))} />
-                <Champ label="Serveur d’envoi (SMTP)" value={smtp} onChange={typing((value) => setServers({ ...servers, smtp: value }))} />
-              </div>
+      <div data-panes="any" className={mail.window}>
+        <div className={mail.panes} data-wide>
+          <Places firm={firm} accounts={known} onOpen={onClose} onAdd={() => undefined} />
+          <form
+            className={`${layout.card} ${css.add}`}
+            aria-label="Ajouter une boîte"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void ask('add');
+            }}
+          >
+            <h2>{known.length > 0 ? 'Ajouter une autre adresse' : 'Ajouter mon adresse'}</h2>
+            <p className={layout.muted}>
+              Vos messages viennent directement de votre fournisseur. Ils ne passent pas par les serveurs de Legarec, et le cabinet ne les voit pas. Le mot de
+              passe est gardé par le coffre de votre ordinateur.
+            </p>
+            <Champ label="Adresse e-mail" type="email" required value={address} onChange={typing(setAddress)} autocomplete="off" />
+            {microsoft ? (
+              <Alerte
+                tone="warning"
+                title="Outlook et Hotmail ne sont pas encore possibles"
+                text="Microsoft demande une autorisation propre à chaque application, que Legarec n’a pas encore. Une adresse d’un autre fournisseur fonctionne."
+              />
+            ) : (
+              <>
+                <NameFields value={name} onChange={setName} />
+                <Champ label="Mot de passe" type="password" required value={password} onChange={typing(setPassword)} help={provider?.help} autocomplete="off" />
+                {provider && !provider.known && (
+                  <div className={css.servers}>
+                    <Champ label="Serveur de réception (IMAP)" value={imap} onChange={typing((value) => setServers({ ...servers, imap: value }))} />
+                    <Champ label="Serveur d’envoi (SMTP)" value={smtp} onChange={typing((value) => setServers({ ...servers, smtp: value }))} />
+                  </div>
+                )}
+              </>
             )}
-          </>
-        )}
-        {again && <Alerte tone="info" compact text="Cette adresse est déjà dans vos boîtes : son mot de passe sera remplacé." />}
-        {tried && <TriedServers tried={tried} />}
-        {failure && <Alerte tone="danger" title="Boîte non ajoutée" text={failure} />}
-        <div className={css.actions}>
-          <Bouton
-            type="submit"
-            label={again ? 'Remplacer le mot de passe' : 'Ajouter ma boîte'}
-            loading={pending === 'add'}
-            disabled={!ready || pending === 'test'}
-          />
-          <Bouton
-            variant="secondary"
-            label="Tester la connexion"
-            loading={pending === 'test'}
-            disabled={!ready || pending === 'add'}
-            onPress={() => void ask('test')}
-          />
-          {known.length > 0 && <Bouton variant="secondary" label="Annuler" disabled={pending !== null} onPress={onClose} />}
+            {again && <Alerte tone="info" compact text="Cette adresse est déjà dans vos boîtes : son mot de passe sera remplacé." />}
+            {tried && <TriedServers tried={tried} />}
+            {failure && <Alerte tone="danger" title="Boîte non ajoutée" text={failure} />}
+            <div className={css.actions}>
+              <Bouton
+                type="submit"
+                label={again ? 'Remplacer le mot de passe' : 'Ajouter ma boîte'}
+                loading={pending === 'add'}
+                disabled={!ready || pending === 'test'}
+              />
+              <Bouton
+                variant="secondary"
+                label="Tester la connexion"
+                loading={pending === 'test'}
+                disabled={!ready || pending === 'add'}
+                onPress={() => void ask('test')}
+              />
+              {known.length > 0 && <Bouton variant="secondary" label="Annuler" disabled={pending !== null} onPress={onClose} />}
+            </div>
+          </form>
         </div>
-      </form>
+      </div>
     </>
+  );
+}
+
+interface PlacesProps {
+  firm?: MailPlaceOfFirm;
+  accounts: MailAccount[];
+  /** The address read; none while one is added. */
+  current?: string;
+  onOpen: (address: string) => void;
+  onAdd?: () => void;
+}
+/** The mailbox of the firm, then one's own, each with what is not read there. */
+function Places({ firm, accounts, current, onOpen, onAdd }: PlacesProps) {
+  const unread = useUnread();
+  return (
+    <MailColumn
+      label="Messageries"
+      groups={[
+        ...(firm ? [{ places: [{ label: 'Messagerie du cabinet', icon: 'inbox' as const, ...firm }] }] : []),
+        {
+          title: 'Mes messageries',
+          places: [
+            ...accounts.map(({ address }) => ({
+              label: address,
+              icon: 'mail' as const,
+              unread: unread[address],
+              current: address === current,
+              onOpen: () => onOpen(address),
+            })),
+            ...(onAdd ? [{ label: 'Ajouter une boîte', icon: 'plus' as const, current: current === undefined, onOpen: onAdd }] : []),
+          ],
+        },
+      ]}
+    />
   );
 }
 
 interface BoxesProps {
   owner: string;
+  firm?: MailPlaceOfFirm;
   accounts: MailAccount[];
   start: MailAccount;
   onAdd: () => void;
@@ -237,7 +283,7 @@ interface BoxesProps {
   onRemoved: (address: string) => void;
 }
 /** One mailbox read at a time, chosen by its address when there are several. */
-function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesProps) {
+function Boxes({ owner, firm, accounts, start, onAdd, onChanged, onRemoved }: BoxesProps) {
   const confirm = useConfirm();
   const toast = useToast();
   const unread = useUnread();
@@ -378,95 +424,91 @@ function Boxes({ owner, accounts, start, onAdd, onChanged, onRemoved }: BoxesPro
         description={`${address}, visible de vous seul sur cet ordinateur`}
         actions={[
           { label: 'Actualiser', icon: 'refresh', loading: loading && rows !== null, onPress: () => (load(1), void countUnread(owner)) },
-          ...(accounts.length < MOST ? [{ label: 'Ajouter une boîte', icon: 'plus' as const, onPress: () => leave(onAdd) }] : []),
           { label: 'Réglages de la boîte', icon: 'sliders', onPress: () => leave(() => setSetting(true)) },
           { label: 'Rédiger', primary: true, kbd: 'N', onPress: () => setDraft((current) => current ?? BLANK) },
         ]}
       />
-      {accounts.length > 1 && (
-        <Onglets
-          label="Boîte à lire"
-          variant="underline"
-          items={accounts.map((account) => ({
-            label: account.address,
-            unread: unread[account.address],
-            selected: account.address === address,
-            pick: () => account.address !== address && leave(() => open(account.address)),
-          }))}
-        />
-      )}
       {failure && rows && <Alerte tone="danger" title="Messages non relevés" text={failure} actionLabel="Réessayer" onAction={() => load(1)} />}
-      <div data-panes="any" className={`${layout.card} ${css.panes}`}>
-        <section aria-label="Mes messages" className={css.list}>
-          {!rows ? (
-            <EtatListe kind={failure ? 'error' : 'loading'} text={failure ?? undefined} onAction={failure ? () => load(1) : undefined} />
-          ) : rows.length === 0 ? (
-            <EtatListe title="Boîte vide" text="Aucun message pour le moment." />
-          ) : (
-            <>
-              {byPeriod(rows).map((group) => (
-                <section key={`${group.period} ${String(group.rows[0]!.uid)}`} aria-label={group.period}>
-                  <h2 className={css.period}>{group.period}</h2>
-                  <ul>
-                    {group.rows.map((row) => (
-                      <li key={row.uid}>
-                        <BoutonLibre
-                          className={css.row}
-                          aria-current={row.uid === selected && !draft}
-                          data-unread={row.unread || undefined}
-                          onClick={() => leave(() => read(row.uid))}
-                        >
-                          <span aria-hidden>
-                            <Avatar title={row.from} initials={initialsOf(row.from)} size={32} tone="neutral" />
-                          </span>
-                          <span className={css.lines}>
-                            <span className={css.head}>
-                              <strong>
-                                {row.from}
-                                {row.unread && <span className={layout.hidden}> (non lu)</span>}
-                              </strong>
-                              <span className={layout.hint}>{when(row.date)}</span>
-                            </span>
-                            <span className={css.subject}>
-                              {subjectOf(row.subject)}
-                              {row.unread && <span aria-hidden className={css.dot} />}
-                            </span>
-                          </span>
-                        </BoutonLibre>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-              {rows.length < total && (
-                <div className={css.more}>
-                  <Bouton variant="secondary" size="sm" label="Messages plus anciens" loading={loading} onPress={() => load(page + 1)} />
-                </div>
-              )}
-            </>
-          )}
-        </section>
-        {draft ? (
-          <Write
-            key={draft.inReplyTo ?? 'new'}
-            owner={owner}
+      <div data-panes="any" className={mail.window}>
+        <div className={mail.panes}>
+          <Places
+            firm={firm && { ...firm, onOpen: () => leave(firm.onOpen) }}
             accounts={accounts}
-            address={address}
-            draft={draft}
-            onTyped={() => {
-              typed.current = true;
-            }}
-            onSent={() => {
-              typed.current = false;
-              setDraft(null);
-            }}
-            onClose={() => leave(() => {})}
+            current={address}
+            onOpen={(next) => next !== address && leave(() => open(next))}
+            onAdd={accounts.length < MOST ? () => leave(onAdd) : undefined}
           />
-        ) : selected === null ? (
-          <div className={css.blank}>{rows && rows.length > 0 && 'Choisissez un message pour le lire.'}</div>
-        ) : (
-          <Read key={`${address} ${String(selected)}`} owner={owner} address={address} uid={selected} onAnswer={(mail) => setDraft(answer(mail))} />
-        )}
+          <section aria-label="Mes messages" className={`${layout.card} ${css.list}`}>
+            {!rows ? (
+              <EtatListe kind={failure ? 'error' : 'loading'} text={failure ?? undefined} onAction={failure ? () => load(1) : undefined} />
+            ) : rows.length === 0 ? (
+              <EtatListe title="Boîte vide" text="Aucun message pour le moment." />
+            ) : (
+              <>
+                {byPeriod(rows).map((group) => (
+                  <section key={`${group.period} ${String(group.rows[0]!.uid)}`} aria-label={group.period}>
+                    <h2 className={css.period}>{group.period}</h2>
+                    <ul>
+                      {group.rows.map((row) => (
+                        <li key={row.uid}>
+                          <BoutonLibre
+                            className={css.row}
+                            aria-current={row.uid === selected && !draft}
+                            data-unread={row.unread || undefined}
+                            onClick={() => leave(() => read(row.uid))}
+                          >
+                            <span aria-hidden>
+                              <Avatar title={row.from} initials={initialsOf(row.from)} size={32} tone="neutral" />
+                            </span>
+                            <span className={css.lines}>
+                              <span className={css.head}>
+                                <strong>
+                                  {row.from}
+                                  {row.unread && <span className={layout.hidden}> (non lu)</span>}
+                                </strong>
+                                <span className={layout.hint}>{when(row.date)}</span>
+                              </span>
+                              <span className={css.subject}>
+                                {subjectOf(row.subject)}
+                                {row.unread && <span aria-hidden className={css.dot} />}
+                              </span>
+                            </span>
+                          </BoutonLibre>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+                {rows.length < total && (
+                  <div className={css.more}>
+                    <Bouton variant="secondary" size="sm" label="Messages plus anciens" loading={loading} onPress={() => load(page + 1)} />
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+          {draft ? (
+            <Write
+              key={draft.inReplyTo ?? 'new'}
+              owner={owner}
+              accounts={accounts}
+              address={address}
+              draft={draft}
+              onTyped={() => {
+                typed.current = true;
+              }}
+              onSent={() => {
+                typed.current = false;
+                setDraft(null);
+              }}
+              onClose={() => leave(() => {})}
+            />
+          ) : selected === null ? (
+            <div className={`${layout.card} ${mail.blank}`}>{rows && rows.length > 0 && 'Choisissez un message pour le lire.'}</div>
+          ) : (
+            <Read key={`${address} ${String(selected)}`} owner={owner} address={address} uid={selected} onAnswer={(mail) => setDraft(answer(mail))} />
+          )}
+        </div>
       </div>
     </>
   );
@@ -489,7 +531,7 @@ function Read({ owner, address, uid, onAnswer }: { owner: string; address: strin
   }, [owner, address, uid, attempt]);
   if (!mail)
     return (
-      <div className={css.reader}>
+      <div className={`${layout.card} ${css.reader}`}>
         <EtatListe
           kind={failure ? 'error' : 'loading'}
           text={failure ?? undefined}
@@ -514,7 +556,7 @@ function Read({ owner, address, uid, onAnswer }: { owner: string; address: strin
     setSaving(null);
   };
   return (
-    <article className={css.reader} aria-label={subjectOf(mail.subject)}>
+    <article className={`${layout.card} ${css.reader}`} aria-label={subjectOf(mail.subject)}>
       <header className={css.title}>
         <h2>{subjectOf(mail.subject)}</h2>
         <Bouton variant="secondary" size="sm" label="Répondre" onPress={() => onAnswer(mail)} />
@@ -631,7 +673,7 @@ function Write({
   return (
     <form
       ref={form}
-      className={css.reader}
+      className={`${layout.card} ${css.reader}`}
       aria-label="Nouveau message"
       onSubmit={(event) => {
         event.preventDefault();
