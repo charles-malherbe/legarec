@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
-import { call, mockApi, openAs, pick, previewText } from '../../testing';
+import { call, mockApi, openAs, pick, sheetText } from '../../testing';
 import { wholeText } from '../../../../../packages/ui/src/testing';
 
 mockApi();
@@ -22,14 +22,14 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
   it('saves a quote to a prospect as a draft, issues it, then notes its acceptance once', async () => {
     openAs('ad', '/facturation');
     await userEvent.click(await screen.findByRole('radio', { name: /^Devis/u }));
-    await pick(screen.getByLabelText(/^2\. Client/u), 'Nouveau prospect');
+    await pick(screen.getByRole('combobox', { name: 'Choisir le client' }), 'Nouveau prospect');
     await userEvent.type(screen.getByLabelText(/^Raison sociale/u), 'Fromageries Vidal');
     await userEvent.type(screen.getByLabelText(/^SIREN/u), '51238');
     expect(screen.getByText('Le SIREN compte 9 chiffres.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Émettre le devis' })).toBeDisabled();
     await userEvent.type(screen.getByLabelText(/^SIREN/u), '4920');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
-    expect(await screen.findByText(/Brouillon de devis enregistré pour Fromageries Vidal : sans numéro, visible de vous seul\./u)).toBeVisible();
+    expect(await screen.findByText(/Brouillon enregistré pour Fromageries Vidal\. Vous seul le voyez\./u)).toBeVisible();
 
     await userEvent.click(screen.getByRole('tab', { name: /^Devis/u }));
     const draft = await within(await list()).findByRole('row', { name: /Brouillon/u });
@@ -62,7 +62,7 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
     openAs('cl', '/facturation');
     await userEvent.click(await screen.findByRole('radio', { name: /^Contrat/u }));
     // Signed on paper: one box for each of the two.
-    await waitFor(() => expect(previewText().match(/Date et signature/gu)).toHaveLength(2));
+    await waitFor(() => expect(sheetText().match(/Date et signature/gu)).toHaveLength(2));
     await userEvent.click(screen.getByRole('button', { name: 'Émettre le contrat' }));
     const dialog = await inDialog();
     expect(dialog.getByText(wholeText('Émettre le contrat CT-2026-0010 ?'))).toBeVisible();

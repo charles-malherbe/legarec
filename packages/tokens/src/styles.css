@@ -377,6 +377,124 @@ figcaption {
   text-decoration: underline;
 }
 
+/* A sheet one types on (27/12/2026, « feuille blanche modifiable directement »): paper, light in both modes. Every colour
+   the dark mode changes is given back here, checked by tokens.test.ts; the contrast chosen in « Affichage » still counts. */
+:root {
+  --feuille-bleue: #e3edfa;
+}
+[data-feuille] {
+  color: var(--text);
+  color-scheme: light;
+}
+:root[data-theme='dark'] [data-feuille] {
+  --marine: #002b74;
+  --marine-hover: #00225c;
+  --marine-text: #002b74;
+  --app-icon-bg: #002b74;
+  --nuit: #001b4d;
+  --or-clair: #fff3c4;
+  --ardoise: #5d7087;
+  --bleu-pale: #eef2f8;
+  --gris-clair: #f6f8fb;
+  --bleu-200: #d6e0f0;
+  --white: #ffffff;
+  --text: #0f1b2d;
+  --text-2: #33455c;
+  --text-3: #5d7087;
+  --surface: #ffffff;
+  --surface-2: #f5f7fa;
+  --surface-3: #f1f4f9;
+  --border: #e1e7ef;
+  --border-strong: #7d8da1;
+  --surface-dark: #001b4d;
+  --surface-dark-2: #0b2d63;
+  --border-dark: #2a4a7d;
+  --data-1: #c9d6ec;
+  --data-2: #7f9cd0;
+  --data-3: #345da8;
+  --success-bg: #eaf6ef;
+  --success-border: #b7dfc6;
+  --success-fg: #1e6b43;
+  --warning-bg: #fff6d6;
+  --warning-border: #f2d58a;
+  --warning-fg: #7a4e05;
+  --danger-bg: #fceeec;
+  --danger-border: #f3c5bf;
+  --danger-fg: #a52a1f;
+  --info-bg: #edf3fb;
+  --info-border: #c3d5ee;
+  --info-fg: #1f5596;
+  --violet-bg: #f4f2fc;
+  --violet-border: #d9d2f3;
+  --violet-fg: #5b3fb0;
+  --teal-bg: #e3f4f2;
+  --teal-fg: #14605a;
+  --shadow-sm: 0 1px 2px 0 rgba(0, 27, 77, 0.06);
+  --shadow-md: 0 10px 15px -3px rgba(0, 27, 77, 0.1), 0 4px 6px -4px rgba(0, 27, 77, 0.1);
+  --shadow-lg: 0 20px 25px -5px rgba(0, 27, 77, 0.18), 0 8px 10px -6px rgba(0, 27, 77, 0.12);
+  --overlay: rgba(0, 27, 77, 0.55);
+  --encre: #16233b;
+  --encre-glow: rgba(0, 43, 116, 0.75);
+  --success: #2e8b57;
+  --warning: #b37708;
+  --danger: #c8382b;
+  --info: #2f6db5;
+  --violet: #6e50c8;
+  --teal: #1f8a80;
+}
+:root[data-contrast='enhanced'][data-theme='dark'] [data-feuille] {
+  --text: #0f1b2d;
+  --text-2: #33455c;
+  --text-3: var(--text-2);
+  --ardoise: var(--text-2);
+  --marine-text: #002b74;
+  --success-fg: #05503b;
+  --warning-fg: #7a3e06;
+  --danger-fg: #9f1239;
+  --info-fg: #064a70;
+  --violet-fg: #5b21b6;
+  --teal-fg: #134e4a;
+  --border: var(--border-strong);
+}
+:root[data-contrast='high'][data-theme='dark'] [data-feuille] {
+  --text: #000000;
+  --text-2: #000000;
+  --text-3: #000000;
+  --ardoise: #000000;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --surface-3: #ffffff;
+  --bleu-pale: #ffffff;
+  --gris-clair: #ffffff;
+  --white: #ffffff;
+  --border: #000000;
+  --border-strong: #000000;
+  --marine-text: #002b74;
+  --success-bg: #ffffff;
+  --warning-bg: #ffffff;
+  --danger-bg: #ffffff;
+  --info-bg: #ffffff;
+  --violet-bg: #ffffff;
+  --teal-bg: #ffffff;
+  --success-border: #000000;
+  --warning-border: #000000;
+  --danger-border: #000000;
+  --info-border: #000000;
+  --violet-border: #000000;
+  --success-fg: #000000;
+  --warning-fg: #000000;
+  --danger-fg: #000000;
+  --info-fg: #000000;
+  --violet-fg: #000000;
+  --teal-fg: #000000;
+  --shadow-lg: 0 0 0 2px #000000;
+  --shadow-sm: none;
+  --shadow-md: none;
+}
+:root[data-contrast='high'] {
+  --feuille-bleue: #ffffff;
+}
+
 /* Forced colours (contrast themes of Windows): the system colours, and the states drawn by a frame or a line, which the
    system keeps where it drops the backgrounds (audit, point 6). */
 @media (forced-colors: active) {

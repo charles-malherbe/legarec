@@ -1810,7 +1810,7 @@ export const ARTICLES: Article[] = [
     slug: 'factures-et-avoirs',
     category: 'billing',
     title: 'Créer une facture, un devis, un contrat ou un avoir',
-    summary: 'Les documents du cabinet envers ses créanciers et prospects, créés à partir de modèles.',
+    summary: 'Les documents du cabinet envers ses créanciers et prospects, remplis directement sur la feuille.',
     audience: 'Directeur, Responsable et Développeur',
     role: 'Directeur',
     screens: [{ label: 'Facturation', href: '/facturation' }],
@@ -1837,25 +1837,30 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'creer',
-        title: 'Créer depuis un modèle',
+        title: 'Remplir la feuille',
         blocks: [
+          {
+            kind: 'p',
+            text: 'La feuille se remplit comme sur papier : écrivez directement là où le document l’imprimera. Elle reste claire en mode sombre. Le numéro est en rouge ; il est provisoire jusqu’à l’émission.',
+          },
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Facturation](/facturation) puis « Créer depuis un modèle ».',
-              'Choisissez le type (une carte par type, avec son icône ; les flèches du clavier passent de l’un à l’autre), puis le client (liste où taper les premières lettres de son nom) : l’aperçu se met à jour au fur et à mesure.',
-              'Ajoutez des lignes avec « Ajouter une ligne ». Sous les lignes, l’encadré des totaux reprend le total HT, la TVA, le total TTC et l’échéance (ou la date de validité d’un devis) ; les boutons restent visibles en bas de l’écran.',
-              '« Enregistrer le brouillon », ou « Émettre la facture », « Émettre le devis », « Émettre le contrat ».',
+              'Ouvrez [Facturation](/facturation). Si la feuille est fermée, « Nouveau document » (touche N) la rouvre.',
+              'Choisissez « Facture », « Devis », « Contrat » ou « Avoir ».',
+              'Choisissez le client sur la feuille, en tapant les premières lettres de son nom, puis remplissez les lignes. Les totaux se calculent seuls.',
+              'Cliquez sur « Émettre », ou sur « Enregistrer le brouillon ». « Voir le document » montre le PDF que le client recevra.',
             ],
           },
           {
             kind: 'list',
             items: [
-              'Un seul modèle par type depuis le 24/12/2026 : il n’y a donc plus de modèle à choisir.',
-              'Facture : une ligne « Prestation » à compléter, sans montant d’exemple. La facture de commission est émise par le reversement, à la validation du lot : elle n’est pas émise d’ici.',
-              'Devis : recouvrement amiable, pour un créancier ou pour un prospect (« Nouveau prospect… » dans la liste des clients : raison sociale, adresse, SIREN si vous le connaissez, signataire).',
-              'Contrat : convention de recouvrement amiable, pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers).',
-              'Les textes de ces modèles se modifient dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=facturation). Voir [Modifier un modèle de document](/aide/modeles-de-documents).',
+              'Au clavier : Entrée passe à la ligne suivante, et en ajoute une après la dernière ; Tab passe d’un champ à l’autre.',
+              'Une ligne laissée vide n’est pas gardée. Ce qui manque pour émettre est écrit à côté du bouton.',
+              'Devis : pour un créancier ou un prospect (« Nouveau prospect… » dans la liste des clients).',
+              'Contrat : pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers). Vos conditions se placent dans les articles, plus bas sur la feuille.',
+              'La facture de commission est émise par le reversement, pas ici.',
+              'Les autres textes viennent du modèle : ils se modifient dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=facturation). Voir [Modifier un modèle de document](/aide/modeles-de-documents).',
             ],
           },
         ],
@@ -1870,7 +1875,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Un document rempli dans Word n’est ni numéroté, ni enregistré, ni suivi par Legarec, et ses totaux ne se calculent pas. Pour une facture, un devis, un avoir ou un contrat du cabinet, « Créer depuis un modèle » reste la règle.',
+            text: 'Un document rempli dans Word n’est ni numéroté, ni enregistré, ni suivi par Legarec, et ses totaux ne se calculent pas. Pour une facture, un devis, un avoir ou un contrat du cabinet, remplissez la feuille de Facturation.',
           },
         ],
       },
@@ -1918,11 +1923,11 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Pendant la saisie, « Aperçu » montre le document tel que le client le recevra, écrit avec le modèle en service et les coordonnées du cabinet ; il suit ce que vous tapez. « Agrandir » l’ouvre dans une fenêtre. Son numéro est provisoire : le numéro définitif est attribué à l’émission. Si une information du cabinet manque, l’aperçu la nomme et ouvre [Paramètres › Cabinet](/parametres/cabinet).',
+            text: 'Un avoir se remplit sur une feuille bleu pâle, pour ne pas le confondre avec une facture : choisissez la facture à corriger, les montants, le motif et la suite. Si une information du cabinet manque, un message la nomme et ouvre [Paramètres › Cabinet](/parametres/cabinet).',
           },
           {
             kind: 'p',
-            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. L’aperçu à l’écran n’a pas la colonne TVA : elle figure dans les totaux. Une quantité a trois décimales au plus.',
+            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. Une quantité a trois décimales au plus.',
           },
         ],
       },

@@ -21,6 +21,31 @@ it('sizes the text in rem, never under 12 px, and grows it from the root at each
   // The single switch of the mockup is no longer read: each setting has its own attribute.
   expect(styles).not.toMatch(/data-a11y='malvoyant'\]/u);
 });
+it('gives a sheet every light colour the dark mode changes', () => {
+  const declared = (css: string, selector: string) =>
+    Object.fromEntries(
+      css
+        .split(`\n${selector} {`)
+        .slice(1)
+        .flatMap((rest) => [...rest.slice(0, rest.indexOf('}')).matchAll(/(--[\w-]+)\s*:\s*([^;]+);/gu)].map((found) => [found[1]!, found[2]!.trim()])),
+    );
+  const plain = (value: string | undefined) =>
+    value
+      ?.toLowerCase()
+      .replace(/\s+/gu, '')
+      .replace(/(\.\d*?)0+(?=\D|$)/gu, '$1');
+  const [mockup, styles] = [
+    read('./tokens.css')
+      .replace(/:root\{/gu, ':root {')
+      .replace(':root[data-theme="dark"]{', ':root[data-theme="dark"] {'),
+    read('./styles.css'),
+  ];
+  const light = { ...declared(mockup, ':root'), ...declared(styles, ':root') };
+  const dark = { ...declared(mockup, ':root[data-theme="dark"]'), ...declared(styles, ":root[data-theme='dark']") };
+  const sheet = declared(styles, ":root[data-theme='dark'] [data-feuille]");
+  expect(Object.keys(dark).length).toBeGreaterThan(40);
+  for (const name of Object.keys(dark)) expect(plain(sheet[name] ?? dark[name]), name).toBe(plain(light[name]));
+});
 it('styles each display setting of the panel', () => {
   const styles = read('./styles.css');
   for (const rule of [
