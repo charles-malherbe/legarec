@@ -91,6 +91,8 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
     },
   });
   const period = periodOf(view, selected);
+  // On one line with the buttons in the application, where the pane writes the day in full.
+  const label = compact && view === 'day' ? capital(fr(selected, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })) : period.label;
   const inScope = useMemo(
     () =>
       items.filter(
@@ -211,7 +213,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
         placeholder="Débiteur, SIRET…"
         query={query}
         onQuery={setQuery}
-        period={{ ...period, prev: () => select(period.go(-1)), next: () => select(period.go(1)), today: () => select(today) }}
+        period={{ ...period, label, prev: () => select(period.go(-1)), next: () => select(period.go(1)), today: () => select(today) }}
         filters={compact ? [] : filters}
         scope={{
           name: scope.id === 'all' ? 'Tous les créanciers' : (inScope[0]?.creditor ?? 'Créancier'),

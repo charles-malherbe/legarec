@@ -109,7 +109,7 @@ describe('the agenda of the application (27/12/2026)', () => {
     const { day } = await open();
     choice = 'finish';
     fireEvent.contextMenu(day.getByRole('button', { name: 'Envoyer : Atelier Mistral' }).closest('li')!);
-    const dialog = within(await screen.findByRole('dialog'));
+    const dialog = within(await screen.findByRole('alertdialog'));
     expect(dialog.getByText(/^Rien n’est envoyé/u)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Marquer comme faite' }));
     expect(await screen.findByText('Relance marquée comme faite.')).toBeVisible();
