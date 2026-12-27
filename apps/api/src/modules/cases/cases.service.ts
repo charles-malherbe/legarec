@@ -406,6 +406,7 @@ export class CasesService {
       ...item,
       path: siret === null ? id : several ? `${siret}-${item.reference}` : siret,
       creditorRef: found.externalReference ?? '—',
+      disputeHeld: found.status === 'DISPUTE',
       isIndividual: row.kind === 'INDIVIDUAL',
       principal: owed.principal,
       interest: owed.interest,
