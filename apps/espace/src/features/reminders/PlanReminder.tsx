@@ -1,7 +1,7 @@
 import { companyName, newReminder, REMINDER_LABELS, reminderPlanned, reminderTargets, caseLabel, siretText } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Champ, EtatListe, useToast } from '@legarec/ui';
+import { AffichageCompact, Alerte, Bouton, Carte, Champ, EtatListe, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import type { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
 import css from './Reminders.module.css';
@@ -42,6 +42,8 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toL
  */
 export function PlanReminder({ date: picked, today, onDone }: { date: string; today: string; onDone: (date: string) => void }) {
   const { data, error, refetch } = useApi(reminderTargets, '/reminders/targets');
+  // Beside the calendar in the application: « Annuler » closes it, always in sight under the fields.
+  const compact = use(AffichageCompact);
   const change = useChange();
   const toast = useToast();
   const initialDate = picked < today ? today : picked;
@@ -97,7 +99,7 @@ export function PlanReminder({ date: picked, today, onDone }: { date: string; to
       ? `${REMINDER_LABELS[form.type]} le ${longDay(form.date)}${form.time ? ` à ${form.time.replace(':', ' h ')}` : ''}, pour ${companyName(chosen.name)} (${companyName(chosen.creditor)}).`
       : null;
   return (
-    <Carte title="Planifier une relance" actionLabel="Fermer" onAction={() => onDone(initialDate)}>
+    <Carte title="Planifier une relance" {...(!compact && { actionLabel: 'Fermer', onAction: () => onDone(initialDate) })}>
       <form
         className={layout.stack}
         noValidate
@@ -111,7 +113,7 @@ export function PlanReminder({ date: picked, today, onDone }: { date: string; to
           label="Débiteur"
           type="search"
           value={search}
-          placeholder="Nom du débiteur, du créancier, SIRET ou référence"
+          placeholder={compact ? 'Nom, SIRET ou référence' : 'Nom du débiteur, du créancier, SIRET ou référence'}
           help={
             chosen
               ? [caseLabel(chosen.siret, chosen.reference ? `Dossier ${chosen.reference}` : ''), companyName(chosen.creditor)].filter(Boolean).join(' · ')
@@ -152,7 +154,7 @@ export function PlanReminder({ date: picked, today, onDone }: { date: string; to
             ))}
           </div>
         </fieldset>
-        <div className={layout.form}>
+        <div className={compact ? css.pair : layout.form}>
           <Champ label="Date" type="date" value={form.date} error={errors.date} onChange={(date) => setForm({ ...form, date })} />
           <Champ
             label="Heure"
@@ -191,7 +193,7 @@ export function PlanReminder({ date: picked, today, onDone }: { date: string; to
           }}
         />
         {summary && <p className={layout.muted}>{summary}</p>}
-        <div className={layout.end}>
+        <div className={compact ? css.foot : layout.end}>
           <Bouton variant="secondary" label="Annuler" onPress={() => onDone(initialDate)} />
           <Bouton type="submit" label="Planifier" loading={saving} />
         </div>

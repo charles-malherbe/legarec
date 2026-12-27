@@ -175,3 +175,9 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 3. Mettre ce `latest.json` dans la version GitHub `bureau` : les postes se voient proposer la mise à jour.
 
 Une version installée avant la clé ne se met pas à jour seule : chaque poste installe une dernière fois l'application à la main. La clé perdue, les postes déjà installés ne se mettent plus à jour seuls.
+
+## Page « Relances » (27/12/2026)
+- `features/reminders` : `RemindersPage` (état et barre), `AgendaCalendar` (FullCalendar), `DayPane` (le jour choisi), `useReminderActions` (les mêmes actions pour les boutons, le glisser et le clic droit), `days.ts` (dates, sans heure ni fuseau). Même API et mêmes droits.
+- Dans l'application (`AffichageCompact`), `data-panes="any"` : le calendrier prend la hauteur de la fenêtre (`fill`), un mois de six semaines compris, et montre autant de relances par jour qu'il en tient ; le reste est dans « + n en plus » et dans le volet. « Planifier » et « Modifier » prennent la place du volet, jamais une fenêtre.
+- Clic droit : `nativeHost().menu`, avec les lignes grisées selon `canAct`, `done` et `ownedBy`. Aucun menu dans un navigateur.
+- Clavier : porté par la section « Calendrier » elle-même, car FullCalendar est redessiné à chaque période et perdrait le focus.
