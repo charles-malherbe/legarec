@@ -8,6 +8,7 @@ on:
       - 'apps/paiement/**'
       - 'apps/partenaires/**'
       - 'e2e/**'
+      - 'infra/media/**'
       - 'package.json'
       - 'packages/**'
       - 'playwright.config.ts'
