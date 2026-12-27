@@ -12,6 +12,7 @@ const LOCK_BUSY = 75;
 /** Moins que le `timeout` de `.claude/settings.json` : le contrôle s'arrête lui-même, sans rien laisser tourner. */
 const LIMIT_MS = 10_500_000;
 const REPORT_LINES = 60;
+const FAILURES_MAX = 50;
 
 /** Le contrôle n'a pas pu avoir lieu : l'utilisateur le voit, la tâche n'est pas bloquée. */
 const skip = (reason) => {
@@ -69,7 +70,7 @@ const [command, ...args] = hasFlock
 const windows = process.platform === 'win32';
 const child = spawn(command, args, { cwd: root, env, shell: windows, detached: !windows, stdio: ['ignore', 'pipe', 'pipe'] });
 let output = '';
-const keep = (chunk) => { output = (output + chunk).slice(-1_000_000); };
+const keep = (chunk) => { output = (output + chunk).slice(-5_000_000); };
 child.stdout.setEncoding('utf8').on('data', keep);
 child.stderr.setEncoding('utf8').on('data', keep);
 const stop = () => {
@@ -85,6 +86,10 @@ child.on('error', () => skip('pnpm est introuvable.'));
 child.on('close', (status) => {
   if (status === 0) process.exit(0);
   if (hasFlock && status === LOCK_BUSY) skip('une autre session a gardé le verrou des tests.');
-  const report = output.split('\n').slice(-REPORT_LINES).join('\n');
+  const lines = output.split('\n');
+  // Tous les tests en échec d'abord : la fin du texte n'en montre que les derniers.
+  const failures = [...new Set(lines.map((line) => line.replace(/\u001b\[[\d;]*m/g, '').trim()).filter((line) => line.startsWith('FAIL ')))];
+  const list = failures.length ? `${failures.length} en échec :\n${failures.slice(0, FAILURES_MAX).join('\n')}\n\n` : '';
+  const report = list + lines.slice(-REPORT_LINES).join('\n');
   process.stderr.write(`« pnpm verifier » échoue dans ${root}. Corrige avant de terminer :\n${report}\n`, () => process.exit(2));
 });

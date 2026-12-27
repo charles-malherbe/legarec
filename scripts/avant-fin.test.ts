@@ -82,9 +82,10 @@ test.runIf(LINUX)('stays in the project when the session is elsewhere', async ()
 
 test.runIf(LINUX)('gives the report of a failure once', async () => {
   writeFileSync(join(copy, 'new.txt'), 'x');
-  pnpm('echo "FAIL a.test.ts"; exit 1');
+  // The first failure is far above the end of the text: the list still names it, once.
+  pnpm('echo " FAIL  a.test.ts > one"; seq 1 200; echo " FAIL  b.test.ts > two"; echo " FAIL  b.test.ts > two"; exit 1');
   const failed = await run({ cwd: copy });
-  expect(failed).toMatchObject({ status: 2, err: expect.stringContaining('FAIL a.test.ts') });
+  expect(failed).toMatchObject({ status: 2, err: expect.stringContaining('2 en échec :\nFAIL  a.test.ts > one\nFAIL  b.test.ts > two\n') });
   expect(failed.err).toContain(copy);
   expect((await run({ cwd: copy, stop_hook_active: true })).status).toBe(0);
   expect(seen()).toHaveLength(1);
