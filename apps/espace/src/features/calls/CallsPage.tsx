@@ -364,7 +364,6 @@ function Workspace({
           description="Appels enregistrés, conservés 6 mois"
           status={{ label: `Dernier dépôt de 3CX : ${DEMO_LAST_DROP} · ${DEMO_EXTENSIONS.length} postes`, tone: 'success' }}
           statsLabel="Appels enregistrés"
-          statsSize="line"
           stats={[
             { label: 'Appels enregistrés aujourd’hui', value: String(today.length) },
             { label: 'Durée totale', value: totalLength(seconds) },
@@ -390,7 +389,6 @@ function Workspace({
         description={`Campagne « ${data.campaign} »${data.extension ? ` · poste ${data.extension}` : ''}`}
         status={status}
         statsLabel="Ma session d'appels"
-        statsSize="line"
         stats={
           calling
             ? []

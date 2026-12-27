@@ -40,7 +40,7 @@ import '@fullcalendar/react/skeleton.css';
 import '@fullcalendar/react/themes/classic/palette.css';
 import '@fullcalendar/react/themes/classic/theme.css';
 import { use, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useExport } from '../../app/exportFile';
 import { useApi, useChange } from '../../app/data';
@@ -84,7 +84,7 @@ const weekOf = (iso: string) => {
 const statusOf = (item: Reminder, today: string) =>
   item.done ? (item.type === 'INSTALLMENT' ? 'Payée' : 'Fait') : item.automatic ? 'Envoi automatique' : item.date < today ? 'En retard' : 'À faire';
 const ctaOf = (item: Reminder) =>
-  ({ CALL: 'Appeler', INSTALLMENT: 'Pointer', COURT_DEADLINE: 'Ouvrir', EMAIL: 'Envoyer', SMS: 'Envoyer', LETTER: 'Envoyer' })[item.type];
+  ({ CALL: 'Appeler', INSTALLMENT: 'Pointer', COURT_DEADLINE: 'Ouvrir', EMAIL: 'Envoyer', SMS: 'Envoyer', LETTER: 'Rédiger' })[item.type];
 
 export function RemindersPage() {
   const { data, isPending, error, refetch } = useApi(agendaSchema, '/reminders');
@@ -115,6 +115,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
   const user = useCurrentUser();
   const change = useChange();
   const confirm = useConfirm();
+  const navigate = useNavigate();
   const toast = useToast();
   const [view, setView] = useState<keyof typeof VIEWS>('month');
   const [selected, setSelected] = useState(today);
@@ -167,12 +168,12 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
       undo: () => void change(`/reminders/${item.id}`, { method: 'PUT', body: before }),
     });
   };
-  const send = (item: Reminder) =>
+  /** The agenda sends nothing itself: a reminder already made is only noted as done (27/12/2026). */
+  const finish = (item: Reminder) =>
     confirm({
-      title: `Envoyer cette relance à ${companyName(item.debtor)} ?`,
-      body: item.limit ?? 'L’envoi part immédiatement et est ajouté à l’historique du dossier.',
-      tone: item.limit ? 'danger' : 'primary',
-      confirmLabel: 'Envoyer',
+      title: `Marquer comme faite la relance de ${companyName(item.debtor)} ?`,
+      body: 'Rien n’est envoyé : la relance est notée comme faite dans l’historique du dossier. Elle ne pourra plus être modifiée.',
+      confirmLabel: 'Marquer comme faite',
       details: [
         { k: 'Débiteur', v: companyName(item.debtor) },
         { k: 'Créancier', v: companyName(item.creditor) },
@@ -181,7 +182,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
       ],
       onConfirm: async () => {
         await change(`/reminders/${item.id}`, { method: 'PUT', body: { done: true } });
-        toast({ message: 'Relance envoyée.' });
+        toast({ message: 'Relance marquée comme faite.' });
       },
     });
   /** Planned by hand and not done: « Modifier » and « Supprimer » (19/12/2026); never an installment nor an automatic send. */
@@ -213,13 +214,36 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
       <Bouton size="sm" label="Appeler" ariaLabel={`Appeler ${companyName(item.debtor)}`} href="/appels" soon={soonAt('/appels')} />
     ) : item.type === 'COURT_DEADLINE' ? (
       <Bouton size="sm" label="Ouvrir" ariaLabel={`Ouvrir ${companyName(item.debtor)}`} href="/contentieux" />
+    ) : item.type === 'INSTALLMENT' ? (
+      <Bouton size="sm" label={ctaOf(item)} ariaLabel={`${ctaOf(item)} : ${companyName(item.debtor)}`} onPress={() => void point(item)} />
     ) : (
-      <Bouton
-        size="sm"
-        label={ctaOf(item)}
-        ariaLabel={`${ctaOf(item)} : ${companyName(item.debtor)}`}
-        onPress={() => (item.type === 'INSTALLMENT' ? void point(item) : send(item))}
-      />
+      <>
+        <Bouton
+          variant="secondary"
+          size="sm"
+          label="Marquer comme faite"
+          ariaLabel={`Marquer comme faite : ${companyName(item.debtor)}`}
+          onPress={() => finish(item)}
+        />
+        {/* Where it is written, checked and sent, on its debtor: the letter page, or the window of a reminder of the case. */}
+        {item.caseId &&
+          (item.type === 'LETTER' ? (
+            <Bouton
+              size="sm"
+              label={ctaOf(item)}
+              ariaLabel={`${ctaOf(item)} : ${companyName(item.debtor)}`}
+              href={`/documents/rediger?dossier=${encodeURIComponent(item.caseId)}`}
+              soon={soonAt('/documents/rediger')}
+            />
+          ) : (
+            <Bouton
+              size="sm"
+              label={ctaOf(item)}
+              ariaLabel={`${ctaOf(item)} : ${companyName(item.debtor)}`}
+              onPress={() => void navigate(`/debiteurs/${item.caseId}`, { state: { panel: 'reminder', channel: item.type } })}
+            />
+          ))}
+      </>
     );
 
   return (
@@ -248,6 +272,7 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
           // « Exporter l'agenda » (13/12/2026): a file for Outlook, Google Agenda or Calendrier, the reminders of one's own cases.
           { label: 'Exporter l’agenda', loading: exporting, onPress: () => void exportFile('/reminders/calendar') },
           { label: 'Démarrer ma session d’appels', href: '/appels', soon: soonAt('/appels') },
+          { label: 'Rédiger un courrier', href: '/documents/rediger', soon: soonAt('/documents/rediger') },
           { label: 'Planifier une relance', primary: true, kbd: 'N', expanded: planning, onPress: () => setPlanning(!planning) },
         ]}
       />

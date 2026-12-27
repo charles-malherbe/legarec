@@ -275,7 +275,6 @@ function FirmMailbox() {
         statsLabel="Indicateurs e-mails"
         // While a message is written, its own buttons alone.
         stats={composer ? undefined : stats}
-        statsSize="line"
         actions={
           composer
             ? undefined

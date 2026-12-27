@@ -841,7 +841,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement » et « Modifier le débiteur »).',
+            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement », « Rédiger un courrier » et « Modifier le débiteur »). Sur un très grand écran, « Rédiger un courrier » est dans « Autres actions ».',
           },
           {
             kind: 'p',
@@ -1367,7 +1367,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Le calendrier se lit par mois, par semaine, par jour ou en liste. La semaine et le jour sont découpés heure par heure, de 8 h à 20 h ; en vue Jour, les flèches passent d’un jour à l’autre. « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
               'Filtrez par types de relance et, pour le Directeur et le Responsable, par gestionnaire : « Tous les gestionnaires », « Moi-même » ou un collègue parmi les comptes actifs de l’équipe.',
-              'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »). Une relance planifiée à la main et pas encore faite porte aussi « Modifier » (canal, date, heure, objet ; les plafonds de contact et les plages horaires sont relus, avec « Annuler » dans le message) et « Supprimer » (après confirmation ; l’historique du dossier le note). Une relance faite, une échéance ou un envoi automatique ne se modifie ni ne se supprime.',
+              'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »). Pour un courrier, « Rédiger » ouvre la page de rédaction sur son débiteur ; pour un e-mail ou un SMS, « Envoyer » ouvre la fenêtre d’envoi de son dossier. « Marquer comme faite » n’envoie rien : la relance est seulement notée comme faite. Une relance planifiée à la main et pas encore faite porte aussi « Modifier » (canal, date, heure, objet ; les plafonds de contact et les plages horaires sont relus, avec « Annuler » dans le message) et « Supprimer » (après confirmation ; l’historique du dossier le note). Une relance faite, une échéance ou un envoi automatique ne se modifie ni ne se supprime.',
               '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
               '« Exporter l’agenda » télécharge un fichier .ics à ouvrir dans Outlook, Google Agenda ou Calendrier : les relances encore à faire et les échéances à venir des dossiers qui vous sont attribués, d’aujourd’hui à trois mois. Chaque rendez-vous porte le type de relance et la référence du dossier, avec le lien vers sa fiche ; jamais le nom du débiteur ni un montant. Le fichier est une copie : refaites l’export après un changement, les rendez-vous déjà importés sont alors mis à jour.',
             ],
@@ -1498,7 +1498,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rédiger un courrier](/documents/rediger) (« Créer › Courrier », en haut de l’écran). Depuis l’onglet « Documents » d’un dossier, « Nouveau courrier » l’ouvre avec son débiteur déjà choisi.',
+              'Ouvrez [Rédiger un courrier](/documents/rediger) : « Rédiger un courrier » dans [Relances](/relances), « Nouveau courrier » dans [Suivi des courriers](/documents/courriers), ou « Créer › Courrier » en haut de l’écran. Depuis la fiche d’un débiteur (« Plus d’actions », ou « Nouveau courrier » dans l’onglet « Documents ») et depuis une relance de type courrier (« Rédiger »), son débiteur est déjà choisi.',
               'Choisissez le modèle et le mode d’envoi : un débiteur (le champ de recherche trouve tous vos dossiers ouverts par le nom du débiteur, son créancier, son SIRET, la référence du dossier ou un numéro de facture ; six sont montrés à la fois), ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur, sur tous les dossiers).',
               'L’aperçu montre le courrier tel qu’il partira, rempli avec les données du dossier ; « Surligner les champs remplis automatiquement » aide à relire. Le code d’accès du débiteur et la signature du cabinet n’y figurent pas : ils sont ajoutés à l’envoi seulement.',
               'Pour un seul débiteur, « Adressé à » montre sous la liste le contact et l’adresse où part le courrier, son premier courrier et sa dernière relance : vérifiez-les avant l’envoi.',
