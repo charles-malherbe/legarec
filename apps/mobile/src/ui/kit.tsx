@@ -126,9 +126,11 @@ export function Button(props: {
   hint?: string;
   /** Read aloud instead of the label, which it starts with: « Reporter : Bâtiplus SAS » in a list. */
   spoken?: string;
+  /** One of several side by side, as in the bar of a case: smaller letters, less room around them. */
+  compact?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { label, onPress, look = 'primary', busy = false, disabled = false, hint, spoken, style } = props;
+  const { label, onPress, look = 'primary', busy = false, disabled = false, hint, spoken, compact = false, style } = props;
   const colors = useColors();
   const LOOKS = {
     primary: { bg: colors.marine, border: colors.marine, fg: 'on-primary' },
@@ -154,12 +156,13 @@ export function Button(props: {
       android_ripple={{ color: 'rgba(125,141,161,0.25)' }}
       style={({ pressed }) => [
         css.button,
+        compact && css.compact,
         { backgroundColor: bg, borderColor: border, opacity: disabled && look === 'dark' ? 0.6 : busy || (pressed && Platform.OS === 'ios') ? 0.7 : 1 },
         style,
       ]}
     >
       {busy && <ActivityIndicator size="small" color={colors[fg]} />}
-      <Txt kind="strong" color={fg} style={css.pressed}>
+      <Txt kind={compact ? 'label' : 'strong'} color={fg} style={css.pressed}>
         {label}
       </Txt>
     </Pressable>
@@ -295,6 +298,45 @@ export function Chips<T extends string>({ label, value, choices, onChange }: { l
         );
       })}
     </ScrollView>
+  );
+}
+
+/** A few sections of one page, all of them on the screen: the one that is open is underlined. Enlarged, they slide as `Chips` do. */
+export function Segments<T extends string>({
+  label,
+  value,
+  choices,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  choices: Choice<T>[];
+  onChange: (value: T) => void;
+}) {
+  const colors = useColors();
+  const big = useBigText();
+  if (big) return <Chips label={label} value={value} choices={choices} onChange={onChange} />;
+  return (
+    <View accessibilityRole="tablist" accessibilityLabel={label} style={[css.segments, { borderBottomColor: colors.border }]}>
+      {choices.map((choice) => {
+        const selected = choice.value === value;
+        return (
+          <Pressable
+            key={choice.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(choice.value)}
+            android_ripple={{ color: colors['surface-3'] }}
+            style={css.segment}
+          >
+            <Txt kind="label" lines={1} color={selected ? 'marine-text' : 'text-2'}>
+              {choice.label}
+            </Txt>
+            <View style={[css.under, { backgroundColor: selected ? colors['marine-text'] : 'transparent' }]} />
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -474,6 +516,7 @@ export const css = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
   },
+  compact: { flexGrow: 1, gap: 6, paddingHorizontal: 10 },
   row: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: ROW_PADDING },
   inRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   stat: { flexGrow: 1, flexBasis: '45%', borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 14, gap: 2 },
@@ -486,6 +529,10 @@ export const css = StyleSheet.create({
   chipsBox: { flexGrow: 0 },
   chips: { gap: 8, paddingHorizontal: 16, paddingVertical: 4 },
   chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1 },
+  segments: { flexDirection: 'row', marginHorizontal: 16, borderBottomWidth: 1 },
+  // Each as wide as its name asks, the room left shared between them.
+  segment: { flexGrow: 1, minHeight: TARGET, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  under: { position: 'absolute', left: 6, right: 6, bottom: -1, height: 3, borderRadius: 2 },
   field: { gap: 6 },
   input: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 8 },
   search: { paddingLeft: 12 },

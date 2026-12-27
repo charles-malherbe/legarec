@@ -28,6 +28,11 @@ Le menu (`src/lib/menu.ts`) reprend les groupes, les libellés et l'ordre de l'a
 - Un document est écrit dans le dossier privé de l'application, ouvert par la feuille de partage d'Android, puis effacé à la fermeture de la session.
 - Le code d'accès du débiteur est lu à part et oublié avec la fiche. Le lien partagé ne le contient jamais.
 
+Le dossier d'un débiteur (`src/features/cases/CaseScreen.tsx`, refonte du 27/12/2026) :
+- En tête, le nom, le statut, puis **le reste à payer** et la prochaine action, quel que soit l'onglet.
+- Quatre onglets, tous à l'écran (`Segments` dans `src/ui/kit.tsx`) : Synthèse (contacts, suivi, créancier), Argent (montants, factures, paiements, échéancier), Fil (échanges, commentaires, historique) et Documents. L'API date les échanges, les commentaires et l'historique chacun à sa façon : « Fil » les garde côte à côte, sans les mêler. Ils restent en haut de l'écran quand la page défile. En grands caractères, ils défilent comme des filtres.
+- **Barre du dossier** (`CaseBar`, `src/features/cases/Actions.tsx`) : Appeler, Paiement, Relancer et Plus restent en bas de l'écran pendant la lecture. Leur nom seul, sans icône ; un lecteur d'écran dit le numéro appelé. Absente en lecture seule. Sur un téléphone étroit ou en grands caractères, elle passe sur deux rangées.
+
 Restent dans l'application web pour un dossier : résumé et rédaction par l'IA, demande RGPD, « Préparer le dossier pour le créancier », ajout de factures.
 
 Restent dans l'application web pour le portefeuille : colonnes proposées par l'IA à l'import, téléchargement de plusieurs documents à la fois (Android n'en ouvre qu'un), aperçu fidèle d'un courrier (l'application en montre le texte ; le PDF s'ouvre depuis Documents).

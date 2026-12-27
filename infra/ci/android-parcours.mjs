@@ -226,23 +226,28 @@ const STEPS = {
     [
       'factures',
       async () => {
-        await tap('Factures ·');
-        await see('Émise le');
+        // Four sections, all on the screen: the amounts, the invoices, the payments and the plan are in one.
+        await tap('Argent');
+        await reveal('Émise le');
+        picture('fiche-argent');
       },
     ],
     [
       'echanges',
       async () => {
-        await tap('Échanges ·');
+        await tap('Fil');
+        await see('Échanges ·');
         await see('E-mail');
+        picture('fiche-fil');
       },
     ],
     [
       'note',
       async () => {
-        shell('input', 'swipe', '500', '600', '500', '1900');
-        await tap('Autres actions');
-        await see('Envoyer une relance');
+        // The bar of the case stays at the bottom: nothing to scroll back to.
+        await see('Relancer : envoyer une relance');
+        await tap('Plus d’actions');
+        await see('Envoyer un lien de paiement');
         await tap('Ajouter une note');
         await see('Visible aussi du créancier');
         type('Rappeler%slundi');
@@ -254,7 +259,7 @@ const STEPS = {
     [
       'paiement',
       async () => {
-        await tap('Enregistrer un paiement');
+        await tap('Paiement : enregistrer');
         await see('Moyen de paiement');
       },
     ],
@@ -262,7 +267,7 @@ const STEPS = {
       'echeancier',
       async () => {
         back();
-        await tap('Autres actions');
+        await tap('Plus d’actions');
         await tap('Proposer un échéancier');
         await see('Solde à étaler');
       },
@@ -271,7 +276,7 @@ const STEPS = {
       'enrichissement',
       async () => {
         back();
-        await see('Autres actions');
+        await see('Plus d’actions');
         back();
         await see('SIRET 512');
         back();
@@ -725,7 +730,7 @@ const STEPS = {
           await see('Bâtiplus SAS');
           picture('grand-texte-debiteurs');
           await tap('Bâtiplus SAS');
-          await see('Enregistrer un paiement');
+          await see('Paiement : enregistrer');
           picture('grand-texte-fiche');
         } finally {
           shell('settings', 'put', 'system', 'font_scale', '1.0');
@@ -770,9 +775,9 @@ const STEPS = {
         await see('Bâtiplus SAS');
         picture('sombre-debiteurs');
         await tap('Bâtiplus SAS');
-        await see('Enregistrer un paiement');
+        await see('Paiement : enregistrer');
         picture('sombre-fiche');
-        await tap('Enregistrer un paiement');
+        await tap('Paiement : enregistrer');
         await see('Moyen de paiement');
         picture('sombre-fenetre');
         back();

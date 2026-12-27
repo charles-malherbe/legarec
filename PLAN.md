@@ -415,3 +415,12 @@ Demande de l'utilisateur : une application Android reliée au serveur, puis iPho
 - [ ] Fluidité et gestes (`lot/mobile-fluidite`) : React Compiler, fiche affichée dès l'ouverture, ligne et fenêtre à glisser, forme des pages pendant la lecture, mesure avant et après ; reste l'essai sur un vrai téléphone
 - [ ] Widget de l'écran d'accueil (`lot/mobile-widget`) : relances du jour et dépôts à valider, compteur « relances aujourd'hui » réparé dans l'API ; à mettre en ligne avant l'application ; reste l'essai sur un vrai téléphone
 - [ ] Lot 8, Google Play (`lot/mobile-play`) : fichier `.aab`, signature hors de GitHub et textes de la fiche préparés ; nom, identifiant et test interne validés le 24/12/2026 ; restent le compte Google Play et la clé du cabinet, le test interne, `assetlinks.json`, puis l'iPhone
+
+### Refonte des écrans de l'application Android (27/12/2026)
+Demande de l'utilisateur : « Tout, dans l'ordre », six lots proposés le 27/12/2026, une PR par lot, empilées sur `lot/mobile-relance-reelle` (PR 776). Les règles des gestes restent celles de `docs/application-mobile.md` : glisser ne déclenche rien, un raccourci n'est jamais un envoi, un paiement ni un changement d'état.
+- [x] Refonte 1, dossier (`lot/mobile-refonte-dossier`) : reste à payer et prochaine action en tête, quatre onglets fixes (Synthèse, Argent, Fil, Documents) au lieu de huit à faire défiler, barre Appeler, Paiement, Relancer, Plus en bas de l'écran
+- [ ] Refonte 2, relances : filtres dans une fenêtre, un bouton par carte, « Reporter » au glissement, le reste dans un menu
+- [ ] Refonte 3, barre du bas : Accueil, Débiteurs, Relances, Messages, Menu ; Créanciers dans le menu
+- [ ] Refonte 4, accueil : « À traiter » en lignes, chiffres sur une rangée, priorités avec leur action
+- [ ] Refonte 5, liste des débiteurs : filtres et actions en icônes, dépôts à valider en une bande, retard coloré
+- [ ] Refonte 6, menu : lignes groupées, « Créer » et « Session » déplacés
