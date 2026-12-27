@@ -18,6 +18,8 @@ vi.mock('@tauri-apps/api/webviewWindow', async () => {
 const server = mockApi();
 const preferences: Preferences = {
   doNotDisturb: false,
+  quietUntil: null,
+  notices: { ways: {}, sound: true, details: true, later: 10 },
   startup: true,
   lockAfter: 30,
   locksWithComputer: true,
@@ -25,7 +27,7 @@ const preferences: Preferences = {
   widgetOnTop: true,
   widgetAmounts: false,
 };
-const about: About = { version: '1.0.5', mac: false, identifier: null, signedIn: true, preferences };
+const about: About = { version: '1.0.6', mac: false, identifier: null, signedIn: true, preferences };
 const commands = (command: string) => asked.filter((item) => item.command === command).map((item) => item.args);
 beforeEach(() => setAccount('cl'));
 afterEach(forgetNative);

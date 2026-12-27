@@ -1,25 +1,11 @@
 import { notificationItem, type NotificationItem } from '@legarec/contracts';
-import { Bouton, BoutonLibre, Case, ElementListe, EtatListe, ListeElements, PageHeader, usePages, useToast, type IconName, type Tone } from '@legarec/ui';
+import { Bouton, BoutonLibre, Case, ElementListe, EtatListe, Icone, ListeElements, PageHeader, usePages, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
+import { NOTIFICATION_DAYS, NOTIFICATION_KINDS } from './kinds';
 import styles from './Notifications.module.css';
-
-// Each kind: its name, written again under the text, and the icon of its mark, which only repeats the name.
-const KIND: Record<NotificationItem['kind'], { label: string; plural: string; icon: IconName; tone: Tone }> = {
-  PAYMENT: { label: 'Paiement', plural: 'Paiements', icon: 'euro', tone: 'success' },
-  MESSAGE: { label: 'Message', plural: 'Messages', icon: 'mail', tone: 'info' },
-  REMINDER: { label: 'Échéance', plural: 'Échéances et relances', icon: 'agenda', tone: 'warning' },
-  LITIGATION: { label: 'Contentieux', plural: 'Contentieux', icon: 'gavel', tone: 'danger' },
-  CREDITOR: { label: 'Créancier', plural: 'Créanciers', icon: 'building', tone: 'marine' },
-  SYSTEM: { label: 'Système', plural: 'Système', icon: 'info', tone: 'neutral' },
-};
-const DAYS = [
-  ['TODAY', 'Aujourd’hui'],
-  ['YESTERDAY', 'Hier'],
-  ['EARLIER', 'Plus tôt'],
-] as const;
 
 export function NotificationsPage() {
   const change = useChange();
@@ -31,7 +17,7 @@ export function NotificationsPage() {
   const rows = data.filter((item) => (kind === 'all' || item.kind === kind) && (!onlyUnread || item.unread));
   // By pages, as Débiteurs (11/12/2026): the days of the page shown, in their order.
   const pages = usePages(
-    DAYS.flatMap(([id]) => rows.filter((item) => item.day === id)),
+    NOTIFICATION_DAYS.flatMap(([id]) => rows.filter((item) => item.day === id)),
     'notifications',
     'Pagination des notifications',
     `${kind}|${onlyUnread}`,
@@ -44,6 +30,11 @@ export function NotificationsPage() {
   };
   const chip = (id: typeof kind, label: string, count: number) => (
     <BoutonLibre key={id} className={`${layout.chip} ${styles.chip}`} aria-pressed={kind === id} onClick={() => setKind(id)}>
+      {id !== 'all' && (
+        <span aria-hidden className={styles.kind} data-tone={NOTIFICATION_KINDS[id].tone}>
+          <Icone icon={NOTIFICATION_KINDS[id].icon} size={14} />
+        </span>
+      )}
       {label} <span className={`${layout.num} ${styles.count}`}>{count}</span>
     </BoutonLibre>
   );
@@ -60,7 +51,9 @@ export function NotificationsPage() {
       <div className={layout.between}>
         <div role="group" aria-label="Catégories" className={layout.chips}>
           {chip('all', 'Toutes', data.length)}
-          {(Object.keys(KIND) as NotificationItem['kind'][]).map((id) => chip(id, KIND[id].plural, data.filter((item) => item.kind === id).length))}
+          {(Object.keys(NOTIFICATION_KINDS) as NotificationItem['kind'][]).map((id) =>
+            chip(id, NOTIFICATION_KINDS[id].plural, data.filter((item) => item.kind === id).length),
+          )}
         </div>
         <Case label="Non lues uniquement" checked={onlyUnread} onToggle={setOnlyUnread} />
       </div>
@@ -76,7 +69,7 @@ export function NotificationsPage() {
         </div>
       ) : (
         <div className={styles.days}>
-          {DAYS.map(([id, label]) => {
+          {NOTIFICATION_DAYS.map(([id, label]) => {
             const items = pages.shown.filter((item) => item.day === id);
             return items.length === 0 ? null : (
               <section key={id} className={styles.day}>
@@ -86,15 +79,15 @@ export function NotificationsPage() {
                     <ElementListe
                       key={item.id}
                       unread={item.unread}
-                      icon={KIND[item.kind].icon}
-                      tone={KIND[item.kind].tone}
+                      icon={NOTIFICATION_KINDS[item.kind].icon}
+                      tone={NOTIFICATION_KINDS[item.kind].tone}
                       title={
                         <>
                           {item.text}
                           {item.unread && <span className={layout.hidden}> (non lue)</span>}
                         </>
                       }
-                      description={`${KIND[item.kind].label} · ${item.meta} · ${item.time}`}
+                      description={`${NOTIFICATION_KINDS[item.kind].label} · ${item.meta} · ${item.time}`}
                       actions={
                         <>
                           <Bouton

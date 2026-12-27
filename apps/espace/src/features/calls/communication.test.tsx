@@ -183,12 +183,20 @@ describe('e-mails', () => {
     await userEvent.click(await screen.findByRole('tab', { name: /Espace paiement/ }));
     expect(await screen.findByText(/« non vérifié »/)).toBeVisible();
   });
-  it('composes with a signature without any mobile number', async () => {
+  it('shows the signature at the end of the message being written, without any mobile number nor link', async () => {
     openAs('cl', '/e-mails');
-    await userEvent.click(await screen.findByRole('button', { name: /Rédiger/ }));
-    const signature = within(screen.getByRole('group', { name: 'Aperçu de la signature' }));
-    expect(signature.getByText(/01 87 88 02 98 · poste 101/)).toBeVisible();
-    expect(signature.queryByText(/06 |07 /)).toBeNull();
+    // Under the text, in the frame of the editor: of an answer, then of a new message, which takes the place of the list.
+    for (const name of [/^Votre réponse/, /^Message/]) {
+      if (name.test('Message')) await userEvent.click(screen.getByRole('button', { name: /Rédiger/ }));
+      const frame = (await screen.findByLabelText(name, { selector: '[role="textbox"]' }, { timeout: 5000 })).closest<HTMLElement>(
+        'div:has(> [role="toolbar"])',
+      )!;
+      const signature = within(within(frame).getByRole('group', { name: 'Signature du message' }));
+      expect(signature.getByText('Bien cordialement,')).toBeVisible();
+      expect(await signature.findByText(/01 87 88 02 98, poste 101/)).toBeVisible();
+      expect(signature.queryByText(/06 |07 /)).toBeNull();
+      expect(signature.queryByRole('link')).toBeNull();
+    }
   });
   it('finds a known address in « Destinataire » and files the message with its case or its creditor (07/12/2026)', async () => {
     const sent: unknown[] = [];
@@ -352,6 +360,7 @@ describe('e-mails', () => {
     openAs('cl', '/e-mails');
     expect(await screen.findByRole('button', { name: 'Réessayer' }, { timeout: 5000 })).toBeVisible();
     // Neither empty figures, nor « 0 » in the tabs or the list, nor a pane that asks to choose a message.
+    expect(screen.queryByRole('button', { name: 'Statistiques' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Indicateurs e-mails' })).toBeNull();
     expect(screen.getByRole('tab', { name: 'Tous' })).toBeVisible();
     expect(screen.queryByText(/^0 message/)).toBeNull();
@@ -360,8 +369,20 @@ describe('e-mails', () => {
     server.resetHandlers();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByRole('list', { name: 'Messages' })).toBeVisible();
-    expect(screen.getByRole('region', { name: 'Indicateurs e-mails' })).toBeVisible();
     expect(screen.getByRole('tab', { name: /^Tous\s*7$/ })).toBeVisible();
+  });
+  it('keeps the figures away until « Statistiques » asks for them, then puts them away again (26/12/2026)', async () => {
+    openAs('cl', '/e-mails');
+    await screen.findByRole('list', { name: 'Messages' });
+    expect(screen.queryByRole('region', { name: 'Indicateurs e-mails' })).toBeNull();
+    const button = screen.getByRole('button', { name: 'Statistiques' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const figures = within(screen.getByRole('region', { name: 'Indicateurs e-mails' }));
+    for (const label of ['Non lus', 'À traiter', 'Délai de réponse moyen', 'Envoyés automatiquement']) expect(figures.getByText(label)).toBeVisible();
+    await userEvent.click(button);
+    expect(screen.queryByRole('region', { name: 'Indicateurs e-mails' })).toBeNull();
   });
   it('heads the drafts and the automatic e-mails with their folder and their count (13/12/2026)', async () => {
     openAs('cl', '/e-mails');
@@ -417,13 +438,13 @@ describe('e-mails', () => {
     openAs('cl', '/e-mails');
     await screen.findByRole('list', { name: 'Messages' });
     await userEvent.click(screen.getByRole('tab', { name: /Espace paiement/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Rebond' }));
+    await userEvent.selectOptions(screen.getByLabelText('Étiquette'), 'BOUNCE');
     expect(await screen.findByText('Aucun e-mail avec ces filtres')).toBeVisible();
     expect(screen.queryByText('Boîte vide')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
     expect(await screen.findByRole('list', { name: 'Messages' })).toBeVisible();
     expect(screen.getByRole('tab', { name: /^Tous/ })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('button', { name: 'Rebond' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByLabelText('Étiquette')).toHaveValue('all');
   });
   it('moves between the messages with the arrows, opens one, and comes back to it from the pane (14/12/2026)', async () => {
     const { container } = openAs('cl', '/e-mails');

@@ -97,3 +97,27 @@
     flex: 1 1 auto;
   }
 }
+/* The desktop application (26/12/2026): the title, what it adds and the buttons on one line. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--control-md);
+}
+.line > .title {
+  flex: none;
+  max-width: 60%;
+}
+.line > .actions {
+  flex-wrap: nowrap;
+}
+/* Read by a screen reader, which moves from title to title; the menu shows it to the others. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

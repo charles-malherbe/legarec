@@ -349,6 +349,7 @@ export function CasesPage() {
         ]}
       />
       <Toolbar
+        main
         label="Filtrer les débiteurs"
         tabsLabel="Statut"
         placeholder="Débiteur, SIRET, facture…"
@@ -394,7 +395,8 @@ export function CasesPage() {
               }
             : { opens: 'name' })}
           hideCaption
-          narrowCards="wide"
+          // Beside its pane, the list has the few columns of the mock-up: rows down to 44rem, a screen of 1280 px included.
+          narrowCards={CasePane ? 'medium' : 'wide'}
           tight
           bordered={false}
           rows={rows}
@@ -430,19 +432,17 @@ export function CasesPage() {
                   >
                     {debtorName(row)}
                   </Link>
-                  {row.companyCeased && <Badge label="Entreprise cessée" tone="danger" layout={{ alignSelf: 'flex-start' }} />}
                   {/* The name, then the SIRET; the number of the case for a person, or while the SIRET is missing (26/12/2026). */}
                   {CasePane ? (
                     <span className={layout.hint}>
                       <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} /> · {row.invoicesLabel}
                     </span>
                   ) : (
-                    <>
-                      <span className={layout.hint}>
-                        <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} />
-                      </span>
-                      {caseLabel(row.identifier, '') === '' && <span className={layout.hint}>{row.identifier}</span>}
-                    </>
+                    <span className={layout.hint}>
+                      <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} />
+                      {/* On the same line, so the row of a person is no higher than the others (26/12/2026). */}
+                      {caseLabel(row.identifier, '') === '' && row.identifier && ` · ${row.identifier}`}
+                    </span>
                   )}
                   {/* Said only when the blanks are looked for (23/12/2026): the list stays as light as it was. */}
                   {missing && row.missing.length > 0 && (
@@ -480,7 +480,17 @@ export function CasesPage() {
                 </span>
               ),
             },
-            { key: 'status', label: 'Statut', render: (row) => <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} /> },
+            {
+              key: 'status',
+              label: 'Statut',
+              // A company that ceased is said here, not under the name: beside the status, so no row gets higher for it (26/12/2026).
+              render: (row) => (
+                <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--sp-1)' }}>
+                  <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} />
+                  {row.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
+                </span>
+              ),
+            },
             ...(CasePane
               ? []
               : [

@@ -34,8 +34,7 @@
   flex-direction: column;
   gap: var(--sp-1);
 }
-.folder,
-.label {
+.folder {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -52,8 +51,7 @@
   text-align: left;
   cursor: pointer;
 }
-.folder:hover,
-.label:hover {
+.folder:hover {
   background: var(--surface-3);
 }
 .folder[aria-current='true'] {
@@ -70,42 +68,6 @@
 .folder[aria-current='true'] .count {
   color: var(--marine-text);
 }
-.labels {
-  margin: var(--sp-4) 0 0;
-  padding: 0 var(--sp-3);
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  color: var(--text-3);
-}
-.label {
-  justify-content: flex-start;
-  min-height: var(--sp-8);
-  font-size: var(--fs-sm);
-  font-weight: 400;
-}
-.label[aria-pressed='true'] {
-  background: var(--bleu-pale);
-  color: var(--marine-text);
-}
-.dot {
-  width: var(--sp-2);
-  height: var(--sp-2);
-  flex-shrink: 0;
-  border-radius: var(--r-full);
-}
-.dot[data-tone='success'] {
-  background: var(--success);
-}
-.dot[data-tone='warning'] {
-  background: var(--warning);
-}
-.dot[data-tone='violet'] {
-  background: var(--violet);
-}
-.dot[data-tone='danger'] {
-  background: var(--danger);
-}
-
 /* The head of a list: the folder shown and what it holds. */
 .listHead {
   display: flex;
@@ -228,6 +190,11 @@
   margin: 0;
   font-size: var(--fs-xl);
   line-height: 1.3;
+  text-wrap: pretty;
+}
+/* The number of an invoice is never cut in two. */
+.subject code {
+  white-space: nowrap;
 }
 .sender {
   display: flex;
@@ -253,15 +220,46 @@
 .caseMain {
   flex: 1 1 12rem;
 }
+/* The amount and the category, together at the end of the line, or together under the case. */
+.caseDue {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
 /* An inline block takes no underline from its link by itself. */
 .caseRef {
   display: inline-block;
   max-width: 100%;
   text-decoration: inherit;
 }
-.softNotice {
-  background: var(--surface-2);
-  border-color: var(--border);
+.signature {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  color: var(--text);
+}
+.signature > p {
+  margin: 0;
+}
+/* Drawn for an e-mail read on white: in light it is one with the text; in dark its own colours give way to those of the theme,
+   the gold line kept. The rows of its tables are no list: nothing changes under the mouse. */
+.signatureCard {
+  overflow-wrap: anywhere;
+}
+.signatureCard tr:hover {
+  background: none;
+}
+:global(:root[data-theme='dark']) .signatureCard :is(table, td:not([width])) {
+  background: transparent !important;
+  color: var(--text-2) !important;
+}
+:global(:root[data-theme='dark']) .signatureCard span {
+  color: var(--marine-text) !important;
+}
+:global(:root:is([data-contrast='enhanced'], [data-contrast='high'])) .signatureCard :is(td, span) {
+  color: var(--text) !important;
 }
 .body {
   white-space: pre-line;
@@ -396,8 +394,8 @@
   .listPane .messages {
     max-height: none;
   }
-  /* One row that scrolls inside the card (13/12/2026): neither folders over two lines nor labels cut in the middle. A
-     shade marks an edge that still hides folders or labels, none an edge reached: the covers move with the row. */
+  /* One row that scrolls inside the card (13/12/2026): never over two lines. A shade marks an edge that still hides
+     folders, none an edge reached: the covers move with the row. */
   .folders {
     border-right: 0;
     flex-direction: row;
@@ -413,16 +411,8 @@
       radial-gradient(farthest-side at 100% 50%, var(--edge), transparent) right / var(--sp-2h) 100% no-repeat scroll,
       var(--surface-2);
   }
-  .folder,
-  .label {
+  .folder {
     flex-shrink: 0;
-    white-space: nowrap;
-  }
-  .labels {
-    flex-shrink: 0;
-    margin: 0 0 0 var(--sp-2);
-    padding: 0 var(--sp-3);
-    border-left: 1px solid var(--border);
     white-space: nowrap;
   }
 }
@@ -454,6 +444,35 @@
 :global(html[data-frame]) .grid {
   grid-template-rows: minmax(0, 1fr);
 }
+/* The message has the room (26/12/2026): folders and list keep to what they need, closer lines, more messages in sight. */
+@media (min-width: 1280px) {
+  :global(html[data-frame]) .grid {
+    grid-template-columns: 12.5rem minmax(17.5rem, 20rem) minmax(0, 1fr);
+  }
+  :global(html[data-frame]) .grid[data-wide] {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+  }
+}
+@media (min-width: 1440px) {
+  :global(html[data-frame]) .grid {
+    grid-template-columns: 12.5rem minmax(0, 23rem) minmax(0, 1fr);
+  }
+}
+@media (min-width: 1800px) {
+  :global(html[data-frame]) .grid {
+    grid-template-columns: 13.5rem minmax(0, 27rem) minmax(0, 1fr);
+  }
+}
+:global(html[data-frame]) .folders {
+  gap: var(--sp-0h);
+  padding: var(--sp-2);
+}
+:global(html[data-frame]) .messages :is(button) {
+  padding: var(--sp-2h) var(--sp-4);
+}
+:global(html[data-frame]) .readerBody {
+  padding: var(--sp-4) var(--sp-5);
+}
 :global(html[data-frame]) .grid > * {
   min-height: 0;
   overflow-y: auto;
@@ -480,4 +499,50 @@
   :global(html[data-frame]) .grid:not([data-reading]) {
     grid-template-rows: auto minmax(0, 1fr);
   }
+}
+/* A new message, in the place of the list (26/12/2026): what is written, then what goes with it beside. */
+.writing {
+  display: grid;
+  gap: var(--sp-4) var(--sp-6);
+}
+.writing > * {
+  min-width: 0;
+}
+.beside {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.writingFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+/* What is missing and what is kept, at the start of the line of the buttons. */
+.writingState {
+  flex: 1 1 16rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+}
+@container (min-width: 60rem) {
+  .writing {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+}
+.writingFrame {
+  container-type: inline-size;
+}
+/* The text and the signature under it scroll in one frame: « Envoyer » stays in sight on a screen 768 px high. */
+.writing {
+  --editor-max: clamp(14rem, 100dvh - 32rem, 40rem);
+}
+.writing [role='textbox'][aria-multiline='true'] {
+  min-height: clamp(5rem, 100dvh - 47rem, 16rem);
 }

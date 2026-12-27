@@ -51,6 +51,7 @@ import {
   outgoingMessage,
   paymentLinkBody,
   recipientSearch,
+  mailboxSearch,
 } from './communication';
 import { insolvencyLiftBody } from './insolvency';
 import { insolvencyRestoreBody } from './bodacc';
@@ -523,6 +524,7 @@ export const REQUEST_BODIES = {
     'POST /documents/compose/recipients': letterRecipientSearch,
     'POST /emails/messages': outgoingMessage,
     'POST /emails/recipients': recipientSearch,
+    'POST /emails/search': mailboxSearch,
     'POST /emails/ai-subject': emailSubjectAsk,
     'POST /emails/drafts': emailDraftBody,
     'PUT /emails/:id/archive': archiveBody,

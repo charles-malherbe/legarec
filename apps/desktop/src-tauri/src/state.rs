@@ -3,7 +3,8 @@ use crate::mail::{Line, Watched};
 use legarec_core::{
     jar::Jar,
     letters::Letter,
-    signals::{Call, Seen, Unread},
+    notices::{Choices, Desk},
+    signals::{Call, Unread},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -19,9 +20,14 @@ use tokio::sync::oneshot;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
+    /// Until it is turned off.
     pub do_not_disturb: bool,
-    /// The notifications are heard, when they are shown.
-    pub sounds: bool,
+    /// Until this time, in seconds.
+    pub quiet_until: Option<u64>,
+    pub notices: Choices,
+    /// « Son des notifications » of the versions before 1.0.6, read once into `notices`.
+    #[serde(skip_serializing)]
+    pub sounds: Option<bool>,
     /// Each file asks where it goes, in place of « Téléchargements ».
     pub ask_where: bool,
     /// The « Identifiant » of whoever chose « Rester connecté », as typed.
@@ -40,11 +46,20 @@ pub struct Preferences {
 /// The API closes or locks a session by itself after this long.
 pub const LONGEST: u8 = 30;
 
+impl Preferences {
+    /// « Ne pas déranger », now.
+    pub fn quiet(&self) -> bool {
+        self.do_not_disturb || self.quiet_until.is_some_and(|until| until > now())
+    }
+}
+
 impl Default for Preferences {
     fn default() -> Self {
         Self {
             do_not_disturb: false,
-            sounds: true,
+            quiet_until: None,
+            notices: Choices::default(),
+            sounds: None,
             ask_where: false,
             identifier: None,
             lock_after: LONGEST,
@@ -70,7 +85,6 @@ pub struct Session {
 
 #[derive(Default)]
 pub struct Signals {
-    pub seen: Seen,
     pub unread: Unread,
     pub read_at: Option<Instant>,
     pub call: Option<Call>,
@@ -91,6 +105,7 @@ pub struct App {
     pub client: reqwest::Client,
     pub session: Mutex<Session>,
     pub signals: Mutex<Signals>,
+    pub desk: Mutex<Desk>,
     pub preferences: Mutex<Preferences>,
     /// The files written since the start: only those may be opened or shown again, by their place here.
     pub files: Mutex<Vec<PathBuf>>,
@@ -115,6 +130,7 @@ impl App {
             client,
             session: Mutex::new(Session { kept: jar.clone(), jar, ..Session::default() }),
             signals: Mutex::default(),
+            desk: Mutex::default(),
             preferences: Mutex::new(preferences),
             files: Mutex::default(),
             menu: Mutex::default(),

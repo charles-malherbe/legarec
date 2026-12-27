@@ -125,6 +125,7 @@ export function DashboardPage() {
   const figures = data && (
     <div className={css.figures}>
       <Toolbar
+        main
         label="Période"
         tabsLabel="Période"
         noSearch
@@ -201,7 +202,7 @@ export function DashboardPage() {
               fill
               padding="none"
               title="Priorités du jour"
-              description="Classées par montant et par urgence"
+              description={compact ? undefined : 'Classées par montant et par urgence'}
               tools={
                 <>
                   <span>

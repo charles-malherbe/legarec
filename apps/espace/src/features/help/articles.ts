@@ -134,7 +134,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Paramètres se trouve en bas du menu ; l’icône à côté réduit le menu aux seules icônes, ou l’agrandit. Les liens se resserrent sur un petit écran pour que tout le menu reste visible. Une page que votre rôle n’ouvre pas n’est pas proposée : un Gestionnaire de créances ne voit pas la rubrique Finances. Pour écrire un courrier, « Créer › Courrier » en haut de l’écran. Un nombre sur fond or attend une action du cabinet : les relances du jour et les accords de créancier en attente au contentieux ; les autres nombres (appels en file, e-mails et SMS non lus, gestionnaires en ligne) informent seulement. Le menu peut être réduit à ses icônes, avec « Réduire le menu » ou d’un clic sur son bord droit (le nom de chaque page s’affiche alors au survol), et chaque rubrique se replie : ces choix sont gardés dans votre profil. Sous 1024 px de large, le menu s’ouvre en tiroir.',
+            text: 'Paramètres se trouve en bas du menu ; l’icône à côté réduit le menu aux seules icônes, ou l’agrandit. Les liens se resserrent sur un petit écran pour que tout le menu reste visible. Une page que votre rôle n’ouvre pas n’est pas proposée : un Gestionnaire de créances ne voit pas la rubrique Finances. Pour écrire un courrier, « Créer › Courrier » en haut de l’écran. Un nombre sur fond or attend une action du cabinet : les relances du jour et les accords de créancier en attente au contentieux ; les autres nombres (appels en file, e-mails et SMS non lus, gestionnaires en ligne) informent seulement. Le menu peut être réduit à ses icônes, avec « Réduire le menu » ou d’un clic sur son bord droit (le nom de chaque page s’affiche alors au survol), et chaque rubrique se replie : ces choix sont gardés dans votre profil. Sous 1024 px de large, le menu s’ouvre en tiroir. Dans l’application Windows ou Mac, le bouton du menu est en haut à gauche (Ctrl + B, ou ⌘ + B sur un Mac), à côté de « Page précédente » et « Page suivante » ; les flèches ↑ et ↓ passent d’une page à l’autre du menu.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -338,13 +338,30 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Paiements et messages arrivent dans le centre de notifications de Windows ou de macOS. Cliquez sur la notification, ou sur « Ouvrir le dossier », pour aller à la page.',
+              'Quand vous regardez Legarec, une nouvelle notification s’affiche en bas à droite de sa fenêtre. Sinon, c’est un bandeau de Windows ou de macOS, gardé dans son centre de notifications.',
+              'Chaque notification propose « Ouvrir » (ou « Ouvrir le dossier »), « Marquer comme lue » et « Plus tard ». Sur Mac, ces choix sont dans son menu « Options ». Ouvrir une notification la marque comme lue partout ; sur Windows, une notification lue ailleurs disparaît.',
+              'La cloche, en haut à droite, ouvre le centre de notifications de Legarec : les non lues ont un trait de la couleur de leur sujet et un texte gras. Cliquez sur une ligne pour l’ouvrir.',
+              '« Ne pas déranger », dans ce centre, dure 1 heure, jusqu’au lendemain à 8:00, ou jusqu’à ce que vous cliquiez sur « Reprendre ». Les notifications sont alors rangées sans bandeau ni son. Il en va de même pendant un appel.',
+              'Dans [Mon compte › Notifications](/compte?onglet=notifications), la carte « Sur cet ordinateur » règle chaque sujet : « Bandeau », « Sans bandeau » ou « Cloche seulement ». Vous y réglez aussi le son, la durée de « Plus tard » et l’affichage des noms et des montants, utile sur un écran partagé.',
+              'Rien ne s’affiche ? Cliquez sur « Essayer » dans cette carte. Sur Windows, elle vous prévient si les notifications de Legarec sont bloquées, et ouvre le bon réglage.',
+              'Pour les e-mails, une seule notification compte ceux que vous n’avez pas encore vus, sans leur expéditeur. Rien ne s’affiche si vous êtes déjà sur la page [E-mails](/e-mails).',
+              '« Plus tard » ne rappelle rien si vous vous êtes déconnecté ou si l’écran a été verrouillé entre-temps.',
               'Fermer la fenêtre ne quitte pas Legarec : l’icône reste dans la zone de notification, en bas à droite sur Windows, en haut sur Mac. Son menu porte « Recherche rapide », « Ne pas déranger », « Son des notifications », « Demander où enregistrer les fichiers », « Lancer au démarrage », « Rechercher une mise à jour… » et « Quitter Legarec ».',
-              'Pour les e-mails, une seule notification compte ceux que vous n’avez pas encore vus. Rien ne s’affiche si vous êtes déjà sur la page [E-mails](/e-mails) : la liste se met à jour. Sur Windows, la notification disparaît quand vous avez tout lu.',
-              '« Ne pas déranger » range les notifications sans bruit ni bannière.',
-              'Les notifications ont le son de Windows ou de macOS ; les e-mails ont le leur. Pour garder les bannières sans le son, décochez « Son des notifications » dans le menu de l’icône Legarec, près de l’heure. Aucun son pendant un appel.',
-              '« Me le rappeler dans 10 minutes » fait revenir une notification plus tard (sur Mac, dans son menu « Options »). Elle ne revient pas si vous vous êtes déconnecté ou si l’écran a été verrouillé entre-temps.',
               'Un clic droit sur l’icône de Legarec, dans la barre des tâches ou le Dock, mène à « Rechercher », « Nouveau débiteur », « Appels » et « Relances ».',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'pages',
+        title: 'Se repérer dans une page',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Le menu de gauche montre la page ouverte : son nom n’est pas répété au-dessus.',
+              'Les filtres, la recherche et les boutons sont réunis dans une barre, qui reste en haut quand vous faites défiler la page.',
+              'Le nombre de dossiers ou de factures et l’heure de la dernière synchronisation se lisent tout en bas de la fenêtre.',
             ],
           },
         ],
@@ -653,7 +670,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '17/12/2026',
+    updated: '26/12/2026',
   },
   // Dossiers
   {
@@ -704,7 +721,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Pour une société, la carte se remplit à l’ouverture du dossier. Pour un entrepreneur individuel, dont le numéro désigne une personne, cliquez sur « Chercher dans le répertoire Sirene ».',
               'Legarec garde aussi ces informations pour chaque entreprise débitrice dont un dossier est ouvert, et pour chaque créancier : il les relit tous les mois, avec le SIREN seul. Si le registre ne répond pas à l’ouverture du dossier, la carte montre la dernière lecture, avec sa date. Rien de ce que vous avez saisi n’est remplacé.',
-              'Une entreprise cessée porte « Entreprise cessée » dans la liste des débiteurs et sur la page du créancier. Rien n’est bloqué : à vous de décider de la suite.',
+              'Une entreprise cessée porte « Entreprise cessée » dans la colonne « Statut » de la liste des débiteurs et sur la page du créancier. Rien n’est bloqué : à vous de décider de la suite.',
               'La page d’un créancier, section « Convention et contacts », montre la même carte, sans la direction.',
               'Les particuliers et les entrepreneurs individuels débiteurs ne sont jamais interrogés ainsi ; les dates de naissance publiées par le registre ne sont ni lues ni gardées.',
               '« Entreprise cessée » ou « Établissement fermé » : vérifiez une éventuelle procédure avant toute relance.',
@@ -2131,7 +2148,9 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
+              '« Statistiques », en haut, affiche les chiffres de votre journée (objectif, débiteurs joints, promesses, durée moyenne) et les masque. Ils sont masqués à chaque ouverture, et pendant un appel.',
               'Le premier débiteur dont la fiche reste à remplir s’affiche dans « Appel en cours », avec son historique et un script : « Appeler » compose son numéro. Après « Enregistrer et appel suivant », le débiteur suivant à appeler se prépare : son numéro est composé à la fin du compte à rebours, ou tout de suite avec « Appeler maintenant » ; « Passer ce débiteur » et « Mettre en pause » l’évitent. Un débiteur déjà qualifié n’est pas proposé une deuxième fois.',
+              'La page tient en trois colonnes : la file avec sa recherche, l’appel avec le script et l’historique, puis la fiche à remplir, dont la « Prochaine action » reste visible au-dessus du bouton.',
               'Dans la file, les flèches ↑ et ↓ passent d’un débiteur à l’autre, Entrée le choisit. Si l’appel affiché n’est pas encore enregistré, « Changer de débiteur » le demande d’abord. Dans l’application Windows ou Mac, le clic droit sur un débiteur propose « Appeler », « Copier le numéro » et « Voir le dossier du débiteur ».',
               'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui : c’est la campagne « Appels du jour », écrite sous le titre de la page. « Changer de campagne » ouvre une fenêtre où choisir une campagne d’appels (un choix la referme, comme la croix ou Échap) : ses dossiers s’ajoutent après les appels du jour, avec le badge « Campagne » et leur retard (« Campagne « Retards 60 j + » · 97 jours de retard »), 100 au plus, du plus grand retard au plus petit. Une campagne réunit les dossiers ouverts dont la plus ancienne facture impayée a au moins le retard choisi, pour le montant dû minimal et le créancier choisis s’il y en a, dès que le premier courrier est parti, hors litige, contentieux, échéancier en cours et promesse de paiement à venir. Le Directeur, le Responsable du recouvrement, les gestionnaires et le Développeur, créent une campagne (« Nouvelle campagne » : nom, retard minimal en jours, montant dû minimal, créancier) et l’archivent (« Annuler » dans le message la rétablit) ; chacun choisit la sienne parmi les campagnes proposées. La campagne choisie reste dans l’adresse de la page ; une campagne archivée ramène aux appels du jour. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher. La liste du transfert donne l’état de chaque collègue dans 3CX, relu toutes les 15 secondes : « Disponible », « En pause », « En appel » ou « Absent » (« Absent » : le collègue a choisi dans 3CX un statut d’absence du bureau ou « Ne pas déranger » ; « En pause » : tout autre statut que « Disponible »). Un collègue en appel ou absent est grisé (« Indisponible dans 3CX »). « Statut inconnu » : 3CX ne donne pas son état (téléphone non connecté, ou 3CX injoignable depuis plus d’une minute) ; le transfert reste possible.',
@@ -2255,12 +2274,14 @@ export const ARTICLES: Article[] = [
             items: [
               'Les e-mails des débiteurs et créanciers arrivent dans la boîte partagée recouvrement@legarec.fr, en réception seule.',
               'Vous répondez depuis votre adresse professionnelle (OVH).',
-              '« Bien cordialement, » et votre signature sont ajoutés à la fin de chaque message : ne les écrivez pas. Pour un e-mail écrit directement dans la messagerie OVH ou dans Outlook, copiez votre signature depuis [Mon compte](/compte) (« Copier la signature »), puis collez-la dans les réglages de cette messagerie.',
+              '« Bien cordialement, » et votre signature sont ajoutés à la fin de chaque message : ils s’affichent sous votre texte pendant la rédaction, tels qu’ils partiront, et ne se modifient pas là. Pour un e-mail écrit directement dans la messagerie OVH ou dans Outlook, copiez votre signature depuis [Mon compte](/compte) (« Copier la signature »), puis collez-la dans les réglages de cette messagerie.',
               'Les boîtes sont relevées toutes les 5 minutes. « Actualiser », en haut de la page, les relève tout de suite ; « Synchronisée il y a … min » dit quand la vôtre l’a été.',
               'Les e-mails automatiques (relances, rappels d’échéance, codes de signature, avis de nouveau message…) partent de ne-pas-repondre@mail.legarec.fr (Resend) ; leur liste, avec un aperçu de chacun, est dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=e-mails-transactionnels), onglet « E-mails transactionnels ». Un lien de paiement envoyé par e-mail part de votre adresse, comme vos réponses. Les e-mails de relance des 30 derniers jours sont listés dans le dossier « Relances auto. », avec leur état : « En attente », « Envoyé », « Distribué » (confirmé par Resend), « Incertain » ou « Rejeté ».',
               'Les messages que les débiteurs écrivent dans leur espace de paiement arrivent aussi ici, marqués « Espace paiement » (onglet du même nom). Un message écrit sans code d’accès est marqué « non vérifié » et n’est lu que par le Responsable du recouvrement : confirmez l’identité avant de répondre, la réponse part par e-mail à l’adresse laissée.',
-              'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés » ; les étiquettes filtrent la liste. Sur un écran étroit ou avec un grand texte, dossiers et étiquettes tiennent sur une ligne au-dessus de la liste, qui défile de côté. L’en-tête de la liste reprend le nom du dossier ouvert et compte ce qu’il contient ; au-delà des 200 conversations les plus récentes, il indique combien il y en a en tout. L’onglet et le dossier choisis restent dans l’adresse de la page : un lien, un rechargement ou le retour arrière les retrouvent.',
+              'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés ». L’étiquette se choisit à un seul endroit, à droite de la recherche. Sur une tablette ou un téléphone, les dossiers passent au-dessus de la liste. L’en-tête de la liste reprend le nom du dossier ouvert et compte ce qu’il contient ; au-delà des 200 conversations les plus récentes, il indique combien il y en a en tout. L’onglet et le dossier choisis restent dans l’adresse de la page : un lien, un rechargement ou le retour arrière les retrouvent.',
               'Dans la liste, chaque message montre l’expéditeur et l’heure, l’objet en entier (un montant ou une référence n’est jamais coupé), le début du texte, puis l’étiquette et le créancier ; un message non lu est en gras, avec un point. Le message ouvert s’affiche à droite, et la liste reste visible pendant que vous lisez un long message. Sur un écran étroit ou avec un grand texte, le message ouvert prend la place de la liste : « Retour à la liste », en haut du message, y revient sur le message lu. Le message montre son dossier lié, sa pièce jointe, son analyse IA, puis la réponse, sous « Répondre à … », qui rappelle l’adresse d’où elle part.',
+              'La recherche interroge toute la messagerie pendant que vous tapez, dès deux caractères, au-delà des 200 conversations affichées : objet, texte de tous les messages, expéditeur, pièces jointes, débiteur, créancier, SIRET, SIREN ou montant. Plusieurs mots se cherchent ensemble, dans n’importe quel ordre. Seuls les messages que votre rôle peut lire sont trouvés.',
+              '« Statistiques », en haut de la page, affiche les chiffres de la boîte (non lus, à traiter, délai de réponse moyen, envoyés automatiquement), et les masque de nouveau. Ils sont masqués à chaque ouverture de la page, pour laisser la place aux messages.',
               'Au clavier, dans la liste, les flèches haut et bas passent d’un message à l’autre, Début et Fin vont au premier et au dernier ; Entrée ouvre le message.',
               'Si un onglet ou une étiquette ne laisse aucun message dans le dossier, la liste affiche « Aucun e-mail avec ces filtres » : « Effacer les filtres » revient à « Tous » et à toutes les étiquettes.',
               'Si la boîte ne peut pas être lue, la liste affiche « Chargement impossible » avec « Réessayer » ; aucun chiffre ni compteur n’est montré en attendant.',
@@ -2285,6 +2306,7 @@ export const ARTICLES: Article[] = [
               'Le bouton « Tableau » de la barre d’outils ajoute un tableau, dont la première ligne donne les titres. Une seconde barre permet alors d’ajouter ou de supprimer une ligne, une colonne ou le tableau : 6 colonnes et 50 lignes au plus.',
               'Le bouton « Lien » ajoute un lien : indiquez l’adresse d’une page (https://…) ou une adresse e-mail, et le texte à afficher. Sélectionnez d’abord des mots pour en faire un lien. Le curseur dans un lien, le même bouton le modifie ou le retire. Une adresse https tapée en entier devient un lien toute seule.',
               '« Proposer un objet avec l’IA » lit votre message et propose un objet neutre, sans nom ni montant. « Appliquer » le place dans « Objet », « Annuler » remet le vôtre. Il faut un message rattaché au dossier d’un débiteur, et la fonction « Objet des e-mails » activée dans [Paramètres › Assistant IA](/parametres/ia).',
+              'Votre message est gardé tout seul dans « Brouillons » pendant que vous l’écrivez (« Brouillon enregistré à … ») : « Fermer », ou l’ouverture d’une autre page, ne perd rien. « Annuler » abandonne le message et son brouillon ; « Annuler » dans le message qui suit le rétablit. Ctrl + Entrée (⌘ + Entrée sur un Mac) ouvre la confirmation d’envoi ; « À compléter » dit ce qui manque encore. Une réponse commencée reste là quand vous lisez un autre message.',
               '« Enregistrer le brouillon » garde le message, son destinataire et son dossier ou son créancier dans « Brouillons », où « Reprendre » le rouvre et « Supprimer » l’efface (« Annuler » dans le message qui suit le rétablit).',
               'Depuis [Facturation](/facturation), « Envoyer » d’une facture ou d’un avoir ouvre un nouveau message vers un contact du créancier, avec le PDF joint ; ce message ne s’enregistre pas en brouillon.',
               '« Archiver » retire une conversation de la boîte de réception (« Annuler » la remet) ; elle reste dans « Archivés », d’où « Désarchiver » la remet. Les messages de l’espace paiement ne s’archivent pas.',
@@ -2333,7 +2355,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['sms-de-relance', 'assistant-ia'],
-    updated: '22/12/2026',
+    updated: '26/12/2026',
   },
   {
     slug: 'sms-de-relance',
@@ -2878,7 +2900,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'L’onglet [Activité de l’équipe](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro ; les points d’attention viennent en premier. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
+            text: 'L’onglet [Activité de l’équipe](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro ; quatre chiffres en haut (appels passés, taux de joignabilité, encaissé, durée moyenne), les promesses se lisant sur la ligne de chaque gestionnaire ; puis les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
           },
           {
             kind: 'p',

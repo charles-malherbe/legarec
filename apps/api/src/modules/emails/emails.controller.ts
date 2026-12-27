@@ -3,6 +3,7 @@ import {
   creditorRequestSuggestion,
   forwardRecipients,
   mailboxData,
+  mailboxFound,
   mailboxRefreshed,
   recipientSuggestions,
   REQUEST_BODIES,
@@ -26,7 +27,7 @@ import { ActsOnCases } from '../../platform/access/access';
 import { Audit } from '../../platform/audit/audit';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { databaseCode } from '../../platform/database/codes';
-import { containing } from '../../platform/database/sql';
+import { containing, joined, sql, startingWith, wordsOf, type Sql } from '../../platform/database/sql';
 import { Database } from '../../platform/database/database';
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { ago, daysAgo, timeOf } from '../../platform/format';
@@ -47,6 +48,29 @@ const me = () => currentActor() as StaffActor;
 const SHOWN = 200;
 const DRAFTS = 50;
 const AUTOMATIC = 50;
+/** One more condition for each word of a search, all to be met; none without a word. */
+const each = (words: readonly string[], test: (word: string) => Sql): Sql => (words.length ? sql`AND ${joined(words.map(test), ' AND ')}` : sql``);
+/** The word, in one of the texts; a number too when the text writes it in groups (« 12 500 € »), whatever its spaces. */
+const holds = (word: string, ...texts: Sql[]): Sql =>
+  sql`(${joined(
+    texts.map((text) =>
+      /^\d{3,}$/u.test(word) ? sql`translate(${text}, ${' \u00a0\u202f'}, '') LIKE ${`%${word}%`}` : sql`unaccent(${text}) ILIKE ${containing(word)}`,
+    ),
+    ' OR ',
+  )})`;
+/** The word, in what tells the case of a message apart: its debtor, its creditor, its numbers, its invoices. */
+const ofCase = (id: Sql, word: string): Sql => sql`EXISTS (
+  SELECT 1 FROM cases sc JOIN debtors sd ON sd.id = sc.debtor_id JOIN creditors sk ON sk.id = sc.creditor_id
+  WHERE sc.id = ${id} AND (${holds(word, sql`sd.name`, sql`sk.name`, sql`sc.reference`, sql`sc.debtor_siret`, sql`sd.siren`)}
+    OR EXISTS (SELECT 1 FROM case_invoices si WHERE si.case_id = sc.id AND ${holds(word, sql`si.number`)})))`;
+/** The word, in a conversation of the mailboxes: who writes, every message received or sent, the case or the creditor. */
+const threadFound = (word: string): Sql => sql`(${holds(word, sql`v.counterpart::text`, sql`v.counterpart_name`, sql`v.subject`)}
+  OR EXISTS (SELECT 1 FROM exchanges x WHERE x.conversation_id = v.id AND ${holds(word, sql`x.subject`, sql`x.text`, sql`x.attachment_name`)})
+  OR ${ofCase(sql`v.case_id`, word)}
+  OR EXISTS (SELECT 1 FROM creditors vk WHERE vk.id = v.creditor_id AND ${holds(word, sql`vk.name`)}))`;
+/** The word, in what a case and the team wrote to each other in the space of the debtor. */
+const portalFound = (word: string): Sql => sql`(${ofCase(sql`c.id`, word)}
+  OR EXISTS (SELECT 1 FROM portal_messages x WHERE x.case_id = c.id AND ${holds(word, sql`x.text`)}))`;
 /** Hourly quota of an MX Plan mailbox, kept under the 200 of OVH (`app.queue_staff_email`). */
 export const HOURLY_QUOTA = 180;
 const ZONE = 'Europe/Paris';
@@ -200,12 +224,125 @@ export class EmailsController {
     const [box] = await tx.$queryRaw<{ address: string; sent_this_hour: number; synced_at: Date | null }[]>`SELECT * FROM app.my_mailbox()`;
     const values = await SettingValues.read(tx);
     const firm = emailConfigOf(values, this.config);
+    const aiOn = (await readAiSetup(tx, this.config.NODE_ENV)) !== null;
+    const { threads: listed, unverified } = await this.listed(now, aiOn && aiSettings(values, EMAIL_DRAFT_SETTING).on);
+    const [counts] = await tx.$queryRaw<{ total: number; todo: number; delay: number | null }[]>`
+      SELECT count(*)::int AS total,
+        count(*) FILTER (WHERE v.archived_at IS NULL AND v.category IN ('PAYMENT_PLAN', 'DISPUTE', 'BOUNCE'))::int AS todo,
+        (SELECT avg(extract(epoch FROM (o.occurred_at - i.occurred_at)) / 60)::float FROM exchanges i
+          JOIN LATERAL (SELECT min(x.occurred_at) AS occurred_at FROM exchanges x WHERE x.conversation_id = i.conversation_id AND x.direction = 'OUT' AND x.occurred_at > i.occurred_at) o ON o.occurred_at IS NOT NULL
+          WHERE i.direction = 'IN' AND i.channel = 'EMAIL' AND i.occurred_at > now() - interval '7 days') AS delay
+      FROM conversations v
+      WHERE v.kind = 'EMAIL' AND EXISTS (SELECT 1 FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN')`;
+    const [portalCounts] = await tx.$queryRaw<{ total: number }[]>`
+      SELECT count(DISTINCT m.case_id)::int AS total
+      FROM portal_messages m JOIN cases c ON c.id = m.case_id WHERE c.closed_on IS NULL AND m.side = 'DEBTOR'`;
+    const unread = await unreadEmails(tx);
+    const drafts = await tx.emailDraft.findMany({
+      orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+      take: DRAFTS,
+      select: { id: true, toAddress: true, subject: true, text: true, caseId: true, creditorId: true, updatedAt: true },
+    });
+    const draftCreditorIds = [...new Set(drafts.flatMap((draft) => (!draft.caseId && draft.creditorId ? [draft.creditorId] : [])))];
+    const draftCreditors = new Map(
+      draftCreditorIds.length
+        ? (await tx.creditor.findMany({ where: { id: { in: draftCreditorIds } }, select: { id: true, name: true } })).map((item) => [item.id, item.name])
+        : [],
+    );
+    const draftCases = await this.cases([...new Set(drafts.flatMap((draft) => (draft.caseId ? [draft.caseId] : [])))]);
+    const automatic = await this.automatic(now, { createdAt: { gte: new Date(now.getTime() - 30 * 86_400_000) } });
+    // « Envoyés automatiquement · cette semaine »: every e-mail of the last 7 days, the list above aside.
+    const sentThisWeek = await tx.sending.count({ where: { channel: 'EMAIL', createdAt: { gte: new Date(now.getTime() - 7 * 86_400_000) } } });
+    const templates = await tx.messageTemplate.findMany({
+      orderBy: { position: 'asc' },
+      select: { id: true, use: true, audience: true, name: true, subject: true, text: true },
+    });
+    // « À traiter » as the tab of the page: a payment plan asked, a dispute or a bounce, still in the inbox; the category
+    // proposed by the assistant counts as the list shows it.
+    const TODO = new Set<EmailThread['category']>(['PAYMENT_PLAN', 'DISPUTE', 'BOUNCE']);
+    const proposedTodo = listed.filter((item) => item.source === 'EMAIL' && !item.archived && item.ai?.categoryProposed && TODO.has(item.category)).length;
+    const portalTodo = listed.filter((item) => item.source === 'DEBTOR_PORTAL' && TODO.has(item.category)).length;
+    return {
+      sender: {
+        name: `${user.firstName} ${user.lastName.toLocaleUpperCase('fr-FR')}`,
+        address: box?.address ?? user.email,
+        roleLabel: ROLE_LABELS[user.role as Role],
+        phone: firm.phone,
+        extension: user.extension,
+        firmAddress: firm.firm_address,
+        website: firm.website_label,
+        sentThisHour: box?.sent_this_hour ?? 0,
+        hourlyQuota: HOURLY_QUOTA,
+      },
+      // Never read yet: said as such, never « 0 min ».
+      syncedMinutesAgo: box?.synced_at ? Math.max(0, Math.floor((now.getTime() - box.synced_at.getTime()) / 60_000)) : null,
+      syncedAt: box?.synced_at?.toISOString() ?? null,
+      threads: listed,
+      total: (counts?.total ?? 0) + (portalCounts?.total ?? 0) + unverified,
+      drafts: drafts.map((draft) => {
+        const found = draft.caseId ? draftCases.get(draft.caseId) : undefined;
+        return {
+          id: draft.id,
+          to: draft.toAddress,
+          subject: draft.subject,
+          text: draft.text,
+          caseId: draft.caseId,
+          recipient: found?.can_act ? { name: found.debtor, reference: found.reference, siret: found.siret } : null,
+          // Outside any case, the creditor whose contact was picked (07/12/2026), as long as the author still reads it.
+          creditor:
+            !draft.caseId && draft.creditorId && draftCreditors.has(draft.creditorId)
+              ? { id: draft.creditorId, name: draftCreditors.get(draft.creditorId)! }
+              : null,
+          updated: ago(draft.updatedAt, now),
+        };
+      }),
+      templates: templates.map((item) => ({ ...item, audience: item.audience as 'DEBTOR' | 'CREDITOR' })),
+      subjectAi: aiOn && aiSettings(values, EMAIL_SUBJECT_FEATURE).on,
+      automatic,
+      folders: { inbox: unread, drafts: drafts.length, automatic: automatic.length },
+      stats: {
+        unread,
+        todo: (counts?.todo ?? 0) + proposedTodo + portalTodo,
+        delay: delayOf(counts?.delay ?? null),
+        automatic: sentThisWeek,
+      },
+    };
+  }
+
+  /**
+   * The search of the page (26/12/2026), as it is typed: every conversation the author reads, not only the most recent ones
+   * the page has loaded, and the automatic e-mails of the last 30 days. The text stays in the body, never in the address.
+   */
+  @Post('search')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: mailboxFound })
+  async search(@Body({ schema: bodies['POST /emails/search'] }) { query }: In<'POST /emails/search'>): Promise<z.infer<typeof mailboxFound>> {
+    const { tx } = this.database;
+    const words = wordsOf(query);
+    if (words.length === 0) return { threads: [], automatic: [], more: false };
+    const now = new Date();
+    const values = await SettingValues.read(tx);
+    const draftsOn = aiSettings(values, EMAIL_DRAFT_SETTING).on && (await readAiSetup(tx, this.config.NODE_ENV)) !== null;
+    const { threads } = await this.listed(now, draftsOn, words);
+    const sent = await tx.$queryRaw<{ id: string }[]>`
+      SELECT s.id FROM sendings s WHERE s.channel = 'EMAIL' AND s.created_at >= now() - interval '30 days' ${each(words, (word) => ofCase(sql`s.case_id`, word))}
+      ORDER BY s.created_at DESC, s.id LIMIT ${AUTOMATIC}`;
+    return { threads, automatic: await this.automatic(now, { id: { in: sent.map((row) => row.id) } }), more: threads.length === SHOWN };
+  }
+
+  /**
+   * The conversations of the page, the most recent first: those of the mailboxes, of the space of the debtor, and what was
+   * written there without the access code. With the words of a search (26/12/2026), those that hold each of them, however
+   * old: PostgreSQL looks in every message, received or sent, and in the case.
+   */
+  private async listed(now: Date, draftsOn: boolean, words: readonly string[] = []): Promise<{ threads: EmailThread[]; unverified: number }> {
+    const { tx } = this.database;
     // Shown once the other side has written: a new message waits for its answer.
     const threads = await tx.$queryRaw<ThreadRow[]>`
       SELECT v.id, v.last_message_at, v.case_id, v.creditor_id, v.counterpart::text, v.counterpart_name, v.subject, v.category, v.recategorized, v.unread, v.archived_at IS NOT NULL AS archived,
         CASE WHEN v.case_id IS NULL THEN app.handles_mailbox(v.mailbox_id) ELSE coalesce((SELECT app.can_act_on_case(c.officer_id) FROM cases c WHERE c.id = v.case_id), false) END AS can_act
       FROM conversations v
-      WHERE v.kind = 'EMAIL' AND EXISTS (SELECT 1 FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN')
+      WHERE v.kind = 'EMAIL' AND EXISTS (SELECT 1 FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN') ${each(words, threadFound)}
       ORDER BY v.last_message_at DESC, v.id LIMIT ${SHOWN}`;
     const ids = threads.map((thread) => thread.id);
     // Without a case, the creditor a message was filed with (07/12/2026).
@@ -227,7 +364,7 @@ export class EmailsController {
       SELECT m.case_id, max(m.created_at) AS last_at, bool_or(m.side = 'DEBTOR' AND m.read_by_staff_at IS NULL) AS unread,
         app.can_act_on_case(c.officer_id) AS can_act
       FROM portal_messages m JOIN cases c ON c.id = m.case_id
-      WHERE c.closed_on IS NULL
+      WHERE c.closed_on IS NULL ${each(words, portalFound)}
       GROUP BY m.case_id, c.officer_id HAVING bool_or(m.side = 'DEBTOR')
       ORDER BY last_at DESC, m.case_id LIMIT ${SHOWN}`;
     const cases = await this.cases([
@@ -243,48 +380,9 @@ export class EmailsController {
           select: { exchangeId: true, caseId: true, feature: true, outcome: true, output: true, decision: true },
         })
       : [];
-    const aiOn = (await readAiSetup(tx, this.config.NODE_ENV)) !== null;
-    const draftsOn = aiOn && aiSettings(values, EMAIL_DRAFT_SETTING).on;
-    const [counts] = await tx.$queryRaw<{ total: number; todo: number; delay: number | null }[]>`
-      SELECT count(*)::int AS total,
-        count(*) FILTER (WHERE v.archived_at IS NULL AND v.category IN ('PAYMENT_PLAN', 'DISPUTE', 'BOUNCE'))::int AS todo,
-        (SELECT avg(extract(epoch FROM (o.occurred_at - i.occurred_at)) / 60)::float FROM exchanges i
-          JOIN LATERAL (SELECT min(x.occurred_at) AS occurred_at FROM exchanges x WHERE x.conversation_id = i.conversation_id AND x.direction = 'OUT' AND x.occurred_at > i.occurred_at) o ON o.occurred_at IS NOT NULL
-          WHERE i.direction = 'IN' AND i.channel = 'EMAIL' AND i.occurred_at > now() - interval '7 days') AS delay
-      FROM conversations v
-      WHERE v.kind = 'EMAIL' AND EXISTS (SELECT 1 FROM exchanges e WHERE e.conversation_id = v.id AND e.direction = 'IN')`;
-    const [portalCounts] = await tx.$queryRaw<{ total: number }[]>`
-      SELECT count(DISTINCT m.case_id)::int AS total
-      FROM portal_messages m JOIN cases c ON c.id = m.case_id WHERE c.closed_on IS NULL AND m.side = 'DEBTOR'`;
     const portal = await this.portalThreads(portalRows, cases, now);
     // Written in the space without the access code: no case, read by the manager alone (PostgreSQL decides).
-    const unverified = await this.unverifiedThreads(now);
-    const unread = await unreadEmails(tx);
-    const drafts = await tx.emailDraft.findMany({
-      orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
-      take: DRAFTS,
-      select: { id: true, toAddress: true, subject: true, text: true, caseId: true, creditorId: true, updatedAt: true },
-    });
-    const draftCreditorIds = [...new Set(drafts.flatMap((draft) => (!draft.caseId && draft.creditorId ? [draft.creditorId] : [])))];
-    const draftCreditors = new Map(
-      draftCreditorIds.length
-        ? (await tx.creditor.findMany({ where: { id: { in: draftCreditorIds } }, select: { id: true, name: true } })).map((item) => [item.id, item.name])
-        : [],
-    );
-    const draftCases = await this.cases([...new Set(drafts.flatMap((draft) => (draft.caseId ? [draft.caseId] : [])))]);
-    const sendings = await tx.sending.findMany({
-      where: { channel: 'EMAIL', createdAt: { gte: new Date(now.getTime() - 30 * 86_400_000) } },
-      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-      take: AUTOMATIC,
-      select: { id: true, caseId: true, template: true, level: true, status: true, createdAt: true, sentAt: true, deliveredAt: true, undeliveredAt: true },
-    });
-    const sendingCases = await this.cases([...new Set(sendings.map((sending) => sending.caseId))]);
-    // « Envoyés automatiquement · cette semaine »: every e-mail of the last 7 days, the list above aside.
-    const sentThisWeek = await tx.sending.count({ where: { channel: 'EMAIL', createdAt: { gte: new Date(now.getTime() - 7 * 86_400_000) } } });
-    const templates = await tx.messageTemplate.findMany({
-      orderBy: { position: 'asc' },
-      select: { id: true, use: true, audience: true, name: true, subject: true, text: true },
-    });
+    const unverified = await this.unverifiedThreads(now, words);
     // Most recent first, as the page lists them.
     const listed = [
       ...threads.map((thread) => {
@@ -337,71 +435,33 @@ export class EmailsController {
       .sort((a, b) => b.at.getTime() - a.at.getTime())
       .slice(0, SHOWN)
       .map((item) => item.thread);
-    // « À traiter » as the tab of the page: a payment plan asked, a dispute or a bounce, still in the inbox; the category
-    // proposed by the assistant counts as the list shows it.
-    const TODO = new Set<EmailThread['category']>(['PAYMENT_PLAN', 'DISPUTE', 'BOUNCE']);
-    const proposedTodo = listed.filter((item) => item.source === 'EMAIL' && !item.archived && item.ai?.categoryProposed && TODO.has(item.category)).length;
-    const portalTodo = listed.filter((item) => item.source === 'DEBTOR_PORTAL' && TODO.has(item.category)).length;
-    return {
-      sender: {
-        name: `${user.firstName} ${user.lastName.toLocaleUpperCase('fr-FR')}`,
-        address: box?.address ?? user.email,
-        roleLabel: ROLE_LABELS[user.role as Role],
-        phone: firm.phone,
-        extension: user.extension,
-        firmAddress: firm.firm_address,
-        website: firm.website_label,
-        sentThisHour: box?.sent_this_hour ?? 0,
-        hourlyQuota: HOURLY_QUOTA,
-      },
-      // Never read yet: said as such, never « 0 min ».
-      syncedMinutesAgo: box?.synced_at ? Math.max(0, Math.floor((now.getTime() - box.synced_at.getTime()) / 60_000)) : null,
-      syncedAt: box?.synced_at?.toISOString() ?? null,
-      threads: listed,
-      total: (counts?.total ?? 0) + (portalCounts?.total ?? 0) + unverified.length,
-      drafts: drafts.map((draft) => {
-        const found = draft.caseId ? draftCases.get(draft.caseId) : undefined;
-        return {
-          id: draft.id,
-          to: draft.toAddress,
-          subject: draft.subject,
-          text: draft.text,
-          caseId: draft.caseId,
-          recipient: found?.can_act ? { name: found.debtor, reference: found.reference, siret: found.siret } : null,
-          // Outside any case, the creditor whose contact was picked (07/12/2026), as long as the author still reads it.
-          creditor:
-            !draft.caseId && draft.creditorId && draftCreditors.has(draft.creditorId)
-              ? { id: draft.creditorId, name: draftCreditors.get(draft.creditorId)! }
-              : null,
-          updated: ago(draft.updatedAt, now),
-        };
-      }),
-      templates: templates.map((item) => ({ ...item, audience: item.audience as 'DEBTOR' | 'CREDITOR' })),
-      subjectAi: aiOn && aiSettings(values, EMAIL_SUBJECT_FEATURE).on,
-      automatic: sendings.flatMap((sending) => {
-        const found = sendingCases.get(sending.caseId);
-        if (!found) return [];
-        return [
-          {
-            id: sending.id,
-            caseId: sending.caseId,
-            debtor: found.debtor,
-            creditorId: found.creditor_id,
-            creditor: found.creditor,
-            subject: automaticSubject(sending.template, sending.level),
-            when: ago(sending.sentAt ?? sending.createdAt, now),
-            status: automaticStatus(sending),
-          },
-        ];
-      }),
-      folders: { inbox: unread, drafts: drafts.length, automatic: sendings.length },
-      stats: {
-        unread,
-        todo: (counts?.todo ?? 0) + proposedTodo + portalTodo,
-        delay: delayOf(counts?.delay ?? null),
-        automatic: sentThisWeek,
-      },
-    };
+    return { threads: listed, unverified: unverified.length };
+  }
+
+  private async automatic(now: Date, where: { id: { in: string[] } } | { createdAt: { gte: Date } }): Promise<z.infer<typeof mailboxData>['automatic']> {
+    const sendings = await this.database.tx.sending.findMany({
+      where: { channel: 'EMAIL', ...where },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      take: AUTOMATIC,
+      select: { id: true, caseId: true, template: true, level: true, status: true, createdAt: true, sentAt: true, deliveredAt: true, undeliveredAt: true },
+    });
+    const cases = await this.cases([...new Set(sendings.map((sending) => sending.caseId))]);
+    return sendings.flatMap((sending) => {
+      const found = cases.get(sending.caseId);
+      if (!found) return [];
+      return [
+        {
+          id: sending.id,
+          caseId: sending.caseId,
+          debtor: found.debtor,
+          creditorId: found.creditor_id,
+          creditor: found.creditor,
+          subject: automaticSubject(sending.template, sending.level),
+          when: ago(sending.sentAt ?? sending.createdAt, now),
+          status: automaticStatus(sending),
+        },
+      ];
+    });
   }
 
   /**
@@ -548,24 +608,28 @@ export class EmailsController {
     @Body({ schema: bodies['POST /emails/recipients'] }) { query }: In<'POST /emails/recipients'>,
   ): Promise<z.infer<typeof recipientSuggestions>> {
     const { tx } = this.database;
-    const like = containing(query);
+    // Each word, wherever it stands (26/12/2026): « batiplus compta », « Ferrand Bâtiplus ».
+    const words = wordsOf(query);
+    if (words.length === 0) return { items: [], withheld: 0 };
+    const ofDebtor = each(words, (word) => holds(word, sql`k.value`, sql`d.name`, sql`c.reference`, sql`c.debtor_siret`, sql`d.siren`));
+    const starts = startingWith(words[0]!);
     const debtors = await tx.$queryRaw<{ email: string; label: string; case_id: string; reference: string; siret: string | null; creditor_id: string }[]>`
-      SELECT DISTINCT ON (k.value_normalized, c.id) k.value AS email, d.name AS label, c.id AS case_id, c.reference, c.debtor_siret AS siret, c.creditor_id
-      FROM case_contacts k JOIN cases c ON c.id = k.case_id JOIN debtors d ON d.id = c.debtor_id
-      WHERE k.kind = 'EMAIL' AND k.invalidated_at IS NULL AND c.closed_on IS NULL AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id)
-        AND (unaccent(k.value) ILIKE ${like} OR unaccent(d.name) ILIKE ${like} OR c.reference ILIKE ${like} OR c.debtor_siret LIKE ${containing(query.replace(/\s/gu, ''))})
-      ORDER BY k.value_normalized, c.id LIMIT 8`;
+      SELECT f.* FROM (
+        SELECT DISTINCT ON (k.value_normalized, c.id) k.value AS email, d.name AS label, c.id AS case_id, c.reference, c.debtor_siret AS siret, c.creditor_id
+        FROM case_contacts k JOIN cases c ON c.id = k.case_id JOIN debtors d ON d.id = c.debtor_id
+        WHERE k.kind = 'EMAIL' AND k.invalidated_at IS NULL AND c.closed_on IS NULL AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id) ${ofDebtor}
+        ORDER BY k.value_normalized, c.id
+      ) f ORDER BY (unaccent(f.email) ILIKE ${starts} OR unaccent(f.label) ILIKE ${starts}) DESC, f.label, f.email, f.case_id LIMIT 8`;
     // Read without acting on the case (a Director on a colleague's one): counted only, so that the field says why nothing is offered.
     const [others] = await tx.$queryRaw<{ found: number }[]>`
       SELECT count(DISTINCT k.value_normalized)::integer AS found
       FROM case_contacts k JOIN cases c ON c.id = k.case_id JOIN debtors d ON d.id = c.debtor_id
-      WHERE k.kind = 'EMAIL' AND k.invalidated_at IS NULL AND c.closed_on IS NULL AND c.anonymized_at IS NULL AND NOT app.can_act_on_case(c.officer_id)
-        AND (unaccent(k.value) ILIKE ${like} OR unaccent(d.name) ILIKE ${like} OR c.reference ILIKE ${like} OR c.debtor_siret LIKE ${containing(query.replace(/\s/gu, ''))})`;
+      WHERE k.kind = 'EMAIL' AND k.invalidated_at IS NULL AND c.closed_on IS NULL AND c.anonymized_at IS NULL AND NOT app.can_act_on_case(c.officer_id) ${ofDebtor}`;
     const creditors = await tx.$queryRaw<{ email: string; name: string; label: string; creditor_id: string }[]>`
       SELECT k.email::text AS email, k.name, r.name AS label, k.creditor_id
       FROM creditor_contacts k JOIN creditors r ON r.id = k.creditor_id
-      WHERE unaccent(k.email::text) ILIKE ${like} OR unaccent(k.name) ILIKE ${like} OR unaccent(r.name) ILIKE ${like}
-      ORDER BY r.name, k.is_main DESC, k.name, k.id LIMIT 8`;
+      WHERE true ${each(words, (word) => holds(word, sql`k.email::text`, sql`k.name`, sql`r.name`))}
+      ORDER BY (unaccent(r.name) ILIKE ${starts} OR unaccent(k.name) ILIKE ${starts} OR unaccent(k.email::text) ILIKE ${starts}) DESC, r.name, k.is_main DESC, k.name, k.id LIMIT 8`;
     return {
       withheld: others?.found ?? 0,
       items: [
@@ -831,9 +895,16 @@ export class EmailsController {
    * The messages written without the access code, for whoever reads them: the name and the address the sender gave, the
    * reference they named (never checked nor linked to a case), the answers sent since to that address.
    */
-  private async unverifiedThreads(now: Date): Promise<{ at: Date; thread: EmailThread }[]> {
+  private async unverifiedThreads(now: Date, words: readonly string[] = []): Promise<{ at: Date; thread: EmailThread }[]> {
     const { tx } = this.database;
+    const found = words.length
+      ? await tx.$queryRaw<{ id: string }[]>`
+          SELECT l.id FROM limited_messages l
+          WHERE true ${each(words, (word) => holds(word, sql`l.sender_name`, sql`l.sender_email::text`, sql`l.claimed_reference`, sql`l.text`))}
+          ORDER BY l.created_at DESC, l.id LIMIT ${SHOWN}`
+      : null;
     const rows = await tx.limitedMessage.findMany({
+      where: found ? { id: { in: found.map((row) => row.id) } } : {},
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       take: SHOWN,
       select: { id: true, senderName: true, senderEmail: true, claimedReference: true, text: true, readAt: true, createdAt: true },

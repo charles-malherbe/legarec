@@ -40,7 +40,7 @@ export function DocumentPreview({ item, wide, fill, path }: PreviewProps) {
 
 function Message({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
-    <div className={css.viewer}>
+    <div className={css.viewer} data-message>
       <strong>{title}</strong>
       <span className={layout.hint}>{text}</span>
       {children}

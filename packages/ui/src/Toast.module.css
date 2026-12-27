@@ -14,7 +14,8 @@
   pointer-events: none;
 }
 .region[data-place='bottom'] {
-  right: 0;
+  /* Beside the notification centre of the desktop application, never over it. */
+  right: var(--messages-right, 0px);
   /* Above the status bar of the desktop application. */
   bottom: var(--status-bar, 0px);
 }
@@ -33,34 +34,52 @@
 :global(:root[data-messages='persistent']) .region .wrap {
   justify-content: center;
 }
+/* A light card with its mark on a disc of its tone, as the notifications of the desktop application (26/12/2026, request of the
+   user): the navy box it replaces looked like one more button. */
 .root {
-  --accent: var(--success-strong);
+  --accent: var(--success-fg);
+  --tint: var(--success-bg);
+  box-sizing: border-box;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--sp-3);
   min-width: min(280px, 100%);
   max-width: 480px;
-  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
-  border-radius: var(--r-md);
-  background: var(--surface-dark);
-  color: var(--on-dark);
+  padding: var(--sp-3h);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--text);
   box-shadow: var(--shadow-lg);
-  border-left: 4px solid var(--accent);
 }
 .root[data-tone='danger'] {
-  --accent: var(--danger-on-dark);
+  --accent: var(--danger-fg);
+  --tint: var(--danger-bg);
 }
 .root[data-tone='info'] {
-  --accent: var(--on-dark-accent);
+  --accent: var(--info-fg);
+  --tint: var(--info-bg);
 }
 .icon {
-  color: var(--accent);
   display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-8);
+  height: var(--sp-8);
+  border-radius: var(--r-full);
+  background: var(--tint);
+  color: var(--accent);
 }
+/* Beside the disc: one line stands in its middle, several start at its top. */
 .message {
   flex: 1;
+  align-self: center;
+  min-width: 0;
   font-size: var(--fs-sm);
+  font-weight: 500;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 .actions {
   display: flex;
@@ -70,73 +89,48 @@
 }
 .times {
   white-space: nowrap;
-  opacity: 0.8;
+  font-weight: 400;
+  color: var(--text-2);
 }
 .action {
-  height: var(--control-xs);
+  flex: none;
+  height: var(--sp-8);
   padding: 0 var(--sp-2h);
-  border: 1px solid var(--border-dark);
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);
-  background: var(--surface-dark-2);
-  color: var(--on-dark);
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
   font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
 .close {
-  width: var(--control-xs);
-  height: var(--control-xs);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--on-dark-muted);
-  cursor: pointer;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: var(--control-xs);
+  height: var(--sp-8);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
 }
-/* The desktop application (26/12/2026, request of the user): on light grey, as its widget. The sites keep the navy. */
-.root[data-application] {
-  --accent: var(--success-fg);
-  --tint: var(--success-bg);
-  align-items: flex-start;
-  width: min(400px, 100%);
-  padding: var(--sp-3h);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  /* A true light grey: those of the theme lean to blue. */
-  background: color-mix(in srgb, var(--surface) 93%, var(--text));
+:is(.action, .close):hover {
+  background: var(--surface-3);
   color: var(--text);
 }
-.root[data-application][data-tone='danger'] {
-  --accent: var(--danger-fg);
-  --tint: var(--danger-bg);
+:global(html[data-frame]) .root {
+  width: 100%;
 }
-.root[data-application][data-tone='info'] {
-  --accent: var(--info-fg);
-  --tint: var(--info-bg);
-}
-.root[data-application] .icon {
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--r-full);
-  background: var(--tint);
-}
-/* Beside the disc: one line stands in its middle, several start at its top. */
-.root[data-application] .message {
-  align-self: center;
-}
-.root[data-application] .times {
-  opacity: 1;
-  color: var(--text-2);
+:global(html[data-frame]) .region {
+  width: min(calc(400px + 2 * var(--sp-4)), 100vw);
 }
 /* It slides in; never faded, so that its text is readable from the first instant. */
 @media (prefers-reduced-motion: no-preference) {
-  .region:has([data-application]) .item {
+  .item {
     animation: arrive 180ms ease-out;
   }
 }
@@ -144,13 +138,4 @@
   from {
     transform: translateY(var(--sp-3));
   }
-}
-.root[data-application] .action {
-  flex: none;
-  border-color: var(--border-strong);
-  background: var(--surface);
-  color: var(--text);
-}
-.root[data-application] .close {
-  color: var(--text-2);
 }

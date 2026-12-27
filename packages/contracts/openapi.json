@@ -15303,6 +15303,299 @@
         }
       }
     },
+    "/staff/emails/search": {
+      "post": {
+        "operationId": "EmailsController_search",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "threads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "EMAIL",
+                              "DEBTOR_PORTAL"
+                            ]
+                          },
+                          "verified": {
+                            "type": "boolean"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "PAYMENT_PLAN",
+                              "DISPUTE",
+                              "PAYMENT",
+                              "PROMISE",
+                              "BOUNCE",
+                              "OTHER"
+                            ]
+                          },
+                          "recategorized": {
+                            "type": "boolean"
+                          },
+                          "unread": {
+                            "type": "boolean"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "caseId": {
+                            "type": "string"
+                          },
+                          "debtor": {
+                            "type": "string"
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "creditorId": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "siren": {
+                            "type": "string"
+                          },
+                          "siret": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "due": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "time": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "attachment": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "archived": {
+                            "type": "boolean"
+                          },
+                          "canAct": {
+                            "type": "boolean"
+                          },
+                          "replies": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "SENT",
+                                    "FAILED"
+                                  ]
+                                },
+                                "when": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "text",
+                                "status",
+                                "when"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "ai": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "summary": {
+                                "type": "string"
+                              },
+                              "facts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "k": {
+                                      "type": "string"
+                                    },
+                                    "v": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "k",
+                                    "v"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "draft": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "categoryProposed": {
+                                "type": "boolean"
+                              },
+                              "draftable": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "summary",
+                              "facts",
+                              "actions",
+                              "draft"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "source",
+                          "verified",
+                          "category",
+                          "recategorized",
+                          "unread",
+                          "from",
+                          "email",
+                          "caseId",
+                          "debtor",
+                          "creditor",
+                          "creditorId",
+                          "reference",
+                          "due",
+                          "time",
+                          "date",
+                          "subject",
+                          "body",
+                          "attachment",
+                          "archived",
+                          "replies",
+                          "ai"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "automatic": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "caseId": {
+                            "type": "string"
+                          },
+                          "debtor": {
+                            "type": "string"
+                          },
+                          "creditorId": {
+                            "type": "string"
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": "string"
+                          },
+                          "when": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "SENT",
+                              "DELIVERED",
+                              "UNCERTAIN",
+                              "FAILED"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "caseId",
+                          "debtor",
+                          "creditorId",
+                          "creditor",
+                          "subject",
+                          "when",
+                          "status"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "threads",
+                    "automatic",
+                    "more"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/emails/refresh": {
       "post": {
         "operationId": "EmailsController_refresh",

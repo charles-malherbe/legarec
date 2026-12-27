@@ -36,6 +36,15 @@ interface Props {
 }
 
 /** « Télécharger » on the line (22/12/2026): the file itself, once the antivirus has read it. */
+/**
+ * « Avisée le 14/11/2026 », from « Lettre recommandée n° … · avisée le 14/11/2026, en instance au bureau de poste »: whole in
+ * its column, dates being never cut. The detail says the rest.
+ */
+function lastStep(tracking: string): string {
+  const step = /[^·]* le \d{2}\/\d{2}\/\d{4}/u.exec(tracking.slice(tracking.lastIndexOf('·') + 1))?.[0].trim() ?? tracking;
+  return step.charAt(0).toUpperCase() + step.slice(1);
+}
+
 function DownloadButton({ item }: { item: DocumentItem }) {
   const { save } = useDocumentActions();
   const [busy, setBusy] = useState(false);
@@ -150,7 +159,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
       </div>
     );
   return (
-    <div {...asFiles}>
+    <div className={css.list} {...asFiles}>
       <Tableau
         caption="Documents"
         opens="name"
@@ -168,7 +177,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
           {
             key: 'name',
             label: 'Document',
-            width: '38%',
+            width: '42%',
             card: 'title',
             render: (row) => (
               <BoutonLibre className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)} onKeyDown={browse}>
@@ -189,7 +198,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
             : {
                 key: 'debtor',
                 label: 'Débiteur · créancier',
-                width: '24%',
+                width: '21%',
                 // The debtor leads to its case, the rest of the line to the preview (22/12/2026).
                 render: (row: DocumentItem) => (
                   <span className={layout.text}>
@@ -214,8 +223,8 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
                 </span>
                 {/* The last sending of a letter, where it was only in the preview. */}
                 {!inCase && row.tracking !== '—' && (
-                  <span className={layout.hint}>
-                    <TexteSuivi text={row.tracking} />
+                  <span className={layout.hint} title={row.tracking}>
+                    {lastStep(row.tracking)}
                   </span>
                 )}
               </span>

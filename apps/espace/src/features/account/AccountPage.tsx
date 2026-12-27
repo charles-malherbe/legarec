@@ -678,6 +678,7 @@ function UnlockCode({ data }: { data: AccountData }) {
 
 function Notifications({ data }: { data: AccountData }) {
   const change = useChange();
+  const { NoticeSettings } = use(HostContext);
   const toast = useToast();
   const save = async (body: Partial<AccountData>, before: Partial<AccountData>) => {
     await change('/account/notifications', { method: 'PUT', body });
@@ -689,57 +690,60 @@ function Notifications({ data }: { data: AccountData }) {
       { notifications: data.notifications },
     );
   return (
-    <Carte
-      title="Préférences de notification"
-      info="Choisissez comment être prévenu pour chaque événement. Seuls vos créanciers sont concernés."
-      padding="none"
-    >
-      {data.notifications.length === 0 ? (
-        <EtatListe kind="empty" title="Aucune notification de dossier" text="Votre rôle n’accède à aucun dossier." />
-      ) : (
-        <Tableau
-          caption="Préférences de notification"
-          hideCaption
-          bordered={false}
-          rows={data.notifications}
-          rowId={(row) => row.id}
-          columns={[
-            {
-              key: 'event',
-              label: 'Événement',
-              render: (row) => (
-                <span className={layout.text}>
-                  <span className={layout.strong}>{row.label}</span>
-                  <span className={layout.hint}>{row.detail}</span>
-                </span>
-              ),
-            },
-            {
-              key: 'inApp',
-              label: 'Dans l’app',
-              render: (row) => <Case label={`${row.label} dans l’app`} hideLabel checked={row.inApp} onToggle={() => toggle(row.id, 'inApp')} />,
-            },
-            {
-              key: 'email',
-              label: 'E-mail',
-              render: (row) => <Case label={`${row.label} par e-mail`} hideLabel checked={row.email} onToggle={() => toggle(row.id, 'email')} />,
-            },
-          ]}
-        />
-      )}
-      <div className={`${layout.between} ${css.pad}`}>
-        <Case
-          label="Résumé quotidien par e-mail, chaque jour à 8:00"
-          checked={data.dailySummary}
-          onToggle={(dailySummary) => void save({ dailySummary }, { dailySummary: data.dailySummary })}
-        />
-        <Case
-          label="Ne pas déranger en dehors de 8:00–19:00"
-          checked={data.quietHours}
-          onToggle={(quietHours) => void save({ quietHours }, { quietHours: data.quietHours })}
-        />
-      </div>
-    </Carte>
+    <>
+      <Carte
+        title="Préférences de notification"
+        info="Choisissez comment être prévenu pour chaque événement. Seuls vos créanciers sont concernés."
+        padding="none"
+      >
+        {data.notifications.length === 0 ? (
+          <EtatListe kind="empty" title="Aucune notification de dossier" text="Votre rôle n’accède à aucun dossier." />
+        ) : (
+          <Tableau
+            caption="Préférences de notification"
+            hideCaption
+            bordered={false}
+            rows={data.notifications}
+            rowId={(row) => row.id}
+            columns={[
+              {
+                key: 'event',
+                label: 'Événement',
+                render: (row) => (
+                  <span className={layout.text}>
+                    <span className={layout.strong}>{row.label}</span>
+                    <span className={layout.hint}>{row.detail}</span>
+                  </span>
+                ),
+              },
+              {
+                key: 'inApp',
+                label: 'Dans l’app',
+                render: (row) => <Case label={`${row.label} dans l’app`} hideLabel checked={row.inApp} onToggle={() => toggle(row.id, 'inApp')} />,
+              },
+              {
+                key: 'email',
+                label: 'E-mail',
+                render: (row) => <Case label={`${row.label} par e-mail`} hideLabel checked={row.email} onToggle={() => toggle(row.id, 'email')} />,
+              },
+            ]}
+          />
+        )}
+        <div className={`${layout.between} ${css.pad}`}>
+          <Case
+            label="Résumé quotidien par e-mail, chaque jour à 8:00"
+            checked={data.dailySummary}
+            onToggle={(dailySummary) => void save({ dailySummary }, { dailySummary: data.dailySummary })}
+          />
+          <Case
+            label="Ne pas déranger en dehors de 8:00–19:00"
+            checked={data.quietHours}
+            onToggle={(quietHours) => void save({ quietHours }, { quietHours: data.quietHours })}
+          />
+        </div>
+      </Carte>
+      {NoticeSettings && <NoticeSettings />}
+    </>
   );
 }
 

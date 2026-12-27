@@ -13,9 +13,7 @@
 - **Version minimale** : `DESKTOP_MINIMUM` (`packages/contracts/src/desktop.ts`) ; une version plus ancienne reçoit 426. À augmenter après la mise à disposition de la nouvelle version, jamais avant.
 
 ## Une vraie application de bureau
-- **Notifications** : celles du système (centre de notifications de Windows, de macOS), au nom et à l'icône de Legarec. Un clic, ou « Ouvrir le dossier », ouvre la page, même plus tard. « Ne pas déranger » les range sans bruit. Retirées à la déconnexion et au verrouillage.
-- **Une notification par sujet** (26/12/2026) : celles des e-mails, de « Mes messageries » et « n nouvelles notifications » portent un nom (`tag`) ; sur Windows, la suivante prend la place de la précédente, et celle des e-mails est reprise quand tout est lu. macOS garde chacune : la bibliothèque employée ne sait pas les nommer. Windows les oublie au redémarrage.
-- **Son** : celui du système ; les e-mails ont le leur (`Notification.Mail` sur Windows, « Glass » sur macOS). « Son des notifications », dans le menu de l'icône, le coupe et garde les bannières (`sounds`). Aucun avec « Ne pas déranger » ni pendant un appel.
+- **Notifications** : voir « Notifications » plus bas.
 - **Messages de l'application** (`Toast`) : au-dessus de la barre d'état (`--status-bar`), icône dans une pastille ronde, entrée glissée sauf « réduire les animations ». Le même message répété est compté (« 2 fois ») ; un message avec un bouton reste seul.
 - Pastille du nombre de notifications sur l'icône de la barre des tâches ou du Dock.
 - Fermer la fenêtre laisse Legarec dans la zone de notification ; « Quitter Legarec » arrête l'application.
@@ -37,32 +35,47 @@
 - **Liens `legarec://`** : `legarec://debiteurs/<identifiant>`, `legarec://relances`, `legarec://rechercher`. N'importe qui peut en écrire un : il ouvre une page et ne fait rien d'autre, sans paramètre (sauf `accuse`), règles dans `core/src/addresses.rs`. Déclarés par l'installateur (`plugins.deep-link` de `tauri.conf.json`), donnés à l'application déjà ouverte ; une page demandée avant la connexion attend dans `App.page`, puis `take_page`.
 - **Copier le lien** (clic droit sur un dossier) : le lien de l'application et l'adresse de l'espace, sans aucun nom.
 - **Menu de l'icône** (`shortcuts.rs`) : quatre liens `legarec://`, dans les « Tâches » de la barre des tâches et dans le menu du Dock.
-- **Rappel d'une notification** : dix minutes, dans la mémoire de l'application seulement ; oublié à la déconnexion et au verrouillage. Le rappel intégré de Windows n'est pas employé : il montrerait la notification après la déconnexion.
 - **Impression** : « Imprimer » de `VisionneuseDocument`, seulement quand l'hôte natif donne `print`. Les pages sont dessinées à 200 points par pouce dans `[data-print]` (`packages/ui/src/impression.ts`), seules visibles sur le papier, puis la fenêtre d'impression du système s'ouvre. Rien n'est écrit sur le disque.
 - **Fenêtre principale à taille unique** (`whole` dans `windows.rs`, demande du 26/12/2026) : tout l'écran, sauf la barre des tâches ou le Dock. Ni « Agrandir » ni déplacement à la souris ; restaurée, déplacée ou mise de côté par les touches du système, elle reprend sa place après 150 ms. Elle se réduit et se ferme comme avant. Sur deux écrans, Windows + Maj + flèche la fait passer de l'un à l'autre. Les dossiers ouverts à part, le widget, la recherche et l'appel gardent leur taille.
 - **Dispositions de Windows 11** (`snap.rs`), pour un dossier dans sa propre fenêtre : une fenêtre sans dessin, posée sur « Agrandir », dit au système que c'est le bouton. Rien ne change sur Windows 10. GitHub ne l'essaie plus : il faut être connecté pour ouvrir un dossier.
 - **Processeurs ARM** : construite et ouverte sur un vrai Windows 11 ARM. **Sans connexion** : un second installateur (`-hors-connexion-setup.exe`, environ 200 Mo) contient WebView2. GitHub ne peut pas l'essayer, WebView2 y étant déjà installé.
 
 ## Pages dans l'application (25/12/2026)
-**Référence visuelle**, choisie par l'utilisateur le 25/12/2026 : [`application-bureau-reference.png`](application-bureau-reference.png) (Débiteurs, 1280 × 800, données de démonstration). En cas de doute ou de défaut d'affichage, revenir à elle : une seule barre et un seul logo, menu à gauche, liste au centre, dossier choisi à droite, barre d'état en bas. Sous 1024 px (à la taille du texte), faute de place, le menu se replie derrière son bouton et le volet du dossier disparaît.
+**Référence visuelle**, choisie par l'utilisateur le 25/12/2026 : [`application-bureau-reference.png`](application-bureau-reference.png) (Débiteurs, 1280 × 800, données de démonstration). En cas de doute ou de défaut d'affichage, revenir à elle : une seule barre et un seul logo, menu à gauche, liste au centre, dossier choisi à droite, barre d'état en bas. Sous 1024 px (à la taille du texte), faute de place, le menu se réduit à ses icônes et le volet du dossier disparaît.
 
 Les écrans restent ceux de l'espace ; l'application web n'est pas modifié. Quatre moyens, à reprendre pour un nouvel écran :
 - `AffichageCompact` (`packages/ui`), vrai dans l'application : `Toolbar` réunit trois filtres ou plus sous « Filtres » et ne répète pas « Tous les créanciers » ; `Pagination` n'écrit que le compte quand tout tient sur une page ; une page y choisit `Avis` (une ligne) à la place d'une grande alerte.
 - `data-panes` sur le conteneur des volets d'une page : ils remplissent la fenêtre et défilent chacun (`any` : toujours ; `wide` : à partir de 1280 px). Les styles de la page sont sous `:global(html[data-frame])`.
 - `SidePane` de l'hôte : le détail d'une ligne au bord de la fenêtre dès 87,5rem, à sa place dans la page sinon.
+- **Barre verticale** (`MenuBureau`, `packages/ui`, réécrite le 26/12/2026) : mêmes rubriques, mêmes noms et même ordre que l'application web, dont `Sidebar` ne sert plus ici. Entière ou réduite à ses icônes (Ctrl + B), jamais en tiroir ; dans une fenêtre étroite, elle s'ouvre par-dessus la page. Flèches, Début et Fin d'une entrée à l'autre. Créancier actif en bas.
+- **Barre horizontale** (`Topbar`, `desktop`, et `TitleLead`) : à gauche « L. », le bouton du menu, page précédente et page suivante, puis l'endroit où l'on est ; au milieu de la fenêtre, la recherche ; à droite « Créer », les notifications, le compte et les boutons de la fenêtre. Une seule ligne à toutes les largeurs.
 - Bandeau « Pour le compte du Directeur » : au-dessus de la page, le menu ne descend plus.
 
 ## Appels avec 3CX (26/12/2026)
 La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applications du poste se parlent directement.
 - **Appel entrant** : l'application 3CX de Windows lance un programme quand un appel sonne. Programme : `Legarec.exe` ; paramètres : `legarec://appel/%CallerNumber%`. `Link::Call` ne garde que 6 à 20 chiffres (un `+` devant) : numéro masqué ou poste interne, rien ne se passe. Le lien ne fait jamais passer la fenêtre principale devant.
 - `signals::told` demande le dossier à `POST /staff/calls/incoming` (droits de la personne connectée ; numéro dans le corps, jamais dans une adresse web ni un journal). Dossier trouvé : fenêtre d'appel en haut à droite, celle de 3CX étant en bas. Numéro inconnu : « Rechercher » ou « Fermer ». API plus ancienne, rôle sans appels, session fermée ou écran verrouillé : rien.
-- « Ouvrir le dossier » note l'appel (`PUT /staff/calls/incoming` avec `caseId`, `app.note_incoming_call`). Sans réponse de votre part, une notification silencieuse « Appel reçu » reste dans le centre de notifications. « Ne pas déranger » : cette notification seulement.
+- « Ouvrir le dossier » note l'appel (`PUT /staff/calls/incoming` avec `caseId`, `app.note_incoming_call`). Sans réponse de votre part, « Appel reçu » suit le choix fait pour « Appels sans réponse » (par défaut, sans bandeau). « Ne pas déranger » : cette notification seulement.
 - **Appel sortant** depuis un dossier : `startCall(numéro, dossier)` ouvre `tel:` puis la fenêtre d'appel, son chronomètre et son résultat. La page Appels garde les siens.
 - **Réglages** : clic sur « 3CX » dans la barre d'état (Mac : menu Appel). `phone.rs` lit l'application qui ouvre `tel:` ; « Essayer » suit le même chemin qu'un vrai appel.
 - Les notifications sont silencieuses pendant un appel suivi par Legarec.
 - **Résultat de l'appel** (`CallSheet.tsx`) : les huit résultats se notent dans la fenêtre d'appel, par clic ou par leur touche, avec la même route que la page « Appels ». Les factures d'une promesse sont lues dans le dossier. Aucun envoi depuis cette fenêtre.
-- **Page « Appels »** (réécrite) : l'appel en cours en haut, la fiche à droite sur toute la hauteur, la file et le script dessous. L'état suit le débiteur par son dossier, jamais par sa place dans une file relue pendant l'appel ; la fin du compte à rebours compose vraiment le numéro ; quitter une fiche non enregistrée demande une confirmation. Clic droit de la file : menu du système (`nativeHost().menu`).
+- **Page « Appels »** (réécrite) : trois colonnes sur toute la hauteur : la file et sa recherche, l'appel réuni à ses outils (script, historique, clavier), la fiche. Statistiques et explication de la licence à la demande. L'état suit le débiteur par son dossier, jamais par sa place dans une file relue pendant l'appel ; la fin du compte à rebours compose vraiment le numéro ; quitter une fiche non enregistrée demande une confirmation. Clic droit de la file : menu du système (`nativeHost().menu`).
 - Le nom exact des réglages de 3CX reste à vérifier sur un vrai poste.
+
+## Notifications (réécrites le 26/12/2026)
+- **Règles** : `core/src/notices.rs`, sans système, testé partout. `Desk` retient ce qui est connu, affiché ou remis à plus tard ; `place` choisit un seul endroit : bandeau du système, son centre, la fenêtre de Legarec, ou la cloche seule.
+- **Une seule porte** : `notices::say`. Fenêtre principale devant : événement `notice`, carte `NoticeCard` tenue par `useCards` (`Toast.tsx`). Sinon, le système. Jamais les deux.
+- **Choix d'une notification** : `notices::act` (`open`, `read`, `later`), le même depuis Windows, macOS ou la carte. Ouvrir ou « Marquer comme lue » envoie `POST /staff/notifications/read`, puis `notices-read` fait relire la cloche. Lue ailleurs, elle est retirée de Windows et de la fenêtre (`notice-gone`).
+- **Au-delà de trois** à la fois : une seule, qui compte par sujet (« 3 paiements · 1 réponse »).
+- **Réglages de l'ordinateur** : `Choices`, dans `preferences.json`. Un choix par sujet, son, noms et montants, durée de « Plus tard ». L'ancien `sounds` est repris une fois. « Ne pas déranger » : `do_not_disturb` (sans limite) ou `quiet_until`.
+- **Windows** : `core/src/toast.rs`. Groupe par sujet (`header`, qui ouvre `legarec://notifications`), icône du sujet, nom (`tag`) pour remplacer ou retirer. `notice_allowed` lit si Windows les bloque. Oubliées au redémarrage de l'ordinateur.
+- **macOS** : `mac-notification-sys` ne sait ni nommer ni retirer une notification, et ne dit pas si elles sont permises. Le centre de notifications récent d'Apple demande un certificat (question 532).
+- **Vie privée** : retirées à la déconnexion et au verrouillage, avec celles remises à plus tard. Rien n'est écrit sur le disque. Les e-mails ne donnent ni expéditeur ni objet.
+- **Couleurs du widget et des notifications** : fond gris clair `--ground` et lignes `--line` (`natif.css`), tuiles blanches, une couleur par sujet (`tones.module.css`), la même dans la carte, le centre et le widget. Barre marine en haut du widget.
+- **Icônes** : `node scripts/icones-avis.mjs`, mêmes couleurs que `apps/desktop/src/notices/kinds.ts`.
+- **Lecture** : `/shell` toutes les 30 secondes. L'API n'envoie rien d'elle-même : une notification peut avoir ce retard.
+- **Centre** : `NoticeCentre`, à la place de la liste sous la cloche (`Topbar`, `desktop.Centre`). L'application web garde sa liste.
 
 ## E-mails (26/12/2026)
 - **Liens `mailto:`** : `core/src/letters.rs` lit la première adresse, l'objet et le texte (longueurs du formulaire) ; copies et fichiers demandés par le lien sont ignorés. `windows::write` ouvre le formulaire dans E-mails : le contenu passe par `take_page` puis l'état de l'historique, jamais par une adresse. Rien ne part sans « Envoyer » et sa confirmation. Un message en cours n'est jamais remplacé.
@@ -91,8 +104,23 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 
 ## Documents (26/12/2026)
 - **Tous les documents** : à la taille courante (contenu de 62 à 84 rem), les catégories passent au-dessus et l'aperçu se place à côté de la liste (`html[data-frame]`, `Documents.module.css`) ; l'application web garde l'aperçu dessous. Flèches, Début et Fin dans la liste ; un fichier déposé n'importe où rejoint l'import (`DepotFichiers`, `wholePage`).
+- Le nom du fichier garde sa ligne, les actions du volet précèdent les détails, les catégories s'alignent en cinq colonnes. En cartes, `--tableau-card-indent` (`Tableau.module.css`) aligne ce qui suit le nom sous ses mots.
 - Menu du système au clic droit, double-clic, Ctrl + O et Suppr (`useDocumentActions.ts`) : `NativeHost.menu` (commande `choose`, `menus::choice`) dessine le menu dont un écran donne les lignes et rend celle choisie ; `NativeHost.openFile` enregistre le fichier puis l'ouvre avec le programme de l'ordinateur. Rien de tout cela dans un navigateur.
 - **Rédiger un courrier** : la barre d'envoi reste au bas des étapes ; `?dossier=<id>` choisit le débiteur, sans jamais le remplacer par un autre s'il manque à la liste. L'aperçu vient de l'API (`POST /documents/compose/preview`, `letterWriter`) : la page même qui devient le PDF, sans le code d'accès ni l'image de la signature. La recherche du destinataire porte sur tous les dossiers (`POST /documents/compose/recipients`). Les deux demandent l'API déployée ; sans elle, l'envoi reste possible.
+
+## Page « E-mails » et barre du haut (26/12/2026)
+
+- **Chiffres masqués** à l'ouverture ; « Statistiques » les affiche en une bande fine (`statsSize="line"` de `PageHeader`). Rien n'est gardé d'une ouverture à l'autre.
+- Dossiers et liste gardent la largeur dont ils ont besoin (`html[data-frame]`, `Emails.module.css`) : le reste va au message.
+- Barre du haut : sous 900 px, la recherche prend la place entre « L. » et la cloche au lieu du milieu ; sous 480 px, sa loupe seule. La fenêtre principale n'est jamais aussi étroite, sauf très fort agrandissement de l'écran.
+
+## Tête des pages (26/12/2026)
+- `EcranApplication` (`packages/ui`) entoure la page dans `DesktopFrame` et dit à `PageHeader` quelle entrée du menu est choisie. Une page du menu n'écrit ni titre ni sous-titre ; son `h1` reste lu par les lecteurs d'écran. Une étape à l'intérieur d'une page du menu garde le sien avec `titled`.
+- Un sous-titre qui contient un nombre et l'état d'un service vont dans la barre d'état (`FaitsDePage`). Sans barre de filtres, le nombre reste à gauche des boutons (Tous les documents).
+- `Toolbar main` reçoit les boutons de la page et, dessous, ses chiffres en bande fine. Elle reste en haut quand la page défile. Une nouvelle page met `main` sur sa barre principale, une seule par page.
+- `small` sur une action : son icône seule dans la barre.
+- Lignes d'une même hauteur : `lignesEgales` (`packages/ui`), déjà dans `Tableau` et `ListeElements`. Un texte trop long se raccourcit à l'écriture (`lastStep`, dans `DocumentList`), jamais par une coupure : une date ou un montant coupé fait échouer `e2e/malvoyants.spec.ts`.
+- L'application web garde ses titres : rien ne change sans `EcranApplication`.
 
 ## Verrouillage (26/12/2026)
 - Règles de l'API inchangées : 30 minutes sans activité verrouillent la session (code à 4 chiffres) ou la ferment (sans code) ; 12 heures au plus après la connexion. « Rester connecté » garde seulement le cookie après la fermeture.

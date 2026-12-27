@@ -191,7 +191,7 @@
 }
 /* In the desktop application: a narrower search leaves the filters on its line. */
 .root[data-compact] .search {
-  flex-basis: 140px;
+  flex-basis: 112px;
   max-width: 280px;
 }
 .right:empty {
@@ -242,4 +242,37 @@
   .root[data-compact] .right {
     width: auto;
   }
+}
+/* One height along the bar (26/12/2026): the filters by tab and the views are as tall as the search and the lists beside
+   them. On a phone, each has its own line and stays as large under the finger. */
+@media (min-width: 768px) {
+  .root [role='tablist'],
+  .views {
+    padding: var(--sp-0h);
+  }
+  .root [role='tablist'] > [role='tab'],
+  .view {
+    height: calc(var(--control-md) - 2 * var(--sp-0h));
+  }
+}
+/* The bar of the page in the desktop application (26/12/2026): it stays at the top while the page goes by under it. */
+.main {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-6)) calc(-1 * var(--sp-2));
+  padding: var(--sp-3) var(--sp-6) var(--sp-2);
+  background: var(--surface);
+}
+.pageActions:empty,
+.pageFigures:empty {
+  display: none;
+}
+/* At the right end, on the line of the filters or on the next one; the lists stand just before them. */
+.pageActions {
+  margin-left: auto;
+}
+.main .right {
+  flex: 1 0 auto;
+  justify-content: flex-end;
 }
