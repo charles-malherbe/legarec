@@ -482,7 +482,7 @@ describe('SMS', () => {
     expect(screen.getByText(figureText(/^0,6.%$/u))).toBeVisible();
     expect(screen.getByText('8 numéros sur 30 jours')).toBeVisible();
     await userEvent.type(field, 'Bonjour');
-    await userEvent.click(screen.getByRole('button', { name: /Nouveau SMS/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Nouveau/ }));
     expect(field).toHaveFocus();
     expect(field).toHaveValue('');
     await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
@@ -495,7 +495,7 @@ describe('SMS', () => {
   it('offers no action on a read-only conversation', async () => {
     openAs('ad', '/sms');
     expect(await screen.findByText(/^Lecture seule/)).toBeVisible();
-    for (const name of [/Nouveau SMS/, /Appeler/, /Enregistrer une promesse/]) {
+    for (const name of [/^Nouveau/, /Appeler/, /Enregistrer une promesse/]) {
       expect(screen.queryByRole('button', { name })).toBeNull();
       expect(screen.queryByRole('link', { name })).toBeNull();
     }

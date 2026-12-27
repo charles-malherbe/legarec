@@ -62,13 +62,7 @@ export function TeamActivity({ sections }: { sections: ReactNode }) {
             </Card>
           )}
           <Stats items={activityFigures(data, period)} />
-          <Button
-            look="secondary"
-            icon="download"
-            label="Exporter le rapport"
-            busy={exporting}
-            onPress={() => void exportFile(`/team/export?period=${period}`)}
-          />
+          <Button look="secondary" icon="download" label="Exporter" busy={exporting} onPress={() => void exportFile(`/team/export?period=${period}`)} />
           <SearchField value={query} onChange={setQuery} placeholder={telephony ? 'Gestionnaire, débiteur, SIRET…' : 'Gestionnaire, créancier suivi…'} />
           <Card title="Gestionnaires" action={telephony && <Badge label={onlineText(agents)} tone="success" />}>
             {shown.length === 0 && (

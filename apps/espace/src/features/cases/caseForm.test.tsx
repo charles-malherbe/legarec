@@ -44,7 +44,7 @@ describe('who opens the screen', () => {
   });
   it('dev does, as the Director (19/12/2026)', async () => {
     openAs('dev', '/debiteurs');
-    await userEvent.click(await screen.findByRole('link', { name: /Nouveau débiteur/ }));
+    await userEvent.click(await screen.findByRole('link', { name: /^Nouveau/ }));
     expect(await screen.findByRole('heading', { name: 'Nouveau débiteur' })).toBeVisible();
     expect(screen.queryByText(/réservé/i)).toBeNull();
   });
@@ -52,11 +52,16 @@ describe('who opens the screen', () => {
     openAs('hb', path);
     await screen.findByRole('main');
     await waitFor(() => expect(screen.queryAllByRole('heading', { level: 1 }).length).toBeGreaterThan(0));
-    expect(screen.queryByRole('link', { name: /Nouveau débiteur|Nouveau dossier|Ajouter un débiteur/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Nouveau|Ajouter un débiteur/ })).toBeNull();
+  });
+  it('the dashboard leaves it to Débiteurs and « Créer », for the Director too (27/12/2026)', async () => {
+    openAs('ad', '/');
+    expect(await screen.findByRole('link', { name: 'Démarrer ma session d’appels' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: /Nouveau dossier|Nouveau débiteur/ })).toBeNull();
   });
   it('the manager does, from the list', async () => {
     openAs('cl', '/debiteurs');
-    await userEvent.click(await screen.findByRole('link', { name: /Nouveau débiteur/ }));
+    await userEvent.click(await screen.findByRole('link', { name: /^Nouveau/ }));
     expect(await screen.findByRole('heading', { name: 'Nouveau débiteur' })).toBeVisible();
   });
   it('the file of a creditor fills it in', async () => {
