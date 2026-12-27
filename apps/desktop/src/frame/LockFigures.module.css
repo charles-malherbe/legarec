@@ -11,7 +11,9 @@
 }
 .list {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Each as wide as its words: on one line. */
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
   gap: var(--sp-2);
   margin: 0;
   padding: 0;
@@ -58,5 +60,11 @@
 @media (max-width: 479px) {
   .list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* A screen enlarged by its system: the code first, whole, without scrolling. */
+@media (max-height: 639px) {
+  .root {
+    display: none;
   }
 }
