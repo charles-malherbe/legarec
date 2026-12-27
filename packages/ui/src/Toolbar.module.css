@@ -224,6 +224,16 @@
   max-width: none;
   font-weight: 400;
 }
+/* Closer together: one line less above a list on a laptop (27/12/2026). */
+.root[data-compact] {
+  gap: var(--sp-2);
+}
+.root[data-compact] [role='tablist'] > [role='tab'] {
+  padding-inline: var(--sp-2);
+}
+.root[data-compact] .view {
+  padding-inline: var(--sp-2h);
+}
 /* Too narrow for its key and its words: the words. */
 .root[data-compact] .search {
   container-type: inline-size;

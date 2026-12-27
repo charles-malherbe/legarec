@@ -21,6 +21,7 @@
   transform: rotate(90deg);
 }
 .late {
+  margin-inline-start: var(--sp-1);
   color: var(--danger-fg);
   font-weight: 500;
 }

@@ -1,0 +1,18 @@
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+}
+/* One line under both: the tabs draw theirs over it. */
+.sections > [role='tablist'] {
+  border-bottom-color: transparent;
+}
+.buttons {
+  margin-left: auto;
+}
+.buttons:empty,
+.figures:empty {
+  display: none;
+}
