@@ -12,6 +12,7 @@ export const AboutContext = createContext<About>({
     startup: false,
     lockAfter: 30,
     locksWithComputer: true,
+    lockFigures: true,
     widget: false,
     widgetOnTop: true,
     widgetAmounts: false,

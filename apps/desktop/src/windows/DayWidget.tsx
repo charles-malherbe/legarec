@@ -4,6 +4,7 @@ import { BoutonLibre, Icone, Initiale, Progression, type IconName, type Tone } f
 import tones from '@legarec/ui/tones.module.css';
 import { useEffect, useState } from 'react';
 import { useKept } from '../frame/about';
+import { COUNTERS } from '../frame/counters';
 import { native, type About } from '../native/bridge';
 import css from './DayWidget.module.css';
 import { useFit } from './fit';
@@ -46,16 +47,13 @@ function wordsOf({ periods: { month }, outstanding, debtors, overdue30, overdue3
   };
 }
 
-/** The icons of the menu, each in the colour its subject has in the notifications. */
+/** After the calls, the deposits that wait: the dashboard counts them, for whoever may take them. */
 const todoOf = ({ day, counts }: Read): { label: string; count: number; page: string; icon: IconName; tone: Tone }[] => [
-  { label: 'Relances du jour', count: counts.remindersToday, page: '/relances', icon: 'agenda', tone: 'warning' },
-  { label: 'Appels en file', count: counts.callQueue, page: '/appels', icon: 'phone', tone: 'teal' },
+  ...COUNTERS.slice(0, 2).map(({ key, ...line }) => ({ ...line, count: counts[key] })),
   ...(day.depositsWaiting === null
     ? []
     : [{ label: 'Dépôts à valider', count: day.depositsWaiting, page: '/debiteurs?onglet=depots', icon: 'building' as const, tone: 'marine' as const }]),
-  { label: 'E-mails non lus', count: counts.unreadEmails, page: '/e-mails', icon: 'mail', tone: 'info' },
-  { label: 'SMS non lus', count: counts.unreadSms, page: '/sms', icon: 'sms', tone: 'violet' },
-  { label: 'Contentieux', count: counts.litigationUrgent, page: '/contentieux', icon: 'gavel', tone: 'danger' },
+  ...COUNTERS.slice(2).map(({ key, ...line }) => ({ ...line, count: counts[key] })),
 ];
 
 /**

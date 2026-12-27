@@ -115,6 +115,7 @@ pub fn run() {
             phone::choose_phone_app,
             commands::toggle_startup,
             commands::lock_after,
+            commands::locked_day,
             commands::widget,
             update::check_update,
             update::download_update,

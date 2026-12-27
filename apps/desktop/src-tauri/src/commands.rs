@@ -371,10 +371,20 @@ pub fn dial(app: AppHandle, phone: String, call: Option<Call>) {
 pub fn toggle_startup(app: AppHandle) {
     preferences::toggle_startup(&app);
 }
-/// When this computer locks Legarec: after so many minutes without activity, and with the computer itself.
+/// When this computer locks Legarec: after so many minutes without activity, and with the computer itself; with the numbers of
+/// the day or not.
 #[tauri::command]
-pub fn lock_after(app: AppHandle, minutes: u8, with_computer: bool) {
-    preferences::lock_after(&app, minutes, with_computer);
+pub fn lock_after(app: AppHandle, minutes: u8, with_computer: bool, figures: bool) {
+    preferences::lock_after(&app, minutes, with_computer, figures);
+}
+
+/// What waits, for the lock screen.
+#[tauri::command]
+pub fn locked_day(app: AppHandle) -> Option<legarec_core::signals::Day> {
+    let state = app.state::<App>();
+    let wanted = lock(&state.preferences).lock_figures;
+    let day = lock(&state.signals).day;
+    day.filter(|_| wanted)
 }
 
 /// The widget: open or not, in front of the other windows or not, with its amounts or not.

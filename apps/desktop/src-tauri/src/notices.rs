@@ -15,6 +15,7 @@ use tauri_plugin_opener::OpenerExt;
 pub const EMAILS: &str = "emails";
 pub const OWN_EMAILS: &str = "boites";
 const TRY: &str = "essai";
+const AWAY: &str = "absence";
 
 /// Says it once, where it is seen. False when nothing shows it but the bell.
 pub fn say(app: &AppHandle, notice: Notice) -> bool {
@@ -57,6 +58,14 @@ pub fn withdraw(app: &AppHandle, id: &str) {
         system::withdraw(app, id);
         let _ = app.emit_to(windows::MAIN, "notice-gone", id);
     }
+}
+
+/// What waits, once Windows is locked: whatever the way of the others, since nobody looks.
+pub fn over_the_lock(app: &AppHandle, body: String) {
+    system::show(app, &Notice { id: AWAY.into(), title: "À traiter à votre retour".into(), body, ..Notice::default() }, false, None);
+}
+pub fn back(app: &AppHandle) {
+    system::withdraw(app, AWAY);
 }
 
 /// Signed out or locked: nothing of a debtor stays for whoever comes next, nor is said again later.

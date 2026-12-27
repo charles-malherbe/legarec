@@ -23,6 +23,7 @@ const preferences: Preferences = {
   startup: true,
   lockAfter: 30,
   locksWithComputer: true,
+  lockFigures: true,
   widget: true,
   widgetOnTop: true,
   widgetAmounts: false,

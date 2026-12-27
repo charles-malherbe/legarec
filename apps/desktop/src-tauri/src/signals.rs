@@ -9,8 +9,8 @@ use crate::{
     windows,
 };
 use legarec_core::{
-    notices::{Kind, Moment, Notice},
-    signals::{Call, Incoming, Mail, Shell, Source, badge},
+    notices::{Kind, Moment, Notice, Way},
+    signals::{Call, Day, Incoming, Mail, Shell, Source, badge},
 };
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, image::Image};
@@ -199,6 +199,7 @@ pub fn shell(app: &AppHandle, body: &[u8]) {
     let emails = {
         let mut signals = lock(&state.signals);
         signals.read_at = Some(Instant::now());
+        signals.day = Some(Day::new(shell.counts, now()));
         signals.unread.count(shell.counts.unread_emails.unwrap_or_default(), looking)
     };
     count(app, shell.counts.reminders_today.unwrap_or_default());
@@ -215,8 +216,32 @@ pub fn shell(app: &AppHandle, body: &[u8]) {
     notices::read(app, &shell.notifications);
 }
 
-/// Nobody is signed in any more, or the screen is locked: nothing of a debtor stays above the other windows.
-pub fn close(app: &AppHandle) {
+/// Windows is locked: what waits is said over its lock screen too, in numbers alone and without a sound.
+pub fn away(app: &AppHandle) {
+    let state = app.state::<App>();
+    let wanted = {
+        let preferences = lock(&state.preferences);
+        preferences.lock_figures && !preferences.quiet() && preferences.notices.way(Kind::System) != Way::Off
+    };
+    let said = {
+        let mut signals = lock(&state.signals);
+        let said = signals.day.and_then(Day::told).filter(|_| wanted && !signals.answered);
+        signals.away = said.is_some();
+        said
+    };
+    if let Some(said) = said {
+        notices::over_the_lock(app, said);
+    }
+}
+/// Unlocked: it told of an absence that is over.
+pub fn back(app: &AppHandle) {
+    if std::mem::take(&mut lock(&app.state::<App>().signals).away) {
+        notices::back(app);
+    }
+}
+
+/// Nobody is signed in any more (`ended`), or the screen is locked: nothing of a debtor stays above the other windows.
+pub fn close(app: &AppHandle, ended: bool) {
     let state = app.state::<App>();
     {
         let mut session = lock(&state.session);
@@ -227,11 +252,20 @@ pub fn close(app: &AppHandle) {
         signals.read_at = None;
         signals.call = None;
         signals.answered = false;
+        if ended {
+            signals.day = None;
+            signals.away = false;
+        }
     }
     mail::close(app);
     count(app, 0);
     let _ = app.emit("call", None::<Call>);
     notices::clear(app);
+    // Taken away with the others when the API locked late.
+    let said = lock(&state.signals).away;
+    if said {
+        away(app);
+    }
     for label in [windows::CALL, windows::SEARCH] {
         windows::hide(app, label);
     }
