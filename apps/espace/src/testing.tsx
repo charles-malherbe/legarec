@@ -51,3 +51,6 @@ export async function pick(field: HTMLElement, text: string) {
   await userEvent.type(field, text);
   await userEvent.click(await screen.findByRole('option', { name: new RegExp(text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&'), 'u') }));
 }
+
+/** The figures of a page wait behind « Statistiques » (27/12/2026). */
+export const showStatistics = async () => userEvent.click(await screen.findByRole('button', { name: 'Statistiques' }, { timeout: 5000 }));

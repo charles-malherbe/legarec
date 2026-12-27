@@ -550,14 +550,14 @@
     font-weight: 600;
   }
   /* The buttons side by side, over the whole width: they say what they do. */
-  .root[data-narrow-cards] .table.table td[data-label='Actions']:is(*, :not(:first-child):not(:last-child)) {
+  .root[data-narrow-cards] .table.table td[data-label='Actions']:has(button, a):is(*, :not(:first-child):not(:last-child)) {
     grid-template-columns: minmax(0, 1fr);
   }
   .root[data-narrow-cards] .table.table td.check + td:is(*, :not(:first-child):not(:last-child)) {
     padding-right: calc(var(--tableau-gutter, var(--sp-5)) + var(--sp-10));
   }
   /* Read aloud, no longer shown. */
-  .root[data-narrow-cards] .table.table td:is(:first-child, .check + td, [data-label='Actions'])[data-label]::before {
+  .root[data-narrow-cards] .table.table td:is(:first-child, .check + td, [data-label='Actions']:has(button, a))[data-label]::before {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations, figureText, wholeText } from '../../../../../packages/ui/src/testing';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 
 const server = mockApi();
 beforeEach(() => {
@@ -797,6 +797,7 @@ describe('what the API answers before the telephony', () => {
     const row = within((await screen.findByText('Hugo BENALI')).closest('tr')!);
     expect(row.queryByText(/tenues|en retard/u)).toBeNull();
     expect(screen.queryByRole('img', { name: /^Recouvré par gestionnaire/u })).toBeNull();
+    await showStatistics();
     expect(within(screen.getByRole('region', { name: 'Indicateurs de l’équipe' })).getByText('Dossiers en cours')).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Issue des dossiers clos' })).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
@@ -832,6 +833,7 @@ describe('what the API answers before the telephony', () => {
   });
   it('says how each figure moved against the previous period, and draws the rate (22/12/2026)', async () => {
     openAs('cl', '/rapports');
+    await showStatistics();
     const figures = within(await screen.findByRole('region', { name: 'Indicateurs de la période' }));
     expect(await figures.findByText(/^\+18\s% vs 2025$/u)).toHaveAttribute('data-tone', 'success');
     // What is entrusted is neither good nor bad.
