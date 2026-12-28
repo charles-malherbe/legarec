@@ -451,7 +451,6 @@ function FirmMailbox({ own }: { own?: { unread: number | undefined; onOpen: () =
             ? undefined
             : [
                 { label: 'Actualiser', icon: 'refresh', small: true, loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
-                { label: 'Modèles', href: '/parametres/modeles' },
                 {
                   label: 'Rédiger',
                   primary: true,
