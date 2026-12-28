@@ -60,6 +60,29 @@ describe('the page of www.legarec.fr', () => {
     );
     const caddy = readFileSync(fileURLToPath(new URL('../infra/caddy/Caddyfile', import.meta.url)), 'utf8');
     expect(/script-src ('sha256-[^;]+);/u.exec(caddy)?.[1]).toBe(fingerprints.join(' '));
-    expect(page).not.toMatch(/\son\w+="|<script [^>]*>/u);
+    // The only script with an attribute is the description read by the search engines: data, never run.
+    expect(page).not.toMatch(/\son\w+="|<script (?!type="application\/ld\+json">)[^>]*>/u);
+  });
+
+  /** The values of the firm written in the page, used until the API answers, or when no script runs. */
+  const fallback = Object.fromEntries(
+    [.../(\w+):'([^']*)'/gu[Symbol.matchAll](/const SITE=\{(.*?)\};/su.exec(page)?.[1] ?? '')].map(([, key, value]) => [key, value]),
+  );
+
+  it('says the same without its scripts: every value of the firm is also written where it shows', () => {
+    const shown = [...page.matchAll(/<(\w+)[^>]* data-c="(\w+)"[^>]*>((?:<span class="todo">[^<]*<\/span>|[^<])*)<\/\1>/gu)];
+    expect(new Set(shown.map(([, , key]) => key))).toEqual(new Set(Object.keys(fallback)));
+    for (const [, , key, text] of shown) expect(text, key).toBe(fallback[key!] || '<span class="todo">À compléter</span>');
+  });
+
+  it('describes the firm to the search engines with the same telephone, e-mail and address', () => {
+    const described = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/su.exec(page)?.[1] ?? 'null') as {
+      telephone: string;
+      email: string;
+      address: Record<string, string>;
+    };
+    expect(described.telephone).toBe(fallback.tel!.replace(/\s/gu, '').replace(/^0/u, '+33'));
+    expect(described.email).toBe(fallback.mail);
+    expect(`${described.address.streetAddress}, ${described.address.postalCode} ${described.address.addressLocality}`).toBe(fallback.adresse);
   });
 });

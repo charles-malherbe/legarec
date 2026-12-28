@@ -7,16 +7,18 @@ Aperçu local : `python3 -m http.server 8000`, puis http://localhost:8000
 - `index.html` : toute la page. Chaque section a son `<style>` juste avant son HTML.
 - `embleme.png`, `embleme-negatif.png` : en-tête, bas de page et maquette.
 - `logo-couleur.png` : lettre illustrée de l'accueil. `logo-negatif.png` : réserve, non utilisé.
-- `filigrane.png` : fond de l'accueil. `favicon.png` : icône d'onglet.
+- `filigrane.png` : fond de l'accueil. `favicon.png` : icône d'onglet. `icone.png` (192 px, moteurs de recherche et Android) et `icone-apple.png` (180 px, fond blanc, iPhone) : l'emblème centré dans un carré, sans retouche.
 - `polices/` : Roboto et Poppins, avec leurs licences. Rien n'est chargé depuis un autre site.
 - `partage.png` : image affichée quand le lien est partagé (1200 × 630, faite depuis l'accueil). `robots.txt`, `sitemap.xml` : moteurs de recherche.
 - `docs/charte-graphique-legarec.pdf` : charte à respecter. Ne pas mettre `docs/` ni `CLAUDE.md` en ligne.
 
 ## Repères
 - Coordonnées et mentions légales : lues dans l'API à l'ouverture (`GET /public/site`). L'objet `SITE`, au début du script en fin de page, garde les valeurs de secours. Un champ vide affiche « À compléter » (médiateur : ligne cachée).
-- Le téléphone, l'e-mail et l'adresse sont aussi écrits en dur dans le HTML : chercher l'ancienne valeur dans tout le fichier.
+- Le téléphone, l'e-mail, l'adresse et les mentions légales sont aussi écrits en dur dans le HTML, pour la page sans JavaScript, et dans la description lue par les moteurs de recherche (`application/ld+json`, dans l'en-tête) : chercher l'ancienne valeur dans tout le fichier. `scripts/site.test.ts` vérifie qu'ils disent la même chose que `SITE`.
 - Mentions légales et confidentialité : `#mentions` et `#confidentialite`, affichées par `:target`.
-- Menu replié derrière un bouton « Menu » sous 1080 px ; sans JavaScript, il reste affiché.
+- Menu replié derrière un bouton « Menu » jusqu'à 1160 px ; sans JavaScript, il reste affiché et l'en-tête ne suit plus le défilement.
+- Sans JavaScript : la classe `sj` cache ce qui ne peut pas marcher (calcul, formulaire), la classe `nj` montre le message qui le remplace.
+- Impression : règles `@media print` du premier `<style>` (fonds imprimés, questions dépliées, menu caché).
 - « Confier cette créance » (estimation) reporte le montant et l'ancienneté dans le formulaire.
 - En ligne, seuls les scripts dont l'empreinte est dans `infra/caddy/Caddyfile` s'exécutent. Après un changement de script, lancer `scripts/site.test.ts` et y recopier les empreintes. Pas d'attribut `onclick` ni de fichier d'un autre site.
 - Un nouveau fichier du site s'ajoute aussi à `infra/docker/caddy.Dockerfile`.

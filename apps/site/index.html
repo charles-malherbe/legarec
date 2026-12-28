@@ -18,6 +18,9 @@
 <meta property="og:image:alt" content="Legarec, cabinet de recouvrement amiable à Paris">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icone.png">
+<link rel="apple-touch-icon" href="icone-apple.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LocalBusiness","@id":"https://www.legarec.fr/#cabinet","name":"Legarec","description":"Cabinet de recouvrement amiable à Paris.","slogan":"Faire valoir vos droits, préserver vos relations.","url":"https://www.legarec.fr/","logo":"https://www.legarec.fr/icone.png","image":"https://www.legarec.fr/partage.png","telephone":"+33187880298","email":"contact@legarec.fr","address":{"@type":"PostalAddress","streetAddress":"42 rue Monge","postalCode":"75005","addressLocality":"Paris","addressCountry":"FR"}}</script>
 <link rel="preload" href="polices/roboto-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Roboto;font-weight:100 900;font-display:swap;src:url(polices/roboto-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -28,9 +31,9 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:84px;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Roboto,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p,dl,dd,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+h1,h2,h3,h4,p,dl,dd,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
 h1,h2{font:700 clamp(30px,3.9vw,46px)/1.12 Roboto,Arial,sans-serif;text-wrap:balance}
-h1,h2,h3{color:var(--ttl)}h2::after{content:"";display:block;width:56px;height:4px;margin-top:18px;background:var(--or)}h3{font-size:19px;line-height:1.3;font-weight:600}.nuit h1,.nuit h2,.nuit h3{color:#fff}
+h1,h2,h3,h4{color:var(--ttl)}h2::after{content:"";display:block;width:56px;height:4px;margin-top:18px;background:var(--or)}h3,h4{font-size:19px;line-height:1.3;font-weight:600}.nuit h1,.nuit h2,.nuit h3{color:#fff}
 a{color:inherit;text-underline-offset:4px}
 .band{padding:clamp(56px,8vw,104px) max(5vw,18px)}.in{max-width:1180px;margin:auto}
 .lead{color:var(--mut);max-width:60ch;margin-top:18px;text-wrap:pretty}
@@ -43,6 +46,8 @@ a{color:inherit;text-underline-offset:4px}
 .saut{position:absolute;left:12px;top:-80px;z-index:9}.saut:focus{top:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 .legal{display:none}.legal:target{display:block}body:has(.legal:target) :is(#home,.saut){display:none}
+html:not(.js) .sj,.js .nj{display:none}html:not(.js) header{position:static}a[data-tel]{white-space:nowrap}
+@media print{html{scroll-padding:0}header{position:static!important}nav,.men,.saut,header .btn{display:none!important}.band{padding-block:28px}.nuit,.facts,.calc,.gd,.nd,.btn,footer,.maq,.sc,.fi,.bul,.si,.vig,.acd li,.acd li::before,.suite,.suite li::before,.ac1,.ic,.ok2,h2::after{print-color-adjust:exact;-webkit-print-color-adjust:exact}details::details-content{content-visibility:visible!important;display:block!important}summary::after{display:none}.gar .g>div,.faq .in>div:first-child,.ct .in>div:first-child{position:static!important}li,details,.calc,.maq{break-inside:avoid}h2,h3,h4{break-after:avoid}}
 </style>
 </head>
 <body>
@@ -55,20 +60,20 @@ header .in{display:flex;align-items:center;gap:26px}
 .logo{margin-right:auto;flex:none;display:flex;align-items:center;gap:12px;text-decoration:none;padding:2px 0}.logo img{display:block;width:auto;height:46px}.nom{font:700 26px/1 Poppins,Arial,sans-serif;letter-spacing:.1em;color:light-dark(#002b74,#fff)}.logo .n{display:none}
 :root[data-theme=dark] .logo .c{display:none}:root[data-theme=dark] .logo .n{display:block}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .logo .c{display:none}:root:not([data-theme=light]) .logo .n{display:block}}
-nav{display:flex;gap:22px}nav a{font-size:16px;text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}
+nav{display:flex;gap:22px}nav a{font-size:16px;text-decoration:none;padding:10px 0;white-space:nowrap}nav a:hover{text-decoration:underline}
 nav a[aria-current]{color:var(--ttl);box-shadow:inset 0 -3px var(--or)}
-header .btn{min-height:44px;padding:8px 18px}
+header .btn{min-height:44px;padding:8px 18px;flex:none}
 .men{display:none;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--fld);border-radius:8px;background:none;color:var(--ink);font:600 16px/1.2 Roboto,sans-serif;cursor:pointer}
 .men svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.men .x,.men[aria-expanded=true] .o{display:none}.men[aria-expanded=true] .x{display:block}
 nav .mob{display:none}
-@media(max-width:1080px){header .in{flex-wrap:wrap;row-gap:0;gap:12px}.js .men{display:inline-flex}
+@media(max-width:1160px){header .in{flex-wrap:wrap;row-gap:0;gap:12px}.js .men{display:inline-flex}
 nav{order:3;flex-basis:100%;flex-wrap:wrap;gap:4px 22px}.js nav:not(.ouvert){display:none}
 nav.ouvert{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin-top:12px;border-top:1px solid var(--line);max-height:calc(100dvh - 90px);overflow-y:auto}nav.ouvert a{padding:14px 0;border-bottom:1px solid var(--line)}nav.ouvert a[aria-current]{box-shadow:inset 3px 0 var(--or);padding-left:12px}nav .mob{display:block}}
 @media(max-width:560px){.logo{gap:9px}.logo img{height:38px}.logo .nom{font-size:20px}.js header .in>.btn{display:none}nav.ouvert{grid-template-columns:minmax(0,1fr)}nav.ouvert .btn{margin:16px 0 6px;color:var(--on);border:0;padding:12px;text-align:center;justify-content:center}}
 @media(min-width:561px){nav .btn.mob{display:none}}
 </style>
 <header><div class="in">
-  <a class="logo" href="#accueil" aria-label="Legarec, accueil"><img class="c" src="embleme.png" alt=""><img class="n" src="embleme-negatif.png" alt=""><span class="nom">LEGAREC</span></a>
+  <a class="logo" href="#accueil" aria-label="Legarec, accueil"><img class="c" src="embleme.png" width="271" height="300" alt=""><img class="n" src="embleme-negatif.png" width="272" height="300" alt=""><span class="nom">LEGAREC</span></a>
   <nav id="nav" aria-label="Navigation principale"><a href="#methode">Méthode</a><a href="#estimation">Estimation</a><a href="#suivi">Suivi en ligne</a><a href="#garanties">Garanties</a><a href="#regler">Régler un dossier</a><a href="#questions">Questions</a><a class="mob" href="https://partenaires.legarec.fr">Mon espace créancier</a><a class="mob" href="https://paiement.legarec.fr">Accéder à mon dossier</a><a class="btn mob" href="#contact" data-p="p-cre">Confier un dossier</a></nav>
   <a class="btn" href="#contact" data-p="p-cre">Confier un dossier</a>
   <button class="men" type="button" id="menu" aria-expanded="false" aria-controls="nav"><svg class="o" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>Menu</button>
@@ -78,7 +83,7 @@ nav.ouvert{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px
 <style>
 .hero{background:radial-gradient(circle at 28% 35%,#07378c,var(--navy) 55%,#001d52);color:#fff;position:relative;padding-block:clamp(36px,5vw,72px) 0;overflow:hidden}
 .hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:clamp(24px,5vw,72px);align-items:center}
-.hero .in{position:relative}.fil{position:absolute;right:-90px;top:6%;width:min(620px,60vw);opacity:.1}
+.hero .in{position:relative}.fil{position:absolute;right:-90px;top:6%;width:min(620px,60vw);height:auto;opacity:.1}
 .hero p{font-size:19px;color:#dfe8f7;margin:22px 0 30px;max-width:46ch}
 .hero .acts{display:flex;flex-wrap:wrap;gap:12px}.hero .ap{margin:22px 0 0;font-size:16px}.hero .ap a{color:#fff;font-weight:600;white-space:nowrap}
 .hero .txt{padding-bottom:clamp(30px,5vw,72px)}
@@ -87,7 +92,7 @@ nav.ouvert{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px
 .facts ul{display:flex;flex-wrap:wrap;gap:14px 32px;justify-content:space-between}.facts li{display:flex;align-items:center;gap:12px}.facts svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--or);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 @media(max-width:760px){.hero .in{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}.hero figure{max-width:480px;margin:auto}.facts li{flex:1 1 280px}}@media(max-width:480px){.hero .acts .btn{flex:1 1 100%}}
 </style>
-<section class="band hero nuit" id="accueil"><img class="fil" src="filigrane.png" alt=""><div class="in">
+<section class="band hero nuit" id="accueil"><img class="fil" src="filigrane.png" width="678" height="751" alt=""><div class="in">
   <div class="txt">
     <h1>Faire valoir vos droits, préserver vos relations.</h1>
     <p>Legarec est un cabinet de recouvrement amiable à Paris. Nous réclamons vos factures impayées par courrier recommandé, téléphone, e-mail et SMS.</p>
@@ -196,19 +201,20 @@ input,textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:1
   <p class="lead">Entre professionnels, une facture payée en retard ouvre droit à des pénalités et à une indemnité forfaitaire de 40 € par facture, sans qu'un rappel soit nécessaire.</p>
   <p class="lead">Indiquez le taux prévu dans vos conditions générales de vente. À défaut, la loi retient le taux de refinancement de la Banque centrale européenne majoré de 10 points.</p></div>
   <div class="calc">
-    <div class="f">
+    <p class="nj">Ce calcul a besoin de JavaScript, désactivé dans votre navigateur. Pour une estimation, appelez le <a data-tel href="tel:+33187880298"><span data-c="tel">01 87 88 02 98</span></a>.</p>
+    <div class="f sj">
       <label for="montant">Montant TTC impayé (€)<input id="montant" type="number" inputmode="decimal" min="0" step="0.01" value="4800"></label>
       <label for="echeance">Date d'échéance<input id="echeance" type="date"></label>
       <label for="taux">Taux annuel (%)<input id="taux" type="number" inputmode="decimal" min="0" step="0.01" value="12"></label>
       <label for="nbfac">Nombre de factures<input id="nbfac" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
     </div>
-    <dl aria-live="polite">
+    <dl class="sj" aria-live="polite">
       <div><dt><span id="lj">Pénalités de retard</span><span class="dt2" id="det"></span></dt><dd id="pen"></dd></div>
       <div><dt>Indemnité forfaitaire<span class="dt2" id="din"></span></dt><dd id="ind"></dd></div>
       <div><dt>Total exigible</dt><dd id="tot"></dd></div>
     </dl>
-    <button class="btn sky" type="button" id="confier">Confier cette créance</button>
-    <p class="nt">Exemple modifiable. Estimation indicative, réservée aux créances entre professionnels ayant la même échéance.</p>
+    <button class="btn sky sj" type="button" id="confier">Confier cette créance</button>
+    <p class="nt sj">Exemple modifiable. Estimation indicative, réservée aux créances entre professionnels ayant la même échéance.</p>
   </div>
 </div></section>
 
@@ -222,6 +228,7 @@ input,textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:1
 :root[data-theme=dark] .maq .c{display:none}:root[data-theme=dark] .maq .n{display:block}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .maq .c{display:none}:root:not([data-theme=light]) .maq .n{display:block}}
 .maq .tabs{display:flex;gap:26px;padding:0 24px;border-bottom:1px solid var(--line);color:var(--mut);overflow:hidden;white-space:nowrap}.maq .tabs>*{flex:none;padding:10px 0}.maq .tabs b{color:var(--ink);box-shadow:inset 0 -2px var(--act)}
+.maq .tabs{position:relative}.maq .tabs::after{content:"";position:absolute;inset:0 0 1px auto;width:36px;background:linear-gradient(90deg,#0000,light-dark(#fff,#0b1220))}
 .maq em{font:600 12px/1 Roboto,Arial,sans-serif;background:var(--or);color:#0f1b2d;border-radius:10px;padding:3px 7px}
 .maq .co{padding:24px;background:light-dark(#f5f7fa,#0b1220)}.maq .bj,.maq .al{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}.maq .bj strong{font-size:24px;font-weight:700}
 .maq .bt{display:inline-block;padding:9px 16px;border-radius:8px;background:var(--act);color:#fff;font-weight:500;white-space:nowrap}.maq .no{background:#fff;color:#a52a1f;box-shadow:inset 0 0 0 1px #e9c4bf;margin-left:8px}
@@ -243,7 +250,7 @@ input,textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:1
   <figure>
   <div class="maq" role="img" aria-label="Maquette de l'espace créancier Legarec : demande d'accord pour un échéancier, liste des dossiers avec leur statut et suivi des dernières actions"><div aria-hidden="true">
     <div class="nv"><u></u><u></u><u></u><span>partenaires.legarec.fr</span></div>
-    <div class="tb"><img class="c" src="embleme.png" alt=""><img class="n" src="embleme-negatif.png" alt=""><span class="nom">LEGAREC</span><span class="es">Espace créancier</span><span class="qui"><b>Votre société</b><small>SIREN ••• ••• •••</small></span></div>
+    <div class="tb"><img class="c" src="embleme.png" width="271" height="300" loading="lazy" decoding="async" alt=""><img class="n" src="embleme-negatif.png" width="272" height="300" loading="lazy" decoding="async" alt=""><span class="nom">LEGAREC</span><span class="es">Espace créancier</span><span class="qui"><b>Votre société</b><small>SIREN ••• ••• •••</small></span></div>
     <div class="tabs"><b>Tableau de bord</b><span>Mes dossiers</span><span>Demandes <em>1</em></span><span>Reversements</span><span>Relevés et rapports</span></div>
     <div class="co">
       <div class="bj"><span><strong>Bonjour Claire</strong><small>5 dossiers suivis</small></span><span class="bt">Déposer des créances</span></div>
@@ -301,15 +308,15 @@ input,textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:1
   <p class="acs" style="margin-top:28px"><a class="btn" href="https://paiement.legarec.fr">Accéder à mon dossier</a><span>Pas de code ? Appelez le <a data-tel href="tel:+33187880298" style="white-space:nowrap"><span data-c="tel">01 87 88 02 98</span></a></span></p>
   <h3 class="st3">Deux moyens de paiement</h3>
   <ul class="pay">
-    <li><svg viewBox="0 0 210 120" aria-hidden="true"><path fill="#eef2f8" d="M0 0h210v120H0z"/><path fill="#fff" d="M20 22h170v76H20z"/><text x="32" y="48" font-family="Roboto,Arial,sans-serif" font-size="15" font-weight="600" fill="#002b74">IBAN</text><path stroke="#002b74" stroke-width="7" stroke-dasharray="24 8" d="M32 66h146"/><path stroke="#d6e0f0" stroke-width="6" d="M32 83h70"/></svg><div><h3>Virement bancaire</h3><p>L'IBAN figure sur votre courrier et dans votre dossier en ligne. Indiquez la référence du dossier dans le libellé.</p></div></li>
-    <li><svg viewBox="0 0 210 120" aria-hidden="true"><path fill="#eef2f8" d="M0 0h210v120H0z"/><path fill="#fff" d="M14 26h182v68H14z"/><path stroke="#d6e0f0" stroke-width="5" d="M26 42h92M26 56h70"/><path fill="none" stroke="#002b74" d="M138 36h46v16h-46z"/><path fill="none" stroke="#1f3f8f" stroke-width="2" stroke-linecap="round" d="M132 80c8-20 14-14 9-3s10-8 14-4 6 2 24-5"/><path stroke="#002b74" stroke-width="5" stroke-dasharray="3 2 5 3" d="M26 83h84"/></svg><div><h3>Chèque</h3><p>Libellez-le à l'ordre indiqué sur le courrier et notez la référence au dos, avant l'envoi à notre adresse.</p></div></li>
+    <li><svg viewBox="0 0 210 120" aria-hidden="true"><path fill="#eef2f8" d="M0 0h210v120H0z"/><path fill="#fff" d="M20 22h170v76H20z"/><text x="32" y="48" font-family="Roboto,Arial,sans-serif" font-size="15" font-weight="600" fill="#002b74">IBAN</text><path stroke="#002b74" stroke-width="7" stroke-dasharray="24 8" d="M32 66h146"/><path stroke="#d6e0f0" stroke-width="6" d="M32 83h70"/></svg><div><h4>Virement bancaire</h4><p>L'IBAN figure sur votre courrier et dans votre dossier en ligne. Indiquez la référence du dossier dans le libellé.</p></div></li>
+    <li><svg viewBox="0 0 210 120" aria-hidden="true"><path fill="#eef2f8" d="M0 0h210v120H0z"/><path fill="#fff" d="M14 26h182v68H14z"/><path stroke="#d6e0f0" stroke-width="5" d="M26 42h92M26 56h70"/><path fill="none" stroke="#002b74" d="M138 36h46v16h-46z"/><path fill="none" stroke="#1f3f8f" stroke-width="2" stroke-linecap="round" d="M132 80c8-20 14-14 9-3s10-8 14-4 6 2 24-5"/><path stroke="#002b74" stroke-width="5" stroke-dasharray="3 2 5 3" d="M26 83h84"/></svg><div><h4>Chèque</h4><p>Libellez-le à l'ordre indiqué sur le courrier et notez la référence au dos, avant l'envoi à notre adresse.</p></div></li>
   </ul>
   <p class="vig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v7c0 5 3.5 8 8 10 4.5-2 8-5 8-10V5zM8.5 12l2.5 2.5 4.5-5"/></svg><span><b>Un doute avant de payer ?</b> Nous ne demandons jamais un numéro de carte. Si un message annonce un changement d'IBAN, appelez d'abord le <a data-tel href="tel:+33187880298"><span data-c="tel">01 87 88 02 98</span></a>.</span></p>
   <h3 class="st3">Ce que vous pouvez attendre de nous</h3>
   <ul class="dts">
-    <li><h3>Un délai étudié</h3><p>Si vous ne pouvez pas tout régler en une fois, un échéancier peut être étudié avec le créancier.</p></li>
-    <li><h3>Une contestation examinée</h3><p>Toute contestation motivée est examinée avant de poursuivre. Joignez vos justificatifs.</p></li>
-    <li><h3>Un cadre amiable</h3><p>Nous n'avons pas le pouvoir de saisir vos biens ni vos comptes. Une quittance vous est remise pour chaque règlement.</p></li>
+    <li><h4>Un délai étudié</h4><p>Si vous ne pouvez pas tout régler en une fois, un échéancier peut être étudié avec le créancier.</p></li>
+    <li><h4>Une contestation examinée</h4><p>Toute contestation motivée est examinée avant de poursuivre. Joignez vos justificatifs.</p></li>
+    <li><h4>Un cadre amiable</h4><p>Nous n'avons pas le pouvoir de saisir vos biens ni vos comptes. Une quittance vous est remise pour chaque règlement.</p></li>
   </ul>
   <p style="margin-top:28px"><button class="btn line" type="button" data-p="p-deb">Écrire au cabinet</button></p>
 </div></section>
@@ -354,8 +361,8 @@ select{display:block;width:100%;min-height:48px;margin-top:6px;padding:10px 40px
 .err{font-size:14px;color:light-dark(#a52a1f,#f2a79f);margin-top:6px}.err:empty{display:none}[aria-invalid=true]{border-color:light-dark(#a52a1f,#f2a79f)}
 .info{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:24px;padding:14px 16px;border-radius:8px;background:#edf3fb;color:#1f5596;font-size:16px}.info a{font-weight:600}
 .bte .btn{margin-top:22px}#envoyer{width:100%}.note{font-size:14px;color:var(--mut);margin-top:14px}
-#pret h3{font-size:22px}#pret h3+p{margin-top:8px;color:var(--mut)}#txt{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.55 Roboto,Arial,sans-serif;margin:18px 0 0;padding:18px;background:var(--tint);border-radius:8px}#pret .btn{margin:18px 8px 0 0}#ferme h3{font-size:22px}#ferme p{margin-top:8px}.piege{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}[hidden]{display:none!important}
-@media(max-width:860px){.ct .in{grid-template-columns:minmax(0,1fr)}}@media(max-width:480px){fieldset{grid-template-columns:minmax(0,1fr)}}
+#pret h3{font-size:22px}#pret h3+p{margin-top:8px;color:var(--mut)}#txt{white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.55 Roboto,Arial,sans-serif;margin:18px 0 0;padding:18px;background:var(--tint);border-radius:8px}#pret .btn{margin:18px 8px 0 0}:is(#ferme,.bte .nj) h3{font-size:22px}:is(#ferme,.bte .nj) p{margin-top:8px}.piege{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}[hidden]{display:none!important}
+@media(max-width:860px){.ct .in{grid-template-columns:minmax(0,1fr);gap:0}.ct .in>div:first-child{display:contents}.ct form{order:2;margin-top:32px}.suite{order:3;margin-top:24px}}@media(max-width:480px){fieldset{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band ct" id="contact"><div class="in">
   <div><h2>Parlons de votre dossier</h2>
@@ -365,7 +372,8 @@ select{display:block;width:100%;min-height:48px;margin-top:6px;padding:10px 40px
     <div class="suite" data-pour="deb" hidden><h3>Et ensuite ?</h3><ol><li>Votre gestionnaire lit votre message.</li><li>Il consulte le créancier si son accord est nécessaire.</li><li>Vous recevez une réponse écrite.</li></ol></div>
   </div>
   <form id="form" class="bte" novalidate>
-    <div id="saisie">
+    <div class="nj"><h3>Écrivez-nous ou appelez-nous</h3><p>Ce formulaire a besoin de JavaScript, désactivé dans votre navigateur. Écrivez à <a data-mail href="mailto:contact@legarec.fr"><span data-c="mail">contact@legarec.fr</span></a> ou appelez le <a data-tel href="tel:+33187880298"><span data-c="tel">01 87 88 02 98</span></a>.</p></div>
+    <div id="saisie" class="sj">
     <fieldset><legend>Vous êtes</legend>
       <label class="pf" for="p-cre"><input type="radio" name="profil" id="p-cre" checked><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM8 9h8M8 13h8M8 17h5"/></svg><span><b>Créancier</b><small>On me doit de l'argent</small></span></span></label>
       <label class="pf" for="p-deb"><input type="radio" name="profil" id="p-deb"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM2 6l10 8 10-8"/></svg><span><b>Débiteur</b><small>J'ai reçu un courrier</small></span></span></label></fieldset>
@@ -400,7 +408,7 @@ select{display:block;width:100%;min-height:48px;margin-top:6px;padding:10px 40px
 </style>
 <main class="band legal" id="mentions"><div class="in">
   <a href="#accueil">Retour à l'accueil</a><h1>Mentions légales</h1>
-  <dl><dt>Dénomination</dt><dd data-c="societe">Legarec</dd><dt>Forme juridique et capital</dt><dd data-c="forme" class="v"></dd><dt>Siège social</dt><dd data-c="siege" class="v"></dd><dt>Immatriculation</dt><dd data-c="rcs" class="v"></dd><dt>Contact</dt><dd><span data-c="tel">01 87 88 02 98</span><br><span data-c="mail">contact@legarec.fr</span></dd><dt>TVA intracommunautaire</dt><dd data-c="tva" class="v"></dd><dt>Directeur de la publication</dt><dd data-c="directeur" class="v"></dd><dt>Assurance professionnelle</dt><dd data-c="assurance" class="v"></dd><dt>Hébergeur</dt><dd data-c="hebergeur" class="v"></dd><dt data-si="mediateur">Médiateur de la consommation</dt><dd data-si="mediateur" data-c="mediateur" class="v"></dd></dl>
+  <dl><dt>Dénomination</dt><dd data-c="societe">Legarec</dd><dt>Forme juridique et capital</dt><dd data-c="forme" class="v">SARL</dd><dt>Siège social</dt><dd data-c="siege" class="v">42 rue Monge, 75005 Paris</dd><dt>Immatriculation</dt><dd data-c="rcs" class="v">RCS Paris 107 794 018</dd><dt>Contact</dt><dd><span data-c="tel">01 87 88 02 98</span><br><span data-c="mail">contact@legarec.fr</span></dd><dt>TVA intracommunautaire</dt><dd data-c="tva" class="v">FR 71 107 794 018</dd><dt>Directeur de la publication</dt><dd data-c="directeur" class="v">Julien Luchini, gérant</dd><dt>Assurance professionnelle</dt><dd data-c="assurance" class="v"><span class="todo">À compléter</span></dd><dt>Hébergeur</dt><dd data-c="hebergeur" class="v"><span class="todo">À compléter</span></dd><dt data-si="mediateur" hidden>Médiateur de la consommation</dt><dd data-si="mediateur" data-c="mediateur" class="v" hidden><span class="todo">À compléter</span></dd></dl>
   <h2>Nature de l'activité</h2><p>La société exerce une activité de recouvrement amiable de créances pour le compte d'autrui, régie par les articles L. 124-1 et R. 124-1 à R. 124-7 du Code des procédures civiles d'exécution. Elle n'est ni un office de commissaire de justice, ni un cabinet d'avocats, et ne dispose d'aucun pouvoir d'exécution forcée.</p>
   <h2>Propriété intellectuelle</h2><p>Les textes, la marque et les éléments graphiques de ce site ne peuvent être repris sans autorisation.</p>
 </div></main>
@@ -410,7 +418,7 @@ select{display:block;width:100%;min-height:48px;margin-top:6px;padding:10px 40px
   <h2>Formulaire de contact</h2>
   <p>Legarec est responsable du traitement des messages envoyés depuis ce site. Ils servent à répondre à votre demande : à votre initiative si vous souhaitez nous confier un dossier, dans l'intérêt légitime du cabinet à vous répondre dans les autres cas.</p>
   <p>Le formulaire transmet ce que vous y écrivez, quand vous choisissez « Envoyer mon message » : votre nom, votre adresse e-mail, votre message et, si vous les donnez, votre société, votre téléphone et les informations sur le dossier. Votre message est remis à notre messagerie par notre prestataire d'envoi d'e-mails, Resend, puis effacé de notre serveur. Un message qui n'a pas pu partir y reste 30 jours au plus.</p>
-  <p>Durée de conservation dans notre messagerie : <span class="v" data-c="duree"></span></p>
+  <p>Durée de conservation dans notre messagerie : <span class="v" data-c="duree"><span class="todo">À compléter</span></span></p>
   <h2>Dossiers de recouvrement</h2>
   <p>Legarec traite les données des dossiers pour recouvrer à l'amiable les créances que ses clients lui confient. Il agit alors en sous-traitant du créancier, responsable du traitement. Le traitement repose sur l'intérêt légitime du créancier à recouvrer sa créance.</p>
   <p>Ces données sont l'identité, les coordonnées, les factures, les paiements, les échanges et les pièces du dossier. Elles sont transmises par le créancier, ou par vous lors de nos échanges. Pour une entreprise, nous consultons aussi les registres publics. Le détail figure sur la page <a href="https://paiement.legarec.fr/confidentialite">Confidentialité de l'espace de paiement</a>.</p>
@@ -439,7 +447,7 @@ footer h3{color:#fff;font-size:16px;margin-bottom:8px}footer li a{display:inline
 </style>
 <footer><div class="in">
   <div class="pg">
-    <div><a class="lf" href="#accueil" aria-label="Legarec, accueil"><img src="embleme-negatif.png" width="272" height="300" alt=""><span class="nom">LEGAREC</span></a>
+    <div><a class="lf" href="#accueil" aria-label="Legarec, accueil"><img src="embleme-negatif.png" width="272" height="300" loading="lazy" decoding="async" alt=""><span class="nom">LEGAREC</span></a>
       <p class="sl">Faire valoir vos droits,<br>préserver vos relations.</p>
       <p class="ca2">Cabinet de recouvrement amiable à Paris</p>
       <address><span data-c="adresse">42 rue Monge, 75005 Paris</span><span><a data-tel href="tel:+33187880298"><span data-c="tel">01 87 88 02 98</span></a></span><span><a data-mail href="mailto:contact@legarec.fr"><span data-c="mail">contact@legarec.fr</span></a></span></address></div>
@@ -483,7 +491,7 @@ const appel=(chemin,options={})=>fetch(API+chemin,{credentials:'omit',referrerPo
 })();
 const fermer=()=>{$('saisie').hidden=true;$('pret').hidden=true;$('ferme').hidden=false};
 
-/* Menu replié sous 1080 px, et rubrique en cours */
+/* Menu replié sous 1160 px, et rubrique en cours */
 const nav=$('nav'),ouvrirMenu=o=>{nav.classList.toggle('ouvert',o);$('menu').setAttribute('aria-expanded',o)};
 $('menu').addEventListener('click',()=>ouvrirMenu(!nav.classList.contains('ouvert')));
 nav.addEventListener('click',e=>{if(e.target.closest('a'))ouvrirMenu(false)});
