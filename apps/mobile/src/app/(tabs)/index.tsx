@@ -149,10 +149,13 @@ export default function Home() {
                           onPress={href ? () => open(href) : undefined}
                           label={href ? `${item.text}. ${[item.time, item.meta].filter(Boolean).join(', ')}. Ouvrir le dossier` : undefined}
                         >
-                          <Disc icon={FEED[item.kind].icon} tone={FEED[item.kind].tone} size={34} />
-                          <View style={css.grow}>
-                            <Txt>{item.text}</Txt>
-                            <Txt kind="small">{[item.time, item.meta].filter(Boolean).join(' · ')}</Txt>
+                          {/* Side by side whether the line is pressed or only read: a line that is pressed stacks what it holds. */}
+                          <View style={{ flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                            <Disc icon={FEED[item.kind].icon} tone={FEED[item.kind].tone} size={34} />
+                            <View style={css.grow}>
+                              <Txt>{item.text}</Txt>
+                              <Txt kind="small">{[item.time, item.meta].filter(Boolean).join(' · ')}</Txt>
+                            </View>
                           </View>
                         </Row>
                       ))}
