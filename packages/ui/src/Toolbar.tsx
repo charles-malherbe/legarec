@@ -4,7 +4,7 @@ import { Button } from './shadcn/button';
 import { use, useRef, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { AffichageCompact } from './compact';
-import { useEcranApplication } from './EcranApplication';
+import { useEcranApplication, useRechercheDePage } from './EcranApplication';
 import { Icone } from './Icone';
 import { Onglets, type OngletItem } from './Onglets';
 import { useShortcut } from './shortcuts';
@@ -82,6 +82,17 @@ function GroupedFilters({ filters }: { filters: ToolbarFilter[] }) {
   );
 }
 
+/** The words a page is filtered by, once typed in the search of the window, and the cross that forgets them. */
+export function FiltreActif({ query, onClear }: { query: string; onClear: () => void }) {
+  if (!query.trim()) return null;
+  return (
+    <span className={css.scope} data-reset>
+      Recherche : <strong>{query.trim()}</strong>
+      <Bouton label="Effacer la recherche" icon="x" iconOnly variant="ghost" size="xs" onPress={onClear} />
+    </span>
+  );
+}
+
 export function Toolbar({
   label = 'Filtres',
   tabs = [],
@@ -101,6 +112,8 @@ export function Toolbar({
   main,
 }: ToolbarProps) {
   const { setBar, setFigures } = useEcranApplication() ?? {};
+  // In the desktop application, the words are typed in the search of the title bar: no field here.
+  const handed = useRechercheDePage(!noSearch && onQuery ? { label, query, onQuery } : null);
   const input = useRef<HTMLInputElement>(null);
   const compact = use(AffichageCompact);
   const grouped = compact && filters.length >= GROUPED_FROM;
@@ -132,7 +145,8 @@ export function Toolbar({
       {tabs.length > 0 && (
         <Onglets items={tabs.map((tab, index) => ({ ...tab, tip: digitKeys && index < 9 ? `Raccourci : ${index + 1}` : undefined }))} label={tabsLabel} />
       )}
-      {!noSearch && (
+      {handed && <FiltreActif query={query} onClear={() => onQuery?.('')} />}
+      {!noSearch && !handed && (
         <label className={css.search}>
           <Icone icon="search" size={16} />
           <span className={css.hidden}>{placeholder.replace(/…$/, '')}</span>

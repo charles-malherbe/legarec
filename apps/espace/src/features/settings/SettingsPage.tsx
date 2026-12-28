@@ -1,5 +1,19 @@
 import { settingsHub, directs } from '@legarec/contracts';
-import { AffichageCompact, Carte, Alerte, Bouton, Champ, EtatListe, Onglets, PageHeader, Tuile, VoletSections, type IconName } from '@legarec/ui';
+import {
+  AffichageCompact,
+  Carte,
+  Alerte,
+  Bouton,
+  Champ,
+  EtatListe,
+  FiltreActif,
+  Onglets,
+  PageHeader,
+  Tuile,
+  useRechercheDePage,
+  VoletSections,
+  type IconName,
+} from '@legarec/ui';
 import { use, useState, type CSSProperties } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useApi } from '../../app/data';
@@ -14,10 +28,43 @@ const TITLES = {
   firm: {
     title: 'Paramètres du cabinet',
     hub: 'Choisissez un réglage à modifier',
+    // In the desktop application, each family says what it is for, in the same words as the other (28/12/2026).
+    window: 'L’organisation du cabinet : équipe, recouvrement, documents et finances',
   },
   techniques: {
     title: 'Paramètres techniques',
     hub: 'Téléphonie, e-mails, services et sécurité',
+    window: 'Le fonctionnement de l’application : téléphonie, e-mails, services et sécurité',
+  },
+};
+/**
+ * A subject set on both sides: what the firm decides in its settings, how the service is plugged in the technical ones.
+ * Each page says where the other half is, so that nobody looks for it in the wrong family (28/12/2026).
+ */
+const TWINS: Record<'firm' | 'techniques', Record<string, { id: string; text: string; label: string }>> = {
+  firm: {
+    sms: {
+      id: 'smspartner',
+      text: 'Ici, ce que le cabinet décide pour ses SMS : expéditeur, plages et crédits. Le mode des envois est un réglage technique.',
+      label: 'SMS, côté technique',
+    },
+    ia: {
+      id: 'assistant',
+      text: 'Ici, ce que le cabinet décide pour l’assistant : fonctions activées, garde-fous, budget et journal. Le fournisseur, les modèles et les prix sont des réglages techniques.',
+      label: 'Assistant IA, côté technique',
+    },
+  },
+  techniques: {
+    smspartner: {
+      id: 'sms',
+      text: 'Ici, le mode des envois. L’expéditeur, les plages et les crédits se règlent dans les paramètres du cabinet.',
+      label: 'SMS, côté cabinet',
+    },
+    assistant: {
+      id: 'ia',
+      text: 'Ici, le fournisseur, les modèles et les prix. Les fonctions activées, les garde-fous, le budget et le journal se règlent dans les paramètres du cabinet.',
+      label: 'Assistant IA, côté cabinet',
+    },
   },
 };
 
@@ -30,7 +77,12 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
   const { data, error, refetch } = useApi(settingsHub, `/settings/${scope}`, { enabled: !denied });
   const [query, setQuery] = useState('');
   const compact = use(AffichageCompact);
+  // In the desktop application, the sections are looked for from the search of the title bar (28/12/2026).
+  const handed = useRechercheDePage(compact ? { label: 'Filtrer les paramètres', query, onQuery: setQuery } : null);
   const header = TITLES[scope];
+  /** Both families can be opened: the Director and the Developer. */
+  const both = scope === 'techniques' || directs(user.role);
+  const twin = section ? TWINS[scope][section] : undefined;
   if (denied)
     return (
       <>
@@ -61,7 +113,9 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
       )}
       <PageHeader
         title={section ? (current?.title ?? header.title) : header.title}
-        description={section ? (current?.description ?? (data ? header.hub : ' ')) : header.hub}
+        description={section ? (current?.description ?? (data ? header.hub : ' ')) : compact ? header.window : header.hub}
+        // In the application, the overview names its family: nothing else tells the two apart at a glance.
+        titled={compact && !section}
         actions={
           // In the application, the other settings are at the foot of the column.
           compact
@@ -173,6 +227,16 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
                   actionHref="/parametres/roles"
                 />
               )}
+              {compact && twin && both && (
+                <Alerte
+                  tone="neutral"
+                  icon={scope === 'firm' ? 'code' : 'building'}
+                  compact
+                  text={twin.text}
+                  actionLabel={twin.label}
+                  actionHref={`${scope === 'firm' ? '/parametres/techniques' : '/parametres'}/${twin.id}`}
+                />
+              )}
               <SectionBody key={`${scope}/${section}`} scope={scope} id={section} label={current.title} />
             </>
           )}
@@ -181,15 +245,35 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
     </>
   );
   if (!compact || !data) return page;
-  const other =
-    scope === 'techniques'
-      ? { label: 'Paramètres du cabinet', icon: 'building' as const, href: '/parametres' }
-      : { label: 'Paramètres techniques', icon: 'code' as const, href: '/parametres/techniques' };
   return (
     <VoletSections
       label={header.title}
+      // Who can open both sees them as two families, side by side at the head of the column, never as one more section.
+      families={
+        both
+          ? {
+              label: 'Famille de paramètres',
+              items: [
+                { label: 'Cabinet', icon: 'building', href: '/parametres', current: scope === 'firm', hint: `Paramètres du cabinet. ${TITLES.firm.window}.` },
+                {
+                  label: 'Technique',
+                  icon: 'code',
+                  href: '/parametres/techniques',
+                  current: scope === 'techniques',
+                  hint: `Paramètres techniques. ${TITLES.techniques.window}.`,
+                },
+              ],
+            }
+          : undefined
+      }
       shown={section ?? ''}
-      top={<Champ type="search" label="Rechercher un paramètre" hideLabel placeholder="Rechercher…" value={query} onChange={setQuery} />}
+      top={
+        handed ? (
+          query.trim() && <FiltreActif query={query} onClear={() => setQuery('')} />
+        ) : (
+          <Champ type="search" label="Rechercher un paramètre" hideLabel placeholder="Rechercher…" value={query} onChange={setQuery} />
+        )
+      }
       groups={[
         { items: [{ label: 'Vue d’ensemble', icon: 'dashboard', href: base, current: !section }] },
         ...hits.map((item) => ({
@@ -202,7 +286,6 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
             notice: tile.status && (tile.statusTone === 'warning' || tile.statusTone === 'danger') ? tile.status : undefined,
           })),
         })),
-        ...(scope === 'techniques' || directs(user.role) ? [{ items: [other] }] : []),
       ]}
     >
       {page}

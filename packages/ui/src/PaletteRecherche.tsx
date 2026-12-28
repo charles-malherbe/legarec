@@ -11,7 +11,7 @@ import type { IconName } from './icons';
 import css from './PaletteRecherche.module.css';
 
 /** What a result is: the colour of its mark, those of the mockup (debtor, creditor, invoice, page), or its icon. */
-export type SearchHitKind = 'debtor' | 'creditor' | 'invoice' | 'page' | 'action' | 'setting' | 'help';
+export type SearchHitKind = 'debtor' | 'creditor' | 'invoice' | 'page' | 'action' | 'setting' | 'help' | 'filter';
 export interface SearchHit {
   id: string;
   group: string;
@@ -37,7 +37,14 @@ export interface PaletteRechercheProps {
 }
 
 /** Debtors and creditors keep their initials; the other results show what they are. */
-const ICONS: Partial<Record<SearchHitKind, IconName>> = { invoice: 'invoice', page: 'arrow-right', action: 'plus', setting: 'sliders', help: 'help' };
+const ICONS: Partial<Record<SearchHitKind, IconName>> = {
+  invoice: 'invoice',
+  page: 'arrow-right',
+  action: 'plus',
+  setting: 'sliders',
+  help: 'help',
+  filter: 'filter',
+};
 
 /** Lower case and without accents, as the search compares: each character remembers where it comes from in the text. */
 function fold(text: string) {

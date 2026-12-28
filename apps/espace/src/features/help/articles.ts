@@ -286,12 +286,56 @@ export const ARTICLES: Article[] = [
               'Le bouton « Mode sombre » reste en haut de ces pages. Pour les créanciers et les débiteurs, voir [Guide de l’espace créancier](/aide/espace-creancier) et [Questions fréquentes des débiteurs](/aide/espace-debiteur).',
             ],
           },
+          {
+            kind: 'p',
+            text: 'Dans l’application de bureau, ces écrans sont écrits pour la fenêtre, sans en-tête ni pied de page. Une fois connecté, le menu, la barre du haut et la recherche restent en place : l’écran d’erreur prend seulement la place de la page.',
+          },
+          {
+            kind: 'table',
+            head: ['Écran de l’application', 'Quand, et pour repartir'],
+            rows: [
+              [
+                '« Page introuvable » (Erreur 404)',
+                'Adresse qui ne mène à aucun écran, ou dossier archivé. « Retour au tableau de bord », « Rechercher un dossier », « Centre d’aide ».',
+              ],
+              [
+                '« Accès réservé » (Erreur 403)',
+                'Écran réservé à d’autres rôles. « Retour au tableau de bord », « Voir mes droits », « Rôles et permissions ».',
+              ],
+              [
+                '« Cet écran n’a pas pu s’afficher »',
+                'Une erreur a interrompu l’écran ; ce qui était enregistré est conservé. « Réessayer », « Recharger la fenêtre », « Retour au tableau de bord ».',
+              ],
+              [
+                '« Connexion impossible »',
+                'L’ordinateur ne joint pas le service : vérifiez sa connexion à Internet. L’application reprend d’elle-même ; « Réessayer » demande tout de suite.',
+              ],
+              [
+                '« Le service est momentanément indisponible » (Erreur 502, 503 ou 504)',
+                'Le serveur ne répond pas pour l’instant. L’application reprend d’elle-même ; « Réessayer ».',
+              ],
+              ['« Un incident technique est en cours » (Erreur 500)', 'Le service a rencontré une erreur. « Réessayer », « Recharger la fenêtre ».'],
+              ['« Fonction pas encore disponible » (Erreur 501)', 'Le service ne propose pas encore ce qui est demandé ; rien n’a été modifié.'],
+              ['« Trop de demandes à la fois » (Erreur 429)', 'Patientez une minute, puis « Réessayer ».'],
+              [
+                '« Legarec est en maintenance »',
+                'Le message du cabinet, le retour prévu et le temps restant ; l’application redemande d’elle-même à l’heure dite.',
+              ],
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Copier les détails » copie une ligne à coller dans un message au support : la version de l’application, ce qui s’est passé, le numéro de l’erreur et la référence donnée par le service s’il y en a, la date et l’heure. Elle ne contient ni adresse, ni nom, ni donnée d’un dossier.',
+              'Dans la fenêtre d’un dossier ouvert à part, l’écran propose « Fermer la fenêtre » : les autres pages sont dans la fenêtre principale.',
+            ],
+          },
         ],
       },
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
     // « État des services » (13/12/2026), then its summary and its families (13/12/2026).
-    updated: '23/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'application-de-bureau',
@@ -361,10 +405,13 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans le menu de gauche, la page ouverte est sur fond bleu marine : son nom n’est pas répété au-dessus. Menu réduit, c’est son icône ; rubrique repliée, c’est le nom de la rubrique.',
               'Les filtres et les boutons sont réunis dans une barre, qui reste en haut quand vous faites défiler la page.',
+              'Il n’y a qu’un champ de recherche, celui de la barre du haut (Ctrl + K). Il trouve un débiteur, un créancier, une facture, une page, un paramètre ou un article d’aide où que vous soyez. Pour filtrer la liste affichée (un e-mail par son objet, une relance par un nom), tapez les mots puis choisissez la ligne « Dans cette page », par exemple « Filtrer les débiteurs : « dupont » ». Les mots gardés s’affichent dans la barre de la page, avec une croix pour les effacer.',
               'Le nombre de dossiers ou de factures et l’heure de la dernière synchronisation se lisent tout en bas de la fenêtre.',
+              'Le bouton « Statistiques » n’affiche que son icône (un graphique), en haut d’une page comme dans une carte : son nom apparaît au survol, et un clic affiche ou masque les chiffres.',
               'Dans [Échéanciers](/echeanciers), [Contentieux](/contentieux) et [Suivi des courriers](/documents/courriers), cliquez sur une ligne ou une carte : son détail et ses actions s’ouvrent dans un volet, à côté de la liste. La croix ou la touche Échap le ferme. [Créanciers](/creanciers) est un tableau : cliquez sur le titre d’une colonne pour trier.',
               'Dans la fiche d’un débiteur ou d’un créancier, le nom, les boutons et les onglets restent en vue. Pour un débiteur, la carte « Où en est le dossier » garde la prochaine action, les relances et les scores à côté de chaque onglet.',
-              'Dans [Paramètres](/parametres), [Mon compte](/compte), les [notifications](/notifications) et l’aide, une colonne garde toutes les sections à côté de la page : un clic suffit pour passer de l’une à l’autre. Le champ en haut de la colonne cherche un paramètre ou un article ; un point orange signale un réglage à compléter. Dans une petite fenêtre, il ne reste que les icônes.',
+              'Dans [Paramètres](/parametres), [Mon compte](/compte), les [notifications](/notifications) et l’aide, une colonne garde toutes les sections à côté de la page : un clic suffit pour passer de l’une à l’autre. Pour chercher un paramètre ou un article, utilisez la recherche de la barre du haut ; un point orange signale un réglage à compléter. Dans une petite fenêtre, il ne reste que les icônes.',
+              'Dans [Paramètres](/parametres), le Directeur et le Développeur voient en tête de la colonne deux familles, « Cabinet » et « Technique » : la première règle l’organisation du cabinet (équipe, recouvrement, documents, finances), la seconde le fonctionnement de l’application (téléphonie, e-mails, services, sécurité). Un clic passe de l’une à l’autre, et la vue d’ensemble porte le nom de la famille affichée. Quand un sujet se règle des deux côtés (SMS, Assistant IA), chaque page dit ce qu’elle règle et mène à l’autre : « SMS, côté technique », « SMS, côté cabinet ».',
             ],
           },
         ],
@@ -471,7 +518,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Dans [Débiteurs](/debiteurs), un clic sur une ligne montre le dossier à droite ; un double-clic l’ouvre. Le bouton en haut du volet, ou le clic droit sur la ligne, l’ouvre dans sa propre fenêtre. Avec un texte très agrandi, le volet n’a plus la place : un clic ouvre le dossier, et le menu s’ouvre par le bouton à gauche du logo.',
+              'Dans [Débiteurs](/debiteurs), la liste est celle d’un logiciel : une ligne par débiteur, des titres de colonnes qui restent visibles, et autant de colonnes que la fenêtre peut en montrer (dans une fenêtre étroite, l’identifiant et les factures passent sous le nom). Un clic sur une ligne montre le dossier à droite ; un double-clic ou « Ouvrir le dossier » l’ouvre. Le bouton en haut du volet, ou le clic droit sur la ligne, l’ouvre dans sa propre fenêtre. Avec un texte très agrandi, le volet n’a plus la place : un clic ouvre le dossier, et le menu s’ouvre par le bouton à gauche du logo.',
+              'Au clavier, dans cette liste : ↑ et ↓ passent d’un débiteur à l’autre, Début et Fin vont au premier et au dernier, Entrée ouvre le dossier, Espace coche la ligne, Ctrl + A coche toutes celles sur lesquelles vous pouvez agir et Échap les décoche. Un clic sur le titre « Débiteur », « Montant dû », « Retard » ou « Score de risque » trie la liste ; un troisième clic rend l’ordre d’origine. La liste montre tous les débiteurs trouvés, sans pages ; au-delà de 500, précisez les filtres ou la recherche.',
               'E-mails, SMS, appels, courriers et modèles remplissent la fenêtre : chaque volet défile seul, et la conversation ou l’aperçu reste visible.',
               'Dans [Contentieux](/contentieux), le suivi du dossier choisi s’affiche à droite quand la fenêtre est assez large, sinon sous le tableau.',
               'Ce qui attend tient sur une ligne en haut de la page : son bouton l’ouvre, « Masquer » le referme. À partir de trois filtres, ils sont réunis sous « Filtres ».',
@@ -3103,6 +3151,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : le bouton « Voir mon profil », en haut à droite à côté de votre nom, mène à votre profil ; la section « Affichage » choisit le thème. Sécurité et connexion, Notifications et Préférences sont des onglets de Mon compte. Paramètres s’ouvre depuis le menu de gauche.',
           },
+          {
+            kind: 'p',
+            text: 'Dans l’application Windows ou Mac, Mon compte n’a pas d’onglets : une colonne à gauche rappelle qui est connecté, puis range les mêmes sections sous « Moi » (Profil, Activité), « Sécurité » (Sécurité et connexion, Coffre), « Réglages » (Notifications, Préférences) et « Cabinet » (Kit média). Un point orange à côté de « Sécurité et connexion » signale une double authentification à activer. À droite, sous le nom de la section, des boutons mènent à chacune de ses parties (« Mot de passe », « Double authentification », « Sessions actives »…). Ctrl + , ouvre les Préférences.',
+          },
         ],
       },
       {
@@ -3168,7 +3220,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: '26/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'roles-et-permissions',
@@ -3613,6 +3665,19 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'application-de-bureau',
+        title: 'Dans l’application Windows ou Mac',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Dans [Débiteurs](/debiteurs), choisissez un débiteur : sa « Synthèse du dossier » rédigée par l’IA s’affiche dans le volet de droite, sous « Dernier échange », quand le dossier en a une. Elle se lit avant un appel, sans ouvrir le dossier. « Régénérer » et « Signaler une erreur » restent sur le dossier, par « Ouvrir le dossier ».',
+              'Après « Résumer » sur un appel terminé, vous pouvez passer à autre chose : quand le résumé est prêt et que la fenêtre de Legarec n’est pas au premier plan, une notification de l’ordinateur « Assistant IA » vous le dit. Elle ne nomme aucun débiteur, suit « Ne pas déranger », et rien n’est appliqué : la proposition attend votre validation dans [Appels](/appels).',
+            ],
+          },
+        ],
+      },
+      {
         id: 'fonctions',
         title: 'Les fonctions',
         blocks: [
@@ -3660,7 +3725,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
-    updated: '24/12/2026',
+    updated: '28/12/2026',
   },
   // Espaces externes
   {

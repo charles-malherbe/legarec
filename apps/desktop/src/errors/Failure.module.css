@@ -1,0 +1,172 @@
+/* What went wrong, in the window of the application (28/12/2026): in the middle of the page under the bars, as a software
+   shows a folder it could not open, or on the navy of the sign-in while nobody is known to be there. */
+.pane {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4) 0;
+  overflow: auto;
+}
+/* Without the frame: the card of the sign-in and lock screens, as wide as theirs. */
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--card);
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-8);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.block {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 32rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+}
+.icon {
+  width: var(--sp-12);
+  height: var(--sp-12);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-full);
+  background: var(--bleu-pale);
+  color: var(--marine-text);
+}
+.icon[data-tone='warning'] {
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+.icon[data-tone='danger'] {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.icon[data-tone='neutral'] {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+/* The answer of the service, for whoever helps: small, above what happened in plain words. */
+.code {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+.title {
+  margin: 0;
+  font-size: var(--fs-xl);
+  line-height: 1.25;
+  outline: none;
+}
+.text {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-1) var(--sp-4);
+}
+.foot {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.foot p {
+  margin: 0;
+}
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1) var(--sp-3);
+}
+/* The number of the request can be selected and copied by hand too. */
+.details code {
+  font-family: var(--font-mono);
+  color: var(--text-2);
+  user-select: all;
+  -webkit-user-select: all;
+}
+/* Said to screen readers, the button already shows it. */
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Maintenance: what the firm wrote, and when the service comes back. */
+.message {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  text-align: start;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.message span {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-3);
+}
+.message p {
+  margin: 0;
+  line-height: 1.5;
+}
+.back {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1) var(--sp-2);
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+.back span {
+  font-weight: 400;
+  color: var(--text-3);
+}
+.since {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}

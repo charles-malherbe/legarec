@@ -8,6 +8,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../../packages/ui/src/testing';
+import { AccountWindow } from '../account/AccountWindow';
+import { DebtorsWindow } from '../debtors/DebtorsWindow';
 import { DesktopFrame } from '../frame/DesktopFrame';
 import { forgetNative } from '../testing/native';
 
@@ -24,7 +26,7 @@ const open = (path: string, account = 'ad') => {
   setAccount(account);
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <HostContext value={{ Frame: DesktopFrame, quiet: true }}>
+      <HostContext value={{ Frame: DesktopFrame, Debtors: DebtorsWindow, Account: AccountWindow, quiet: true }}>
         <AffichageCompact value>
           <App />
         </AffichageCompact>
@@ -32,13 +34,20 @@ const open = (path: string, account = 'ad') => {
     </MemoryRouter>,
   ).container;
 };
+/** The window has one search field, in its title bar (28/12/2026): typed there, the words are kept for the page shown. */
+const filterPage = async (words: string, offer: RegExp) => {
+  await userEvent.click(screen.getByRole('button', { name: /Rechercher dans Legarec/u }));
+  await userEvent.type(screen.getByRole('combobox', { name: 'Rechercher dans Legarec' }), words);
+  await userEvent.click(await screen.findByRole('option', { name: offer }));
+};
 const column = async (name: string) => within(await screen.findByRole('navigation', { name }, { timeout: 5000 }));
 
 describe('the sections of a page beside it, in the application', () => {
   it('goes from one setting to another without coming back to the list', async () => {
     const container = open('/parametres');
     const nav = await column('Paramètres du cabinet');
-    const links = nav.getAllByRole('link');
+    // After the two families, the sections.
+    const links = nav.getAllByRole('link').slice(2);
     expect(links[0]).toHaveAttribute('aria-current', 'page');
     const [, first, second] = links;
     await userEvent.click(first!);
@@ -55,10 +64,43 @@ describe('the sections of a page beside it, in the application', () => {
     open('/parametres');
     const nav = await column('Paramètres du cabinet');
     const before = nav.getAllByRole('link').length;
-    await userEvent.type(nav.getByRole('searchbox', { name: 'Rechercher un paramètre' }), 'logo');
+    // No field of its own in the column: the search of the window filters the sections.
+    expect(nav.queryByRole('searchbox')).toBeNull();
+    await filterPage('logo', /Filtrer les paramètres : « logo »/u);
     expect(nav.getAllByRole('link').length).toBeLessThan(before);
-    await userEvent.click(nav.getByRole('link', { name: 'Paramètres techniques' }));
-    expect(await screen.findByRole('navigation', { name: 'Paramètres techniques' })).toBeVisible();
+    expect(nav.getByText('logo')).toBeVisible();
+    await userEvent.click(nav.getByRole('button', { name: 'Effacer la recherche' }));
+    expect(nav.getAllByRole('link')).toHaveLength(before);
+    // The two families are a switch at the head of the column (28/12/2026), not one more section after the last one.
+    const families = within(nav.getByRole('group', { name: 'Famille de paramètres' }));
+    expect(families.getByRole('link', { name: 'Cabinet' })).toHaveAttribute('aria-current', 'true');
+    expect(families.getByRole('link', { name: 'Technique' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('heading', { level: 1, name: 'Paramètres du cabinet' })).toBeVisible();
+    await userEvent.click(families.getByRole('link', { name: 'Technique' }));
+    const technical = within(await screen.findByRole('navigation', { name: 'Paramètres techniques' }));
+    expect(within(technical.getByRole('group', { name: 'Famille de paramètres' })).getByRole('link', { name: 'Technique' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Paramètres techniques' })).toBeVisible();
+    expect(technical.queryByRole('link', { name: 'Paramètres du cabinet' })).toBeNull();
+  });
+
+  it('says where the other half of a subject set on both sides is', async () => {
+    open('/parametres/sms');
+    await column('Paramètres du cabinet');
+    const link = await screen.findByRole('link', { name: 'SMS, côté technique' });
+    expect(screen.getByText(/Le mode des envois est un réglage technique/u)).toBeVisible();
+    await userEvent.click(link);
+    await column('Paramètres techniques');
+    expect(await screen.findByRole('link', { name: 'SMS, côté cabinet' })).toHaveAttribute('href', '/parametres/sms');
+  });
+
+  it('shows one family only to who cannot open the technical settings', async () => {
+    open('/parametres', 'cl');
+    const nav = await column('Paramètres du cabinet');
+    expect(nav.queryByRole('group', { name: 'Famille de paramètres' })).toBeNull();
+    expect(nav.queryByRole('link', { name: /Technique/u })).toBeNull();
   });
 
   it('keeps the sections of the account beside it', async () => {
@@ -77,7 +119,8 @@ describe('the sections of a page beside it, in the application', () => {
     await userEvent.click(nav.getByRole('link', { name: 'Facturation' }));
     const list = await screen.findByRole('heading', { level: 2, name: 'Facturation' });
     expect(list).toBeVisible();
-    await userEvent.type(nav.getByRole('searchbox'), 'zzzz');
+    expect(nav.queryByRole('searchbox')).toBeNull();
+    await filterPage('zzzz', /Chercher dans tous les articles : « zzzz »/u);
     expect(await screen.findByText('Aucun article ne correspond')).toBeVisible();
     // What was looked for goes with the request.
     await userEvent.click(screen.getByRole('button', { name: 'Contacter le support' }));
@@ -105,5 +148,21 @@ describe('the sections of a page beside it, in the application', () => {
     expect(all).not.toHaveAttribute('aria-current');
     expect(screen.getAllByRole('button', { name: /^Marquer comme (non )?lue/u }).length).toBeLessThan(before);
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('has one search field for the whole window: a list is filtered from the title bar (28/12/2026)', async () => {
+    open('/debiteurs', 'cl');
+    const bar = within(await screen.findByRole('toolbar', { name: 'Filtrer les débiteurs' }, { timeout: 5000 }));
+    await screen.findByRole('link', { name: 'Bâtiplus SAS' });
+    expect(bar.queryByRole('searchbox')).toBeNull();
+    const before = screen.getAllByRole('row').length;
+    await filterPage('bati', /Filtrer les débiteurs : « bati »/u);
+    // The words are kept for the page, said in its bar with a cross that forgets them.
+    expect(await bar.findByText('bati')).toBeVisible();
+    await vi.waitFor(() => expect(screen.getAllByRole('row').length).toBeLessThan(before));
+    expect(screen.getByRole('link', { name: 'Bâtiplus SAS' })).toBeVisible();
+    await userEvent.click(bar.getByRole('button', { name: 'Effacer la recherche' }));
+    await vi.waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(before));
+    expect(bar.queryByText('bati')).toBeNull();
   });
 });

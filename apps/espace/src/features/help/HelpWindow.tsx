@@ -1,4 +1,4 @@
-import { Badge, Carte, Champ, ElementListe, EtatListe, Icone, ListeElements, PageHeader, VoletSections } from '@legarec/ui';
+import { Badge, Carte, Champ, ElementListe, EtatListe, FiltreActif, Icone, ListeElements, PageHeader, useRechercheDePage, VoletSections } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { matches } from '../../shared/listState';
@@ -45,6 +45,8 @@ export function ArticleList({ title, items }: { title: string; items: Article[] 
  */
 export function HelpWindow({ article, children }: { article?: Article; children?: ReactNode }) {
   const [query, setQuery] = useState('');
+  // The articles are looked for from the search of the title bar (28/12/2026): no second field in the column.
+  const handed = useRechercheDePage({ label: 'Chercher dans tous les articles', query, onQuery: setQuery });
   const [message, setMessage] = useState('');
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -69,7 +71,13 @@ export function HelpWindow({ article, children }: { article?: Article; children?
       <VoletSections
         label="Thèmes de l’aide"
         shown={searching ? 'recherche' : (article?.slug ?? view ?? theme ?? '')}
-        top={<Champ type="search" label="Rechercher dans l’aide" hideLabel placeholder="Rechercher…" value={query} onChange={setQuery} />}
+        top={
+          handed ? (
+            query.trim() && <FiltreActif query={query} onClear={() => setQuery('')} />
+          ) : (
+            <Champ type="search" label="Rechercher dans l’aide" hideLabel placeholder="Rechercher…" value={query} onChange={setQuery} />
+          )
+        }
         groups={[
           {
             items: [{ label: 'Articles les plus consultés', icon: 'pin', href: '/aide', current: !searching && !theme && !view, onPress: leave }],

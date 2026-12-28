@@ -3,11 +3,14 @@ import { HostContext, type PortalHost } from '@legarec/espace/src/app/host';
 import { AffichageCompact } from '@legarec/ui';
 import { useMemo } from 'react';
 import { BrowserRouter } from 'react-router';
-import { CasePane } from '../frame/CasePane';
+import { AccountWindow } from '../account/AccountWindow';
+import { aiReady } from '../ai/ready';
+import { DebtorsWindow } from '../debtors/DebtorsWindow';
+import { CaseFailure, Failure } from '../errors/Failure';
+import { MaintenanceWindow } from '../errors/MaintenanceWindow';
 import { CaseFrame, DesktopFrame } from '../frame/DesktopFrame';
 import frame from '../frame/Frame.module.css';
 import { WindowControls } from '../frame/WindowControls';
-import { hasCasePane } from '../frame/pane';
 import { AboutContext, useAbout } from '../frame/about';
 import { LockFigures } from '../frame/LockFigures';
 import { LockSettings } from '../frame/LockSettings';
@@ -26,9 +29,13 @@ export function PortalWindow({ about, detached }: { about: About; detached: bool
     () => ({
       Frame: detached ? CaseFrame : DesktopFrame,
       pageClassName: frame.page,
-      ...(detached ? {} : { CasePane, hasCasePane, OwnMailbox, LockFigures, LockSettings, NoticeSettings }),
+      ...(detached ? {} : { Debtors: DebtorsWindow, Account: AccountWindow, OwnMailbox, LockFigures, LockSettings, NoticeSettings }),
       ownUnread,
       lockAfter,
+      // What goes wrong is said by screens of the application, in its window (28/12/2026).
+      aiReady,
+      Failure: detached ? CaseFailure : Failure,
+      Maintenance: MaintenanceWindow,
       ownIncomingCall: true,
       // The native side says what has just come, by a banner of the system or a card (notices.rs).
       quiet: true,

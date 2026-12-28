@@ -212,3 +212,55 @@ Une version installée avant la clé ne se met pas à jour seule : chaque poste 
 - `VoletDetail` (`packages/ui`) : une liste et ce qui y est choisi, chacun avec son défilement ; sous 56 rem, le volet passe par-dessus la droite de la liste. Pages : Contentieux, Échéanciers (liste et calendrier), Suivi des courriers (`LetterPane`). Il remplace `SidePane`, l'ancien volet du cadre, que seul Contentieux utilisait.
 - Créanciers : un tableau (`CreditorTable`) à la place des cartes de l'application web.
 - Fiches débiteur et créancier : `layout.file` et `layout.filePanes` avec `data-panes="any"`. `CaseSituation` reprend dans le volet ce que l'en-tête de l'application web dit sous le nom.
+
+## Écrans d'erreur (28/12/2026)
+Demande de l'utilisateur : « Réécrire pour Tauri v2 […] page erreur 501 404 », puis « Récrire en partant de zéro ». Les écrans d'erreur de l'application ne sont plus les pages du web : ils sont écrits dans `apps/desktop/src/errors/`, pour la fenêtre. L'application web garde `PageErreur` et `PageMaintenance` à l'identique.
+- **`cases.ts`** : ce qui s'est passé, lu dans ce qui a échoué. Réponse de l'API (`ApiError`) : 403 « Accès réservé », 404 « Page introuvable », 429 « Trop de demandes à la fois », 500 « Un incident technique est en cours », 501 « Fonction pas encore disponible », 502, 503 et 504 « Le service est momentanément indisponible ». Demande qui n'a pas quitté l'ordinateur (`TypeError`, comme `transport.ts` le lève) : « Connexion impossible ». Écran qui casse à l'affichage : « Cet écran n'a pas pu s'afficher ». « Erreur NNN » n'est écrit que si le service a vraiment répondu ce numéro.
+- **`Failure.tsx`**, deux places. Dans le cadre (`framed`) : le menu, les barres et la recherche restent, l'écran prend la place de la page, sans carte, sans en-tête ni pied de page. Hors du cadre (session non vérifiée) : sur le marine de la connexion (`CadreMarine`), avec les seules actions qui ne demandent pas d'être connecté. Dans la fenêtre d'un dossier (`CaseFailure`) : « Fermer la fenêtre ».
+- **« Copier les détails »** : une ligne pour le support (version, titre, numéro de l'erreur, référence de l'API, date et heure). Ni adresse, ni nom, ni donnée d'un dossier.
+- **`MaintenanceWindow.tsx`** : la maintenance sur le même marine, avec le message du cabinet, le retour prévu et le temps restant (« dans 25 min »), sans compte à rebours ; l'application redemande une fois, d'elle-même, à l'heure dite.
+- **Branchement** par l'hôte seulement (`PortalHost.Failure`, `PortalHost.Maintenance`, `apps/espace/src/app/host.tsx`) : `ErrorScreen` (`features/error/ErrorPage.tsx`) rend l'écran de l'hôte s'il en donne un, sinon `PageErreur`. Avec un hôte, le cadre de l'espace entoure aussi une adresse inconnue (route `*` dans le Shell) et un écran qui casse (`ErrorBoundary framed` autour de la page) ; dans un navigateur, ni l'un ni l'autre ne change.
+- **Essayer** : `/erreur-demo?code=403`, `404`, `429`, `500`, `501`, `502`, `503`, `504`, `session` ou `reseau`.
+
+## Un seul champ de recherche (28/12/2026)
+Demande de l'utilisateur : le champ de la barre du haut rend celui des pages inutile. Dans l'application, aucune page ne dessine de champ de recherche.
+- **`useRechercheDePage`** (`packages/ui/src/EcranApplication.tsx`) : une page qui filtre sa liste par des mots les confie à la fenêtre (`EcranApplication onSearch`) ; le crochet répond vrai quand la fenêtre les a pris, toujours faux dans un navigateur. `Toolbar` l'appelle pour toute barre qui a `onQuery` ; les colonnes de `SettingsPage` et de `HelpWindow` aussi.
+- **`usePageSearch`** (`apps/desktop/src/frame/DesktopFrame.tsx`) : ajoute aux résultats de la recherche de la fenêtre, en dernier, une ligne par recherche de page (groupe « Dans cette page », sorte `filter`) ; la choisir appelle `onQuery` de la page. En dernier, pour qu'Entrée ouvre toujours le premier dossier trouvé ; seule quand rien d'autre ne correspond.
+- **`FiltreActif`** (`Toolbar.tsx`) : les mots gardés, avec la croix « Effacer la recherche ».
+- Non concernés : les champs d'une carte ou d'un dialogue, qui filtrent une liste courte sur place.
+
+## Paramètres : deux familles (28/12/2026)
+Dans la fenêtre, `SettingsPage` donne à `VoletSections` ses `families` (« Cabinet », « Technique ») : un sélecteur en tête de colonne, pour le Directeur et le Développeur, à la place du lien de bas de colonne. La vue d'ensemble est titrée (`titled`) et décrite par `TITLES[scope].window`. `TWINS` relie les sections réglées des deux côtés (`sms` et `smspartner`, `ia` et `assistant`) par une ligne qui dit ce que la page règle et mène à l'autre. Le catalogue (`settingsCatalogue.ts`) et les droits ne changent pas.
+
+## Liste des débiteurs (28/12/2026)
+Demande de l'utilisateur : « Réécrire la page liste des débiteurs pour Tauri v2 en partant de zéro ». La page de l'application n'est plus celle du web avec des cas particuliers : elle est écrite dans `apps/desktop/src/debtors/` et donnée à l'espace par l'hôte (`PortalHost.Debtors`, à la place de `CasePane` et `hasCasePane`). L'application web garde `features/cases/CasesPage.tsx`, débarrassée de ses branches pour le bureau.
+
+- `DebtorsWindow.tsx` : la page. Barre de la page (`PageHeader`, `Toolbar`) avec les statuts, les filtres et les actions, la liste, le dossier choisi à côté, les actions groupées.
+- `DebtorList.tsx` et `.module.css` : la liste. Un vrai `<table>`, une ligne par débiteur (40 px), titres qui restent en vue, défilement propre, pied avec le nombre de débiteurs. Les colonnes se retirent par requêtes de conteneur quand la place manque (prochaine action, score de risque, factures, identifiant, puis suivi et retard) ; sous 60 rem, l'identifiant et les factures passent sous le nom. Le nom garde 12 rem au moins.
+- `rows.ts` : tri (`sorted`, `nextSort`) et déplacement au clavier (`moved`), sans React.
+- `DebtorPane.tsx` : le dossier choisi (ancien `frame/CasePane.tsx`), avec le score de risque, ce qui manque à la fiche et « Ouvrir le dossier ».
+
+**Règles partagées avec le web** : `apps/espace/src/features/cases/caseList.tsx` porte ce que les deux pages ont en commun, pour qu'aucune règle ne soit écrite deux fois : onglets et filtres, droits (`useCaseRoles`), recherche (`useCaseSearch`, la recherche part dans le corps de la requête, jamais dans l'adresse), chiffres du portefeuille (`portfolioFigures`) et actions groupées (`GroupActions` : relance, contentieux, attribution, avec leurs confirmations).
+
+**Clavier** : une seule ligne est atteinte par Tab (la ligne choisie) ; ↑ ↓ Page préc. Page suiv. Début Fin déplacent le choix, Entrée ouvre, Espace coche, Ctrl + A coche tout ce sur quoi le rôle peut agir, Échap décoche. Le nom reste un lien vers `/debiteurs/:id` : le clic droit du système trouve ainsi le dossier (`native/feel.ts`).
+
+**Pas de pages** : l'API rend jusqu'à 500 dossiers d'un coup et ignore `page` et `size` ; la liste les montre tous et le pied dit quand `total` dépasse ce qui est montré. Le tri par colonne se fait sur les lignes reçues.
+
+## Mon compte (28/12/2026)
+Demande de l'utilisateur : « Réécrire la partie accéder à mon compte et sous page ». La page de l'application est la sienne : `apps/desktop/src/account/AccountWindow.tsx`, donnée par l'hôte (`PortalHost.Account`). L'application web garde `features/account/AccountPage.tsx` et ses onglets, sans branche pour le bureau.
+
+- En tête de colonne : qui est connecté (initiales, nom, rôle). L'en-tête de page ne le répète pas.
+- Sections rangées par sujet, avec leurs noms validés : « Moi » (Profil, Activité), « Sécurité » (Sécurité et connexion, Coffre), « Réglages » (Notifications, Préférences), « Cabinet » (Kit média). La section reste dans l'adresse (`?onglet=`).
+- Point orange sur « Sécurité et connexion » tant que la double authentification n'est pas activée.
+- À droite : le nom de la section, une phrase sur ce qu'elle contient, puis « Dans cette section » : un bouton par partie quand il y en a plus de deux (`useParts` lit les titres des cartes une fois dessinées, pour ne pas les écrire deux fois).
+- Le contenu de chaque section (`AccountSection`) vient de l'application web : mot de passe, double authentification, sessions, coffre, notifications, préférences et kit média gardent une seule écriture de leurs règles. Largeur limitée à 60 rem, comme une fenêtre de réglages.
+- Le menu du compte n'est pas changé : la décision du 13/12/2026 en a retiré les liens vers les sections.
+
+## Assistant IA (28/12/2026)
+Demande de l'utilisateur : « Améliorer IA dans application Tauri v2 ». Deux apports propres à l'application, sans nouvelle route ni nouvel appel au fournisseur, et sans rien appliquer à la place d'une personne (`docs/ia.md`) :
+
+- **Synthèse du dossier dans le volet du débiteur choisi** (`debtors/DebtorPane.tsx`) : le volet lit déjà `/cases/:id` pour le dossier choisi ; quand il porte une synthèse (`aiSummary`), elle est montrée par `SuggestionIA` (« Rédigé par l’IA, à vérifier avant de s’y fier. »), en lecture seule. « Régénérer » et « Signaler une erreur » restent sur le dossier.
+- **Notification quand le résumé d'un appel est prêt** (`ai/ready.ts`, `PortalHost.aiReady`) : `QualificationPanel` prévient l'hôte quand le résumé demandé par « Résumer » arrive ; l'application envoie une notification de l'ordinateur « Assistant IA » seulement si sa fenêtre n'est pas au premier plan. Le texte ne nomme aucun débiteur. L'application web ne donne pas `aiReady` : rien n'y change.
+
+Pistes non faites, à décider : la même notification pour le rapport rédigé au créancier et pour la synthèse régénérée ; les propositions en attente dans la barre d'état.
+

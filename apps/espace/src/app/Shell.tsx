@@ -44,7 +44,7 @@ import { loadOtherPages } from './lazyPage';
 
 import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from './session';
 import { useNewNotifications } from './useNewNotifications';
-import { AccessDenied } from '../features/error/ErrorPage';
+import { AccessDenied, ErrorBoundary, LostContext } from '../features/error/ErrorPage';
 import { IncomingCall } from '../features/calls/IncomingCall';
 
 /** The counters of the menu and the notifications, read again while the tab is in front (11/12/2026). */
@@ -255,7 +255,7 @@ export function Shell() {
   const scope = useCreditorScope();
   const updatePreferences = useUpdatePreferences();
   const online = useOnline();
-  const { Frame, pageClassName, ownIncomingCall, quiet, lockAfter } = use(HostContext);
+  const { Frame, pageClassName, ownIncomingCall, quiet, lockAfter, Failure } = use(HostContext);
   // The first page first (19/12/2026); the others are fetched two seconds later, in production only.
   useEffect(() => {
     if (!import.meta.env.PROD) return;
@@ -411,9 +411,10 @@ export function Shell() {
   const active =
     [...items, '/parametres'].filter((href) => href === pathname || (href !== '/' && pathname.startsWith(`${href}/`))).sort((a, b) => b.length - a.length)[0] ??
     '';
-  const found = TRAILS.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))?.[1] ?? [
-    { label: 'Legarec' },
-  ];
+  // An address that leads nowhere is not the dashboard: the bar says what the screen says.
+  const [lost, setLost] = useState(false);
+  const found = (lost ? [{ label: 'Page introuvable' }] : undefined) ??
+    TRAILS.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))?.[1] ?? [{ label: 'Legarec' }];
   // A settings section names itself (« Règles et validations ») instead of « Détail ».
   const trail = found.at(-1)?.label === 'Détail' ? [...found.slice(0, -1), { label: sectionTitle(pathname) ?? 'Détail' }] : found;
   // Breadcrumb of a file, read from the same answer as the page.
@@ -563,9 +564,20 @@ export function Shell() {
           <BandeauMaintenance />
           {/* The technical settings show their own refusal, with the wording of the mockup. */}
           {canOpen(pathname, user) || pathname.startsWith('/parametres/techniques') ? (
-            <Suspense fallback={<ChargementDePage />}>
-              <Outlet />
-            </Suspense>
+            Failure ? (
+              // In the application, a screen that fails is said in its place: the menu and the bars stay (28/12/2026).
+              <ErrorBoundary framed>
+                <Suspense fallback={<ChargementDePage />}>
+                  <LostContext value={setLost}>
+                    <Outlet />
+                  </LostContext>
+                </Suspense>
+              </ErrorBoundary>
+            ) : (
+              <Suspense fallback={<ChargementDePage />}>
+                <Outlet />
+              </Suspense>
+            )
           ) : (
             <AccessDenied />
           )}
