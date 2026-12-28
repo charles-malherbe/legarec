@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useChange } from '../../lib/data';
+import { Choices } from '../../ui/Choices';
 import { Sheet, useConfirm, useToast } from '../../ui/feedback';
 import { Badge, Button, Card, css, Icon, Row, Txt } from '../../ui/kit';
 import { caseOf } from './shared';
@@ -89,26 +90,27 @@ function ContactActions(props: { caseId: string; contact: Contact; dial: (phone:
   };
   return (
     <Sheet title={written(contact)} description={contact.label} busy={busy} onClose={onClose}>
-      <Button
-        label={phone ? 'Appeler' : 'Écrire avec l’application du téléphone'}
+      <Choices
         disabled={busy}
-        onPress={() => {
-          onClose();
-          if (phone) dial(contact.value);
-          else void Linking.openURL(`mailto:${contact.value}`);
-        }}
-      />
-      {!contact.primary && (
-        <Button look="secondary" disabled={busy} label="Définir par défaut" onPress={() => void patch({ primary: true }, 'Contact par défaut modifié.')} />
-      )}
-      {!contact.verified && (
-        <Button look="secondary" disabled={busy} label="Marquer vérifié" onPress={() => void patch({ status: 'VERIFIED' }, 'Contact vérifié.')} />
-      )}
-      <Button
-        look="danger"
-        disabled={busy}
-        label="Marquer invalide"
-        onPress={() => void patch({ status: 'INVALID', primary: false }, 'Contact marqué invalide : il ne sert plus aux relances.')}
+        items={[
+          {
+            label: phone ? 'Appeler' : 'Écrire avec l’application du téléphone',
+            icon: phone ? 'phone' : 'mail',
+            onPress: () => {
+              onClose();
+              if (phone) dial(contact.value);
+              else void Linking.openURL(`mailto:${contact.value}`);
+            },
+          },
+          !contact.primary && { label: 'Définir par défaut', icon: 'pin', onPress: () => void patch({ primary: true }, 'Contact par défaut modifié.') },
+          !contact.verified && { label: 'Marquer vérifié', icon: 'check', onPress: () => void patch({ status: 'VERIFIED' }, 'Contact vérifié.') },
+          {
+            label: 'Marquer invalide',
+            icon: 'close',
+            danger: true,
+            onPress: () => void patch({ status: 'INVALID', primary: false }, 'Contact marqué invalide : il ne sert plus aux relances.'),
+          },
+        ]}
       />
     </Sheet>
   );

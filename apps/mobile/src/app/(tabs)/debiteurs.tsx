@@ -13,6 +13,7 @@ import { openFile } from '../../lib/files';
 import { counted } from '../../lib/groups';
 import { useUser } from '../../lib/session';
 import { useDebounced } from '../../lib/useDebounced';
+import { Choices } from '../../ui/Choices';
 import { failureText, Sheet, useToast } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
 import { Badge, Button, Chips, CARD_PADDING, css, Icon, SearchField, Txt } from '../../ui/kit';
@@ -222,61 +223,63 @@ export default function Cases() {
       )}
       {panel === 'more' && (
         <Sheet title="Débiteurs" onClose={() => setPanel(null)}>
-          {validates && <Button label="Nouveau débiteur" onPress={() => go('/debiteurs/nouveau')} />}
-          {groups && <Button look="secondary" label="Importer des factures" onPress={() => go('/debiteurs/import')} />}
-          {(groups || mayAssign) && (
-            <Button
-              look="secondary"
-              label="Sélectionner des dossiers"
-              onPress={() => {
-                setPanel(null);
-                setSelected([]);
-              }}
-            />
-          )}
-          <Button look="secondary" label="Exporter en Excel" onPress={() => void exportList('xlsx')} />
-          <Button look="secondary" label="Exporter en CSV" onPress={() => void exportList('csv')} />
+          <Choices
+            items={[
+              validates && { label: 'Nouveau débiteur', icon: 'plus', onPress: () => go('/debiteurs/nouveau') },
+              groups && { label: 'Importer des factures', icon: 'upload', onPress: () => go('/debiteurs/import') },
+              (groups || mayAssign) && {
+                label: 'Sélectionner des dossiers',
+                icon: 'list',
+                onPress: () => {
+                  setPanel(null);
+                  setSelected([]);
+                },
+              },
+              { label: 'Exporter en Excel', icon: 'download', onPress: () => void exportList('xlsx') },
+              { label: 'Exporter en CSV', icon: 'file', onPress: () => void exportList('csv') },
+            ]}
+          />
           <Txt kind="small">L’export reprend toute la liste, avec la recherche et les filtres en cours.</Txt>
         </Sheet>
       )}
       {panel === 'group' && (
         <Sheet title={counted(chosen.length, 'dossier')} description={euros(group.total)} onClose={() => setPanel(null)}>
-          {groups && (
-            <Button
-              look="secondary"
-              label="Envoyer une relance"
-              onPress={() => {
-                setPanel(null);
-                void group.remind();
-              }}
-            />
-          )}
-          {mayAssign && <Button look="secondary" label="Attribuer à…" onPress={() => setPanel('assign')} />}
-          {groups && (
-            <Button
-              look="danger"
-              label="Passer en contentieux"
-              onPress={() => {
-                setPanel(null);
-                group.litigate();
-              }}
-            />
-          )}
+          <Choices
+            items={[
+              groups && {
+                label: 'Envoyer une relance',
+                icon: 'send',
+                onPress: () => {
+                  setPanel(null);
+                  void group.remind();
+                },
+              },
+              mayAssign && { label: 'Attribuer à…', icon: 'users', onPress: () => setPanel('assign') },
+              groups && {
+                label: 'Passer en contentieux',
+                icon: 'scale',
+                danger: true,
+                onPress: () => {
+                  setPanel(null);
+                  group.litigate();
+                },
+              },
+            ]}
+          />
         </Sheet>
       )}
       {panel === 'assign' && (
         <Sheet title="Attribuer à…" description={counted(chosen.length, 'dossier')} onClose={() => setPanel(null)}>
-          {[{ value: user.userId, label: 'Moi-même', name: me }, ...officers.map((person) => ({ ...person, name: person.label }))].map((person) => (
-            <Button
-              key={person.value}
-              look="secondary"
-              label={person.label}
-              onPress={() => {
+          <Choices
+            items={[{ value: user.userId, label: 'Moi-même', name: me }, ...officers.map((person) => ({ ...person, name: person.label }))].map((person) => ({
+              label: person.label,
+              icon: 'user' as const,
+              onPress: () => {
                 setPanel(null);
                 group.assign(person.value, person.name);
-              }}
-            />
-          ))}
+              },
+            }))}
+          />
         </Sheet>
       )}
     </View>

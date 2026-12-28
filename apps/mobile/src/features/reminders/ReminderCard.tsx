@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useChange } from '../../lib/data';
 import { Sheet, useConfirm, useToast } from '../../ui/feedback';
-import type { IconName } from '../../ui/icons';
-import { Badge, Button, Card, css, Icon, Row, Txt } from '../../ui/kit';
+import { Choices, type Choice } from '../../ui/Choices';
+import { Badge, Button, Card, css, Icon, Txt } from '../../ui/kit';
 import { SwipeRow } from '../../ui/SwipeRow';
 import { CaseName } from '../CaseName';
 import { openCase } from '../cases/open';
@@ -88,15 +88,15 @@ export function ReminderCard({ item, today, onEdit }: { item: Reminder; today: s
   }[item.type];
 
   const open = !item.done && item.canAct;
-  const others: [string, IconName, () => void, boolean?][] = [
-    ...(written ? ([['Marquer comme faite', 'check', finish]] as [string, IconName, () => void][]) : []),
-    ['Reporter au lendemain', 'clock', postpone],
-    ...(isOwn(item)
-      ? ([
-          ['Modifier', 'edit', () => onEdit(item)],
-          ['Supprimer', 'trash', remove, true],
-        ] as [string, IconName, () => void, boolean?][])
-      : []),
+  const then = (act: () => void) => () => {
+    setListed(false);
+    act();
+  };
+  const others: (Choice | false)[] = [
+    written && { label: 'Marquer comme faite', icon: 'check', onPress: then(finish) },
+    { label: 'Reporter au lendemain', icon: 'clock', onPress: then(postpone) },
+    isOwn(item) && { label: 'Modifier', icon: 'edit', onPress: then(() => onEdit(item)) },
+    isOwn(item) && { label: 'Supprimer', icon: 'trash', danger: true, onPress: then(remove) },
   ];
   const card = (
     <Card style={{ gap: 8 }}>
@@ -135,27 +135,7 @@ export function ReminderCard({ item, today, onEdit }: { item: Reminder; today: s
       {open ? <SwipeRow shortcut={{ label: 'Reporter', onPress: postpone }}>{card}</SwipeRow> : card}
       {listed && (
         <Sheet title={debtor} description={`${REMINDER_LABELS[item.type]} · ${item.title}`} onClose={() => setListed(false)}>
-          <View>
-            {others.map(([name, icon, act, danger], index) => (
-              <Row
-                key={name}
-                label={name}
-                chevron={false}
-                last={index === others.length - 1}
-                onPress={() => {
-                  setListed(false);
-                  act();
-                }}
-              >
-                <View style={[css.wrap, { gap: 12 }]}>
-                  <Icon name={icon} color={danger ? 'danger-fg' : 'text-2'} />
-                  <Txt color={danger ? 'danger-fg' : 'text'} style={css.grow}>
-                    {name}
-                  </Txt>
-                </View>
-              </Row>
-            ))}
-          </View>
+          <Choices items={others} />
         </Sheet>
       )}
     </>

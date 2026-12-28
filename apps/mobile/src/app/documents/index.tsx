@@ -27,6 +27,7 @@ import { useApi, usePages } from '../../lib/data';
 import { counted } from '../../lib/groups';
 import { useUser } from '../../lib/session';
 import { useDebounced } from '../../lib/useDebounced';
+import { Choices } from '../../ui/Choices';
 import { Sheet } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
 import { Badge, Button, Chips, CARD_PADDING, css, Icon, SearchField, Txt } from '../../ui/kit';
@@ -149,51 +150,56 @@ export default function Documents() {
       )}
       {panel === 'more' && (
         <Sheet title="Documents" onClose={() => setPanel(null)}>
-          <Button label="Nouveau courrier" onPress={() => leave('/documents/rediger')} />
-          <Button look="secondary" label="Suivi des courriers" onPress={() => leave('/documents/courriers')} />
-          <Button look="secondary" label="Ajouter un document à un dossier" onPress={() => leave('/documents/ajouter')} />
-          <Button
-            look="secondary"
-            label="Importer des fichiers"
-            hint="PDF, Word, images, 25 Mo au plus"
-            onPress={() => {
-              setPanel(null);
-              void imports.start();
-            }}
+          <Choices
+            items={[
+              { label: 'Nouveau courrier', icon: 'edit', onPress: () => leave('/documents/rediger') },
+              { label: 'Suivi des courriers', icon: 'mail', onPress: () => leave('/documents/courriers') },
+              { label: 'Ajouter un document à un dossier', icon: 'folder', onPress: () => leave('/documents/ajouter') },
+              {
+                label: 'Importer des fichiers',
+                icon: 'upload',
+                hint: 'PDF, Word, images, 25 Mo au plus',
+                onPress: () => {
+                  setPanel(null);
+                  void imports.start();
+                },
+              },
+              groups && {
+                label: 'Sélectionner des documents',
+                icon: 'list',
+                onPress: () => {
+                  setPanel(null);
+                  setSelected([]);
+                },
+              },
+              trashes && { label: 'Corbeille', icon: 'trash', onPress: () => leave('/documents/corbeille') },
+            ]}
           />
-          {groups && (
-            <Button
-              look="secondary"
-              label="Sélectionner des documents"
-              onPress={() => {
-                setPanel(null);
-                setSelected([]);
-              }}
-            />
-          )}
-          {trashes && <Button look="secondary" label="Corbeille" onPress={() => leave('/documents/corbeille')} />}
         </Sheet>
       )}
       {panel === 'group' && (
         <Sheet title={counted(chosen.length, 'document')} onClose={() => setPanel(null)}>
-          <Button
-            look="secondary"
-            label="Partager au créancier"
-            onPress={() => {
-              setPanel(null);
-              actions.share(chosen, failed);
-            }}
+          <Choices
+            items={[
+              {
+                label: 'Partager au créancier',
+                icon: 'building',
+                onPress: () => {
+                  setPanel(null);
+                  actions.share(chosen, failed);
+                },
+              },
+              chosen.some((item) => item.trash === 'ALLOWED') && {
+                label: 'Supprimer',
+                icon: 'trash',
+                danger: true,
+                onPress: () => {
+                  setPanel(null);
+                  actions.trash(chosen, failed);
+                },
+              },
+            ]}
           />
-          {chosen.some((item) => item.trash === 'ALLOWED') && (
-            <Button
-              look="danger"
-              label="Supprimer"
-              onPress={() => {
-                setPanel(null);
-                actions.trash(chosen, failed);
-              }}
-            />
-          )}
         </Sheet>
       )}
     </View>
