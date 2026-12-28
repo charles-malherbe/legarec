@@ -127,11 +127,11 @@ export type DocumentHistory = z.infer<typeof documentHistory>;
 
 export const letterTemplate = z.enum(['FRIENDLY', 'FIRM', 'FORMAL_NOTICE', 'PAYMENT_PLAN', 'CLEARANCE']);
 export type LetterTemplate = z.infer<typeof letterTemplate>;
-/** How a letter leaves, with the label of the screen « Rédiger un courrier ». */
+/** How a letter leaves, with the label of the screen « Rédaction ». */
 export const composeChannel = z.enum(['EMAIL_PDF', 'EMAIL_SIGNATURE', 'REGISTERED_LETTER', 'LETTER', 'DOWNLOAD']);
 export type ComposeChannel = z.infer<typeof composeChannel>;
 /**
- * What « Rédiger un courrier » offers (24/12/2026): the proposal of a plan is no longer written there. Its debtor is told of
+ * What « Rédaction » offers (24/12/2026): the proposal of a plan is no longer written there. Its debtor is told of
  * it from the plan itself (« Prévenir le débiteur »), by the e-mail that opens the debtor space.
  */
 export const composedTemplate = letterTemplate.exclude(['PAYMENT_PLAN']);
@@ -255,7 +255,7 @@ export const installmentReminderBody = z.object({
 export const composeChannelOf = (label: string): ComposeChannel =>
   (Object.keys(COMPOSE_CHANNELS) as ComposeChannel[]).find((code) => COMPOSE_CHANNELS[code] === label) ?? 'DOWNLOAD';
 /**
- * Whether a letter of Rédiger un courrier waits for the first letter of its case (question 83), which only a registered
+ * Whether a letter of Rédaction waits for the first letter of its case (question 83), which only a registered
  * letter becomes: the firm reminder and the formal notice quote it, whatever the channel; nothing leaves by e-mail before
  * it; a plain letter never is one, so its reminder waits too. The certificate never waits; the PDF alone of a friendly
  * reminder or of a plan is sent to nobody.
@@ -427,7 +427,7 @@ export const letterPreview = z.object({
   amount: cents.nullable(),
 });
 export type LetterPreview = z.infer<typeof letterPreview>;
-/** The selection of a grouped sending (Rédiger un courrier): a creditor or all, and how late the oldest invoice is. */
+/** The selection of a grouped sending (Rédaction): a creditor or all, and how late the oldest invoice is. */
 export const COMPOSE_AGES = ['0-30', '31-60', '60+'] as const;
 export const composeQuery = z.object({
   creditor: z

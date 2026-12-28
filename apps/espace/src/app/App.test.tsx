@@ -672,6 +672,20 @@ describe('search', () => {
     await userEvent.click(await within(await screen.findByRole('group', { name: 'Paramètres' })).findByRole('option', { name: /Relances/ }));
     expect(await screen.findByRole('heading', { level: 1, name: /Relances/ })).toBeVisible();
   });
+  it('finds an article by a word of its text, after those whose title says it (28/12/2026)', async () => {
+    setAccount('cl');
+    open();
+    await screen.findByRole('heading', { name: 'Bonjour Camille' });
+    await userEvent.keyboard('/');
+    const field = await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…');
+    await userEvent.type(field, 'virgule');
+    expect(await within(await screen.findByRole('group', { name: 'Aide' })).findAllByRole('option')).not.toHaveLength(0);
+    await userEvent.clear(field);
+    await userEvent.type(field, 'double auth');
+    expect((await within(await screen.findByRole('group', { name: 'Aide' })).findAllByRole('option'))[0]).toHaveTextContent(
+      'Activer la double authentification',
+    );
+  });
   it('says who is calling from a whole phone number (26/12/2026)', async () => {
     setAccount('cl');
     open();

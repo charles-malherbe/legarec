@@ -74,13 +74,13 @@ export const LETTERS = {
   FRIENDLY: { code: 'amiable', level: 1, category: 'REMINDER_LETTER', title: 'Relance amiable' },
   FIRM: { code: 'ferme', level: 2, category: 'REMINDER_LETTER', title: 'Relance ferme' },
   FORMAL_NOTICE: { code: 'demeure', level: 3, category: 'FORMAL_NOTICE', title: 'Mise en demeure' },
-  // No reminder: what a settled case receives, filed with the receipts (Rédiger un courrier).
+  // No reminder: what a settled case receives, filed with the receipts (Rédaction).
   CLEARANCE: { code: 'attestation', level: 0, category: 'RECEIPT', title: 'Attestation de solde' },
   // The plan that waits for its debtor, accepted in its space (question 76): no reminder either.
   PAYMENT_PLAN: { code: 'echeancier', level: 0, category: 'PAYMENT_PLAN', title: 'Proposition d’échéancier' },
 } as const;
 export type LetterTemplate = keyof typeof LETTERS;
-/** Days the debtor is given to pay from the day of the letter (« date limite »), unless Rédiger un courrier gave 15 or 30. */
+/** Days the debtor is given to pay from the day of the letter (« date limite »), unless Rédaction gave 15 or 30. */
 const DEADLINE_DAYS = 8;
 export const LETTER_DELAYS: readonly number[] = [8, 15, 30];
 export const delayOf = (value: unknown) => (typeof value === 'number' && LETTER_DELAYS.includes(value) ? value : DEADLINE_DAYS);
@@ -375,7 +375,7 @@ export type LetterPreparer = (
   accessFor?: AccessFor,
 ) => Promise<Prepared>;
 
-/** The page of a letter, before Chromium: what the PDF prints, and what the preview of Rédiger un courrier shows (26/12/2026). */
+/** The page of a letter, before Chromium: what the PDF prints, and what the preview of Rédaction shows (26/12/2026). */
 export type Written =
   | { refusal: string }
   | {
@@ -736,7 +736,7 @@ export function letterJobs({
     },
   };
   /**
-   * « Télécharger seulement » of Rédiger un courrier: the same PDF, kept in the case, sent to nobody. Neither a sending nor
+   * « Télécharger seulement » of Rédaction: the same PDF, kept in the case, sent to nobody. Neither a sending nor
    * a contact: no cap, no first letter. One try: a second run would keep a second copy. A draft (« Enregistrer le
    * brouillon ») is the same PDF, named as one.
    */

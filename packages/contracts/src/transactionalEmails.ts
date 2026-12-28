@@ -78,7 +78,7 @@ export const TRANSACTIONAL_EMAILS = [
     name: 'Dossier soldé',
     group: 'DEBTOR',
     to: 'Adresse principale du dossier',
-    trigger: 'Rédiger un courrier › « Attestation de solde » › « E-mail avec PDF joint », pour un dossier soldé.',
+    trigger: 'Rédaction › « Attestation de solde » › « E-mail avec PDF joint », pour un dossier soldé.',
     sent: true,
     attachment: 'L’attestation de solde (PDF)',
   }),

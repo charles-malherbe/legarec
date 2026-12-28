@@ -347,7 +347,7 @@ export function SmsPage() {
   return (
     <>
       <PageHeader
-        title="Conversations SMS"
+        title="SMS"
         loading={isPending}
         description="Échanges avec les débiteurs"
         statsLabel="Indicateurs SMS"

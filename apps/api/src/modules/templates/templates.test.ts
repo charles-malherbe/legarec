@@ -200,7 +200,7 @@ describe('templates', () => {
     const item = async (id: string) => templatesData.parse((await call('officerA', 'GET', '')).body).items.find((entry) => entry.id === id);
     expect(await item('dev-amiable')).toMatchObject({ category: 'BILLING', hidden: false, whileHidden: null });
     expect((await item('fac-com'))?.whileHidden).toContain('reversements');
-    expect((await item('demeure'))?.whileHidden).toContain('Rédiger un courrier');
+    expect((await item('demeure'))?.whileHidden).toContain('Rédaction');
     expect((await item('amiable'))?.whileHidden).toContain('relances automatiques');
     // Whoever validates templates.
     expect((await call('officerA', 'POST', '/dev-amiable/hide')).status).toBe(403);

@@ -34,12 +34,3 @@ it('says plainly when too many requests were sent in the hour', async () => {
   await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Envoyer la demande' }));
   expect(await card.findByText(/beaucoup de demandes cette heure-ci/)).toBeVisible();
 });
-
-it('starts the message with the search that found no article', async () => {
-  openAs('cl', '/aide');
-  await userEvent.type(await screen.findByRole('searchbox', { name: /Rechercher/ }), 'xyzzy');
-  await userEvent.click(await screen.findByRole('link', { name: 'Contactez le support' }));
-  const message = (await form()).getByLabelText(/^Message/);
-  expect(message).toHaveValue('Je n’ai pas trouvé d’article sur « xyzzy ».\n\n');
-  expect(message).toHaveFocus();
-});

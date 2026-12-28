@@ -995,7 +995,7 @@ const registerOf = (item: Stored): CaseDetail['register'] => {
   const siret = detailsOf(item).siret;
   return item.identifier !== 'Particulier' && /^\d{14}$/u.test(siret) ? { kind: 'COMPANY', siret } : null;
 };
-/** As the API in Rédiger un courrier (question 342): the SIRET of the case, for the line « Répertoire Sirene ». */
+/** As the API in Rédaction (question 342): the SIRET of the case, for the line « Répertoire Sirene ». */
 export const registerOfCase = (caseId: string): CaseDetail['register'] => {
   const item = cases.find((candidate) => candidate.id === caseId);
   return item ? registerOf(item) : null;

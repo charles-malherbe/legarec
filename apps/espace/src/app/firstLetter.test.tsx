@@ -63,10 +63,10 @@ describe('a reminder from the case', () => {
   });
 });
 
-/** A sending channel of « Rédiger un courrier », a card whose name starts with its label. */
+/** A sending channel of « Rédaction », a card whose name starts with its label. */
 const channelCard = (label: string) => screen.getByRole('radio', { name: new RegExp(`^${label.replace(/[()]/gu, '\\$&')}`, 'u') });
 
-describe('Rédiger un courrier', () => {
+describe('Rédaction', () => {
   it('sends a friendly reminder before the first letter by registered letter only, and still writes its PDF', async () => {
     openAs('cl', '/documents/rediger');
     await userEvent.click(await screen.findByRole('button', { name: /Paul MEUNIER/u }));
