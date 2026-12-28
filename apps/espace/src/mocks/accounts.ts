@@ -5,7 +5,7 @@ const base = {
   activeDelegations: ['TECHNICAL', 'ADMINISTRATIVE'] as Session['activeDelegations'],
   twoFactorEnabled: false,
   preferences: {
-    theme: 'light',
+    theme: 'system',
     density: 'comfortable',
     display: STANDARD_DISPLAY,
     displayChosen: false,

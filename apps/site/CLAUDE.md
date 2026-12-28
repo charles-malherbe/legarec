@@ -22,7 +22,8 @@ Aperçu local : `python3 -m http.server 8000`, puis http://localhost:8000
 - « Confier cette créance » (estimation) reporte le montant et l'ancienneté dans le formulaire.
 - En ligne, seuls les scripts dont l'empreinte est dans `infra/caddy/Caddyfile` s'exécutent. Après un changement de script, lancer `scripts/site.test.ts` et y recopier les empreintes. Pas d'attribut `onclick` ni de fichier d'un autre site.
 - Un nouveau fichier du site s'ajoute aussi à `infra/docker/caddy.Dockerfile`.
-- Thème sombre automatique avec `light-dark()`.
+- Thème automatique (28/12/2026, comme les trois portails) : clair ou sombre selon l’appareil du visiteur, avec `light-dark()` ; pas de bouton.
+- Un numéro qui n’est pas un téléphone n’a jamais l’air d’un lien : `format-detection: telephone=no` dans l’en-tête et règle `tcxspan` (extension 3CX du navigateur) du premier `<style>`. Les téléphones restent des liens `a[data-tel]`.
 - Portails existants : partenaires.legarec.fr (créanciers), paiement.legarec.fr (débiteurs).
 
 ## Formulaire et réglages
