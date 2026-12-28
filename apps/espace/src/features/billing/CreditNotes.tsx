@@ -42,7 +42,7 @@ import { z } from 'zod';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
-import { listState } from '../../shared/listState';
+import { listState, matches } from '../../shared/listState';
 import { useBillingPdf, useSendDocument } from './billingPdf';
 import css from './Sheet.module.css';
 import { DocumentAlerts, DocumentButton, FIRM_LABELS, Parties, PartyLines, SheetHead, SheetSide, Totals, useDocument, useSheetKeys, Words } from './SheetParts';
@@ -508,22 +508,44 @@ export const creditNoteRows = (data: CreditNotesData | undefined): CreditNoteLis
 ];
 
 /** Onglet « Avoirs ». The sending to the creditor from one's mailbox comes with the sendings (lot R, V3). */
-export function CreditNotesList({ client, status, onResume }: { client: string; status: string; onResume: (draft: CreditNoteDraft) => void }) {
+export function CreditNotesList({
+  query,
+  client,
+  status,
+  onResume,
+  onClear,
+}: {
+  query: string;
+  client: string;
+  status: string;
+  onResume: (draft: CreditNoteDraft) => void;
+  onClear: () => void;
+}) {
   const { data, isPending, error, refetch } = useApi(creditNotesData, '/credit-notes');
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
   const { fetchPdf, pending } = useBillingPdf();
   const sending = useSendDocument();
-  const rows = creditNoteRows(data).filter((row) => (client === 'all' || row.client === client) && (status === 'all' || row.status === status));
-  const pages = usePages(rows, 'avoirs', 'Pagination des avoirs', [client, status].join('|'));
+  const rows = creditNoteRows(data).filter(
+    (row) =>
+      (client === 'all' || row.client === client) &&
+      (status === 'all' || row.status === status) &&
+      (row.kind === 'draft'
+        ? matches(query, row.draft.invoice, row.client)
+        : matches(query, row.item.number, row.client, row.item.invoice, row.item.client.siren ?? '')),
+  );
+  const pages = usePages(rows, 'avoirs', 'Pagination des avoirs', [client, status, query].join('|'));
   const state = listState({
     pending: isPending,
     error,
     count: rows.length,
+    query,
     empty: 'Aucun avoir',
     emptyText: 'Un avoir se crée depuis une facture émise, avec le bouton « Avoir ».',
+    noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro d’avoir ou de facture.',
     onRetry: () => void refetch(),
+    onClear,
   });
   const remove = (draft: CreditNoteDraft) =>
     confirm({

@@ -48,6 +48,7 @@ export function PlansPage() {
   const { data, isPending, error, refetch } = useApi(plansData, '/payment-plans');
   const { exporting, exportFile } = useExport();
   const [params, setParams] = useSearchParams();
+  const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<{ method: 'all' | 'TRANSFER' | 'CHEQUE'; officer: string; due: PlanDueFilter }>(NO_FILTER);
   const [view, setView] = useState<(typeof VIEWS)[number][0]>('list');
   const [open, setOpen] = useState<string | null>(null);
@@ -77,8 +78,7 @@ export function PlansPage() {
   };
   const plans = data?.plans ?? [];
   const chosen = { tab, creditor: scope.id, ...filters };
-  // Without words (28/12/2026): the page has no search field of its own any more.
-  const rows = filterPlans(plans, { ...chosen, query: '' }, today);
+  const rows = filterPlans(plans, { ...chosen, query }, today);
   const current = rows.find((plan) => plan.id === open);
   /** The officers of the plans read, for the filter « Gestionnaire »: an officer reads only theirs. */
   const officers = [...new Map(plans.flatMap((plan) => (plan.officerId && plan.officer ? [[plan.officerId, plan.officer] as const] : [])))].sort((a, b) =>
@@ -88,9 +88,12 @@ export function PlansPage() {
     pending: isPending,
     error,
     count: rows.length,
+    query,
     empty: 'Aucun échéancier',
     emptyText: 'Les plans de paiement créés depuis le simulateur ou proposés par les débiteurs apparaissent ici.',
+    noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro SIRET, SIREN ou de facture.',
     onRetry: () => void refetch(),
+    onClear: () => setQuery(''),
   });
   const revise = (plan: PaymentPlan) => setAsking({ caseId: plan.caseId, revising: plan });
   const refuse = (id: string, text: string | null) => setRefusals((before) => ({ ...before, [id]: text }));
@@ -146,7 +149,7 @@ export function PlansPage() {
           {
             label: 'Exporter',
             loading: exporting,
-            onPress: () => void exportFile(`/payment-plans/export?${new URLSearchParams(chosen)}`, { query: '' }),
+            onPress: () => void exportFile(`/payment-plans/export?${new URLSearchParams(chosen)}`, { query }),
           },
           ...(data?.simulation ? [{ label: 'Nouvel échéancier', primary: true, kbd: 'N', onPress: () => setAsking('debtor') }] : []),
         ]}
@@ -156,8 +159,9 @@ export function PlansPage() {
         main
         label="Filtrer les échéanciers"
         tabsLabel="État des plans"
-        // No search field of its own (28/12/2026, request of the user): the one of the top bar is the only one.
-        noSearch
+        placeholder="Débiteur, SIRET, n° de plan…"
+        query={query}
+        onQuery={setQuery}
         tabs={PLAN_TABS.map(([id, label]) => ({
           label,
           count: filterPlans(plans, { ...NO_FILTER, tab: id, creditor: scope.id, query: '' }, today).length,

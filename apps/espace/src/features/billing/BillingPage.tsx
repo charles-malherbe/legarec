@@ -42,7 +42,7 @@ import { api } from '../../app/api';
 import { saveFile } from '@legarec/platform';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
-import { listState } from '../../shared/listState';
+import { listState, matches } from '../../shared/listState';
 import css from './Billing.module.css';
 import { draftOf, money, refusalOf } from './billingShared';
 import { DocumentSheet, type Copy } from './DocumentSheet';
@@ -131,6 +131,7 @@ export function BillingPage() {
   }, [prefill, navigate, location.pathname, location.search]);
   const [creating, setCreating] = useState(true);
   const [tab, setTabOnly] = useState<Kind>(prefill ? 'CREDIT_NOTE' : 'INVOICE');
+  const [query, setQuery] = useState('');
   const [client, setClient] = useState('all');
   const [status, setStatus] = useState('all');
   const [seed, setSeed] = useState<Seed>(
@@ -146,6 +147,7 @@ export function BillingPage() {
     setFocus(next.focus ?? null);
     setClient(next.client ?? 'all');
     setStatus('all');
+    setQuery('');
     setJump(jump + 1);
   };
   useEffect(() => {
@@ -221,16 +223,20 @@ export function BillingPage() {
       item.type === tab &&
       (!focus || (!item.draft && inFocus(item, focus, today))) &&
       (client === 'all' || item.client === client) &&
-      (status === 'all' || item.status === status),
+      (status === 'all' || item.status === status) &&
+      matches(query, item.number, item.client, item.idLine, item.subject),
   );
-  const pages = usePages(rows, 'documents', 'Pagination des documents', [tab, client, status, focus?.label].join('|'));
+  const pages = usePages(rows, 'documents', 'Pagination des documents', [tab, client, status, query, focus?.label].join('|'));
   const state = listState({
     pending: isPending,
     error,
     count: rows.length,
+    query,
     empty: 'Aucun document',
     emptyText: 'Remplissez la feuille, puis émettez le document.',
+    noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro SIRET, SIREN ou de facture.',
     onRetry: () => void refetch(),
+    onClear: () => setQuery(''),
   });
   return (
     <>
@@ -313,8 +319,9 @@ export function BillingPage() {
         <Toolbar
           label="Filtrer les documents"
           tabsLabel="Type de document"
-          // No search field of its own (28/12/2026, request of the user): the one of the top bar is the only one.
-          noSearch
+          placeholder="N°, client, SIREN…"
+          query={query}
+          onQuery={setQuery}
           tabs={LIST_TABS.map(([id, label]) => ({
             label,
             count: id === 'CREDIT_NOTE' ? credits.length : documents.filter((item) => item.type === id).length,
@@ -360,7 +367,13 @@ export function BillingPage() {
         </div>
       )}
       {tab === 'CREDIT_NOTE' ? (
-        <CreditNotesList client={client} status={status} onResume={(draft) => open({ type: 'CREDIT_NOTE', draft })} />
+        <CreditNotesList
+          query={query}
+          client={client}
+          status={status}
+          onResume={(draft) => open({ type: 'CREDIT_NOTE', draft })}
+          onClear={() => setQuery('')}
+        />
       ) : (
         <Carte
           title={TABS.find(([id]) => id === tab)?.[1]}

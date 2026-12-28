@@ -3,6 +3,7 @@ import { Alerte, Badge, Bouton, Champ, Information, SuggestionIA, Tableau, Toolb
 import { useEffect, useRef, useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { useCurrentUser } from '../../app/session';
+import { matches } from '../../shared/listState';
 import { clock } from './callMachine';
 import css from './Calls.module.css';
 import { LecteurAppel } from './LecteurAppel';
@@ -59,6 +60,7 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
   const [extension, setExtension] = useState('all');
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('day');
+  const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(recordings[0]?.id ?? '');
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -70,8 +72,15 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
   const caseOf = (item: DemoRecording) => targets.find((target) => target.caseId === item.caseId) ?? null;
   const days = PERIODS.find(([id]) => id === period)?.[2] ?? 1;
   const inPeriod = recordings.filter((item) => item.daysAgo < days);
-  const test = FILTERS.find(([id]) => id === filter)?.[2] ?? (() => true);
-  const rows = inPeriod.filter((item) => test(item) && (extension === 'all' || item.extension === extension));
+  const rows = inPeriod.filter((item) => {
+    const target = caseOf(item);
+    const test = FILTERS.find(([id]) => id === filter)?.[2] ?? (() => true);
+    return (
+      test(item) &&
+      (extension === 'all' || item.extension === extension) &&
+      matches(query, item.phone, phoneText(item.phone), target?.debtor ?? '', target?.reference ?? '', target?.siret ?? '', `poste ${item.extension}`)
+    );
+  });
   // Always a call of the list: once it left the filter (attached, qualified), the panel goes on with the first one left.
   const selected = rows.find((item) => item.id === selectedId) ?? rows[0];
   const target = selected ? caseOf(selected) : null;
@@ -140,9 +149,10 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
       <Toolbar
         label="Filtrer les appels enregistrés"
         tabsLabel="Appels enregistrés"
-        // No search field of its own (28/12/2026, request of the user): the one of the top bar is the only one.
-        noSearch
+        placeholder="Débiteur, numéro, dossier…"
         digitKeys={false}
+        query={query}
+        onQuery={setQuery}
         tabs={FILTERS.map(([id, label, check]) => ({
           label,
           count: inPeriod.filter(check).length,
@@ -181,7 +191,11 @@ export function RecordingsJournal({ recordings, onChange, targets, onQualify }: 
             activeRowId={selected?.id}
             opens="time"
             rowLabel={(row) => `Appel de ${row.time} · poste ${row.extension}`}
-            state={rows.length === 0 ? { kind: 'empty', title: 'Aucun appel enregistré', text: 'Aucun enregistrement dans ce filtre.' } : undefined}
+            state={
+              rows.length === 0
+                ? { kind: query ? 'noresult' : 'empty', title: 'Aucun appel enregistré', text: 'Aucun enregistrement dans ce filtre.' }
+                : undefined
+            }
             columns={[
               {
                 key: 'time',

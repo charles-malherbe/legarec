@@ -31,7 +31,7 @@ import { soonAt } from '../../app/features';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
-import { listState } from '../../shared/listState';
+import { listState, matches } from '../../shared/listState';
 import { sendWithKeys } from '../emails/sendKeys';
 import panes from '../emails/MailWindow.module.css';
 import { CaseLink } from './CaseLink';
@@ -79,6 +79,7 @@ export function SmsPage() {
     return () => window.clearTimeout(timer);
   }, [awaiting]);
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+  const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   /** A conversation opened from the exchanges of a case (10/12/2026). */
   const opened = (useLocation().state as { conversation?: string } | null)?.conversation ?? null;
@@ -96,7 +97,9 @@ export function SmsPage() {
   const test = FILTERS.find(([id]) => id === filter)?.[2] ?? (() => true);
   const rows = threads.filter(
     (item) =>
-      (test(item) || (item.id === kept && item.linked && filter !== 'unlinked')) && (scope.id === 'all' || !item.linked || item.creditorId === scope.id),
+      (test(item) || (item.id === kept && item.linked && filter !== 'unlinked')) &&
+      (scope.id === 'all' || !item.linked || item.creditorId === scope.id) &&
+      matches(query, item.name, item.contact, item.phone, item.creditor),
   );
   const current = rows.find((item) => item.id === selected) ?? rows[0];
   const draft = (current && drafts[current.id]?.text) ?? '';
@@ -110,9 +113,12 @@ export function SmsPage() {
     pending: isPending,
     error,
     count: rows.length,
+    query,
     empty: 'Aucune conversation',
     emptyText: 'Les réponses des débiteurs aux SMS de relance apparaissent ici.',
+    noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro SIRET, SIREN ou de facture.',
     onRetry: () => void refetch(),
+    onClear: () => setQuery(''),
   });
   // The address of the portal is given by the API: the text leaves as it is shown, never with a value between brackets.
   const full = draft.trim() ? `${draft.trim()}${withLink && data ? ` ${data.portalLink}` : ''} ${data?.stopNotice ?? ''}` : '';
@@ -371,8 +377,9 @@ export function SmsPage() {
       <Toolbar
         main
         label="Filtrer les conversations"
-        // No search field of its own (28/12/2026, request of the user): the one of the top bar is the only one.
-        noSearch
+        placeholder="Débiteur, SIRET, numéro…"
+        query={query}
+        onQuery={setQuery}
         tabs={FILTERS.map(([id, label, check]) => ({
           label,
           count: threads.filter(check).length,

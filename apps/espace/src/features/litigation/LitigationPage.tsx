@@ -24,7 +24,7 @@ import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
-import { listState } from '../../shared/listState';
+import { listState, matches } from '../../shared/listState';
 import css from './Litigation.module.css';
 import { TransferToLitigation } from './TransferToLitigation';
 
@@ -65,6 +65,7 @@ export function LitigationPage() {
   const confirm = useConfirm();
   const toast = useToast();
   const { data, isPending, error, refetch } = useApi(litigationData, '/litigation');
+  const [query, setQuery] = useState('');
   const [stage, setStage] = useState(-1);
   const [view, setView] = useState<'board' | 'list'>('board');
   const [partner, setPartner] = useState(ALL_PARTNERS);
@@ -80,7 +81,10 @@ export function LitigationPage() {
   ];
   const rows = (data?.cases ?? []).filter(
     (item) =>
-      (stage < 0 || item.stage === stage) && (scope.id === 'all' || item.creditorId === scope.id) && (partner === ALL_PARTNERS || item.partnerName === partner),
+      (stage < 0 || item.stage === stage) &&
+      (scope.id === 'all' || item.creditorId === scope.id) &&
+      (partner === ALL_PARTNERS || item.partnerName === partner) &&
+      matches(query, item.debtor, item.identifier, item.court, item.creditor, item.partnerName),
   );
   const current =
     data?.cases.find((item) => item.id === selected) ??
@@ -91,9 +95,12 @@ export function LitigationPage() {
     pending: isPending,
     error,
     count: rows.length,
+    query,
     empty: 'Aucune procédure en cours',
     emptyText: 'Les dossiers passés en contentieux apparaissent ici.',
+    noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro SIRET, SIREN ou de facture.',
     onRetry: () => void refetch(),
+    onClear: () => setQuery(''),
   });
   const pick = (id: string) => setSelected(id);
   const labelOf = (index: number) => LITIGATION_STAGES[index]?.label ?? '';
@@ -259,7 +266,7 @@ export function LitigationPage() {
                           )}
                         </BoutonLibre>
                       ))}
-                      {stage < 0 && item.count > cards.length && (
+                      {stage < 0 && item.count > cards.length && !query && (
                         <Bouton
                           variant="link"
                           size="sm"
@@ -361,8 +368,9 @@ export function LitigationPage() {
         main
         label="Filtrer les procédures"
         tabsLabel="Étape de la procédure"
-        // No search field of its own (28/12/2026, request of the user): the one of the top bar is the only one.
-        noSearch
+        placeholder="Débiteur, juridiction…"
+        query={query}
+        onQuery={setQuery}
         tabs={[
           { label: 'Toutes', count: s?.count ?? '', selected: stage < 0, pick: () => setStage(-1) },
           ...LITIGATION_STAGES.map((item, index) => ({

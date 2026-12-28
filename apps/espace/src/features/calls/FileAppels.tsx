@@ -1,5 +1,18 @@
 import { companyName, formatCents, type CallTarget } from '@legarec/contracts';
-import { Badge, Bouton, BoutonLibre, Carte, ElementChoix, EtatListe, Icone, ListeElements, Onglets, type EtatListeProps, type OngletItem } from '@legarec/ui';
+import {
+  Badge,
+  Bouton,
+  BoutonLibre,
+  Carte,
+  ElementChoix,
+  EtatListe,
+  Icone,
+  ListeElements,
+  Onglets,
+  Toolbar,
+  type EtatListeProps,
+  type OngletItem,
+} from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import type { KeyboardEvent as KeyPress } from 'react';
 import css from './Calls.module.css';
@@ -40,6 +53,8 @@ export function FileAppels({
   total,
   current,
   state,
+  query,
+  onQuery,
   collapsed,
   onCollapsed,
   onPick,
@@ -52,8 +67,10 @@ export function FileAppels({
   total: number;
   /** The case on the line. */
   current: string;
-  /** In place of the list: nothing under this filter. */
+  /** In place of the list: nothing found, or nothing under this filter. */
   state: EtatListeProps | undefined;
+  query: string;
+  onQuery: (query: string) => void;
   collapsed: boolean;
   onCollapsed: (collapsed: boolean) => void;
   onPick: (caseId: string) => void;
@@ -85,12 +102,17 @@ export function FileAppels({
           </>
         }
       >
-        {/* No search field over the queue (28/12/2026, request of the user): the one of the top bar is the only one. */}
-        {tabs && tabs.length > 0 && (
+        {/* The search stands over the list it searches (26/12/2026): one row less above the page. */}
+        <div className={css.finds}>
+          {tabs && tabs.length > 0 && (
+            <div className={css.find}>
+              <Onglets label="File d'appels" items={tabs} />
+            </div>
+          )}
           <div className={css.find}>
-            <Onglets label="File d'appels" items={tabs} />
+            <Toolbar label="Rechercher dans la file d'appels" placeholder="Débiteur, SIRET, numéro…" query={query} onQuery={onQuery} />
           </div>
-        )}
+        </div>
         {state ? (
           // The queue has calls (an empty one never comes here): the way back to them, never a dead end.
           <EtatListe

@@ -9,14 +9,18 @@ import panes from './MailWindow.module.css';
 import { ListHead } from './parts';
 
 /** The reminders sent by Resend over the last 30 days, with what became of each. */
-export function AutomaticFolder({ items, failed, onRetry }: FolderRowsProps<AutomaticEmail>) {
+export function AutomaticFolder({ items, failed, onRetry, searching, onClear }: FolderRowsProps<AutomaticEmail>) {
   return (
     <section aria-label="Relances automatiques" className={use(AffichageCompact) ? `${layout.card} ${panes.wide}` : undefined}>
       <ListHead title="Relances auto.">{!!items?.length && counted(items.length, 'e-mail')}</ListHead>
       {!items ? (
         <EtatListe kind={failed ? 'error' : 'loading'} onAction={onRetry} />
       ) : items.length === 0 ? (
-        <EtatListe kind="empty" title="Aucune relance automatique" text="Les envois des scénarios apparaissent ici." />
+        searching ? (
+          <EtatListe kind="noresult" onAction={onClear} />
+        ) : (
+          <EtatListe kind="empty" title="Aucune relance automatique" text="Les envois des scénarios apparaissent ici." />
+        )
       ) : (
         <ListeElements>
           {items.map((item) => {

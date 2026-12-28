@@ -13,10 +13,12 @@ export interface FolderRowsProps<T> {
   items: T[] | undefined;
   failed: boolean;
   onRetry: () => void;
+  searching: boolean;
+  onClear: () => void;
 }
 
 /** Messages saved without being sent, by their author only: « Reprendre » opens one in « Nouveau message ». */
-export function DraftsFolder({ items, failed, onRetry, onOpen }: FolderRowsProps<EmailDraft> & { onOpen: (item: EmailDraft) => void }) {
+export function DraftsFolder({ items, failed, onRetry, searching, onClear, onOpen }: FolderRowsProps<EmailDraft> & { onOpen: (item: EmailDraft) => void }) {
   const change = useChange();
   const toast = useToast();
   const remove = async (item: EmailDraft) => {
@@ -37,7 +39,11 @@ export function DraftsFolder({ items, failed, onRetry, onOpen }: FolderRowsProps
       {!items ? (
         <EtatListe kind={failed ? 'error' : 'loading'} onAction={onRetry} />
       ) : items.length === 0 ? (
-        <EtatListe kind="empty" title="Aucun brouillon" text="Les messages enregistrés sans être envoyés apparaissent ici." />
+        searching ? (
+          <EtatListe kind="noresult" onAction={onClear} />
+        ) : (
+          <EtatListe kind="empty" title="Aucun brouillon" text="Les messages enregistrés sans être envoyés apparaissent ici." />
+        )
       ) : (
         <ListeElements>
           {items.map((item) => {

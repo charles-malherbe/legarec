@@ -1,5 +1,5 @@
 import { companyName, EMAIL_CATEGORIES, emailCategory, mailboxData, shellData, type EmailDraft, type EmailThread } from '@legarec/contracts';
-import { AffichageCompact, Onglets, PageHeader, Toolbar, useShortcut, useToast } from '@legarec/ui';
+import { AffichageCompact, Alerte, Onglets, PageHeader, Toolbar, useShortcut, useToast } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -9,7 +9,7 @@ import { useChange } from '../../app/data';
 import { HostContext } from '../../app/host';
 import { useTabParam } from '../../app/tabs';
 import { counted } from '../../shared/groupAction';
-import { listState } from '../../shared/listState';
+import { listState, matches } from '../../shared/listState';
 import { pageOf } from '../../shared/paging';
 import type { DocumentToSend } from '../billing/billingPdf';
 import { AutomaticFolder } from './AutomaticFolder';
@@ -33,6 +33,7 @@ import {
   type Folder,
   type Mailbox,
 } from './mailbox';
+import { SEARCH_KEY, searchMailbox, useMailSearch } from './mailSearch';
 import { MessageList } from './MessageList';
 import { MessagePane, type Writing } from './MessagePane';
 import { Reader, SUBJECT_ID } from './Reader';
@@ -79,6 +80,12 @@ function useNewEmails(unread: number | undefined) {
       (next) => client.setQueryData(['/emails'], next),
       () => undefined,
     );
+    // The search on the screen too: the message that came in may be the one looked for.
+    for (const { queryKey } of client.getQueryCache().findAll({ queryKey: [SEARCH_KEY], type: 'active' }))
+      void searchMailbox(String(queryKey[1]), true).then(
+        (next) => client.setQueryData(queryKey, next),
+        () => undefined,
+      );
   }, [client, unread]);
 }
 
@@ -154,6 +161,7 @@ function FirmMailbox({ own }: { own?: { unread: number | undefined; onOpen: () =
   const [folder, setFolder] = useTabParam(FOLDER_SLUGS, 'inbox', 'boite');
   const [filter, setFilter] = useTabParam<Filter>(FILTER_SLUGS, 'all');
   const [label, setLabel] = useState('all');
+  const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   /** The message chosen; without one, the first of the page is shown beside the list. */
@@ -181,7 +189,7 @@ function FirmMailbox({ own }: { own?: { unread: number | undefined; onOpen: () =
     void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
   }, [asked, composer, location.pathname, location.search, navigate, toast]);
   // Any filter changed, the creditor of the menu included, starts again from the first page.
-  const filters = [folder, filter, label, scope.id, size].join('\n');
+  const filters = [folder, filter, label, scope.id, query, size].join('\n');
   const [kept, setKept] = useState<{ id: string; filters: string } | null>(null);
   const [applied, setApplied] = useState(filters);
   if (applied !== filters) {
@@ -200,12 +208,26 @@ function FirmMailbox({ own }: { own?: { unread: number | undefined; onOpen: () =
   const shell = useCounters();
   useNewEmails(shell?.counts.unreadEmails);
   const inScope = (item: { creditorId: string }) => scope.id === 'all' || item.creditorId === scope.id;
-  /** The latest conversations, as the API lists them: the page has no search field of its own any more (28/12/2026). */
-  const threads = data?.threads ?? [];
+  /** The whole mailbox, asked to the database as one types (26/12/2026); the messages loaded are filtered until it answers. */
+  const search = useMailSearch(query);
+  const { found } = search;
+  const loaded = data?.threads ?? [];
+  const threads = found?.threads ?? loaded;
   const test = FILTERS.find((item) => item.id === filter)?.test ?? (() => true);
   const inFolder = threadsOf(threads, folder).filter(inScope);
   // Read, a message leaves « Non lus » only once another one is chosen: never while it is on the screen.
-  const rows = inFolder.filter((item) => (test(item) || (kept?.id === item.id && kept.filters === filters)) && (label === 'all' || item.category === label));
+  const filtered = inFolder.filter(
+    (item) => (test(item) || (kept?.id === item.id && kept.filters === filters)) && (label === 'all' || item.category === label),
+  );
+  const rows = filtered.filter(
+    (item) =>
+      !!found ||
+      matches(query, item.from, item.email, item.subject, item.body, item.debtor, item.reference, item.siren, item.siret ?? undefined, item.creditor),
+  );
+  /** Found, but not in the folder shown with its filters: said, with the way there. */
+  const elsewhere = found?.threads.find(
+    (item) => inScope(item) && (item.archived ? folder !== 'archive' : folder !== 'inbox' || filter !== 'all' || label !== 'all'),
+  );
   const paged = pageOf(rows, page, size);
   const current = rows.find((item) => item.id === selected) ?? paged.shown[0];
   const clearFilters = () => {
@@ -214,20 +236,35 @@ function FirmMailbox({ own }: { own?: { unread: number | undefined; onOpen: () =
   };
   const folderName = FOLDERS.find((item) => item.id === folder)?.label ?? '';
   const state = listState({
-    pending: isPending,
+    pending: isPending || (rows.length === 0 && search.searching),
     error,
     count: rows.length,
+    query,
     empty: 'Boîte vide',
     emptyText: 'Aucun e-mail dans ce dossier pour le moment.',
+    noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro SIRET, SIREN ou de facture.',
     onRetry: () => void refetch(),
+    onClear: () => setQuery(''),
   });
   // Empty because of a tab or a label, not because the folder is: said so, with the way back.
   const listedState =
-    state?.kind === 'empty' && inFolder.length > 0
+    state?.kind === 'empty' && filtered.length === 0 && inFolder.length > 0
       ? { kind: 'noresult' as const, title: 'Aucun e-mail avec ces filtres', actionLabel: 'Effacer les filtres', onAction: clearFilters }
-      : state;
+      : state?.kind === 'noresult' && elsewhere
+        ? {
+            ...state,
+            title: `Aucun résultat dans « ${folderName} »`,
+            text: `Le message cherché est dans « ${elsewhere.archived ? 'Archivés' : 'Boîte de réception'} ».`,
+            actionLabel: 'Voir le message',
+            onAction: () => {
+              clearFilters();
+              setFolder(elsewhere.archived ? 'archive' : 'inbox');
+              setSelected(elsewhere.id);
+            },
+          }
+        : state;
   // The tabs count what the creditor of the menu leaves in the inbox, as the list.
-  const inbox = threadsOf(threads, 'inbox').filter(inScope);
+  const inbox = threadsOf(loaded, 'inbox').filter(inScope);
 
   /** The answers being written: another message read, or a new one written, loses none. */
   const [replies] = useState(replyKeeper);
@@ -294,12 +331,43 @@ function FirmMailbox({ own }: { own?: { unread: number | undefined; onOpen: () =
   const shown = (
     <>
       {folder === 'drafts' && (
-        <DraftsFolder items={data?.drafts} failed={!!error} onRetry={() => void refetch()} onOpen={(draft) => setComposer({ to: '', draft })} />
+        <DraftsFolder
+          items={data?.drafts.filter((item) => matches(query, item.to, item.subject, item.text, item.recipient?.name ?? ''))}
+          failed={!!error}
+          onRetry={() => void refetch()}
+          searching={!!query.trim()}
+          onClear={() => setQuery('')}
+          onOpen={(draft) => setComposer({ to: '', draft })}
+        />
       )}
-      {folder === 'auto' && <AutomaticFolder items={data?.automatic.filter(inScope)} failed={!!error} onRetry={() => void refetch()} />}
+      {folder === 'auto' && (
+        <AutomaticFolder
+          items={
+            data && [
+              ...data.automatic.filter((item) => inScope(item) && matches(query, item.debtor, item.creditor, item.subject)),
+              ...(found?.automatic ?? []).filter((item) => inScope(item) && !data.automatic.some((own) => own.id === item.id)),
+            ]
+          }
+          failed={!!error}
+          onRetry={() => void refetch()}
+          searching={!!query.trim()}
+          onClear={() => setQuery('')}
+        />
+      )}
       {isThreadFolder(folder) && (
         <>
           <MessageList
+            notice={
+              search.failed && (
+                <Alerte
+                  tone="warning"
+                  compact
+                  text="La recherche complète n’a pas répondu : seuls les messages récents sont cherchés."
+                  actionLabel="Réessayer"
+                  onAction={search.retry}
+                />
+              )
+            }
             ref={listRef}
             title={folderName}
             summary={
@@ -307,7 +375,11 @@ function FirmMailbox({ own }: { own?: { unread: number | undefined; onOpen: () =
               data && (
                 <>
                   {counted(rows.length, 'message')}
-                  {data.total > threads.length && ` · ${threads.length.toLocaleString('fr-FR')} plus récents sur ${data.total.toLocaleString('fr-FR')}`}
+                  {search.searching && ' · recherche dans toute la messagerie…'}
+                  {found && (found.more ? ' · les 200 plus récents' : ' · dans toute la messagerie')}
+                  {!query.trim() &&
+                    data.total > threads.length &&
+                    ` · ${threads.length.toLocaleString('fr-FR')} plus récents sur ${data.total.toLocaleString('fr-FR')}`}
                 </>
               )
             }
@@ -419,8 +491,9 @@ function FirmMailbox({ own }: { own?: { unread: number | undefined; onOpen: () =
           <Toolbar
             main
             label="Filtrer les e-mails"
-            // No search field of its own (28/12/2026, request of the user): the one of the top bar is the only one.
-            noSearch
+            placeholder="Débiteur, SIRET, objet…"
+            query={query}
+            onQuery={setQuery}
             // Counted once the mailbox is read: never « 0 » while it loads or failed.
             tabs={FILTERS.map((item) => ({
               label: item.label,

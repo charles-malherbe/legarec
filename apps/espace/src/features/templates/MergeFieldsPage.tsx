@@ -1,13 +1,15 @@
 import { withCentsMark } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Carte, PageHeader, Tableau, TexteIdentifiants } from '@legarec/ui';
+import { Carte, EtatListe, PageHeader, Tableau, Toolbar, TexteIdentifiants } from '@legarec/ui';
+import { useState } from 'react';
 import layout from '@legarec/ui/layout.module.css';
+import { matches } from '../../shared/listState';
 import { mergeFieldsText, WRITING_RULES, WRITTEN_FIELDS } from './mergeFieldsText';
 import css from './Templates.module.css';
 
 export function MergeFieldsPage() {
-  // The whole list, without a search field (28/12/2026, request of the user).
-  const rows = WRITTEN_FIELDS;
+  const [query, setQuery] = useState('');
+  const rows = WRITTEN_FIELDS.filter((item) => matches(query, item.code, item.label, item.group));
   const groups = [...new Set(rows.map((item) => item.group))];
   return (
     <>
@@ -18,11 +20,17 @@ export function MergeFieldsPage() {
           {
             label: 'Télécharger la liste (.txt)',
             icon: 'download',
-            // A file to keep beside the templates (14/12/2026).
+            // The whole list, whatever is searched: a file to keep beside the templates (14/12/2026).
             onPress: () => saveFile(new Blob(['\ufeff', mergeFieldsText()], { type: 'text/plain;charset=utf-8' }), 'champs-de-fusion.txt'),
           },
         ]}
       />
+      <Toolbar label="Recherche" placeholder="Champ, description…" query={query} onQuery={setQuery} />
+      {groups.length === 0 && (
+        <Carte padding="none">
+          <EtatListe kind="noresult" onAction={() => setQuery('')} />
+        </Carte>
+      )}
       {groups.map((group) => (
         <Carte key={group} title={group} padding="none">
           <Tableau

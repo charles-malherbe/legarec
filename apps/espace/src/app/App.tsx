@@ -7,6 +7,7 @@ import {
   ForgotPasswordPage,
   PageLegale,
   Reauthentification,
+  RechercheUnique,
   ResetPasswordPage,
   SaufMaintenance,
   ToastProvider,
@@ -85,7 +86,10 @@ function RequireSession() {
           <CreditorScopeProvider>
             <FenetresProvider>
               <Reauthentification onClosed={() => void client.invalidateQueries({ queryKey: SESSION_KEY })}>
-                <Outlet />
+                {/* One search field, the one of the top bar (28/12/2026): no list draws its own. */}
+                <RechercheUnique value>
+                  <Outlet />
+                </RechercheUnique>
               </Reauthentification>
             </FenetresProvider>
           </CreditorScopeProvider>

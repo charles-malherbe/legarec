@@ -30,6 +30,7 @@ import {
   PiedDePage,
   PortailContext,
   Progression,
+  RechercheUnique,
   Reglage,
   Statut,
   Sidebar,
@@ -552,6 +553,19 @@ it('ignores shortcuts while typing', async () => {
   (document.activeElement as HTMLElement).blur();
   await userEvent.keyboard('1');
   expect(pick).toHaveBeenCalledOnce();
+});
+
+it('draws no search field under « RechercheUnique », and no bar that held its field alone (28/12/2026)', () => {
+  const { container } = renderUi(
+    <RechercheUnique value>
+      <Toolbar label="Filtrer les débiteurs" tabs={[{ label: 'Tous', selected: true, pick: noop }]} query="" onQuery={noop} />
+      <Toolbar label="Recherche" placeholder="Champ, description…" query="" onQuery={noop} />
+    </RechercheUnique>,
+  );
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  expect(container.querySelector('kbd')).toBeNull();
+  // The tabs stay; the bar that had nothing else is not drawn at all.
+  expect(screen.getAllByRole('toolbar').map((bar) => bar.getAttribute('aria-label'))).toEqual(['Filtrer les débiteurs']);
 });
 
 it('only names the creditor in the footer when it is given', () => {
