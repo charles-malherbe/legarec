@@ -143,7 +143,7 @@ www.legarec.fr {
 	import security
 	import access_log
 	header {
-		Content-Security-Policy "default-src 'none'; script-src 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo=' 'sha256-NqM91kTwTxi2xCoQP4pgUc30jBLaDPnIjWG9wdnSTJY='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https://api.legarec.fr; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo=' 'sha256-OCbS4VeRBZieiZT3xwapPu8Sfy9QDAJBZSog/iVpOIE='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https://api.legarec.fr; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		X-Frame-Options "DENY"
