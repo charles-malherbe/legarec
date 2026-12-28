@@ -13,7 +13,6 @@ import {
   type BillingType,
   type CreditNoteDraft,
   creditNotesData,
-  templateDetail,
   templatesData,
 } from '@legarec/contracts';
 import {
@@ -39,7 +38,6 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { z } from 'zod';
 import { api } from '../../app/api';
-import { saveFile } from '@legarec/platform';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
 import { listState, matches } from '../../shared/listState';
@@ -198,22 +196,6 @@ export function BillingPage() {
         toast({ message: 'Brouillon supprimé.' });
       },
     });
-  // The template in service as a Word file (24/12/2026): written here, the library loaded at the first click only.
-  const [writing, setWriting] = useState(false);
-  const takeWord = async (kind: Kind) => {
-    if (writing || !data) return;
-    setWriting(true);
-    try {
-      const { WORD_MODELS, wordModel } = await import('./word');
-      const model = WORD_MODELS[kind];
-      saveFile(await wordModel(kind, await api(templateDetail, `/templates/${model.template}`), data.firm), model.file);
-      toast({ message: 'Modèle Word téléchargé. Un document rempli dans Word n’est ni numéroté ni enregistré dans Legarec.' });
-    } catch {
-      toast({ message: 'Le modèle Word n’a pas pu être préparé. Réessayez.', tone: 'danger' });
-    } finally {
-      setWriting(false);
-    }
-  };
   const open = (next: Omit<Seed, 'key'>) => {
     setSeed({ ...next, key: seed.key + 1 });
     setCreating(true);
@@ -245,14 +227,6 @@ export function BillingPage() {
         description="Factures, devis, contrats et avoirs du cabinet"
         actions={[
           figures.action,
-          {
-            label: 'Modèles Word',
-            loading: writing,
-            items: (['INVOICE', 'QUOTE', 'CREDIT_NOTE', 'CONTRACT'] as const).map((kind) => ({
-              label: kind === 'CREDIT_NOTE' ? 'Avoir' : TYPES[kind].label,
-              onPress: () => void takeWord(kind),
-            })),
-          },
           {
             label: creating ? 'Fermer la feuille' : 'Nouveau document',
             primary: !creating,

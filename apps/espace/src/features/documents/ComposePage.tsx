@@ -368,9 +368,6 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   ))}
                 </div>
               </div>
-              <Link to={`/parametres/modeles/${definition.slug}`} className={layout.link}>
-                Voir le modèle et son fichier HBS →
-              </Link>
             </div>
           </Carte>
           <Carte>
