@@ -1,4 +1,3 @@
-import type { CaseListItem } from '@legarec/contracts';
 import { Sidebar, Topbar, type ErrorKind, type PageMaintenanceProps, type SidebarProps, type TopbarProps } from '@legarec/ui';
 import { createContext, type ComponentType, type ReactNode } from 'react';
 import css from './Shell.module.css';
@@ -56,10 +55,11 @@ export interface PortalHost {
   Frame: ComponentType<FrameProps>;
   /** The class of `<main>`: its margins follow the frame. */
   pageClassName?: string;
-  /** Beside the list of the debtors, the one chosen: the list then keeps the columns of the mock-up of the application. */
-  CasePane?: ComponentType<{ row: CaseListItem; name: string; chosen: boolean }>;
-  /** Whether the window has room for that pane now: without it, a click on a row opens the case. */
-  hasCasePane?: () => boolean;
+  /**
+   * The list of the debtors, written for the window of the desktop application (28/12/2026): one line a debtor, the keys
+   * of a list, the debtor chosen beside it. The browser keeps the page of `features/cases/CasesPage`.
+   */
+  Debtors?: ComponentType;
   /** « Mes messageries », beside that of the firm in E-mails: the application alone can reach it. */
   OwnMailbox?: ComponentType<{ firm?: MailPlaceOfFirm }>;
   /** The messages not read of those mailboxes. */

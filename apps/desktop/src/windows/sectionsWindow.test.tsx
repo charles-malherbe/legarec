@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../../../packages/ui/src/testing';
+import { DebtorsWindow } from '../debtors/DebtorsWindow';
 import { DesktopFrame } from '../frame/DesktopFrame';
 import { forgetNative } from '../testing/native';
 
@@ -24,7 +25,7 @@ const open = (path: string, account = 'ad') => {
   setAccount(account);
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <HostContext value={{ Frame: DesktopFrame, quiet: true }}>
+      <HostContext value={{ Frame: DesktopFrame, Debtors: DebtorsWindow, quiet: true }}>
         <AffichageCompact value>
           <App />
         </AffichageCompact>

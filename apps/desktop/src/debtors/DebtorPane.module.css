@@ -94,3 +94,8 @@
     display: none;
   }
 }
+/* At the foot of the pane, whatever its height. */
+.open {
+  margin-top: auto;
+  padding-top: var(--sp-2);
+}
