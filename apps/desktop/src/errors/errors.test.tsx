@@ -135,7 +135,9 @@ describe('an error screen of the application', () => {
     expect(screen.getByText('req-123456')).toBeVisible();
     expect(screen.getByRole('link', { name: 'support@legarec.fr' })).toHaveAttribute('href', expect.stringContaining('req-123456'));
     await userEvent.click(screen.getByRole('button', { name: 'Copier les détails' }));
-    expect(write).toHaveBeenCalledWith(expect.stringMatching(/^Legarec 1\.0\.11 · Le service est momentanément indisponible · erreur 503 · référence req-123456 · /u));
+    expect(write).toHaveBeenCalledWith(
+      expect.stringMatching(/^Legarec 1\.0\.11 · Le service est momentanément indisponible · erreur 503 · référence req-123456 · /u),
+    );
     expect(await screen.findByRole('button', { name: 'Détails copiés' })).toBeVisible();
     expect(screen.getByRole('status')).toHaveTextContent('Détails copiés dans le presse-papiers.');
     vi.unstubAllGlobals();

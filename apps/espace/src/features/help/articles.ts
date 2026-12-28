@@ -294,15 +294,33 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Écran de l’application', 'Quand, et pour repartir'],
             rows: [
-              ['« Page introuvable » (Erreur 404)', 'Adresse qui ne mène à aucun écran, ou dossier archivé. « Retour au tableau de bord », « Rechercher un dossier », « Centre d’aide ».'],
-              ['« Accès réservé » (Erreur 403)', 'Écran réservé à d’autres rôles. « Retour au tableau de bord », « Voir mes droits », « Rôles et permissions ».'],
-              ['« Cet écran n’a pas pu s’afficher »', 'Une erreur a interrompu l’écran ; ce qui était enregistré est conservé. « Réessayer », « Recharger la fenêtre », « Retour au tableau de bord ».'],
-              ['« Connexion impossible »', 'L’ordinateur ne joint pas le service : vérifiez sa connexion à Internet. L’application reprend d’elle-même ; « Réessayer » demande tout de suite.'],
-              ['« Le service est momentanément indisponible » (Erreur 502, 503 ou 504)', 'Le serveur ne répond pas pour l’instant. L’application reprend d’elle-même ; « Réessayer ».'],
+              [
+                '« Page introuvable » (Erreur 404)',
+                'Adresse qui ne mène à aucun écran, ou dossier archivé. « Retour au tableau de bord », « Rechercher un dossier », « Centre d’aide ».',
+              ],
+              [
+                '« Accès réservé » (Erreur 403)',
+                'Écran réservé à d’autres rôles. « Retour au tableau de bord », « Voir mes droits », « Rôles et permissions ».',
+              ],
+              [
+                '« Cet écran n’a pas pu s’afficher »',
+                'Une erreur a interrompu l’écran ; ce qui était enregistré est conservé. « Réessayer », « Recharger la fenêtre », « Retour au tableau de bord ».',
+              ],
+              [
+                '« Connexion impossible »',
+                'L’ordinateur ne joint pas le service : vérifiez sa connexion à Internet. L’application reprend d’elle-même ; « Réessayer » demande tout de suite.',
+              ],
+              [
+                '« Le service est momentanément indisponible » (Erreur 502, 503 ou 504)',
+                'Le serveur ne répond pas pour l’instant. L’application reprend d’elle-même ; « Réessayer ».',
+              ],
               ['« Un incident technique est en cours » (Erreur 500)', 'Le service a rencontré une erreur. « Réessayer », « Recharger la fenêtre ».'],
               ['« Fonction pas encore disponible » (Erreur 501)', 'Le service ne propose pas encore ce qui est demandé ; rien n’a été modifié.'],
               ['« Trop de demandes à la fois » (Erreur 429)', 'Patientez une minute, puis « Réessayer ».'],
-              ['« Legarec est en maintenance »', 'Le message du cabinet, le retour prévu et le temps restant ; l’application redemande d’elle-même à l’heure dite.'],
+              [
+                '« Legarec est en maintenance »',
+                'Le message du cabinet, le retour prévu et le temps restant ; l’application redemande d’elle-même à l’heure dite.',
+              ],
             ],
           },
           {
