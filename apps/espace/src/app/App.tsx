@@ -5,11 +5,8 @@ import {
   EcranVerrouillage,
   FenetresProvider,
   ForgotPasswordPage,
-  LimiteErreurs,
-  PageErreur,
   PageLegale,
   Reauthentification,
-  referenceErreur,
   ResetPasswordPage,
   SaufMaintenance,
   ToastProvider,
@@ -19,7 +16,7 @@ import { lazy, use, useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { ApplicationPage } from '../features/application/ApplicationPage';
 import { SignInHelpPage } from '../features/help/SignInHelpPage';
-import { ErrorDemoPage, ErrorPage } from '../features/error/ErrorPage';
+import { ErrorBoundary, ErrorDemoPage, ErrorPage, ErrorScreen, LostPage } from '../features/error/ErrorPage';
 import { LoginPage } from '../features/login/LoginPage';
 import { CreditorScopeProvider } from './creditorScope';
 import { ready } from './features';
@@ -74,7 +71,7 @@ function RequireSession() {
   if (isPending) return <Ouverture />;
   // A single answer that fails changes nothing: what is on screen stays. Without any answer yet, the page says that the
   // service does not answer (14/12/2026); the session is asked again every 10 seconds, and « Réessayer » asks at once.
-  if (data === undefined) return <PageErreur portal="espace" kind="session" reference={referenceErreur(error)} onRetry={() => void refetch()} />;
+  if (data === undefined) return <ErrorScreen kind="session" error={error} onRetry={() => void refetch()} />;
   // Locked (12/12/2026): the page is unmounted, and the lock screen alone is left.
   if (isLocked(data))
     return (
@@ -124,13 +121,15 @@ const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: 1,
 
 export function App() {
   const [client] = useState(newClient);
+  // The desktop application has its own screens for what goes wrong, and keeps its frame around them (28/12/2026).
+  const { Failure, Maintenance } = use(HostContext);
   return (
     <>
       <QueryClientProvider client={client}>
         <BarreProgression />
-        <SaufMaintenance>
+        <SaufMaintenance page={Maintenance}>
           {/* A screen that fails shows the page of the incident, never a blank page (14/12/2026). */}
-          <LimiteErreurs portal="espace">
+          <ErrorBoundary>
             <Routes>
               <Route path="/connexion" element={<LoginPage />} />
               <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
@@ -184,11 +183,13 @@ export function App() {
                   <Route path="compte" element={<AccountPage />} />
                   <Route path="aide" element={<HelpPage />} />
                   <Route path="aide/:slug" element={<ArticlePage />} />
+                  {/* In the application, an address that leads nowhere is said inside the frame, which stays. */}
+                  {Failure && <Route path="*" element={<LostPage />} />}
                 </Route>
               </Route>
               <Route path="*" element={<ErrorPage code={404} />} />
             </Routes>
-          </LimiteErreurs>
+          </ErrorBoundary>
         </SaufMaintenance>
       </QueryClientProvider>
     </>
