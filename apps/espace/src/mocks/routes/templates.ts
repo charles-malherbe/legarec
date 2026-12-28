@@ -16,6 +16,7 @@ import {
   directs,
   formatCents,
   formatSiren,
+  isOwnTemplate,
 } from '@legarec/contracts';
 import {
   ACCESS_CODE_FIELD,
@@ -220,7 +221,10 @@ export interface TypedDocument {
  */
 export const billingPageFor = ({ kind, templateId, number, client, lines, terms = [], corrected, notes = [] }: TypedDocument): BillingPreview => {
   const catalogue = { INVOICE: 'fac-com', QUOTE: 'dev-amiable', CONTRACT: 'con-convention', CREDIT_NOTE: 'avoir' }[kind];
-  const item = all().find((entry) => entry.id === templateId) ?? all().find((entry) => entry.id === catalogue)!;
+  // As the API: a template the firm added is read by its code; any other id names a subject, never a template (« amiable »,
+  // the subject of a quote, is also the code of the letter « Relance amiable », whose page said « Facture » on a quote).
+  const own = templateId && isOwnTemplate(templateId) ? all().find((entry) => entry.id === templateId) : undefined;
+  const item = own ?? all().find((entry) => entry.id === catalogue)!;
   const money = (cents: number) => formatCents(cents, { decimals: 'always' });
   const inDays = (days: number) =>
     new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(Date.now() + days * 86_400_000);

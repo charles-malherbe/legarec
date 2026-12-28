@@ -1898,7 +1898,7 @@ export const ARTICLES: Article[] = [
               'Ouvrez [Facturation](/facturation). Si la feuille est fermée, « Nouveau document » (touche N) la rouvre.',
               'Choisissez « Facture », « Devis », « Contrat » ou « Avoir ».',
               'Choisissez le client sur la feuille, en tapant les premières lettres de son nom, puis remplissez les lignes. Les totaux se calculent seuls.',
-              'Cliquez sur « Émettre », ou sur « Enregistrer le brouillon ». « Voir le document » montre le PDF que le client recevra.',
+              'Cliquez sur « Émettre », ou sur « Enregistrer le brouillon ». « Voir le document » montre le PDF que le client recevra : laissez sa fenêtre ouverte à côté de la feuille, elle se met à jour toute seule pendant que vous écrivez.',
             ],
           },
           {
@@ -1909,6 +1909,7 @@ export const ARTICLES: Article[] = [
               'Devis : pour un créancier ou un prospect (« Nouveau prospect… » dans la liste des clients).',
               'Contrat : pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers). Vos conditions se placent dans les articles, plus bas sur la feuille.',
               'La facture de commission est émise par le reversement, pas ici.',
+              '« Attestation de solde » : un courrier pour le débiteur d’un dossier soldé. « Rédiger l’attestation » ouvre [Rédiger un courrier](/documents/rediger?modele=attestation) sur ce modèle ; il reste à choisir le dossier.',
               'Les autres textes viennent du modèle : ils se modifient dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=facturation). Voir [Modifier un modèle de document](/aide/modeles-de-documents).',
             ],
           },
@@ -1982,7 +1983,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements'],
-    updated: '27/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'valider-les-reversements',
