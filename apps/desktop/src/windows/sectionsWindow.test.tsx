@@ -44,7 +44,8 @@ describe('the sections of a page beside it, in the application', () => {
   it('goes from one setting to another without coming back to the list', async () => {
     const container = open('/parametres');
     const nav = await column('Paramètres du cabinet');
-    const links = nav.getAllByRole('link');
+    // After the two families, the sections.
+    const links = nav.getAllByRole('link').slice(2);
     expect(links[0]).toHaveAttribute('aria-current', 'page');
     const [, first, second] = links;
     await userEvent.click(first!);
@@ -68,8 +69,36 @@ describe('the sections of a page beside it, in the application', () => {
     expect(nav.getByText('logo')).toBeVisible();
     await userEvent.click(nav.getByRole('button', { name: 'Effacer la recherche' }));
     expect(nav.getAllByRole('link')).toHaveLength(before);
-    await userEvent.click(nav.getByRole('link', { name: 'Paramètres techniques' }));
-    expect(await screen.findByRole('navigation', { name: 'Paramètres techniques' })).toBeVisible();
+    // The two families are a switch at the head of the column (28/12/2026), not one more section after the last one.
+    const families = within(nav.getByRole('group', { name: 'Famille de paramètres' }));
+    expect(families.getByRole('link', { name: 'Cabinet' })).toHaveAttribute('aria-current', 'true');
+    expect(families.getByRole('link', { name: 'Technique' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('heading', { level: 1, name: 'Paramètres du cabinet' })).toBeVisible();
+    await userEvent.click(families.getByRole('link', { name: 'Technique' }));
+    const technical = within(await screen.findByRole('navigation', { name: 'Paramètres techniques' }));
+    expect(within(technical.getByRole('group', { name: 'Famille de paramètres' })).getByRole('link', { name: 'Technique' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Paramètres techniques' })).toBeVisible();
+    expect(technical.queryByRole('link', { name: 'Paramètres du cabinet' })).toBeNull();
+  });
+
+  it('says where the other half of a subject set on both sides is', async () => {
+    open('/parametres/sms');
+    await column('Paramètres du cabinet');
+    const link = await screen.findByRole('link', { name: 'SMS, côté technique' });
+    expect(screen.getByText(/Le mode des envois est un réglage technique/u)).toBeVisible();
+    await userEvent.click(link);
+    await column('Paramètres techniques');
+    expect(await screen.findByRole('link', { name: 'SMS, côté cabinet' })).toHaveAttribute('href', '/parametres/sms');
+  });
+
+  it('shows one family only to who cannot open the technical settings', async () => {
+    open('/parametres', 'cl');
+    const nav = await column('Paramètres du cabinet');
+    expect(nav.queryByRole('group', { name: 'Famille de paramètres' })).toBeNull();
+    expect(nav.queryByRole('link', { name: /Technique/u })).toBeNull();
   });
 
   it('keeps the sections of the account beside it', async () => {

@@ -23,10 +23,24 @@ export interface GroupeDuVolet {
   items: SectionDuVolet[];
 }
 
+/** One of the families the sections belong to (the settings of the firm, the technical ones): the column shows one at a time. */
+export interface FamilleDuVolet {
+  label: string;
+  icon: IconName;
+  href: string;
+  current?: boolean;
+  /** What it holds, in a few words: the tooltip. */
+  hint?: string;
+}
 export interface VoletSectionsProps {
   /** Names the column: « Sections du compte ». */
   label: string;
   groups: GroupeDuVolet[];
+  /**
+   * Two families of sections that must not be mixed up (28/12/2026): a switch at the head of the column, always in view,
+   * rather than a link after the last section.
+   */
+  families?: { label: string; items: FamilleDuVolet[] };
   /** Above the sections: a search field. */
   top?: ReactNode;
   /** What is shown: another value starts again from the top. */
@@ -39,18 +53,34 @@ export interface VoletSectionsProps {
  * click from any of them to another, the content beside them with its own scroll. In a narrow window, their icons alone
  * when each has one.
  */
-export function VoletSections({ label, groups, top, shown, children }: VoletSectionsProps) {
+export function VoletSections({ label, groups, families, top, shown, children }: VoletSectionsProps) {
   const content = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLElement>(null);
   useEffect(() => {
     if (content.current) content.current.scrollTop = 0;
-    column.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' });
+    column.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
   }, [shown]);
   const icons = groups.every((group) => group.items.every((item) => item.icon));
   return (
     <div data-panes="any" className={css.window}>
       <div className={css.panes} data-icons={icons || undefined}>
         <nav ref={column} aria-label={label} className={`${layout.card} ${css.column}`}>
+          {families && (
+            <div role="group" aria-label={families.label} className={css.families}>
+              {families.items.map((family) => (
+                <Link
+                  key={family.href}
+                  to={family.href}
+                  className={css.family}
+                  title={family.hint ?? family.label}
+                  aria-current={family.current ? 'true' : undefined}
+                >
+                  <Icone icon={family.icon} size={16} />
+                  <span className={css.name}>{family.label}</span>
+                </Link>
+              ))}
+            </div>
+          )}
           {top && <div className={css.top}>{top}</div>}
           {groups.map((group, at) => (
             <div key={group.title ?? at} role={group.title ? 'group' : undefined} aria-label={group.title} className={css.group}>

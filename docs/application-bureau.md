@@ -229,3 +229,6 @@ Demande de l'utilisateur : le champ de la barre du haut rend celui des pages inu
 - **`FiltreActif`** (`Toolbar.tsx`) : les mots gardés, avec la croix « Effacer la recherche ».
 - Non concernés : les champs d'une carte ou d'un dialogue, qui filtrent une liste courte sur place.
 
+## Paramètres : deux familles (28/12/2026)
+Dans la fenêtre, `SettingsPage` donne à `VoletSections` ses `families` (« Cabinet », « Technique ») : un sélecteur en tête de colonne, pour le Directeur et le Développeur, à la place du lien de bas de colonne. La vue d'ensemble est titrée (`titled`) et décrite par `TITLES[scope].window`. `TWINS` relie les sections réglées des deux côtés (`sms` et `smspartner`, `ia` et `assistant`) par une ligne qui dit ce que la page règle et mène à l'autre. Le catalogue (`settingsCatalogue.ts`) et les droits ne changent pas.
+
