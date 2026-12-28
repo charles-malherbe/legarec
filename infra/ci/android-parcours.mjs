@@ -804,6 +804,28 @@ const STEPS = {
       },
     ],
     [
+      // The very legible font of the account, then the standard one again. The emulator has Roboto for itself: only this
+      // one and the name of the firm at the entrance show that the application draws with its own files.
+      'police',
+      async () => {
+        const font = async (from, to) => {
+          await choose('Mon compte');
+          await swipeTo('Préférences');
+          await see('Préférences d’affichage');
+          await tap(from);
+          await tap(to);
+          await see('Préférence enregistrée');
+        };
+        await font('Standard', 'Très lisible');
+        picture('police-tres-lisible');
+        await tabs();
+        await tap('Accueil');
+        await see('Bonjour');
+        picture('police-accueil');
+        await font('Très lisible', 'Standard');
+      },
+    ],
+    [
       'sortie',
       async () => {
         await choose('Se déconnecter');

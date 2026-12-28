@@ -11,7 +11,7 @@ import { useGutter } from '../../ui/gutter';
 import { Icon } from '../../ui/kit';
 import { Mark } from '../../ui/Mark';
 import { TabletBar } from '../../ui/TabletBar';
-import { useColors } from '../../ui/theme';
+import { useColors, useFamily } from '../../ui/theme';
 
 /** What a collaborator opens all day (27/12/2026): the creditors, opened far less often, are in « Menu ». */
 const TABS: [name: string, title: string, icon: IconName][] = [
@@ -24,6 +24,7 @@ const TABS: [name: string, title: string, icon: IconName][] = [
 const HomeEnd = () => <BellAndMark />;
 export default function TabsLayout() {
   const colors = useColors();
+  const fontFamily = useFamily();
   const gutter = useGutter();
   const barHeight = useBarHeight();
   const { width } = useWindowDimensions();
@@ -46,7 +47,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.nuit, height: barHeight },
         headerTintColor: '#FFFFFF',
-        headerTitleStyle: { fontWeight: '700' },
+        headerTitleStyle: { fontFamily, fontWeight: '700' },
         headerRight: Mark,
         headerRightContainerStyle: { paddingRight: 16 },
         tabBarHideOnKeyboard: true,
@@ -94,7 +95,7 @@ export default function TabsLayout() {
                   // Five names on the narrowest phone, with enlarged letters: a little smaller rather than cut.
                   adjustsFontSizeToFit
                   minimumFontScale={0.85}
-                  style={[css.name, { color: colors[focused ? 'marine-text' : 'text-3'], fontWeight: focused ? '700' : '500' }]}
+                  style={[css.name, { color: colors[focused ? 'marine-text' : 'text-3'], fontFamily, fontWeight: focused ? '700' : '500' }]}
                 >
                   {title}
                 </Text>

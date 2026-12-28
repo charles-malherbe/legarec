@@ -414,6 +414,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: '« Thème » (clair, sombre ou celui de l’appareil) reste visible sous « Mode malvoyant ». « Réinitialiser » revient à l’affichage standard.',
           },
+          {
+            kind: 'p',
+            text: 'Dans l’application Android : Menu › Mon compte › Préférences, « Police » propose « Standard » et « Très lisible ». Le choix est celui de votre compte : il vaut aussi pour l’application web. Les textes de l’application sont écrits en Roboto, comme l’application web, quelle que soit la police du téléphone.',
+          },
         ],
       },
       {
@@ -457,7 +461,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '17/12/2026',
+    updated: '28/12/2026',
   },
   // Dossiers
   {
