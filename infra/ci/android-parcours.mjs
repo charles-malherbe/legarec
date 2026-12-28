@@ -341,7 +341,8 @@ const STEPS = {
         await tap('Actions sur la liste');
         await see('Exporter en Excel');
         await see('Exporter en CSV');
-        picture('actions-liste');
+        // Under another name than the step: the picture taken once a step ends would replace it.
+        picture('actions-fenetre');
         back();
         await see('encours du portefeuille');
       },
