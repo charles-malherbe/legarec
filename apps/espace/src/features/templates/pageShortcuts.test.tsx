@@ -19,7 +19,7 @@ describe('no « Modèles » button in the head of a page (28/12/2026)', () => {
     ['/facturation', 'Facturation'],
     ['/e-mails', 'E-mails'],
     ['/sms', 'SMS'],
-    ['/documents/rediger', 'Rédiger un document'],
+    ['/documents/rediger', 'Rédaction'],
   ])('%s', async (path, title) => {
     openAs('cl', path);
     await screen.findByRole('heading', { level: 1, name: title }, { timeout: 10_000 });

@@ -73,7 +73,7 @@ export const AUDIT_ACTIONS = {
   CASE_OPENED: 'Dossier ouvert',
   CASES_ASSIGNED: 'Dossiers attribués : {count}',
   REMINDERS_GROUPED: 'Relances groupées par e-mail mises en file : {count}',
-  LETTERS_GROUPED: 'Courriers groupés mis en file (Rédiger un document) : {count}',
+  LETTERS_GROUPED: 'Courriers groupés mis en file (Rédaction) : {count}',
   SENDING_NOTED_SENT: 'Envoi incertain noté parti',
   SENDING_NOTED_NOT_SENT: 'Envoi incertain noté non parti',
   // Letters sent through MySendingBox outside Legarec (13/12/2026)

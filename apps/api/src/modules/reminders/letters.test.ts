@@ -315,7 +315,7 @@ describe('a registered letter from a case (question 210)', () => {
   });
 });
 
-describe('Rédiger un document (question 210)', () => {
+describe('Rédaction (question 210)', () => {
   const compose = (as: string, body: Record<string, unknown>) =>
     call(as, 'POST', '/documents/compose', {
       template: 'FRIENDLY',
@@ -1234,7 +1234,7 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
         reason: 'WRONG_ADDRESS',
         sending: returned,
       });
-      // No letter leaves: from the case, Rédiger un document or Documents. The PDF alone and the e-mail are not held.
+      // No letter leaves: from the case, Rédaction or Documents. The PDF alone and the e-mail are not held.
       expect((await letter(found.id, 'FIRM')).body).toEqual({ code: 'ADDRESS_TO_CHECK' });
       expect((await composed('officerA', { caseIds: [found.id] })).body).toEqual({ code: 'ADDRESS_TO_CHECK' });
       expect((await composed('officerA', { caseIds: [found.id], channel: 'REGISTERED_LETTER' })).body).toEqual({ code: 'ADDRESS_TO_CHECK' });

@@ -150,10 +150,12 @@ const PAGES: [href: string, label: string, words?: string][] = [
   ['/e-mails', 'E-mails'],
   // « Conversations SMS » until 28/12/2026: « conversations » still finds it.
   ['/sms', 'SMS', 'conversations'],
-  ['/documents', 'Tous les documents'],
-  // Its name until 28/12/2026 was « Rédiger un courrier »: « courrier » still finds it.
-  ['/documents/rediger', 'Rédiger un document', 'courrier lettre'],
-  ['/documents/courriers', 'Suivi des courriers'],
+  // « Tous les documents » until 28/12/2026.
+  ['/documents', 'Bibliothèque', 'tous les documents'],
+  // « Rédiger un courrier » until 28/12/2026: its words still find it.
+  ['/documents/rediger', 'Rédaction', 'rédiger un courrier lettre document'],
+  // « Suivi des courriers » until 28/12/2026.
+  ['/documents/courriers', 'Courriers envoyés', 'suivi des courriers lrar'],
   ['/aide', 'Centre d’aide'],
   ['/parametres', 'Paramètres du cabinet'],
   ['/parametres/techniques', 'Paramètres techniques'],
@@ -184,9 +186,9 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/appels', [{ label: 'Recouvrement' }, { label: 'Appels' }]],
   ['/e-mails', [{ label: 'Messages' }, { label: 'E-mails' }]],
   ['/sms', [{ label: 'Messages' }, { label: 'SMS' }]],
-  ['/documents/rediger', [{ label: 'Documents' }, { label: 'Rédiger un document' }]],
-  ['/documents/courriers', [{ label: 'Documents' }, { label: 'Suivi des courriers' }]],
-  ['/documents', [{ label: 'Documents' }, { label: 'Tous les documents' }]],
+  ['/documents/rediger', [{ label: 'Documents' }, { label: 'Rédaction' }]],
+  ['/documents/courriers', [{ label: 'Documents' }, { label: 'Courriers envoyés' }]],
+  ['/documents', [{ label: 'Documents' }, { label: 'Bibliothèque' }]],
   ['/parametres/techniques/', [{ label: 'Paramètres techniques', href: '/parametres/techniques' }, { label: 'Détail' }]],
   ['/parametres/techniques', [{ label: 'Paramètres techniques' }]],
   [
@@ -393,9 +395,9 @@ export function Shell() {
       label: 'Documents',
       items: [
         // The page of the letters, in the menu under its new name (request of the user, 28/12/2026).
-        { href: '/documents/rediger', label: 'Rédiger un document', icon: 'write' },
-        { href: '/documents/courriers', label: 'Suivi des courriers', icon: 'lrar' },
-        { href: '/documents', label: 'Tous les documents', icon: 'file' },
+        { href: '/documents/rediger', label: 'Rédaction', icon: 'write' },
+        { href: '/documents/courriers', label: 'Courriers envoyés', icon: 'lrar' },
+        { href: '/documents', label: 'Bibliothèque', icon: 'file' },
       ],
     },
     {

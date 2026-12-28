@@ -15,7 +15,7 @@ type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
 /** The preview follows each choice of the screen: a long day of letters, never a flood. */
 const PREVIEWS: RateLimit = { name: 'letter-previews', max: 1_200, seconds: 3_600 };
 
-/** « Rédiger un document »: whoever acts on cases. */
+/** « Rédaction »: whoever acts on cases. */
 @ApiTags('documents')
 @Controller('staff/documents/compose')
 @ActsOnCases()

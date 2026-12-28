@@ -184,7 +184,7 @@ const rendered = (item: Stored, zones: Zones, index: number, highlight: boolean)
   return { subject: page.subject, html: page.html, segments: [], incomplete: PLACEHOLDER.test(page.subject) || PLACEHOLDER.test(withoutMarks(page.html)) };
 };
 /**
- * « Rédiger un document » (26/12/2026), as the API writes it: the version in service of a letter, with the debtor, the
+ * « Rédaction » (26/12/2026), as the API writes it: the version in service of a letter, with the debtor, the
  * creditor and the invoices of the case over the values of the example.
  */
 export const letterFor = (id: string, own: Record<string, string>, invoices: SampleInvoice[], mode: string, highlight: boolean): string | null => {

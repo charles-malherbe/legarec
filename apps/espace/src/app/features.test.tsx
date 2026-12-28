@@ -136,7 +136,7 @@ describe('without the API of these parts', () => {
     ['cl', '/appels', 'Appels'],
     ['cl', '/e-mails', 'E-mails'],
     ['cl', '/sms', 'SMS'],
-    ['cl', '/documents/rediger?dossier=demo', 'Rédiger un document'],
+    ['cl', '/documents/rediger?dossier=demo', 'Rédaction'],
     ['dev', '/parametres/techniques/boites', /Boîtes e-mail/],
   ])('opens for %s %s on « Bientôt disponible », never on a screen in error', async (account, path, title) => {
     withoutApi();
@@ -178,14 +178,14 @@ describe('without the API of these parts', () => {
     const letter = within(create).getByRole('link', { name: /^Courrier.*Bientôt.*disponible/ });
     expect(letter).toHaveAttribute('href', '/documents/rediger');
     await userEvent.click(letter);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Rédiger un document' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rédaction' })).toBeVisible();
     await userEvent.keyboard('/');
     const input = await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…');
     for (const [query, page] of [
       ['appels', /^Appels/],
       ['e-mail', /^E-mails/],
       ['conversations', /^SMS/],
-      ['courrier', /^Rédiger un document/],
+      ['courrier', /^Rédaction/],
     ] as const) {
       await userEvent.clear(input);
       await userEvent.type(input, query);
@@ -314,7 +314,7 @@ describe('with the API of these parts, or in development', () => {
     const create = within(screen.getByRole('navigation', { name: 'Créer' }));
     expect(create.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Recouvrement', 'Documents']);
     await userEvent.keyboard('c');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Rédiger un document' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rédaction' })).toBeVisible();
     expect(screen.queryByRole('navigation', { name: 'Créer' })).toBeNull();
   });
   it('shows the whole menu without « Bientôt », and every page', async () => {
@@ -341,7 +341,7 @@ describe('with the API of these parts, or in development', () => {
     expect(dialog).not.toHaveTextContent('bientôt');
     await userEvent.keyboard('{Escape}/');
     await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…'), 'courrier');
-    expect(await screen.findByRole('option', { name: /^Rédiger un document/ })).not.toHaveTextContent('bientôt');
+    expect(await screen.findByRole('option', { name: /^Rédaction/ })).not.toHaveTextContent('bientôt');
   });
   it('makes a part ready as soon as the setting names it', async () => {
     vi.stubEnv('DEV', false);

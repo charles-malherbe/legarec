@@ -937,7 +937,7 @@ describe('the reminder leaves by the provider', () => {
     expect(await rows('SELECT 1 FROM outbox WHERE payload::text LIKE $1', [`%${KEY}%`])).toEqual([]);
   });
 
-  it('carries the letter of the same level as a PDF, kept in the case (Rédiger un document, « E-mail avec PDF joint »)', async () => {
+  it('carries the letter of the same level as a PDF, kept in the case (Rédaction, « E-mail avec PDF joint »)', async () => {
     await rows(
       "INSERT INTO settings (key, value, updated_by) VALUES ('firm.cabinet.address', to_jsonb('12 rue de la Paix, 75002 Paris'::text), $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
       [test.s.director],
@@ -981,7 +981,7 @@ describe('the reminder leaves by the provider', () => {
     expect((await compose(without)).body).toEqual({ code: 'NO_FIRST_LETTER' });
   });
 
-  it('proposes a plan by the notice of the debtor space (Rédiger un document, « E-mail avec lien vers l’espace paiement »)', async () => {
+  it('proposes a plan by the notice of the debtor space (Rédaction, « E-mail avec lien vers l’espace paiement »)', async () => {
     const compose = (made: Made, body: Record<string, unknown> = {}) =>
       call('officerA', 'POST', '/documents/compose', {
         template: 'PAYMENT_PLAN',
@@ -1284,7 +1284,7 @@ describe('a promise of payment noted on the sheet of a call (question 218)', () 
     worker.simulated.splice(0);
     asked.splice(0);
   });
-  /** Rédiger un document, for the case alone. */
+  /** Rédaction, for the case alone. */
   const compose = (made: Made, body: Record<string, unknown>) =>
     call('officerA', 'POST', '/documents/compose', {
       template: 'FRIENDLY',
@@ -1298,7 +1298,7 @@ describe('a promise of payment noted on the sheet of a call (question 218)', () 
       ...body,
     });
 
-  it('holds every reminder of the case until its day: e-mail, letter, the list, Rédiger un document', async () => {
+  it('holds every reminder of the case until its day: e-mail, letter, the list, Rédaction', async () => {
     const made = await eligible(test.s.officerA);
     await rows("UPDATE cases SET debtor_address = '14 avenue des Tilleuls', debtor_postal_code = '69003', debtor_city = 'Lyon' WHERE id = $1", [made.id]);
     expect((await noteCall('officerA', made, shift(WORKING, 5))).status).toBe(204);

@@ -353,7 +353,7 @@ describe('a debtor in a collective procedure', () => {
       queued: 0,
       skipped: [{ id: made.id, reason: 'DEBTOR_INSOLVENT' }],
     });
-    // Rédiger un document: neither sent, nor posted by hand, nor downloaded.
+    // Rédaction: neither sent, nor posted by hand, nor downloaded.
     for (const channel of ['EMAIL_PDF', 'LETTER', 'REGISTERED_LETTER', 'DOWNLOAD'])
       expect(
         await answer(

@@ -35,7 +35,7 @@ type Reminder = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/:id/remind
 type Template = Reminder['template'] | 'INSTALLMENT' | 'PAYMENT_PLAN' | 'CLEARANCE';
 /** Between two notices of a new message for the same case: one e-mail for the answers of a day. */
 const NOTICE_GAP_MS = 24 * 3_600_000;
-/** What leaves by the post: the three reminders, the proposal of a plan of Rédiger un document, and a document of the case. */
+/** What leaves by the post: the three reminders, the proposal of a plan of Rédaction, and a document of the case. */
 type LetterOf = Reminder['template'] | 'PAYMENT_PLAN' | 'CLEARANCE' | 'DOCUMENT';
 type Wanted = z.infer<(typeof REQUEST_BODIES)['staff']['POST /cases/reminders']>['items'][number];
 /** The validated e-mail of the kit for each template of the form: reminder-1 to reminder-3 (question 212). */
@@ -328,7 +328,7 @@ export class SendingsService {
    * the validated text of Paramètres › Modèles, without the access code. It may be the first contact, and may go to an
    * individual; the firm and the second letters quote the first one. The monthly cap of letters holds, without any
    * override; no hours. One letter at a time per case. The worker writes the PDF, keeps it in the case, then posts it.
-   * A plain letter (`LETTER`, « Courrier simple » of Rédiger un document) follows the same rules, and never is a first letter:
+   * A plain letter (`LETTER`, « Courrier simple » of Rédaction) follows the same rules, and never is a first letter:
    * its friendly reminder waits for the registered one.
    */
   private async remindByLetter(found: Found, template: LetterOf, channel: 'REGISTERED_LETTER' | 'LETTER', delay = 8, document?: string): Promise<void> {
@@ -381,7 +381,7 @@ export class SendingsService {
 
   /**
    * « Envoyer » of a document (Documents): the PDF of a case, posted as it is, as a plain letter to the postal address of the
-   * case, with the rules of a plain letter of Rédiger un document (cap of letters, one at a time, no dispute, plan nor
+   * case, with the rules of a plain letter of Rédaction (cap of letters, one at a time, no dispute, plan nor
    * promise). The document itself is checked by the caller; the worker reads it again before anything leaves.
    */
   async document(caseId: string, documentId: string): Promise<void> {
@@ -392,7 +392,7 @@ export class SendingsService {
     return this.remindByLetter(found, 'DOCUMENT', 'LETTER', LETTER_DELAY_UNUSED, documentId);
   }
 
-  /** A letter of Rédiger un document, for one case: the rules of the registered letter of the case card (question 210). */
+  /** A letter of Rédaction, for one case: the rules of the registered letter of the case card (question 210). */
   async letter(caseId: string, template: LetterOf, channel: 'REGISTERED_LETTER' | 'LETTER', delay: number): Promise<void> {
     const { tx } = this.database;
     const found = await this.caseOf(caseId);
@@ -402,7 +402,7 @@ export class SendingsService {
   }
 
   /**
-   * « E-mail avec PDF joint » of Rédiger un document: the validated e-mail of the same level (reminder-1 to reminder-3), to
+   * « E-mail avec PDF joint » of Rédaction: the validated e-mail of the same level (reminder-1 to reminder-3), to
    * the main address of the case, with the letter of Paramètres › Modèles joined as a PDF and kept in the case. The rules of
    * an e-mail reminder (first letter sent, no individual, cap without override, hours); the letter needs a postal address,
    * as it names the debtor at it.
@@ -421,7 +421,7 @@ export class SendingsService {
   }
 
   /**
-   * « E-mail avec lien vers l’espace paiement » of Rédiger un document, for the proposal of a plan (question 210): the validated
+   * « E-mail avec lien vers l’espace paiement » of Rédaction, for the proposal of a plan (question 210): the validated
    * e-mail « Nouveau message » to the main address of the case, whose button opens the debtor space, where the plan that
    * waits for its debtor is read and accepted. Nothing of the plan in the e-mail, no access code, no personal link. The
    * rules of an e-mail reminder (first letter sent, no individual, cap without override, hours, one at a time), but a
@@ -450,7 +450,7 @@ export class SendingsService {
   }
 
   /**
-   * The clearance certificate of a settled case by e-mail (Rédiger un document, « E-mail avec PDF joint », question 210):
+   * The clearance certificate of a settled case by e-mail (Rédaction, « E-mail avec PDF joint », question 210):
    * the validated e-mail « Votre dossier est soldé » to the main address of the case, the certificate joined as a PDF and
    * kept in the case. A closed case, an individual, a dispute or no first letter do not stop it; the cap of e-mails, the
    * hours and one sending at a time do. Whether the case is settled is asked by the caller.
@@ -644,7 +644,7 @@ export class SendingsService {
     rules: Rules,
     choose: (found: Found, lines: readonly Line[]) => Chosen,
     stops: (found: Found) => SendingRefusal | null = (found) => this.ofCase(found, rules.now),
-    /** What the task carries besides its line: the delay of a joined letter (Rédiger un document). */
+    /** What the task carries besides its line: the delay of a joined letter (Rédaction). */
     extra: { delay?: number } = {},
   ): Promise<Map<string, SendingRefusal>> {
     const { tx } = this.database;

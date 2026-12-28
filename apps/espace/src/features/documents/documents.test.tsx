@@ -612,7 +612,7 @@ it('goes from one document to the next with the arrows, the preview following', 
 });
 it('takes a file dropped anywhere on the page, once', async () => {
   openAs('cl', '/documents');
-  const title = await screen.findByRole('heading', { name: 'Documents', level: 1 });
+  const title = await screen.findByRole('heading', { name: 'Bibliothèque', level: 1 });
   const file = new File(['%PDF-1.4'], 'facture.pdf', { type: 'application/pdf' });
   const carried = { dataTransfer: { files: [file], types: ['Files'] } };
   fireEvent.dragOver(title, carried);

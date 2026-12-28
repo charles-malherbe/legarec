@@ -79,7 +79,7 @@ describe('payment plans', () => {
     // Another installment than the next one is refused.
     expect((await call('cl', '/payment-plans/p1/reminder', { number: 12, amount: 1 })).status).toBe(409);
   });
-  it('tells the debtor of a plan that waits for its signature, no longer from Rédiger un document (24/12/2026)', async () => {
+  it('tells the debtor of a plan that waits for its signature, no longer from Rédaction (24/12/2026)', async () => {
     openAs('hb', '/echeanciers');
     await openPlan('Groupe Hélio');
     await userEvent.click(await screen.findByRole('button', { name: 'Prévenir le débiteur' }));
@@ -473,8 +473,8 @@ describe('reminders', () => {
   });
   it('leads to the letter page from its head (27/12/2026)', async () => {
     openAs('cl', '/relances');
-    await userEvent.click(await screen.findByRole('link', { name: 'Rédiger un document' }, { timeout: 5000 }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Rédiger un document' })).toBeVisible();
+    await userEvent.click(await screen.findByRole('link', { name: 'Rédiger un courrier' }, { timeout: 5000 }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rédaction' })).toBeVisible();
   });
   it('shows the day typed in the date field, and the week by the hour', async () => {
     openAs('cl', '/relances');

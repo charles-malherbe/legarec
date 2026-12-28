@@ -40,7 +40,7 @@ interface Parts {
   /** The hour it is; set by the tests, which run at any hour. */
   now?: () => Date;
   /**
-   * « E-mail avec PDF joint » of Rédiger un document: the letter of the same level, written as for the post, kept in the
+   * « E-mail avec PDF joint » of Rédaction: the letter of the same level, written as for the post, kept in the
    * case and joined to the validated e-mail. Without it, such a line fails `NOT_AVAILABLE`.
    */
   letters?: { prepare: LetterPreparer; storage: Storage };
@@ -592,7 +592,7 @@ export function sendingJobs({
           return fail(asApplication, sending, caseId, 'NOT_AVAILABLE');
         const { contactId } = line;
         const level = installment ? null : line.level!;
-        // A delay in the task: the letter of the level goes with the e-mail (Rédiger un document).
+        // A delay in the task: the letter of the level goes with the e-mail (Rédaction).
         const joined = clearance ? 'CLEARANCE' : typeof payload.delay === 'number' && level !== null ? LETTER_OF_LEVEL[level] : undefined;
         if (typeof payload.delay === 'number' && (!joined || !letters)) return fail(asApplication, sending, caseId, 'NOT_AVAILABLE');
         const settings = await asApplication((tx) => SettingValues.read(tx));

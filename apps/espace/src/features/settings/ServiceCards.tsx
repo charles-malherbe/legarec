@@ -442,7 +442,7 @@ function LettersGuide() {
             'MySendingBox imprime et poste, en noir et blanc, au recto.',
             'MySendingBox et La Poste donnent le suivi ; l’application le relit toutes les six heures.',
             <>
-              Statut, preuve de dépôt et accusé de réception arrivent dans le dossier et dans <To to="/documents/courriers">Suivi des courriers</To>.
+              Statut, preuve de dépôt et accusé de réception arrivent dans le dossier et dans <To to="/documents/courriers">Courriers envoyés</To>.
             </>,
           ]}
         />

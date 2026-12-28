@@ -59,7 +59,7 @@ describe('the document of Facturation follows what is typed (28/12/2026)', () =>
 });
 
 describe('The types of Facturation: the four documents the firm bills with (28/12/2026)', () => {
-  it('offers no « Attestation de solde », a letter written from « Rédiger un document »', async () => {
+  it('offers no « Attestation de solde », a letter written from « Rédaction »', async () => {
     openAs('cl', '/facturation');
     const types = await screen.findByRole('radiogroup', { name: 'Type de document' });
     expect(

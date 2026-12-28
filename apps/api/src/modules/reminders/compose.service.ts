@@ -56,7 +56,7 @@ interface Selected {
   invoices: number;
   amount: number;
 }
-/** Cases offered by « Rédiger un document »: the most recent the caller acts on. */
+/** Cases offered by « Rédaction »: the most recent the caller acts on. */
 const RECIPIENTS_MAX = 50;
 /** Found by a search: the screen shows a few, and asks for more precise words. */
 const RECIPIENTS_FOUND = 20;
@@ -76,7 +76,7 @@ const TEMPLATES: ReadonlySet<string> = new Set(['FRIENDLY', 'FIRM', 'FORMAL_NOTI
 const QUOTES_FIRST_LETTER: ReadonlySet<string> = new Set(['FIRM', 'FORMAL_NOTICE']);
 
 /**
- * « Rédiger un document » (Documents). One case at a time: a registered or a plain letter by MySendingBox, with the rules of
+ * « Rédaction » (Documents). One case at a time: a registered or a plain letter by MySendingBox, with the rules of
  * the registered letter of the case card; the validated e-mail of the same level with the letter joined, with the rules of
  * an e-mail reminder; or the PDF alone, kept in the case. The proposal of a plan leaves by e-mail with the link of the debtor space; the clearance certificate is kept in the case only; any other channel is not open yet: 409 `NOT_AVAILABLE`.
  */
