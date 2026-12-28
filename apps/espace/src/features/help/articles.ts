@@ -3679,12 +3679,15 @@ export const ARTICLES: Article[] = [
                 'Tableau de bord',
                 'Indicateurs (le taux de recouvrement avec sa jauge), vos dossiers par statut en anneau, chaque nombre menant à la liste de ces dossiers, et demandes d’accord à accepter ou refuser (échéancier au-delà du mandat)',
               ],
-              ['Mes dossiers', 'Statut de chaque dossier (Nouveau, En relance, Échéancier, Contentieux, Soldé, Irrécouvrable), export CSV, message au cabinet'],
+              [
+                'Mes dossiers',
+                'Statut de chaque dossier (Nouveau, En relance, Échéancier, Suspendu, Contentieux, Soldé, Irrécouvrable) en onglets avec leur nombre, comme dans vos listes ; recherche par débiteur ou par référence ; export CSV, message au cabinet',
+              ],
               [
                 'Demandes',
-                'Demandes du cabinet sur ses dossiers (pièce manquante, accord sur un échéancier, autre demande), auxquelles il répond, pièces jointes comprises ; chaque nouvelle demande lui est signalée par un e-mail sans son contenu, et l’onglet montre en pastille le nombre de demandes en attente',
+                'Demandes du cabinet sur ses dossiers (pièce manquante, accord sur un échéancier, autre demande), auxquelles il répond, pièces jointes comprises ; chaque nouvelle demande lui est signalée par un e-mail sans son contenu, et l’onglet montre le nombre de demandes en attente dans une pastille dorée pâle, celle de ce qui attend une action dans votre menu',
               ],
-              ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel'],
+              ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel ; l’onglet y mène, sans second bouton dans l’en-tête'],
               ['Reversements', 'Prochain reversement et historique, relevés PDF et CSV, factures et avoirs du cabinet en PDF'],
               [
                 'Relevés et rapports',
@@ -3731,7 +3734,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
-    updated: '21/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'espace-debiteur',
@@ -3771,10 +3774,12 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Accueil : montant dû et part déjà réglée, prochaine échéance et avancement de l’échéancier (« Voir l’échéancier »), trois derniers paiements reçus avec leur quittance, téléphone et horaires du service tirés de Paramètres du cabinet ; « Télécharger » donne la copie de chaque facture concernée importée par le cabinet (nommée facture-<numéro>), et sinon invite à la demander dans les messages.',
-              'Payer : virement ou chèque uniquement, avec les coordonnées du cabinet. Dans l’onglet « Virement », un QR code à scanner avec l’application de sa banque remplit le bénéficiaire, l’IBAN, le solde restant dû et la référence du dossier. Ni carte, ni prélèvement.',
+              'Payer : virement ou chèque uniquement, avec les coordonnées du cabinet. Dans l’onglet « Virement », un QR code à scanner avec l’application de sa banque remplit le bénéficiaire, l’IBAN, le solde restant dû et la référence du dossier. « Copier l’IBAN » et « Télécharger le RIB (PDF) » restent grisés tant que l’IBAN du compte dédié n’est pas saisi dans Paramètres du cabinet. Ni carte, ni prélèvement.',
               'Mon échéancier : lire le plan, le signer avec un code reçu par SMS ou par e-mail (« Signer l’échéancier »), télécharger le PDF, l’échéancier signé et les quittances.',
               'Mes demandes : échéancier en 2, 3 ou 6 mois, contestation, signaler un paiement déjà fait, demander à être rappelé (le matin ou l’après-midi).',
-              'Messages : écrire au cabinet et joindre une pièce.',
+              'Messages : écrire au cabinet et joindre une pièce ; l’onglet et l’accueil comptent les messages non lus dans une pastille bleue, la même que dans votre menu.',
+              'Plusieurs dossiers : un onglet par dossier, sous le titre de la page, pour passer de l’un à l’autre.',
+              'Chaque page porte le nom de son onglet (« Messages », « Payer »…) ; « Bonjour » et le nom du débiteur ne s’affichent que sur l’accueil. « Factures concernées » écrit le numéro et le montant de chaque facture, puis son échéance et sa référence.',
             ],
           },
           {
@@ -3801,7 +3806,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'enregistrer-un-paiement', 'espace-creancier'],
-    updated: '14/12/2026',
+    updated: '28/12/2026',
   },
 ];
 

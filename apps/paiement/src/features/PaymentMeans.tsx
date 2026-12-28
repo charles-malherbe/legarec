@@ -85,7 +85,15 @@ export function PaymentMeans({ payment, cents }: { payment: PaymentInfo; cents?:
             ]}
           />
           <div className={css.inline}>
-            <Bouton variant="secondary" size="sm" icon="copy" label="Copier l’IBAN" onPress={() => void copy(payment.iban, 'IBAN copié.')} />
+            {/* Nothing to copy while the IBAN is still between brackets (28/12/2026). */}
+            <Bouton
+              variant="secondary"
+              size="sm"
+              icon="copy"
+              label="Copier l’IBAN"
+              disabled={isPlaceholder(payment.iban)}
+              onPress={() => void copy(payment.iban, 'IBAN copié.')}
+            />
             {payment.reference && (
               <Bouton variant="secondary" size="sm" icon="copy" label="Copier la référence" onPress={() => void copy(reference, 'Référence copiée.')} />
             )}

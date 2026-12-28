@@ -46,6 +46,20 @@
   font-size: var(--fs-xs);
   font-weight: 700;
 }
+/* The disc of the account, as in the bar of the espace: marine, its initials in white. */
+.person {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-full);
+  background: var(--marine);
+  color: var(--on-primary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
 .lines {
   display: flex;
   flex-direction: column;
@@ -69,11 +83,6 @@
   font: inherit;
   font-size: var(--fs-xs);
   cursor: pointer;
-}
-@media (max-width: 767px) {
-  .deposit {
-    display: none;
-  }
 }
 /* One row whatever the width (LigneChiffres, 22/12/2026). */
 .kpis {
@@ -135,32 +144,6 @@
   height: 8px;
   flex-shrink: 0;
   border-radius: var(--r-full);
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-.chips button {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  min-height: var(--control-sm);
-  padding: 0 var(--sp-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-full);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-.chips button[aria-pressed='true'] {
-  border-color: var(--marine);
-  background: var(--bleu-pale);
-}
-.chips span {
-  color: var(--text-2);
 }
 .split {
   display: grid;
