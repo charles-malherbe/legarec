@@ -32,6 +32,12 @@ const open = (path: string, account = 'ad') => {
     </MemoryRouter>,
   ).container;
 };
+/** The window has one search field, in its title bar (28/12/2026): typed there, the words are kept for the page shown. */
+const filterPage = async (words: string, offer: RegExp) => {
+  await userEvent.click(screen.getByRole('button', { name: /Rechercher dans Legarec/u }));
+  await userEvent.type(screen.getByRole('combobox', { name: 'Rechercher dans Legarec' }), words);
+  await userEvent.click(await screen.findByRole('option', { name: offer }));
+};
 const column = async (name: string) => within(await screen.findByRole('navigation', { name }, { timeout: 5000 }));
 
 describe('the sections of a page beside it, in the application', () => {
@@ -55,8 +61,13 @@ describe('the sections of a page beside it, in the application', () => {
     open('/parametres');
     const nav = await column('Paramètres du cabinet');
     const before = nav.getAllByRole('link').length;
-    await userEvent.type(nav.getByRole('searchbox', { name: 'Rechercher un paramètre' }), 'logo');
+    // No field of its own in the column: the search of the window filters the sections.
+    expect(nav.queryByRole('searchbox')).toBeNull();
+    await filterPage('logo', /Filtrer les paramètres : « logo »/u);
     expect(nav.getAllByRole('link').length).toBeLessThan(before);
+    expect(nav.getByText('logo')).toBeVisible();
+    await userEvent.click(nav.getByRole('button', { name: 'Effacer la recherche' }));
+    expect(nav.getAllByRole('link')).toHaveLength(before);
     await userEvent.click(nav.getByRole('link', { name: 'Paramètres techniques' }));
     expect(await screen.findByRole('navigation', { name: 'Paramètres techniques' })).toBeVisible();
   });
@@ -77,7 +88,8 @@ describe('the sections of a page beside it, in the application', () => {
     await userEvent.click(nav.getByRole('link', { name: 'Facturation' }));
     const list = await screen.findByRole('heading', { level: 2, name: 'Facturation' });
     expect(list).toBeVisible();
-    await userEvent.type(nav.getByRole('searchbox'), 'zzzz');
+    expect(nav.queryByRole('searchbox')).toBeNull();
+    await filterPage('zzzz', /Chercher dans tous les articles : « zzzz »/u);
     expect(await screen.findByText('Aucun article ne correspond')).toBeVisible();
     // What was looked for goes with the request.
     await userEvent.click(screen.getByRole('button', { name: 'Contacter le support' }));
@@ -105,5 +117,21 @@ describe('the sections of a page beside it, in the application', () => {
     expect(all).not.toHaveAttribute('aria-current');
     expect(screen.getAllByRole('button', { name: /^Marquer comme (non )?lue/u }).length).toBeLessThan(before);
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('has one search field for the whole window: a list is filtered from the title bar (28/12/2026)', async () => {
+    open('/debiteurs', 'cl');
+    const bar = within(await screen.findByRole('toolbar', { name: 'Filtrer les débiteurs' }, { timeout: 5000 }));
+    await screen.findByRole('link', { name: 'Bâtiplus SAS' });
+    expect(bar.queryByRole('searchbox')).toBeNull();
+    const before = screen.getAllByRole('row').length;
+    await filterPage('bati', /Filtrer les débiteurs : « bati »/u);
+    // The words are kept for the page, said in its bar with a cross that forgets them.
+    expect(await bar.findByText('bati')).toBeVisible();
+    await vi.waitFor(() => expect(screen.getAllByRole('row').length).toBeLessThan(before));
+    expect(screen.getByRole('link', { name: 'Bâtiplus SAS' })).toBeVisible();
+    await userEvent.click(bar.getByRole('button', { name: 'Effacer la recherche' }));
+    await vi.waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(before));
+    expect(bar.queryByText('bati')).toBeNull();
   });
 });

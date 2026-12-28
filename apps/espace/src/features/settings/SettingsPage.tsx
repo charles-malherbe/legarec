@@ -1,5 +1,19 @@
 import { settingsHub, directs } from '@legarec/contracts';
-import { AffichageCompact, Carte, Alerte, Bouton, Champ, EtatListe, Onglets, PageHeader, Tuile, VoletSections, type IconName } from '@legarec/ui';
+import {
+  AffichageCompact,
+  Carte,
+  Alerte,
+  Bouton,
+  Champ,
+  EtatListe,
+  FiltreActif,
+  Onglets,
+  PageHeader,
+  Tuile,
+  useRechercheDePage,
+  VoletSections,
+  type IconName,
+} from '@legarec/ui';
 import { use, useState, type CSSProperties } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useApi } from '../../app/data';
@@ -30,6 +44,8 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
   const { data, error, refetch } = useApi(settingsHub, `/settings/${scope}`, { enabled: !denied });
   const [query, setQuery] = useState('');
   const compact = use(AffichageCompact);
+  // In the desktop application, the sections are looked for from the search of the title bar (28/12/2026).
+  const handed = useRechercheDePage(compact ? { label: 'Filtrer les paramètres', query, onQuery: setQuery } : null);
   const header = TITLES[scope];
   if (denied)
     return (
@@ -189,7 +205,13 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
     <VoletSections
       label={header.title}
       shown={section ?? ''}
-      top={<Champ type="search" label="Rechercher un paramètre" hideLabel placeholder="Rechercher…" value={query} onChange={setQuery} />}
+      top={
+        handed ? (
+          query.trim() && <FiltreActif query={query} onClear={() => setQuery('')} />
+        ) : (
+          <Champ type="search" label="Rechercher un paramètre" hideLabel placeholder="Rechercher…" value={query} onChange={setQuery} />
+        )
+      }
       groups={[
         { items: [{ label: 'Vue d’ensemble', icon: 'dashboard', href: base, current: !section }] },
         ...hits.map((item) => ({
