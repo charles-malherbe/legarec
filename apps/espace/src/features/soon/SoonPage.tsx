@@ -8,7 +8,7 @@ const TITLES = {
   calls: 'Appels',
   emails: 'E-mails',
   sms: 'Conversations SMS',
-  letters: 'Rédiger un courrier',
+  letters: 'Rédiger un document',
 } as const satisfies Partial<Record<Feature, string>>;
 
 /**

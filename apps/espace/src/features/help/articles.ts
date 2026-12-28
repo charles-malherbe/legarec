@@ -55,7 +55,7 @@ export const CATEGORIES = [
   { id: 'billing', label: 'Facturation', text: 'Factures, avoirs, devis, contrats et lots de reversements', icon: 'invoice', tone: 'success-bg|success-fg' },
   { id: 'channels', label: 'Appels, e-mails et SMS', text: 'File d’appels 3CX, boîte de réception, conversations SMS', icon: 'sms', tone: 'teal-bg|teal-fg' },
   { id: 'litigation', label: 'Contentieux', text: 'Mise en demeure, injonction de payer, accord du créancier', icon: 'gavel', tone: 'danger-bg|danger-fg' },
-  { id: 'documents', label: 'Documents et modèles', text: 'Rédiger un courrier, classer, modèles et champs de fusion', icon: 'file', tone: 'surface-3|text-2' },
+  { id: 'documents', label: 'Documents et modèles', text: 'Rédiger un document, classer, modèles et champs de fusion', icon: 'file', tone: 'surface-3|text-2' },
   {
     id: 'reports',
     label: 'Rapports et tableaux de bord',
@@ -77,7 +77,7 @@ export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
 const UPDATED = '07/12/2026';
 const SOON =
-  'Toutes les parties de l’espace sont reliées depuis le 07/12/2026, Appels et Rédiger un courrier compris. Un appel n’aboutit qu’une fois la téléphonie 3CX configurée dans Paramètres techniques ; un courrier n’est réellement posté qu’une fois MySendingBox passé en production (sinon, il part sur le compte de test du cabinet). Une partie qui ne serait pas encore reliée garderait son entrée de menu, grisée avec « Bientôt », et sa page afficherait « Bientôt disponible ».';
+  'Toutes les parties de l’espace sont reliées depuis le 07/12/2026, Appels et Rédiger un document compris. Un appel n’aboutit qu’une fois la téléphonie 3CX configurée dans Paramètres techniques ; un courrier n’est réellement posté qu’une fois MySendingBox passé en production (sinon, il part sur le compte de test du cabinet). Une partie qui ne serait pas encore reliée garderait son entrée de menu, grisée avec « Bientôt », et sa page afficherait « Bientôt disponible ».';
 
 export const ARTICLES: Article[] = [
   // Prise en main
@@ -120,21 +120,21 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le menu de gauche commence par « Tableau de bord » et « Rapports », puis regroupe les pages en quatre rubriques, dans cet ordre :',
+            text: 'Le menu de gauche commence par « Tableau de bord » et « Rapports », puis regroupe les pages en quatre rubriques, dans cet ordre (depuis le 28/12/2026) :',
           },
           {
             kind: 'table',
             head: ['Rubrique', 'Pages'],
             rows: [
-              ['Portefeuille', 'Débiteurs, Créanciers'],
-              ['Recouvrement', 'Relances, Appels, Échéanciers, Contentieux'],
-              ['Communication', 'E-mails, Conversations SMS, Suivi des courriers, Tous les documents'],
+              ['Recouvrement', 'Débiteurs, Relances, Appels, Échéanciers, Contentieux'],
+              ['Communication', 'E-mails, Conversations SMS'],
+              ['Documents', 'Rédiger un document, Suivi des courriers, Tous les documents'],
               ['Finances', 'Facturation, Trésorerie (reversements, banque, commission)'],
             ],
           },
           {
             kind: 'p',
-            text: 'Paramètres se trouve en bas du menu ; l’icône à côté réduit le menu aux seules icônes, ou l’agrandit. Les liens se resserrent sur un petit écran pour que tout le menu reste visible. Une page que votre rôle n’ouvre pas n’est pas proposée : un Gestionnaire de créances ne voit pas la rubrique Finances. Pour écrire un courrier, « Créer › Courrier » en haut de l’écran. Un nombre sur fond or attend une action du cabinet : les relances du jour et les accords de créancier en attente au contentieux ; les autres nombres (appels en file, e-mails et SMS non lus, gestionnaires en ligne) informent seulement. Le menu peut être réduit à ses icônes, avec « Réduire le menu » ou d’un clic sur son bord droit (le nom de chaque page s’affiche alors au survol), et chaque rubrique se replie : ces choix sont gardés dans votre profil. Sous 1024 px de large, le menu s’ouvre en tiroir. Dans l’application Windows ou Mac, le bouton du menu est en haut à gauche (Ctrl + B, ou ⌘ + B sur un Mac), à côté de « Page précédente » et « Page suivante » ; les flèches ↑ et ↓ passent d’une page à l’autre du menu.',
+            text: 'Paramètres se trouve en bas du menu ; l’icône à côté réduit le menu aux seules icônes, ou l’agrandit. Les liens se resserrent sur un petit écran pour que tout le menu reste visible. Une page que votre rôle n’ouvre pas n’est pas proposée : un Gestionnaire de créances ne voit pas la rubrique Finances. Pour écrire un courrier, « Rédiger un document » dans la rubrique Documents, ou « Créer › Courrier » en haut de l’écran. La page Créanciers n’est plus dans le menu : ouvrez-la par « Ajouter ou gérer les créanciers » (la liste du créancier, en bas du menu), par le fil d’Ariane d’une fiche ou par la recherche. Un nombre sur fond or attend une action du cabinet : les relances du jour et les accords de créancier en attente au contentieux ; les autres nombres (appels en file, e-mails et SMS non lus, gestionnaires en ligne) informent seulement. Le menu peut être réduit à ses icônes, avec « Réduire le menu » ou d’un clic sur son bord droit (le nom de chaque page s’affiche alors au survol), et chaque rubrique se replie : ces choix sont gardés dans votre profil. Sous 1024 px de large, le menu s’ouvre en tiroir. Dans l’application Windows ou Mac, le bouton du menu est en haut à gauche (Ctrl + B, ou ⌘ + B sur un Mac), à côté de « Page précédente » et « Page suivante » ; les flèches ↑ et ↓ passent d’une page à l’autre du menu.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -146,9 +146,9 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
+              'Le fil d’Ariane indique où vous êtes (par exemple Recouvrement › Débiteurs, ou Créanciers › nom du créancier › nom du débiteur sur une fiche).',
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
-              '« Créer » range ses actions comme le menu : débiteur, créancier ou import de factures ; relance planifiée ou échéancier ; courrier, selon vos droits. La lettre affichée à droite ouvre l’action quand la liste est ouverte.',
+              '« Créer » range ses actions comme le menu : débiteur, créancier, import de factures, relance planifiée ou échéancier (Recouvrement) ; courrier (Documents), selon vos droits. La lettre affichée à droite ouvre l’action quand la liste est ouverte.',
               'Au survol, le point d’interrogation (« Centre d’aide ») et la cloche disent leur nom. La cloche affiche les notifications, chacune avec l’icône de son sujet (paiement, message, échéance, créancier, système) ; la pastille rouge compte celles non lues (« 99+ » au-delà). Un message d’information ou de réussite se ferme avec sa croix « Masquer le message » ; il revient s’il change. Un avertissement, une erreur ou un message qui demande une action reste affiché. Votre avatar, tout à droite, suivi de votre nom sur un grand écran (1440 px et plus), ouvre le menu du compte, dans cet ordre : votre nom et « Voir mon profil » ; le statut 3CX si vous avez un poste (« Disponible », « En pause », « Absent », côte à côte, le détail du statut choisi en dessous) ; « Affichage », avec le thème (voir [régler l’affichage](/aide/regler-l-affichage)) ; « Raccourcis clavier » ; puis, en bas, « Verrouiller » et « Se déconnecter ».',
               'Le menu de votre compte mène à votre profil par le bouton « Voir mon profil », en haut à droite ; Sécurité et connexion, Notifications et Préférences sont des onglets de [Mon compte](/compte). « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
               'Un petit « i » à côté d’un titre ou d’un champ ouvre une fenêtre avec les explications complémentaires. Fermez-la avec la croix, la touche Échap ou un clic à côté.',
@@ -887,7 +887,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement », « Rédiger un courrier » et « Modifier le débiteur »). Sur un très grand écran, « Rédiger un courrier » est dans « Autres actions ».',
+            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement », « Rédiger un document » et « Modifier le débiteur »). Sur un très grand écran, « Rédiger un document » est dans « Autres actions ».',
           },
           {
             kind: 'p',
@@ -997,7 +997,7 @@ export const ARTICLES: Article[] = [
               'Chaque dossier ouvert du débiteur, quel que soit le créancier, reçoit la ligne « Procédure collective publiée au BODACC » dans son historique, avec la nature du jugement et sa date.',
               'Le gestionnaire du dossier et le Responsable du recouvrement reçoivent une notification, qui rappelle de déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC. Le créancier la voit sur son dossier, dans Mes dossiers de son espace : « Le débiteur fait l’objet d’une procédure collective », le jugement, la date de publication au BODACC et le délai de deux mois pour déclarer une créance née avant le jugement, avec le rappel que le cabinet suspend ses relances et revient vers lui. Une suspension levée ne s’y affiche plus.',
               'La fiche affiche en rouge « Le débiteur fait l’objet d’une procédure collective », par exemple « Redressement judiciaire ouvert le 17/11/2026 (BODACC du 20/11/2026) : déclarer la créance avant le 20/01/2027 ». La date est calculée à deux mois de la publication au BODACC d’un jugement d’ouverture (article R. 622-24 du Code de commerce ; quatre mois pour un créancier établi hors de France métropolitaine) ; vérifiez-la sur l’avis, avec « Voir l’avis au BODACC ». Tant que le délai court, l’alerte porte le rappel « Déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC », avec la date limite et le nom du mandataire judiciaire ou du liquidateur quand le jugement le donne.',
-              'Plus rien ne part vers le débiteur : relances, courriers, SMS, rappels d’échéance, liens de paiement et PDF de Rédiger un courrier sont refusés avec le motif « le débiteur fait l’objet d’une procédure collective », et le débiteur n’est plus proposé dans la file d’[Appels](/appels).',
+              'Plus rien ne part vers le débiteur : relances, courriers, SMS, rappels d’échéance, liens de paiement et PDF de Rédiger un document sont refusés avec le motif « le débiteur fait l’objet d’une procédure collective », et le débiteur n’est plus proposé dans la file d’[Appels](/appels).',
             ],
           },
           {
@@ -1439,7 +1439,7 @@ export const ARTICLES: Article[] = [
     audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers',
     screens: [
       { label: 'Débiteurs', href: '/debiteurs' },
-      { label: 'Rédiger un courrier', href: '/documents/rediger' },
+      { label: 'Rédiger un document', href: '/documents/rediger' },
     ],
     sections: [
       {
@@ -1462,7 +1462,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Pour chaque lettre recommandée à une entreprise ou à un entrepreneur individuel, depuis la fiche du dossier comme depuis [Rédiger un courrier](/documents/rediger) (un seul débiteur), le récapitulatif compare l’adresse du dossier à celle que le répertoire Sirene donne à l’établissement du SIRET, sur la ligne « Répertoire Sirene » : « Adresse identique au répertoire », « Adresse différente du répertoire : … » (avec l’adresse du répertoire), « Établissement fermé au répertoire », « Entreprise cessée au répertoire » ou « Répertoire injoignable ou SIRET inconnu : adresse non comparée ». C’est une information : la lettre peut partir quoi qu’elle dise ; pour corriger l’adresse, « Modifier le débiteur ». Seul le SIRET part vers le répertoire. Pas de ligne pour un particulier, pour un débiteur sans SIRET, ni pour un envoi groupé.',
+            text: 'Pour chaque lettre recommandée à une entreprise ou à un entrepreneur individuel, depuis la fiche du dossier comme depuis [Rédiger un document](/documents/rediger) (un seul débiteur), le récapitulatif compare l’adresse du dossier à celle que le répertoire Sirene donne à l’établissement du SIRET, sur la ligne « Répertoire Sirene » : « Adresse identique au répertoire », « Adresse différente du répertoire : … » (avec l’adresse du répertoire), « Établissement fermé au répertoire », « Entreprise cessée au répertoire » ou « Répertoire injoignable ou SIRET inconnu : adresse non comparée ». C’est une information : la lettre peut partir quoi qu’elle dise ; pour corriger l’adresse, « Modifier le débiteur ». Seul le SIRET part vers le répertoire. Pas de ligne pour un particulier, pour un débiteur sans SIRET, ni pour un envoi groupé.',
           },
           {
             kind: 'p',
@@ -1470,7 +1470,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée : les étapes automatiques du scénario (e-mails, courriers, SMS) sont mises en attente, un avis de clôture ou de plan ne les reprend pas, et un collaborateur décide de la suite (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier#procedure-collective)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier contesté, « Lever la contestation » dans le bandeau « Créance contestée » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Contestation levée » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
+            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée : les étapes automatiques du scénario (e-mails, courriers, SMS) sont mises en attente, un avis de clôture ou de plan ne les reprend pas, et un collaborateur décide de la suite (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier#procedure-collective)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier contesté, « Lever la contestation » dans le bandeau « Créance contestée » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Contestation levée » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un document. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
           },
           {
             kind: 'note',
@@ -1532,7 +1532,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Identité de l’entreprise » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédiger un courrier](/documents/rediger) ou [Documents](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés. Le créancier, qui connaît souvent la bonne adresse, reçoit d’office la demande « Adresse à vérifier » dans l’onglet « Demandes » de son espace, avec l’e-mail d’avis habituel, sans l’adresse ni le motif du retour ; l’historique note « Demande au créancier ». Elle se retire d’elle-même quand l’adresse est confirmée ou corrigée. Sans compte actif dans son espace, rien ne lui est envoyé d’office : « Demander au créancier » reste possible.',
+            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Identité de l’entreprise » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédiger un document](/documents/rediger) ou [Documents](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés. Le créancier, qui connaît souvent la bonne adresse, reçoit d’office la demande « Adresse à vérifier » dans l’onglet « Demandes » de son espace, avec l’e-mail d’avis habituel, sans l’adresse ni le motif du retour ; l’historique note « Demande au créancier ». Elle se retire d’elle-même quand l’adresse est confirmée ou corrigée. Sans compte actif dans son espace, rien ne lui est envoyé d’office : « Demander au créancier » reste possible.',
           },
           {
             kind: 'note',
@@ -1542,12 +1542,12 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'courrier',
-        title: 'Rédiger un courrier',
+        title: 'Rédiger un document',
         blocks: [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rédiger un courrier](/documents/rediger) : « Rédiger un courrier » dans [Relances](/relances), « Nouveau courrier » dans [Suivi des courriers](/documents/courriers), ou « Créer › Courrier » en haut de l’écran. Depuis la fiche d’un débiteur (« Plus d’actions », ou « Nouveau courrier » dans l’onglet « Documents ») et depuis une relance de type courrier (« Rédiger »), son débiteur est déjà choisi.',
+              'Ouvrez [Rédiger un document](/documents/rediger) : « Rédiger un document » dans [Relances](/relances), « Nouveau courrier » dans [Suivi des courriers](/documents/courriers), ou « Créer › Courrier » en haut de l’écran. Depuis la fiche d’un débiteur (« Plus d’actions », ou « Nouveau courrier » dans l’onglet « Documents ») et depuis une relance de type courrier (« Rédiger »), son débiteur est déjà choisi.',
               'Choisissez le modèle et le mode d’envoi : un débiteur (le champ de recherche trouve tous vos dossiers ouverts par le nom du débiteur, son créancier, son SIRET, la référence du dossier ou un numéro de facture ; six sont montrés à la fois), ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur, sur tous les dossiers).',
               'L’aperçu montre le courrier tel qu’il partira, rempli avec les données du dossier ; « Surligner les champs remplis automatiquement » aide à relire. Le code d’accès du débiteur et la signature du cabinet n’y figurent pas : ils sont ajoutés à l’envoi seulement.',
               'Pour un seul débiteur, « Adressé à » montre sous la liste le contact et l’adresse où part le courrier, son premier courrier et sa dernière relance : vérifiez-les avant l’envoi.',
@@ -2614,7 +2614,7 @@ export const ARTICLES: Article[] = [
               'Un dossier préparé pour le créancier avant le 21/12/2026 (« dossier-creancier-… » ; cette préparation a été retirée de la fiche) indique dans son détail le nombre de commentaires internes inclus ; il se partage au créancier, mais ne s’envoie jamais au débiteur.',
               'Dans l’application pour ordinateur, la fenêtre se partage en trois volets fixes : les catégories, la liste et le document choisi. Dans ce dernier, « Aperçu », « Détails » et « Historique » se suivent en onglets, et l’onglet ouvert reste le même d’un document au suivant ; les boutons restent en bas. « Volet d’aperçu », dans la barre, le masque pour donner toute la place à la liste. « Importer », ou des fichiers glissés sur la fenêtre, ouvrent l’import à la place du document ; « Fermer » y revient, sans perdre les fichiers déjà choisis.',
               'Toujours dans l’application, un double-clic sur un document, Entrée, Ctrl + O ou « Ouvrir » l’ouvrent avec le programme de l’ordinateur (Word, lecteur de PDF) ; une copie est enregistrée dans Téléchargements. Un clic droit propose « Ouvrir », « Télécharger », « Voir le dossier du débiteur » et, quand ils sont possibles, « Partager au créancier », « Envoyer » et « Supprimer » ; la touche Suppr demande aussi la suppression, avec la même confirmation. Le Directeur coche plusieurs documents avec Ctrl + clic, une suite avec Maj + clic, toute la page avec Ctrl + A ; Échap décoche tout.',
-              '« Nouveau » ouvre [Rédiger un courrier](/documents/rediger).',
+              '« Nouveau » ouvre [Rédiger un document](/documents/rediger).',
             ],
           },
           {
@@ -2732,13 +2732,13 @@ export const ARTICLES: Article[] = [
             items: [
               '« Afficher » ouvre le modèle dans une fenêtre, en lecture seule, rempli avec des valeurs d’exemple : un courrier, une LRAR, une facture, un devis ou un contrat sous la forme d’une page A4, un e-mail ou un SMS tel qu’il part. Dans l’onglet « E-mails transactionnels », « Aperçu » ouvre aussi une fenêtre. Échap ou « Fermer » la referme.',
               '« Modifier » ouvre la page du modèle : import, validation et versions.',
-              '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques et les scénarios continuent de l’utiliser, et les reversements la facture de commission mensuelle. « Annuler » dans le message, ou « Réafficher » plus tard.',
+              '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un document](/documents/rediger), [Facturation](/facturation)). Les relances automatiques et les scénarios continuent de l’utiliser, et les reversements la facture de commission mensuelle. « Annuler » dans le message, ou « Réafficher » plus tard.',
               '« Supprimer », sur un modèle ajouté par le cabinet (« Ajouter un modèle ») seulement, demande une confirmation. Le modèle disparaît de la liste et ne peut plus être réaffiché ; ses versions, l’historique et les documents déjà générés restent intacts, une version en attente de validation est annulée, et son nom peut être repris par un nouveau modèle.',
             ],
           },
           {
             kind: 'p',
-            text: 'Les modèles livrés avec Legarec ne se suppriment pas : ils se masquent, la facture de commission mensuelle et la mise en demeure comprises. Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier. Ce qui utilise encore un modèle masqué est rappelé sous son aperçu et dans le message. Masquer et supprimer sont réservés au Directeur et au titulaire de la délégation administrative.',
+            text: 'Les modèles livrés avec Legarec ne se suppriment pas : ils se masquent, la facture de commission mensuelle et la mise en demeure comprises. Masquée, la mise en demeure n’est plus proposée dans Rédiger un document. Ce qui utilise encore un modèle masqué est rappelé sous son aperçu et dans le message. Masquer et supprimer sont réservés au Directeur et au titulaire de la délégation administrative.',
           },
         ],
       },

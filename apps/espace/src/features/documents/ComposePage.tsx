@@ -95,7 +95,7 @@ export function ComposePage() {
   const shown = data ?? last;
   const header = (
     <PageHeader
-      title="Rédiger un courrier"
+      title="Rédiger un document"
       description="Choisissez un modèle, puis un destinataire"
       actions={[{ label: 'Gérer les modèles', href: '/parametres/modeles' }]}
     />

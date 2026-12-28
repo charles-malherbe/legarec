@@ -124,16 +124,17 @@ const keyGroups = (): TopbarProps['keyGroups'] => [
       ]
     : []),
 ];
-/** `action`: what the search offers too, a page of its own. `group`: as in the menu, in its order (19/12/2026). */
+/** `action`: what the search offers too, a page of its own. `group`: as in the menu, in its order (19/12/2026, sections of 28/12/2026). */
 const CREATE: { group: string; label: string; action?: string; href: string; icon: TopbarProps['createItems'][number]['icon']; key: string }[] = [
-  { group: 'Portefeuille', label: 'Débiteur', action: 'Nouveau débiteur', href: '/debiteurs/nouveau', icon: 'user-plus', key: 'D' },
-  { group: 'Portefeuille', label: 'Créancier', action: 'Nouveau créancier', href: '/creanciers/nouveau', icon: 'building-plus', key: 'M' },
-  { group: 'Portefeuille', label: 'Import de factures', action: 'Importer des factures', href: '/debiteurs/import', icon: 'import', key: 'I' },
+  { group: 'Recouvrement', label: 'Débiteur', action: 'Nouveau débiteur', href: '/debiteurs/nouveau', icon: 'user-plus', key: 'D' },
+  { group: 'Recouvrement', label: 'Créancier', action: 'Nouveau créancier', href: '/creanciers/nouveau', icon: 'building-plus', key: 'M' },
+  { group: 'Recouvrement', label: 'Import de factures', action: 'Importer des factures', href: '/debiteurs/import', icon: 'import', key: 'I' },
   { group: 'Recouvrement', label: 'Relance planifiée', href: '/relances', icon: 'calendar-plus', key: 'R' },
   { group: 'Recouvrement', label: 'Échéancier', href: '/echeanciers', icon: 'plan', key: 'E' },
-  { group: 'Communication', label: 'Courrier', href: '/documents/rediger', icon: 'write', key: 'C' },
+  { group: 'Documents', label: 'Courrier', href: '/documents/rediger', icon: 'write', key: 'C' },
 ];
-const PAGES: [string, string][] = [
+/** A page of the search: its address, its name, and the other words that find it. */
+const PAGES: [href: string, label: string, words?: string][] = [
   ['/', 'Tableau de bord'],
   ['/debiteurs', 'Débiteurs'],
   ['/creanciers', 'Créanciers'],
@@ -149,7 +150,8 @@ const PAGES: [string, string][] = [
   ['/e-mails', 'E-mails'],
   ['/sms', 'Conversations SMS'],
   ['/documents', 'Tous les documents'],
-  ['/documents/rediger', 'Rédiger un courrier'],
+  // Its name until 28/12/2026 was « Rédiger un courrier »: « courrier » still finds it.
+  ['/documents/rediger', 'Rédiger un document', 'courrier lettre'],
   ['/documents/courriers', 'Suivi des courriers'],
   ['/aide', 'Centre d’aide'],
   ['/parametres', 'Paramètres du cabinet'],
@@ -166,23 +168,24 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/equipe', [{ label: 'Rapports', href: '/rapports' }, { label: 'Équipe' }]],
   ['/facturation', [{ label: 'Finances' }, { label: 'Facturation' }]],
   ['/tresorerie', [{ label: 'Finances' }, { label: 'Trésorerie' }]],
-  ['/enrichissement', [{ label: 'Portefeuille' }, { label: 'Enrichissement' }]],
-  ['/creanciers/nouveau', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Nouveau créancier' }]],
-  ['/creanciers/', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Fiche créancier' }]],
-  ['/creanciers', [{ label: 'Portefeuille' }, { label: 'Créanciers' }]],
-  ['/debiteurs/nouveau', [{ label: 'Portefeuille' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Nouveau débiteur' }]],
-  ['/debiteurs/import', [{ label: 'Portefeuille' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Importer des factures' }]],
-  ['/debiteurs/', [{ label: 'Portefeuille' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Fiche débiteur' }]],
-  ['/debiteurs', [{ label: 'Portefeuille' }, { label: 'Débiteurs' }]],
+  ['/enrichissement', [{ label: 'Recouvrement' }, { label: 'Enrichissement' }]],
+  // « Créanciers » left the menu on 28/12/2026: its pages name no section.
+  ['/creanciers/nouveau', [{ label: 'Créanciers', href: '/creanciers' }, { label: 'Nouveau créancier' }]],
+  ['/creanciers/', [{ label: 'Créanciers', href: '/creanciers' }, { label: 'Fiche créancier' }]],
+  ['/creanciers', [{ label: 'Créanciers' }]],
+  ['/debiteurs/nouveau', [{ label: 'Recouvrement' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Nouveau débiteur' }]],
+  ['/debiteurs/import', [{ label: 'Recouvrement' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Importer des factures' }]],
+  ['/debiteurs/', [{ label: 'Recouvrement' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Fiche débiteur' }]],
+  ['/debiteurs', [{ label: 'Recouvrement' }, { label: 'Débiteurs' }]],
   ['/relances', [{ label: 'Recouvrement' }, { label: 'Relances' }]],
   ['/echeanciers', [{ label: 'Recouvrement' }, { label: 'Échéanciers' }]],
   ['/contentieux', [{ label: 'Recouvrement' }, { label: 'Contentieux' }]],
   ['/appels', [{ label: 'Recouvrement' }, { label: 'Appels' }]],
   ['/e-mails', [{ label: 'Communication' }, { label: 'E-mails' }]],
   ['/sms', [{ label: 'Communication' }, { label: 'Conversations SMS' }]],
-  ['/documents/rediger', [{ label: 'Communication' }, { label: 'Tous les documents', href: '/documents' }, { label: 'Rédiger un courrier' }]],
-  ['/documents/courriers', [{ label: 'Communication' }, { label: 'Suivi des courriers' }]],
-  ['/documents', [{ label: 'Communication' }, { label: 'Tous les documents' }]],
+  ['/documents/rediger', [{ label: 'Documents' }, { label: 'Rédiger un document' }]],
+  ['/documents/courriers', [{ label: 'Documents' }, { label: 'Suivi des courriers' }]],
+  ['/documents', [{ label: 'Documents' }, { label: 'Tous les documents' }]],
   ['/parametres/techniques/', [{ label: 'Paramètres techniques', href: '/parametres/techniques' }, { label: 'Détail' }]],
   ['/parametres/techniques', [{ label: 'Paramètres techniques' }]],
   [
@@ -339,8 +342,9 @@ export function Shell() {
   });
 
   const counts = shell?.counts;
-  // Ordered by the work of the day (request of the user, 19/12/2026): the overview, whom it is about, what is done for them,
-  // what is written, then the money. « Rédiger un courrier » is an action: « Créer › Courrier ».
+  // Ordered by the work of the day (request of the user, 19/12/2026), in the sections of 28/12/2026: the overview, the
+  // recovery from the debtor to the court, what is said, what is written, then the money. « Créanciers » left the menu
+  // (28/12/2026): its page stays, by the creditor of the menu's foot, the breadcrumb of a case or the search.
   const menu: SidebarGroup[] = [
     {
       id: 'top',
@@ -356,18 +360,11 @@ export function Shell() {
       ],
     },
     {
-      id: 'por',
-      label: 'Portefeuille',
-      items: [
-        { href: '/debiteurs', label: 'Débiteurs', icon: 'users' },
-        { href: '/creanciers', label: 'Créanciers', icon: 'building' },
-        // « Enrichissement » left the menu on 22/12/2026 (request of the user): its page stays, by its address or the search.
-      ],
-    },
-    {
       id: 'rec',
       label: 'Recouvrement',
       items: [
+        { href: '/debiteurs', label: 'Débiteurs', icon: 'users' },
+        // « Enrichissement » left the menu on 22/12/2026 (request of the user): its page stays, by its address or the search.
         { href: '/relances', label: 'Relances', icon: 'agenda', count: counts?.remindersToday, countTone: 'action', countLabel: 'relances aujourd’hui' },
         { href: '/appels', label: 'Appels', icon: 'phone', count: counts?.callQueue, countLabel: 'appels en file' },
         { href: '/echeanciers', label: 'Échéanciers', icon: 'plan' },
@@ -387,6 +384,14 @@ export function Shell() {
       items: [
         { href: '/e-mails', label: 'E-mails', icon: 'mail', count: counts?.unreadEmails, countTone: 'new', countLabel: 'e-mails non lus' },
         { href: '/sms', label: 'Conversations SMS', icon: 'sms', count: counts?.unreadSms, countTone: 'new', countLabel: 'SMS non lus' },
+      ],
+    },
+    {
+      id: 'doc',
+      label: 'Documents',
+      items: [
+        // The page of the letters, in the menu under its new name (request of the user, 28/12/2026).
+        { href: '/documents/rediger', label: 'Rédiger un document', icon: 'write' },
         { href: '/documents/courriers', label: 'Suivi des courriers', icon: 'lrar' },
         { href: '/documents', label: 'Tous les documents', icon: 'file' },
       ],
@@ -431,7 +436,7 @@ export function Shell() {
   const { data: openCreditor } = useApi(creditorDetail, `/creditors/${creditorId}`, { enabled: !!creditorId && canOpen('/creanciers', user) });
   const steps =
     creditorId && openCreditor
-      ? [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: companyName(openCreditor.name) }]
+      ? [{ label: 'Créanciers', href: '/creanciers' }, { label: companyName(openCreditor.name) }]
       : caseId && openCase
         ? [
             { label: 'Créanciers', href: '/creanciers' },
@@ -444,7 +449,7 @@ export function Shell() {
   // The moves of the search, for the role alone: what can be created, then the screens; all of them before anything is typed.
   const creations = CREATE.filter(({ href }) => canOpen(href, user) && (href !== '/debiteurs/import' || directs(user.role)));
   const actionHits = creations.flatMap(({ action, href }) => (action && (!typed || matchesAll(typed, action)) ? [{ action, href }] : []));
-  const pageHits = PAGES.filter(([href, label]) => canOpen(href, user) && (!typed || matchesAll(typed, label)));
+  const pageHits = PAGES.filter(([href, label, words = '']) => canOpen(href, user) && (!typed || matchesAll(typed, label, words)));
   const sectionHits = typed ? SETTINGS_SECTIONS.filter((item) => canOpen(item.href, user) && matchesAll(typed, item.title, item.sub)).slice(0, 4) : [];
   // The articles of the help are only loaded once something is typed.
   const { data: articles = [] } = useQuery({

@@ -65,7 +65,7 @@ const within = <T,>(promise: Promise<T>, ms: number) =>
 
 /**
  * The line « Répertoire Sirene » of the confirmation of a registered letter (lot 8; question 342: every registered letter,
- * sole traders included, from the case and from Rédiger un courrier): read from the cache, or asked, 4 seconds at most.
+ * sole traders included, from the case and from Rédiger un document): read from the cache, or asked, 4 seconds at most.
  */
 export async function registerLine(client: QueryClient, siret: string, address: string): Promise<{ k: string; v: string }> {
   const record = await within(client.fetchQuery(sireneQuery(siret)), REGISTER_WAIT);

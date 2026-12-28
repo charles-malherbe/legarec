@@ -24,19 +24,19 @@ const simulated = () => vi.stubEnv('VITE_FEATURES', undefined);
 
 const SCREENS = ['/appels', '/e-mails', '/sms', '/documents/rediger', '/parametres/techniques/boites', '/enrichissement'];
 /** The entries of the menu of these parts. */
-const WAITING = ['/appels', '/e-mails', '/sms'];
-/** The order of 19/12/2026: the overview, Portefeuille, Recouvrement, Communication, Finances. */
+const WAITING = ['/appels', '/e-mails', '/sms', '/documents/rediger'];
+/** The order of 19/12/2026 in the sections of 28/12/2026: the overview, Recouvrement, Communication, Documents, Finances. */
 const MENU = [
   '/',
   '/rapports',
   '/debiteurs',
-  '/creanciers',
   '/relances',
   '/appels',
   '/echeanciers',
   '/contentieux',
   '/e-mails',
   '/sms',
+  '/documents/rediger',
   '/documents/courriers',
   '/documents',
   '/facturation',
@@ -136,7 +136,7 @@ describe('without the API of these parts', () => {
     ['cl', '/appels', 'Appels'],
     ['cl', '/e-mails', 'E-mails'],
     ['cl', '/sms', 'Conversations SMS'],
-    ['cl', '/documents/rediger?dossier=demo', 'Rédiger un courrier'],
+    ['cl', '/documents/rediger?dossier=demo', 'Rédiger un document'],
     ['dev', '/parametres/techniques/boites', /Boîtes e-mail/],
   ])('opens for %s %s on « Bientôt disponible », never on a screen in error', async (account, path, title) => {
     withoutApi();
@@ -178,14 +178,14 @@ describe('without the API of these parts', () => {
     const letter = within(create).getByRole('link', { name: /^Courrier.*Bientôt.*disponible/ });
     expect(letter).toHaveAttribute('href', '/documents/rediger');
     await userEvent.click(letter);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Rédiger un courrier' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rédiger un document' })).toBeVisible();
     await userEvent.keyboard('/');
     const input = await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…');
     for (const [query, page] of [
       ['appels', /^Appels/],
       ['e-mail', /^E-mails/],
       ['sms', /^Conversations SMS/],
-      ['courrier', /^Rédiger un courrier/],
+      ['courrier', /^Rédiger un document/],
     ] as const) {
       await userEvent.clear(input);
       await userEvent.type(input, query);
@@ -312,9 +312,9 @@ describe('with the API of these parts, or in development', () => {
     openAs('cl', '/');
     await userEvent.click(await screen.findByRole('button', { name: 'Créer' }));
     const create = within(screen.getByRole('navigation', { name: 'Créer' }));
-    expect(create.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Portefeuille', 'Recouvrement', 'Communication']);
+    expect(create.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Recouvrement', 'Documents']);
     await userEvent.keyboard('c');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Rédiger un courrier' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rédiger un document' })).toBeVisible();
     expect(screen.queryByRole('navigation', { name: 'Créer' })).toBeNull();
   });
   it('shows the whole menu without « Bientôt », and every page', async () => {
@@ -341,7 +341,7 @@ describe('with the API of these parts, or in development', () => {
     expect(dialog).not.toHaveTextContent('bientôt');
     await userEvent.keyboard('{Escape}/');
     await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…'), 'courrier');
-    expect(await screen.findByRole('option', { name: /^Rédiger un courrier/ })).not.toHaveTextContent('bientôt');
+    expect(await screen.findByRole('option', { name: /^Rédiger un document/ })).not.toHaveTextContent('bientôt');
   });
   it('makes a part ready as soon as the setting names it', async () => {
     vi.stubEnv('DEV', false);

@@ -90,7 +90,7 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
   // The letter page, on this debtor (27/12/2026): no detour by « Tous les documents ».
   // Neither on a case held for its creditor nor on a closed one: no reminder leaves there.
   const writable = ready('letters') && !['ON_HOLD', 'SETTLED', 'LOST'].includes(data.status);
-  const letter = writable ? [{ label: 'Rédiger un courrier', href: `/documents/rediger?dossier=${encodeURIComponent(data.id)}` }] : [];
+  const letter = writable ? [{ label: 'Rédiger un document', href: `/documents/rediger?dossier=${encodeURIComponent(data.id)}` }] : [];
   const hold = canHold(data) ? [{ label: 'Suspendre à la demande du créancier', onPress: () => open('hold') }] : [];
   // In the application, `CaseSituation` says them beside the section read.
   const compact = use(AffichageCompact);

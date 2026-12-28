@@ -99,7 +99,7 @@ const DECIDED = [
 async function decidedMockup(page, w) {
   await page.setViewportSize({ width: w, height: 900 });
   // Without figures of its own, the page header of the mockup shows four examples (« Indicateur · 42 · Détail »): they
-  // are no data of the screen (Notifications, Documents, Rédiger un courrier), and no screen shows them.
+  // are no data of the screen (Notifications, Documents, Rédiger un document), and no screen shows them.
   await page.route('**/maquette/PageHeader.dc.html', async (route) => {
     const text = (await (await route.fetch()).text()).replace('this.props.stats ?? demoStats', 'this.props.stats ?? []');
     await route.fulfill({ body: text, contentType: 'text/html' });

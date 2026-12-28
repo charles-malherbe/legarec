@@ -50,7 +50,7 @@ export const isAutomatedTemplate = (id: string) => (AUTOMATED_TEMPLATES as reado
 export const WHILE_HIDDEN: Record<string, string> = {
   'fac-com': 'Masqué, ce modèle reste utilisé par les reversements pour la facture de commission de chaque mois.',
   avoir: 'Masqué, ce modèle reste utilisé pour imprimer les avoirs.',
-  demeure: 'Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier ; les relances automatiques et les scénarios continuent de l’utiliser.',
+  demeure: 'Masquée, la mise en demeure n’est plus proposée dans Rédiger un document ; les relances automatiques et les scénarios continuent de l’utiliser.',
 };
 export const AUTOMATED_WHILE_HIDDEN = 'Masqué, ce modèle reste utilisé par les relances automatiques et les scénarios.';
 export const whileHidden = (id: string): string | null => WHILE_HIDDEN[id] ?? (isAutomatedTemplate(id) ? AUTOMATED_WHILE_HIDDEN : null);

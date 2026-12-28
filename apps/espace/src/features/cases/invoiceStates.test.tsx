@@ -196,7 +196,7 @@ describe('the amounts of the debtor page (17/12/2026)', () => {
       'Proposer un échéancier',
       'Envoyer une relance',
       'Envoyer un lien de paiement',
-      'Rédiger un courrier',
+      'Rédiger un document',
       'Modifier le débiteur',
       'Suspendre à la demande du créancier',
     ]);

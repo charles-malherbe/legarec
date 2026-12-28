@@ -305,7 +305,7 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     '18/10/2026',
     'Thomas Giraud',
     37,
-    'Rédiger un courrier, échéanciers',
+    'Rédiger un document, échéanciers',
     'Proposition d’échéancier de paiement – dossier {{dossier.reference}}',
     // The words of the cabinet's model (19/12/2026); the installments follow the first paragraph, the signature online the last.
     'Madame, Monsieur,\n\nLe cabinet {{cabinet.nom}}, qui exerce une activité de recouvrement amiable, est mandaté par la société {{creancier.nom}} au titre des factures {{creance.factures}}. Vous restez redevable envers elle de la somme de {{creance.total}}. Pour vous permettre de la régler, et en accord avec notre mandant, nous vous proposons un paiement en {{echeancier.mensualites}} échéances.\n\nPour accepter cette proposition, signez-la en ligne sur {{paiement.lien}} avant le {{date.limite}}. Si une échéance n’est pas réglée à sa date, l’échéancier prendra fin et le solde restant dû redeviendra immédiatement exigible. Sans retour de votre part avant cette date, nous en informerons {{creancier.nom}}, qui pourra décider des suites à donner, y compris par la voie judiciaire.\n\nNous vous prions d’agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',

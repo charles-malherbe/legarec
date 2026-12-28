@@ -248,7 +248,7 @@ export class Ledgers {
   }
 
   /**
-   * The ledgers of several cases, in two queries whatever their number (Rédiger un courrier lists fifty): those not shown to
+   * The ledgers of several cases, in two queries whatever their number (Rédiger un document lists fifty): those not shown to
    * this person are left out.
    */
   async readMany(caseIds: readonly string[], today: Day = dayOf(new Date())): Promise<Map<string, Ledger>> {

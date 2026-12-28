@@ -1807,7 +1807,7 @@ describe('files of the storage', () => {
       'modules/reminders/letter-imports.jobs.ts',
       // documents.storage_key, the registered letters (question 210)
       'modules/reminders/letters.jobs.ts',
-      // documents.storage_key, the letter joined to an e-mail (Rédiger un courrier)
+      // documents.storage_key, the letter joined to an e-mail (Rédiger un document)
       'modules/reminders/sendings.jobs.ts',
       // frozen_billing_pdfs.storage_key, the PDF of a document of Facturation issued before 15/12/2026 (question 458)
       'modules/remittances/billing-freeze.ts',

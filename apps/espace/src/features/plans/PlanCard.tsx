@@ -145,7 +145,7 @@ export function PlanDetail({ plan, onRevise, refusal: kept, onRefusal, inList }:
 
   /**
    * « Prévenir le débiteur » (24/12/2026), while the plan waits for its signature: the e-mail that opens the debtor space,
-   * where it is read and signed. Sent from Rédiger un courrier until then.
+   * where it is read and signed. Sent from Rédiger un document until then.
    */
   const notify = (plan: PaymentPlan) =>
     confirm({
