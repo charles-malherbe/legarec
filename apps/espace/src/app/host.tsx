@@ -60,6 +60,11 @@ export interface PortalHost {
    * of a list, the debtor chosen beside it. The browser keeps the page of `features/cases/CasesPage`.
    */
   Debtors?: ComponentType;
+  /**
+   * What the AI was asked is ready, and waits for a person to validate it (28/12/2026): the desktop application says it with
+   * a notification of the computer when its window is not the one looked at. The words name no debtor.
+   */
+  aiReady?: (what: string) => void;
   /** « Mon compte », written for the window of the desktop application (28/12/2026); the browser keeps `features/account/AccountPage`. */
   Account?: ComponentType;
   /** « Mes messageries », beside that of the firm in E-mails: the application alone can reach it. */

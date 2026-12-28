@@ -256,3 +256,11 @@ Demande de l'utilisateur : « Réécrire la partie accéder à mon compte et sou
 - Le contenu de chaque section (`AccountSection`) vient de l'application web : mot de passe, double authentification, sessions, coffre, notifications, préférences et kit média gardent une seule écriture de leurs règles. Largeur limitée à 60 rem, comme une fenêtre de réglages.
 - Le menu du compte n'est pas changé : la décision du 13/12/2026 en a retiré les liens vers les sections.
 
+## Assistant IA (28/12/2026)
+Demande de l'utilisateur : « Améliorer IA dans application Tauri v2 ». Deux apports propres à l'application, sans nouvelle route ni nouvel appel au fournisseur, et sans rien appliquer à la place d'une personne (`docs/ia.md`) :
+
+- **Synthèse du dossier dans le volet du débiteur choisi** (`debtors/DebtorPane.tsx`) : le volet lit déjà `/cases/:id` pour le dossier choisi ; quand il porte une synthèse (`aiSummary`), elle est montrée par `SuggestionIA` (« Rédigé par l’IA, à vérifier avant de s’y fier. »), en lecture seule. « Régénérer » et « Signaler une erreur » restent sur le dossier.
+- **Notification quand le résumé d'un appel est prêt** (`ai/ready.ts`, `PortalHost.aiReady`) : `QualificationPanel` prévient l'hôte quand le résumé demandé par « Résumer » arrive ; l'application envoie une notification de l'ordinateur « Assistant IA » seulement si sa fenêtre n'est pas au premier plan. Le texte ne nomme aucun débiteur. L'application web ne donne pas `aiReady` : rien n'y change.
+
+Pistes non faites, à décider : la même notification pour le rapport rédigé au créancier et pour la synthèse régénérée ; les propositions en attente dans la barre d'état.
+

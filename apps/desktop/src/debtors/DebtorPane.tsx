@@ -1,7 +1,7 @@
 import { BODACC_LEVELS, CASE_GAP_LABELS, caseDetail, caseLabel, companyName, formatCents, fullName, type CaseListItem } from '@legarec/contracts';
 import { api } from '@legarec/espace/src/app/api';
 import { startCall } from '@legarec/platform';
-import { Bouton, TexteIdentifiants, useDebouncedValue, useToast } from '@legarec/ui';
+import { Bouton, SuggestionIA, TexteIdentifiants, useDebouncedValue, useToast } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -117,6 +117,16 @@ export function DebtorPane({ row, name, chosen }: { row: CaseListItem; name: str
             <TexteIdentifiants text={last.text || last.title} /> <span className={css.soft}>· {last.when}</span>
           </p>
         </section>
+      )}
+      {/* What the AI wrote about the case, to read before a call: asked again or reported from the case itself. */}
+      {data?.aiSummary && (
+        <SuggestionIA
+          title="Synthèse du dossier"
+          subtitle={`Mise à jour ${data.aiSummary.updated}`}
+          facts={data.aiSummary.lines}
+          factWeight="regular"
+          note="Rédigé par l’IA, à vérifier avant de s’y fier."
+        />
       )}
       <div className={css.open}>
         <Bouton size="sm" full variant="secondary" icon="arrow-right" label="Ouvrir le dossier" href={`/debiteurs/${row.id}`} />

@@ -96,6 +96,10 @@ describe('« Débiteurs » in the desktop application', () => {
     await ready();
     await userEvent.click(screen.getByRole('link', { name: 'Groupe Hélio' }));
     expect(await within(await pane()).findByRole('heading', { name: 'Groupe Hélio' })).toBeVisible();
+    // What the AI wrote about the case chosen is read beside the list, marked as such; it is asked again from the case.
+    const summary = within(await within(await pane()).findByRole('region', { name: 'Synthèse du dossier' }));
+    expect(summary.getByText('Rédigé par l’IA, à vérifier avant de s’y fier.')).toBeVisible();
+    expect(summary.queryByRole('button')).toBeNull();
     const chosen = lines().find((row) => row.getAttribute('aria-current'))!;
     expect(within(chosen).getByRole('link')).toHaveTextContent('Groupe Hélio');
     // The arrows go on from the row chosen, which alone is reached by Tab.
