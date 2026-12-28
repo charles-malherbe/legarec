@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { use, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Bouton, type BoutonProps } from './Bouton';
+import { AffichageCompact } from './compact';
 import { useEcranApplication } from './EcranApplication';
 import { Indicateur, type IndicateurProps } from './Indicateur';
 import { LigneChiffres } from './LigneChiffres';
@@ -36,7 +37,17 @@ export interface PageHeaderProps {
  */
 export function useStatistiques() {
   const [shown, setShown] = useState(false);
-  const action: PageAction = { label: 'Statistiques', icon: 'chart', small: true, expanded: shown, onPress: () => setShown(!shown) };
+  // In the desktop application, its icon alone wherever it stands (request of the user, 28/12/2026): the name stays for
+  // screen readers, in the tooltip and with « Icônes avec libellé ».
+  const compact = use(AffichageCompact);
+  const action: PageAction = {
+    label: 'Statistiques',
+    icon: 'chart',
+    small: true,
+    iconOnly: compact || undefined,
+    expanded: shown,
+    onPress: () => setShown(!shown),
+  };
   return { shown, action };
 }
 

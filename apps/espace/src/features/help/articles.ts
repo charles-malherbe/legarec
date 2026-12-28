@@ -294,15 +294,33 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Écran de l’application', 'Quand, et pour repartir'],
             rows: [
-              ['« Page introuvable » (Erreur 404)', 'Adresse qui ne mène à aucun écran, ou dossier archivé. « Retour au tableau de bord », « Rechercher un dossier », « Centre d’aide ».'],
-              ['« Accès réservé » (Erreur 403)', 'Écran réservé à d’autres rôles. « Retour au tableau de bord », « Voir mes droits », « Rôles et permissions ».'],
-              ['« Cet écran n’a pas pu s’afficher »', 'Une erreur a interrompu l’écran ; ce qui était enregistré est conservé. « Réessayer », « Recharger la fenêtre », « Retour au tableau de bord ».'],
-              ['« Connexion impossible »', 'L’ordinateur ne joint pas le service : vérifiez sa connexion à Internet. L’application reprend d’elle-même ; « Réessayer » demande tout de suite.'],
-              ['« Le service est momentanément indisponible » (Erreur 502, 503 ou 504)', 'Le serveur ne répond pas pour l’instant. L’application reprend d’elle-même ; « Réessayer ».'],
+              [
+                '« Page introuvable » (Erreur 404)',
+                'Adresse qui ne mène à aucun écran, ou dossier archivé. « Retour au tableau de bord », « Rechercher un dossier », « Centre d’aide ».',
+              ],
+              [
+                '« Accès réservé » (Erreur 403)',
+                'Écran réservé à d’autres rôles. « Retour au tableau de bord », « Voir mes droits », « Rôles et permissions ».',
+              ],
+              [
+                '« Cet écran n’a pas pu s’afficher »',
+                'Une erreur a interrompu l’écran ; ce qui était enregistré est conservé. « Réessayer », « Recharger la fenêtre », « Retour au tableau de bord ».',
+              ],
+              [
+                '« Connexion impossible »',
+                'L’ordinateur ne joint pas le service : vérifiez sa connexion à Internet. L’application reprend d’elle-même ; « Réessayer » demande tout de suite.',
+              ],
+              [
+                '« Le service est momentanément indisponible » (Erreur 502, 503 ou 504)',
+                'Le serveur ne répond pas pour l’instant. L’application reprend d’elle-même ; « Réessayer ».',
+              ],
               ['« Un incident technique est en cours » (Erreur 500)', 'Le service a rencontré une erreur. « Réessayer », « Recharger la fenêtre ».'],
               ['« Fonction pas encore disponible » (Erreur 501)', 'Le service ne propose pas encore ce qui est demandé ; rien n’a été modifié.'],
               ['« Trop de demandes à la fois » (Erreur 429)', 'Patientez une minute, puis « Réessayer ».'],
-              ['« Legarec est en maintenance »', 'Le message du cabinet, le retour prévu et le temps restant ; l’application redemande d’elle-même à l’heure dite.'],
+              [
+                '« Legarec est en maintenance »',
+                'Le message du cabinet, le retour prévu et le temps restant ; l’application redemande d’elle-même à l’heure dite.',
+              ],
             ],
           },
           {
@@ -388,6 +406,7 @@ export const ARTICLES: Article[] = [
               'Dans le menu de gauche, la page ouverte est sur fond bleu marine : son nom n’est pas répété au-dessus. Menu réduit, c’est son icône ; rubrique repliée, c’est le nom de la rubrique.',
               'Les filtres, la recherche et les boutons sont réunis dans une barre, qui reste en haut quand vous faites défiler la page.',
               'Le nombre de dossiers ou de factures et l’heure de la dernière synchronisation se lisent tout en bas de la fenêtre.',
+              'Le bouton « Statistiques » n’affiche que son icône (un graphique), en haut d’une page comme dans une carte : son nom apparaît au survol, et un clic affiche ou masque les chiffres.',
               'Dans [Échéanciers](/echeanciers), [Contentieux](/contentieux) et [Suivi des courriers](/documents/courriers), cliquez sur une ligne ou une carte : son détail et ses actions s’ouvrent dans un volet, à côté de la liste. La croix ou la touche Échap le ferme. [Créanciers](/creanciers) est un tableau : cliquez sur le titre d’une colonne pour trier.',
               'Dans la fiche d’un débiteur ou d’un créancier, le nom, les boutons et les onglets restent en vue. Pour un débiteur, la carte « Où en est le dossier » garde la prochaine action, les relances et les scores à côté de chaque onglet.',
               'Dans [Paramètres](/parametres), [Mon compte](/compte), les [notifications](/notifications) et l’aide, une colonne garde toutes les sections à côté de la page : un clic suffit pour passer de l’une à l’autre. Le champ en haut de la colonne cherche un paramètre ou un article ; un point orange signale un réglage à compléter. Dans une petite fenêtre, il ne reste que les icônes.',
@@ -525,7 +544,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'recherche-et-raccourcis'],
-    updated: '27/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'recherche-et-raccourcis',

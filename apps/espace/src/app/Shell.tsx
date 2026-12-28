@@ -414,9 +414,8 @@ export function Shell() {
     '';
   // An address that leads nowhere is not the dashboard: the bar says what the screen says.
   const [lost, setLost] = useState(false);
-  const found = (lost ? [{ label: 'Page introuvable' }] : undefined) ?? TRAILS.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))?.[1] ?? [
-    { label: 'Legarec' },
-  ];
+  const found = (lost ? [{ label: 'Page introuvable' }] : undefined) ??
+    TRAILS.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))?.[1] ?? [{ label: 'Legarec' }];
   // A settings section names itself (« Règles et validations ») instead of « Détail ».
   const trail = found.at(-1)?.label === 'Détail' ? [...found.slice(0, -1), { label: sectionTitle(pathname) ?? 'Détail' }] : found;
   // Breadcrumb of a file, read from the same answer as the page.
