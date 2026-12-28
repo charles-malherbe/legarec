@@ -3833,16 +3833,16 @@ export const ARTICLES: Article[] = [
             items: [
               'Le débiteur ouvre paiement.legarec.fr, ou le lien reçu par e-mail ou SMS.',
               'Il choisit « Une entreprise » (avec son SIREN) ou « Un particulier » (avec la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS), puis saisit son code d’accès et clique sur « Accéder à mon dossier ». Le SIREN, la référence du dossier et le code d’accès se saisissent dans des cases centrées, une par caractère ; les 9 cases du SIREN sont groupées par trois, comme il s’écrit (« 512 384 920 »), et un SIREN collé, avec ou sans espaces, les remplit toutes.',
-              'Sans code, « Recevoir mon code par SMS » l’envoie au numéro enregistré dans le dossier, s’il y en a un.',
+              'Sans code, le lien « Recevoir mon code par SMS », sous le bouton, l’envoie au numéro enregistré dans le dossier, s’il y en a un.',
             ],
           },
           {
             kind: 'p',
-            text: '« Je n’ai pas mon code : payer ou écrire au cabinet » ouvre un accès limité : les coordonnées de paiement, sans montant ni QR code, et un formulaire pour écrire au cabinet. Pour renvoyer l’adresse de l’espace à un débiteur, voir [Envoyer un lien de paiement au débiteur](/aide/lien-de-paiement).',
+            text: 'Juste en dessous, « Je n’ai pas mon code : payer ou écrire au cabinet » ouvre un accès limité : les coordonnées de paiement, sans montant ni QR code, et un formulaire pour écrire au cabinet. Pour renvoyer l’adresse de l’espace à un débiteur, voir [Envoyer un lien de paiement au débiteur](/aide/lien-de-paiement).',
           },
           {
             kind: 'note',
-            text: 'Après 10 échecs, l’accès est bloqué : le gestionnaire est prévenu et un collaborateur doit donner un nouveau code. Le débiteur peut cocher « Mémoriser cet appareil pendant 30 jours ».',
+            text: 'Après 10 échecs, l’accès est bloqué : le gestionnaire est prévenu et un collaborateur doit donner un nouveau code. Le débiteur peut cocher « Mémoriser cet appareil pendant 30 jours ». Pour demander son code par téléphone, le numéro du cabinet est en haut et en bas de la page.',
           },
         ],
       },

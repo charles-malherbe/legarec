@@ -130,10 +130,11 @@
   gap: 0;
   overflow: hidden;
 }
+/* The weight of the card titles of the espace (28/12/2026): 600, not 700. */
 .panel h2 {
   margin: 0;
   font-size: var(--fs-md);
-  font-weight: 700;
+  font-weight: 600;
 }
 .panel[data-flush] > h2 {
   padding: var(--sp-4) var(--sp-6);
@@ -162,6 +163,8 @@
   background: none;
   color: var(--text);
   font: inherit;
+  /* The name that opens a line, at the size it has in the lists of the espace (28/12/2026). */
+  font-size: var(--fs-base);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
