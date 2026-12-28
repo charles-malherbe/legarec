@@ -112,7 +112,7 @@ describe('a new message (22/12/2026)', () => {
   });
 });
 
-describe('the writing and the search of the e-mails (26/12/2026)', () => {
+describe('the writing of the e-mails (26/12/2026)', () => {
   const bodies = (path: string) => {
     const sent: Record<string, unknown>[] = [];
     server.events.on('request:start', ({ request }) => {
@@ -165,18 +165,14 @@ describe('the writing and the search of the e-mails (26/12/2026)', () => {
     expect(await screen.findByLabelText('Votre réponse')).toHaveTextContent('Merci de votre retour');
   });
 
-  it('asks the database as one types, and chooses the label in one place only', async () => {
-    const asked = bodies('/emails/search');
+  it('has no search field of its own (28/12/2026), and chooses the label in one place only', async () => {
     const { container } = openAs('cl', '/e-mails');
     const list = within(await screen.findByRole('region', { name: 'Liste des e-mails' }));
     await list.findAllByRole('listitem');
     expect(screen.getAllByText('Toutes les étiquettes')).toHaveLength(1);
     expect(within(screen.getByRole('navigation', { name: 'Dossiers de messagerie' })).queryByText('Litige')).toBeNull();
-    await userEvent.type(screen.getByPlaceholderText('Débiteur, SIRET, objet…'), 'mistral contestons');
-    expect(await list.findByText(/dans toute la messagerie$/)).toBeVisible();
-    expect(asked).toEqual([{ query: 'mistral contestons' }]);
-    // The rows alone: the pages under them are a list too.
-    expect(within(list.getByRole('list', { name: 'Messages' })).getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.queryByPlaceholderText('Débiteur, SIRET, objet…')).toBeNull();
+    expect(within(screen.getByRole('toolbar', { name: 'Filtrer les e-mails' })).queryByRole('searchbox')).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
   });
 });

@@ -103,7 +103,6 @@ const keyGroups = (): TopbarProps['keyGroups'] => [
     label: 'Dans une page',
     items: [
       { label: 'Action principale (bouton bleu)', keys: ['N'] },
-      { label: 'Rechercher dans la liste', keys: ['F'] },
       { label: 'Choisir l’onglet 1 à 9', keys: ['1…9'] },
       { label: 'Valider une fenêtre de confirmation', keys: ['Entrée'] },
     ],

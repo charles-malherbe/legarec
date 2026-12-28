@@ -30,10 +30,10 @@ describe('Champs de fusion as a text file (14/12/2026)', () => {
     expect(text.replace(/\r\n/gu, '')).not.toContain('\n');
   });
 
-  it('is downloaded whole from the page, whatever is searched', async () => {
+  it('is downloaded whole from the page, which has no search field of its own (28/12/2026)', async () => {
     openAs('cl', '/parametres/champs-de-fusion');
-    await userEvent.type(await screen.findByRole('searchbox'), 'siret');
-    await userEvent.click(screen.getByRole('button', { name: 'Télécharger la liste (.txt)' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Télécharger la liste (.txt)' }));
+    expect(screen.queryByRole('searchbox')).toBeNull();
     expect(saved.map(({ name, type }) => ({ name, type }))).toEqual([{ name: 'champs-de-fusion.txt', type: 'text/plain;charset=utf-8' }]);
     const text = await saved[0]!.text;
     expect(text).toContain('{{debiteur.raison_sociale}}');

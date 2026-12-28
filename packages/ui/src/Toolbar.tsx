@@ -1,7 +1,7 @@
 import { companyName } from '@legarec/contracts';
 import { Popover, PopoverContent, PopoverTrigger } from './shadcn/popover';
 import { Button } from './shadcn/button';
-import { use, useRef, type ReactNode } from 'react';
+import { createContext, use, useRef, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { AffichageCompact } from './compact';
 import { useEcranApplication, useRechercheDePage } from './EcranApplication';
@@ -40,6 +40,14 @@ export interface ToolbarProps {
   /** The bar of the page itself: in the desktop application, it takes the buttons of the page and stays in sight. */
   main?: boolean;
 }
+
+/**
+ * One search field in the espace, the one of the top bar (request of the user, 28/12/2026): under this context, no bar
+ * draws a field of its own. The desktop application hands the words of a page to the search of its title bar
+ * (`useRechercheDePage`); the web application has no such line, so its lists are narrowed by their tabs and filters
+ * alone. The pages keep their words and `onQuery` for the desktop application.
+ */
+export const RechercheUnique = createContext(false);
 
 /** Compact, from three filters on: behind one button, which counts those in use. */
 const GROUPED_FROM = 3;
@@ -114,6 +122,9 @@ export function Toolbar({
   const { setBar, setFigures } = useEcranApplication() ?? {};
   // In the desktop application, the words are typed in the search of the title bar: no field here.
   const handed = useRechercheDePage(!noSearch && onQuery ? { label, query, onQuery } : null);
+  const single = use(RechercheUnique);
+  const field = !noSearch && !handed && !single;
+  const kept = handed && !!query.trim();
   const input = useRef<HTMLInputElement>(null);
   const compact = use(AffichageCompact);
   const grouped = compact && filters.length >= GROUPED_FROM;
@@ -146,7 +157,7 @@ export function Toolbar({
         <Onglets items={tabs.map((tab, index) => ({ ...tab, tip: digitKeys && index < 9 ? `Raccourci : ${index + 1}` : undefined }))} label={tabsLabel} />
       )}
       {handed && <FiltreActif query={query} onClear={() => onQuery?.('')} />}
-      {!noSearch && !handed && (
+      {field && (
         <label className={css.search}>
           <Icone icon="search" size={16} />
           <span className={css.hidden}>{placeholder.replace(/…$/, '')}</span>
@@ -198,6 +209,10 @@ export function Toolbar({
       {main && setBar && <div ref={setBar} className={css.pageActions} />}
     </div>
   );
+  // A bar that held its search field alone draws nothing once the field is the one of the top bar.
+  const slots = main && (!!setBar || !!setFigures);
+  if (!field && !kept && !slots && !period && tabs.length === 0 && !children && !scope?.onReset && filters.length === 0 && !note && views.length === 0)
+    return null;
   if (main && setFigures)
     return (
       <>

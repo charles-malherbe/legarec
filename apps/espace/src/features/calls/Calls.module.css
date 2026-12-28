@@ -32,6 +32,10 @@
 .find label {
   max-width: none;
 }
+/* The bar of the queue draws nothing where the search is the one of the top bar (28/12/2026): no empty room left. */
+.find:empty {
+  display: none;
+}
 .rail {
   min-height: 200px;
   display: flex;

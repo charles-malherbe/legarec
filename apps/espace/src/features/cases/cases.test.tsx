@@ -325,15 +325,15 @@ describe('case list', () => {
       resetSettings();
     }
   });
-  it('covers no result and error states, without putting the search in the URL', async () => {
-    const urls: string[] = [];
-    server.events.on('request:start', ({ request }) => void urls.push(request.url));
+  it('has no search field of its own, the one of the top bar is enough (28/12/2026), and covers the error state', async () => {
     openAs('cl', '/debiteurs');
-    await userEvent.type(await screen.findByRole('searchbox'), 'zzz');
-    expect(await screen.findByText('Aucun résultat pour « zzz »')).toBeVisible();
-    expect(urls.some((url) => url.includes('zzz'))).toBe(false);
+    expect(await screen.findByRole('tab', { name: /Contestés/ })).toBeVisible();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByPlaceholderText('Débiteur, SIRET, facture…')).toBeNull();
+    // One search on the page: the button of the top bar, which names what it finds.
+    expect(screen.getAllByRole('search')).toHaveLength(1);
+    expect(within(screen.getByRole('search')).getByRole('button', { name: /Rechercher dans Legarec/ })).toBeVisible();
     server.use(http.post('/api/cases/search', () => HttpResponse.json({}, { status: 500 })));
-    await userEvent.click(screen.getByRole('button', { name: 'Effacer la recherche' }));
     await userEvent.click(screen.getByRole('tab', { name: /Contestés/ }));
     expect(await screen.findByText('Impossible de charger les débiteurs', {}, { timeout: 4000 })).toBeVisible();
   });
@@ -1159,7 +1159,11 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
     openAs('cl', '/debiteurs');
     const row = (await screen.findByRole('link', { name: /Nordis Logistique/ })).closest('tr') ?? document.body;
     // Beside the status, not under the name: one badge there made every row of the list higher (26/12/2026).
-    expect(within(row as HTMLElement).getByText('Entreprise cessée').closest('td')).toHaveAttribute('data-label', 'Statut');
+    expect(
+      within(row as HTMLElement)
+        .getByText('Entreprise cessée')
+        .closest('td'),
+    ).toHaveAttribute('data-label', 'Statut');
     expect(screen.getAllByText('Entreprise cessée')).toHaveLength(1);
   });
   it('shows the company of a creditor, without its managers', async () => {

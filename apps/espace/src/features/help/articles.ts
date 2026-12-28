@@ -574,6 +574,10 @@ export const ARTICLES: Article[] = [
             ],
           },
           { kind: 'p', text: 'La recherche ne montre que les dossiers auxquels votre rôle donne accès.' },
+          {
+            kind: 'p',
+            text: 'C’est le seul champ de recherche des listes (28/12/2026) : Débiteurs, Créanciers, Échéanciers, Relances, Appels, E-mails, Conversations SMS, Contentieux, Tous les documents, Suivi des courriers, Facturation, Champs de fusion et les onglets « Activité de l’équipe » et « Collaborateurs » de Rapports n’ont plus le leur. Dans l’application web, leurs onglets et leurs filtres les réduisent ; pour un débiteur précis, ouvrez sa fiche par la recherche : ses factures, ses échanges, ses documents et son échéancier y sont réunis. Dans l’application de bureau, tapez les mots dans la recherche puis choisissez la ligne « Dans cette page » pour filtrer la liste affichée. Les fenêtres où l’on choisit un dossier, l’aide, les Paramètres et le coffre gardent leur champ.',
+          },
         ],
       },
       {
@@ -600,7 +604,6 @@ export const ARTICLES: Article[] = [
               ['Équipe', 'G puis T'],
               ['Paramètres', 'G puis P'],
               ['Action principale de la page', 'N'],
-              ['Rechercher dans la liste', 'F'],
               ['Choisir l’onglet 1 à 9', '1 … 9'],
               ['Valider une fenêtre de confirmation', 'Entrée'],
             ],
@@ -613,7 +616,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'qualifier-un-appel'],
-    updated: '19/12/2026',
+    updated: '28/12/2026',
   },
   // Affichage
   {
@@ -672,7 +675,7 @@ export const ARTICLES: Article[] = [
           { kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' },
           {
             kind: 'p',
-            text: 'Au-delà de 25 lignes, une liste se découpe en pages : « Lignes par page » propose 25, 50 ou 100, et les flèches passent d’une page à l’autre. Changer un filtre ou une recherche revient à la première page. C’est le cas de toutes les listes longues : débiteurs, documents, échéanciers, contentieux, e-mails, SMS, facturation, reversements, notifications, modèles, registre RGPD, et dans l’espace créancier les dossiers, reversements, factures, documents, rapports et demandes répondues.',
+            text: 'Au-delà de 25 lignes, une liste se découpe en pages : « Lignes par page » propose 25, 50 ou 100, et les flèches passent d’une page à l’autre. Changer un filtre revient à la première page. C’est le cas de toutes les listes longues : débiteurs, documents, échéanciers, contentieux, e-mails, SMS, facturation, reversements, notifications, modèles, registre RGPD, et dans l’espace créancier les dossiers, reversements, factures, documents, rapports et demandes répondues.',
           },
         ],
       },
@@ -706,7 +709,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '26/12/2026',
+    updated: '28/12/2026',
   },
   // Dossiers
   {
@@ -815,6 +818,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Les onglets filtrent les dossiers : Tous, En retard, En relance, Promesse / échéancier, Contestés / bloqués, Réglés. « Contestés / bloqués » réunit les dossiers Contesté, Procédure collective, Injoignable et Suspendu. Le Responsable voit aussi « Sans gestionnaire », et le Directeur comme le Responsable voient « Dépôts à valider » quand des créanciers ont déposé des créances.',
+          },
+          {
+            kind: 'p',
+            text: 'Pour trouver un débiteur, utilisez la recherche de la barre du haut (« / » ou Ctrl K) : elle cherche par nom, SIRET, SIREN ou numéro de facture, depuis n’importe quelle page. Comme les autres listes de Legarec, la liste n’a plus son propre champ de recherche (28/12/2026) ; les onglets et les filtres « Ancienneté », « Score de risque », « Fiche » et « Gestionnaire » la réduisent, et « Exporter » enregistre la liste telle qu’elle est affichée. Dans l’application de bureau, la ligne « Dans cette page » de la recherche la filtre aussi par mots.',
           },
           {
             kind: 'p',
@@ -1001,7 +1008,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '27/12/2026',
+    updated: '28/12/2026',
   },
   // Créanciers
   {
@@ -2330,9 +2337,9 @@ export const ARTICLES: Article[] = [
               'Les boîtes sont relevées toutes les 5 minutes. « Actualiser », en haut de la page, les relève tout de suite ; « Synchronisée il y a … min » dit quand la vôtre l’a été.',
               'Les e-mails automatiques (relances, rappels d’échéance, codes de signature, avis de nouveau message…) partent de ne-pas-repondre@mail.legarec.fr (Resend) ; leur liste, avec un aperçu de chacun, est dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=e-mails-transactionnels), onglet « E-mails transactionnels ». Un lien de paiement envoyé par e-mail part de votre adresse, comme vos réponses. Les e-mails de relance des 30 derniers jours sont listés dans le dossier « Relances auto. », avec leur état : « En attente », « Envoyé », « Distribué » (confirmé par Resend), « Incertain » ou « Rejeté ».',
               'Les messages que les débiteurs écrivent dans leur espace de paiement arrivent aussi ici, marqués « Espace paiement » (onglet du même nom). Un message écrit sans code d’accès est marqué « non vérifié » et n’est lu que par le Responsable du recouvrement : confirmez l’identité avant de répondre, la réponse part par e-mail à l’adresse laissée.',
-              'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés ». L’étiquette se choisit à un seul endroit, à droite de la recherche. Sur une tablette ou un téléphone, les dossiers passent au-dessus de la liste. L’en-tête de la liste reprend le nom du dossier ouvert et compte ce qu’il contient ; au-delà des 200 conversations les plus récentes, il indique combien il y en a en tout. L’onglet et le dossier choisis restent dans l’adresse de la page : un lien, un rechargement ou le retour arrière les retrouvent.',
+              'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés ». L’étiquette se choisit à un seul endroit, à droite des onglets. Sur une tablette ou un téléphone, les dossiers passent au-dessus de la liste. L’en-tête de la liste reprend le nom du dossier ouvert et compte ce qu’il contient ; au-delà des 200 conversations les plus récentes, il indique combien il y en a en tout. L’onglet et le dossier choisis restent dans l’adresse de la page : un lien, un rechargement ou le retour arrière les retrouvent.',
               'Dans la liste, chaque message montre l’expéditeur et l’heure, l’objet en entier (un montant ou une référence n’est jamais coupé), le début du texte, puis l’étiquette et le créancier ; un message non lu est en gras, avec un point. Le message ouvert s’affiche à droite, et la liste reste visible pendant que vous lisez un long message. Sur un écran étroit ou avec un grand texte, le message ouvert prend la place de la liste : « Retour à la liste », en haut du message, y revient sur le message lu. Le message montre son dossier lié, sa pièce jointe, son analyse IA, puis la réponse, sous « Répondre à … », qui rappelle l’adresse d’où elle part.',
-              'La recherche interroge toute la messagerie pendant que vous tapez, dès deux caractères, au-delà des 200 conversations affichées : objet, texte de tous les messages, expéditeur, pièces jointes, débiteur, créancier, SIRET, SIREN ou montant. Plusieurs mots se cherchent ensemble, dans n’importe quel ordre. Seuls les messages que votre rôle peut lire sont trouvés.',
+              'La page E-mails n’a plus de champ de recherche (28/12/2026). Dans l’application web, les dossiers, les onglets et l’étiquette réduisent la liste ; pour retrouver les messages d’un débiteur, ouvrez sa fiche par la recherche de la barre du haut (« / » ou Ctrl K) : ses échanges y sont réunis. Dans l’application de bureau, la ligne « Dans cette page » de la recherche interroge toute la messagerie, dès deux caractères, au-delà des 200 conversations affichées : objet, texte de tous les messages, expéditeur, pièces jointes, débiteur, créancier, SIRET, SIREN ou montant. Seuls les messages que votre rôle peut lire sont trouvés.',
               '« Statistiques », en haut de la page, affiche les chiffres de la boîte (non lus, à traiter, délai de réponse moyen, envoyés automatiquement), et les masque de nouveau. Ils sont masqués à chaque ouverture de la page, pour laisser la place aux messages.',
               'Au clavier, dans la liste, les flèches haut et bas passent d’un message à l’autre, Début et Fin vont au premier et au dernier ; Entrée ouvre le message. Dans « Non lus », le message que vous lisez reste dans la liste jusqu’à ce que vous en choisissiez un autre.',
               'Si un onglet ou une étiquette ne laisse aucun message dans le dossier, la liste affiche « Aucun e-mail avec ces filtres » : « Effacer les filtres » revient à « Tous » et à toutes les étiquettes.',
@@ -2407,7 +2414,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['sms-de-relance', 'assistant-ia'],
-    updated: '27/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'sms-de-relance',
@@ -2592,10 +2599,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Cherchez par nom de fichier, débiteur, créancier, référence du dossier ou n° de facture : la recherche porte sur tous vos documents, pas seulement sur la page affichée.',
+              'La page n’a plus de champ de recherche (28/12/2026). Dans l’application web, les catégories, le statut et le tri réduisent la liste ; pour retrouver les documents d’un débiteur, ouvrez sa fiche par la recherche de la barre du haut (« / » ou Ctrl K). Dans l’application de bureau, la ligne « Dans cette page » de la recherche cherche par nom de fichier, débiteur, créancier, référence du dossier ou n° de facture, dans tous vos documents.',
               'Filtrez par catégorie (chaque catégorie donne son nombre de documents selon les autres filtres) et par « Statut » : À classer, Analyse en cours, Bloqué par l’antivirus, Partagé au créancier, Reçu. « Trier par » : Plus récents ou Nom (A à Z). Le créancier actif du menu s’applique aussi ; la croix « Revenir à tous les créanciers », à côté de son nom, les remet tous. Affichez en Liste ou en Vignettes. Au clavier, les flèches passent d’un document au suivant et l’aperçu suit.',
               'Sur chaque ligne : le nom du débiteur ouvre son dossier, le dernier envoi s’affiche sous le statut, et la flèche « Télécharger » enregistre le fichier (après l’analyse antivirus). La page s’adapte à la largeur de la fenêtre : quand la place manque, les catégories passent au-dessus de la liste, l’aperçu dessous, et sur téléphone chaque document devient une fiche.',
-              'La liste se lit page par page (25, 50 ou 100 documents). Changer un filtre, la recherche ou le tri revient à la première page ; changer de page ou de filtre vide aussi les cases cochées par le Directeur.',
+              'La liste se lit page par page (25, 50 ou 100 documents). Changer un filtre ou le tri revient à la première page ; changer de page ou de filtre vide aussi les cases cochées par le Directeur.',
               'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ». « Historique (N) » s’ouvre sous les boutons ; au-delà de 10 événements, il se lit page par page (10, 25 ou 50 par page), et garde les 100 derniers envois et les 200 derniers téléchargements du document. Le détail suit la page affichée : un document qui n’y est plus laisse place au premier de la liste. « Suivi » donne le dernier envoi du document (e-mail, courrier simple ou lettre recommandée), dès qu’il y en a un ; pour une lettre recommandée, son numéro La Poste, l’avis de passage (« avisée le …, en instance au bureau de poste »), la distribution ou le retour (« non distribuée le … (retour à l’expéditeur) »). Quand le détail s’affiche sous la liste (écran étroit), il vient à l’écran au choix d’un document, et « Retour à la liste » ramène à ce document.',
               'L’aperçu montre le fichier lui-même, PDF ou image : pages, « Rechercher dans le document », zoom, « Tourner » et « Plein écran ». Un PDF protégé demande son mot de passe. « Ouvrir dans une fenêtre » le garde à l’écran pendant que vous en ouvrez un second, pour comparer les deux ; les fenêtres se déplacent par leur titre ou avec « À gauche » et « À droite », et se ferment avec Échap ou en changeant de page. Un fichier Word n’a pas d’aperçu (« Aperçu indisponible ») : téléchargez-le. Pendant l’analyse antivirus : « Aperçu disponible après l’analyse ». Un document rattaché à aucun de vos dossiers (pour le Directeur, celui du dossier d’un autre ; pour tous, un fichier à classer) s’ouvre sur demande, par « Afficher l’aperçu » : son ouverture est inscrite au journal d’audit et dans l’historique du document, comme un téléchargement.',
               'Le détail dit aussi quand le document a été ajouté, le résultat de l’antivirus et avec qui il est partagé (créancier, débiteur). Il ne propose que ce qui est possible : « Partager au créancier » et « Envoyer » demandent un document analysé, rattaché à un dossier sur lequel vous agissez et sans code d’accès du débiteur (« Envoyer » : un PDF) ; sinon une phrase dit pourquoi. Sur le dossier d’un autre, le Directeur lit en « Lecture seule ». Pour le lire en grand, « Ouvrir dans une fenêtre ».',
@@ -2612,12 +2619,12 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '[Suivi des courriers](/documents/courriers) (menu Communication) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, courrier avec son type (Courrier, LRAR), statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) avec, dessous, le numéro de suivi de La Poste et ce qu’elle a dit (avis de passage, distribution, retour). Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier. Le numéro de suivi s’affiche en texte simple, à lire ou copier, jamais en lien d’appel souligné, ici comme dans les échanges et les preuves d’envoi des dossiers et dans le détail d’un document. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
+            text: '[Suivi des courriers](/documents/courriers) (menu Communication) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, courrier avec son type (Courrier, LRAR), statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) avec, dessous, le numéro de suivi de La Poste et ce qu’elle a dit (avis de passage, distribution, retour). Filtrez par type (Tous, Courriers simples, LRAR), statut et période ; le nom du débiteur ouvre les échanges de son dossier. Le numéro de suivi s’affiche en texte simple, à lire ou copier, jamais en lien d’appel souligné, ici comme dans les échanges et les preuves d’envoi des dossiers et dans le détail d’un document. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
           },
           {
             kind: 'list',
             items: [
-              'Les chiffres en tête comptent les courriers de la période, du type et de la recherche choisis : « Courriers », « En cours d’acheminement » (en attente ou envoyés), « Distribués » (avec ou sans accusé de réception, et combien en ont un) et « À vérifier » (non distribués, incertains ou en erreur). Ces chiffres ne se cliquent pas : pour ne voir qu’un groupe, choisissez-le dans le filtre « Statut », qui propose les mêmes groupes, puis chaque statut.',
+              'Les chiffres en tête comptent les courriers de la période et du type choisis : « Courriers », « En cours d’acheminement » (en attente ou envoyés), « Distribués » (avec ou sans accusé de réception, et combien en ont un) et « À vérifier » (non distribués, incertains ou en erreur). Ces chiffres ne se cliquent pas : pour ne voir qu’un groupe, choisissez-le dans le filtre « Statut », qui propose les mêmes groupes, puis chaque statut.',
               'Sous le statut d’une LRAR dont l’accusé de réception signé est revenu et a passé l’antivirus, « Voir l’accusé de réception » l’ouvre dans une fenêtre, au-dessus de la liste, sous la référence du dossier : le PDF ou l’image signé, et deux boutons. « Copier le lien » copie l’adresse de cet accusé dans Suivi des courriers : elle ne contient qu’un identifiant, ni nom ni référence, n’expire pas et n’ouvre le fichier que pour un compte connecté qui a accès au dossier ; chaque ouverture est notée au journal d’audit. « Télécharger » enregistre le fichier sous un nom neutre, « accuse-de-reception.pdf ». Échap ou « Fermer » ferment la fenêtre. Le même lien, dans l’onglet Échanges d’un dossier, ouvre la même fenêtre. Sous un courrier importé que vous pouvez dissocier : « Dissocier ».',
               '« Exporter » télécharge la liste telle qu’elle est filtrée, toutes pages comprises, en fichier Excel nommé « courriers- » suivi de la date ; l’export est noté au journal d’audit.',
               'Quand vous importez des courriers depuis MySendingBox, le cadre de l’import et les courriers à rattacher s’affichent au-dessus des filtres de la liste.',
@@ -2653,7 +2660,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '27/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'modeles-de-documents',
@@ -2846,7 +2853,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a quatre onglets (pas pour un Gestionnaire, qui n’a que le premier), tous construits dans le même ordre : titre et actions, onglets, période ou type de compte, recherche et filtres, chiffres clés (« Statistiques » les affiche, ils sont masqués à l’ouverture), puis le détail : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis ce qui part : le commentaire de la période, puis les modèles de rapport à côté des rapports programmés ; « [Performances](/rapports?onglet=performances) », avec « Performance des gestionnaires » sur la même période ; « Activité de l’équipe », avec d’abord les points d’attention, puis les gestionnaires et leur détail, et les appels passés ; « [Collaborateurs](/rapports?onglet=collaborateurs) », avec les comptes de l’équipe et des créanciers. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
+              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a quatre onglets (pas pour un Gestionnaire, qui n’a que le premier), tous construits dans le même ordre : titre et actions, onglets, période ou type de compte, filtres, chiffres clés (« Statistiques » les affiche, ils sont masqués à l’ouverture), puis le détail : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis ce qui part : le commentaire de la période, puis les modèles de rapport à côté des rapports programmés ; « [Performances](/rapports?onglet=performances) », avec « Performance des gestionnaires » sur la même période ; « Activité de l’équipe », avec d’abord les points d’attention, puis les gestionnaires et leur détail, et les appels passés ; « [Collaborateurs](/rapports?onglet=collaborateurs) », avec les comptes de l’équipe et des créanciers. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
               'Cliquez sur « Statistiques » pour lire les chiffres clés : sous « Recouvré », « Nouvelles créances confiées » et « Honoraires », l’évolution face à la période précédente arrêtée à la même date (« +12,4 % vs novembre »), absente quand il n’y avait rien avant ; sous « Taux de recouvrement », une barre. Puis « Créances confiées et montants recouvrés » et « Issue des dossiers clos » : les semaines et les mois à venir n’y figurent pas. La page s’ouvre sur l’année ; tant que moins de trois mois de l’année ont des montants, elle s’ouvre sur le mois en cours, semaine par semaine. « Performance des gestionnaires », dans l’onglet « Performances » (« Vos résultats » pour un Gestionnaire, sous les graphiques), donne les chiffres de la période choisie : voir plus bas.',
               '« Exporter » (Excel) ou « Générer » (PDF) : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos en une barre et le total de l’équipe, avec l’évolution de chaque chiffre clé et les promesses tenues de chacun ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit. Dans la barre, « Modèle » choisit « Rapport standard » (toutes les parties, comme avant) ou l’un des modèles du cabinet : le PDF n’imprime alors que les parties du modèle, dans son ordre et sous son nom, et le classeur Excel a une feuille par partie choisie, avec les seules colonnes du modèle ; choisir un modèle prend aussi sa période par défaut, que les onglets changent encore. Voir plus bas « Les modèles de rapport ».',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
@@ -2953,7 +2960,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'L’onglet [Activité de l’équipe](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro ; quatre chiffres derrière « Statistiques » (appels passés, taux de joignabilité, encaissé, durée moyenne), les promesses se lisant sur la ligne de chaque gestionnaire ; puis les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
+            text: 'L’onglet [Activité de l’équipe](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro ; quatre chiffres derrière « Statistiques » (appels passés, taux de joignabilité, encaissé, durée moyenne), les promesses se lisant sur la ligne de chaque gestionnaire ; puis les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
           },
           {
             kind: 'p',
@@ -2963,7 +2970,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'gerer-les-comptes'],
-    updated: '27/12/2026',
+    updated: '28/12/2026',
   },
   // Comptes, rôles et sécurité
   {
