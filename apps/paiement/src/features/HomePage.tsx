@@ -1,5 +1,5 @@
 import { companyName, formatCents, formatDate, fullName, todayInParis, invoiceReferenceText } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Chiffre, ElementListe, Identifiant, LienTelephone, ListeElements, Progression, TicketMontants } from '@legarec/ui';
+import { Badge, Bouton, Carte, Chiffre, ElementListe, Identifiant, LienTelephone, ListeElements, NonLus, Progression, TicketMontants } from '@legarec/ui';
 import css from '../app/Debtor.module.css';
 import { useDebtor } from '../app/data';
 import { useDownload } from '../app/download';
@@ -56,7 +56,8 @@ export function HomePage() {
         <section aria-labelledby="msg-titre" className={css.panel}>
           <div className={css.balance}>
             <h2 id="msg-titre">Dernier message du cabinet</h2>
-            {item.unread > 0 && <Badge label={`${item.unread} non lu${item.unread > 1 ? 's' : ''}`} tone="info" />}
+            {/* The same pill as on the tab « Messages » and in the espace (28/12/2026). */}
+            <NonLus count={item.unread} label={item.unread > 1 ? 'non lus' : 'non lu'} />
           </div>
           {item.lastMessage ? (
             <>

@@ -1,6 +1,6 @@
 import { companyName, debtorCase, type DebtorCase } from '@legarec/contracts';
 import { signOut } from '@legarec/platform';
-import { Bouton, EtatListe, SessionExpiry, useConfirm, useIdle, BoutonLibre } from '@legarec/ui';
+import { Bouton, EtatListe, Onglets, SessionExpiry, useConfirm, useIdle } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { Outlet, useNavigate, useOutletContext } from 'react-router';
@@ -65,13 +65,15 @@ export function Space() {
             </p>
           </div>
           {debtor.cases.length > 1 && (
-            <div role="group" aria-label="Vos dossiers" className={css.chips}>
-              {debtor.cases.map((item) => (
-                <BoutonLibre key={item.id} aria-pressed={item.id === caseId} onClick={() => setCaseId(item.id)}>
-                  {item.reference} · {companyName(item.creditor)}
-                </BoutonLibre>
-              ))}
-            </div>
+            // The tabs of the espace (28/12/2026, request of the user), one per case.
+            <Onglets
+              label="Vos dossiers"
+              items={debtor.cases.map((item) => ({
+                label: `${item.reference} · ${companyName(item.creditor)}`,
+                selected: item.id === caseId,
+                pick: () => setCaseId(item.id),
+              }))}
+            />
           )}
           <Outlet context={data} key={data.id} />
         </>

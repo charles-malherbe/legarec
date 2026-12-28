@@ -2,7 +2,6 @@ import { companyName, personName, portalRequests, sirenText } from '@legarec/con
 import { signOut } from '@legarec/platform';
 import {
   AnnonceDePage,
-  Avatar,
   Bouton,
   BoutonsAffichage,
   EntetePublique,
@@ -80,7 +79,14 @@ export function Shell() {
           items: [
             { href: '/', label: 'Tableau de bord' },
             { href: '/dossiers', label: 'Mes dossiers' },
-            { href: '/demandes', label: 'Demandes', badge: waiting, badgeLabel: waiting > 1 ? 'demandes en attente' : 'demande en attente' },
+            // In pale gold, as what waits for an action in the menu of the espace.
+            {
+              href: '/demandes',
+              label: 'Demandes',
+              badge: waiting,
+              badgeLabel: waiting > 1 ? 'demandes en attente' : 'demande en attente',
+              badgeTone: 'action',
+            },
             { href: '/depot', label: 'Déposer des créances' },
             { href: '/reversements', label: 'Reversements' },
             { href: '/releves', label: 'Relevés et rapports' },
@@ -93,7 +99,10 @@ export function Shell() {
         </span>
         <BoutonsAffichage value={shown} onChange={(next) => void saveDisplay(next)} />
         <span className={css.creditor}>
-          <Avatar title={personName(user.firstName, user.lastName)} size={40} />
+          {/* The disc of the account as in the bar of the espace (28/12/2026): marine, the initials in white; the name is beside it. */}
+          <span aria-hidden className={css.person}>
+            {`${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()}
+          </span>
           <span className={css.lines}>
             <strong>{personName(user.firstName, user.lastName)}</strong>
             <BoutonLibre className={css.logout} onClick={askLogout}>

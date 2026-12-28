@@ -284,7 +284,7 @@ it('asks to be called back at a number of France, and reports a payment typed in
 it('switches between the files of a debtor and shows the plan', async () => {
   open('/espace/echeancier', 'durand');
   expect(await screen.findByText('Aucun échéancier')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: /LGR-2026-00204/ }));
+  await userEvent.click(screen.getByRole('tab', { name: /LGR-2026-00204/ }));
   expect(await screen.findByText('2/3')).toBeVisible();
   expect(screen.getByText('À payer')).toBeVisible();
 });
@@ -354,7 +354,7 @@ it('downloads the PDF of a plan and of a receipt', async () => {
   URL.revokeObjectURL = () => undefined;
   try {
     open('/espace/echeancier', 'durand');
-    await userEvent.click(await screen.findByRole('button', { name: /LGR-2026-00204/ }));
+    await userEvent.click(await screen.findByRole('tab', { name: /LGR-2026-00204/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Télécharger l’échéancier (PDF)' }));
     await userEvent.click(screen.getByRole('button', { name: /Quittance de/ }));
     await waitFor(() => expect(saved).toEqual(['echeancier.pdf', 'quittance.pdf']));
@@ -364,7 +364,7 @@ it('downloads the PDF of a plan and of a receipt', async () => {
 });
 it('reads the plan and a receipt on the spot (11/12/2026)', async () => {
   open('/espace/echeancier', 'durand');
-  await userEvent.click(await screen.findByRole('button', { name: /LGR-2026-00204/ }));
+  await userEvent.click(await screen.findByRole('tab', { name: /LGR-2026-00204/ }));
   await userEvent.click(await screen.findByRole('button', { name: 'Voir : l’échéancier' }));
   expect(await screen.findByRole('region', { name: 'l’échéancier' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Fermer : l’échéancier' }));
@@ -479,4 +479,11 @@ it('advises on the address typed in the limited access (19/12/2026)', async () =
   await userEvent.tab();
   await userEvent.click(await screen.findByRole('button', { name: 'Corriger en marie@orange.fr' }));
   expect(screen.getByLabelText(/Votre e-mail/u)).toHaveValue('marie@orange.fr');
+});
+it('counts the unread messages in the pill of the espace, on the tab and on the first page (28/12/2026)', async () => {
+  open('/espace', 'durand');
+  const tab = await screen.findByRole('link', { name: /^Messages\s?1\s?non lu$/u });
+  expect(tab.querySelector('[data-tone]')).toHaveAttribute('data-tone', 'new');
+  const card = within(screen.getByRole('region', { name: 'Dernier message du cabinet' }));
+  expect(card.getByText('1').closest('[data-tone]')).toHaveAttribute('data-tone', 'new');
 });
