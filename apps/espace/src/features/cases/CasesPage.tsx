@@ -35,7 +35,6 @@ import {
   Toolbar,
   useConfirm,
   useToast,
-  useDebouncedValue,
   BoutonLibre,
 } from '@legarec/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -113,8 +112,6 @@ export function CasesPage() {
   const confirm = useConfirm();
   const toast = useToast();
   const change = useChange();
-  const [query, setQuery] = useState('');
-  const [search] = useDebouncedValue(query, 250);
   const validates = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   /** Group actions on the list: the Director's alone (06/12/2026). */
   const groups = directs(user.role);
@@ -167,12 +164,11 @@ export function CasesPage() {
     setPage(1);
     setSelected([]);
   }
-  // The search may hold a name or a SIRET: it is sent in the body, never in the URL.
   const status = tab === 'deposits' ? 'all' : tab;
   // The filters of the risk score and of the blanks are sent only once chosen.
   const filters = { creditor: scope.id, status, age, officer, ...(score ? { score } : {}), ...(missing ? { missing } : {}) };
   const params = new URLSearchParams({ ...filters, page: String(page), size: String(size) });
-  const { data, isPending, error, refetch } = useApiSearch(`/cases/search?${params}`, search);
+  const { data, isPending, error, refetch } = useCaseList(`/cases/search?${params}`);
   const { exporting, exportFile } = useExport();
   // The whole list as filtered, beyond the page shown.
   const exportParams = new URLSearchParams(filters);
@@ -193,13 +189,10 @@ export function CasesPage() {
     pending: isPending,
     error,
     count: rows.length,
-    query,
     empty: 'Aucun débiteur dans ce statut',
     emptyText: 'Les débiteurs apparaissent ici dès que leurs factures sont importées.',
-    noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro SIRET, SIREN, de facture ou de téléphone.',
     errorTitle: 'Impossible de charger les débiteurs',
     onRetry: () => void refetch(),
-    onClear: () => setQuery(''),
   });
 
   /** What the API would send to each case now, then the confirmation of exactly that (question 220). */
@@ -341,8 +334,8 @@ export function CasesPage() {
             loading: exporting,
             // One button for the two files of the same list (22/12/2026).
             items: [
-              { label: 'Fichier Excel', onPress: () => void exportFile(`/cases/export?${exportParams}`, { query: search }) },
-              { label: 'Fichier CSV', onPress: () => void exportFile(`/cases/export?${exportParams}&format=csv`, { query: search }) },
+              { label: 'Fichier Excel', onPress: () => void exportFile(`/cases/export?${exportParams}`, NO_WORDS) },
+              { label: 'Fichier CSV', onPress: () => void exportFile(`/cases/export?${exportParams}&format=csv`, NO_WORDS) },
             ],
           },
           ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: 'Nouveau', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
@@ -352,13 +345,8 @@ export function CasesPage() {
         main
         label="Filtrer les débiteurs"
         tabsLabel="Statut"
-        placeholder="Débiteur, SIRET, facture…"
-        query={query}
-        onQuery={(value) => {
-          setQuery(value);
-          setPage(1);
-          setSelected([]);
-        }}
+        // No search field here (28/12/2026, request of the user): the one of the top bar finds a debtor, a SIRET, an invoice.
+        noSearch
         tabs={(CasePane ? TABS : tabs).map(([id, label]) => ({
           label: CasePane && id !== 'deposits' ? (SHORT[id] ?? label) : label,
           count: countOf(id),
@@ -560,6 +548,8 @@ export function CasesPage() {
   );
 }
 
-function useApiSearch(path: string, query: string) {
-  return useQuery({ queryKey: [path, query], queryFn: () => api(caseList, path, { method: 'POST', body: { query } }), placeholderData: keepPreviousData });
+/** The list and its export are asked without words: the API still takes them, for the search of the top bar and the phone. */
+const NO_WORDS = { query: '' };
+function useCaseList(path: string) {
+  return useQuery({ queryKey: [path], queryFn: () => api(caseList, path, { method: 'POST', body: NO_WORDS }), placeholderData: keepPreviousData });
 }

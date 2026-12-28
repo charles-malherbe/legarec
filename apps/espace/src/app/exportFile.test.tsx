@@ -92,17 +92,4 @@ describe('Exporter, on each list', () => {
     expect(await saved[0]!.text).toMatch(/^\uFEFF?"?Référence/u);
     expect(auditEntries()[0]?.what).toMatch('Export des débiteurs');
   });
-
-  it('keeps the search of Débiteurs in the body, never in the URL', async () => {
-    openAs('ad', '/debiteurs');
-    await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, facture…'), 'Bâtiplus');
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    await userEvent.click(screen.getByRole('button', { name: 'Exporter' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Fichier Excel' }));
-    await waitFor(() => expect(saved).toHaveLength(1));
-    expect(asked[0]).not.toMatch(/tiplus/iu);
-    const sheet = strFromU8(unzipSync(new Uint8Array(await saved[0]!.blob.arrayBuffer()))['xl/worksheets/sheet1.xml']!);
-    expect(sheet).toContain('Bâtiplus');
-    expect(sheet.match(/<row /gu)).toHaveLength(2);
-  });
 });

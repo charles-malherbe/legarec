@@ -748,7 +748,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '22/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -767,6 +767,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Les onglets filtrent les dossiers : Tous, En retard, En relance, Promesse / échéancier, Contestés / bloqués, Réglés. « Contestés / bloqués » réunit les dossiers Contesté, Procédure collective, Injoignable et Suspendu. Le Responsable voit aussi « Sans gestionnaire », et le Directeur comme le Responsable voient « Dépôts à valider » quand des créanciers ont déposé des créances.',
+          },
+          {
+            kind: 'p',
+            text: 'Pour trouver un débiteur, utilisez la recherche de la barre du haut (« / » ou Ctrl K) : elle cherche par nom, SIRET, SIREN ou numéro de facture, depuis n’importe quelle page. La liste n’a plus son propre champ de recherche (28/12/2026) ; les onglets et les filtres « Ancienneté », « Score de risque », « Fiche » et « Gestionnaire » la réduisent, et « Exporter » enregistre la liste telle qu’ils la montrent.',
           },
           {
             kind: 'p',
