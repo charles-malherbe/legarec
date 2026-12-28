@@ -84,11 +84,6 @@
   font-size: var(--fs-xs);
   cursor: pointer;
 }
-@media (max-width: 767px) {
-  .deposit {
-    display: none;
-  }
-}
 /* One row whatever the width (LigneChiffres, 22/12/2026). */
 .kpis {
   --chiffre-largeur: 11rem;

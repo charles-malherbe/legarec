@@ -527,6 +527,16 @@ describe('the plan proposed to the debtor (question 76)', () => {
     const cookie = cookieOf(await access(found.siren!, found.code))!;
     await fillFirm();
     const before = debtorCase.parse((await asDebtor(cookie, `/cases/${found.caseId}`)).body);
+    // « Payer » says what the firm typed in Paramètres › Cabinet, with the code and without it (request of the user, 28/12/2026).
+    const typed = {
+      beneficiary: 'Legarec',
+      iban: 'FR76 3000 6000 0112 3456 7890 189',
+      bic: 'AGRIFRPP',
+      chequeOrder: 'Legarec',
+      chequeAddress: '10 rue de la Paix, 75002 Paris',
+    };
+    expect(before.payment).toEqual({ ...typed, reference: before.reference });
+    expect((await test.call('GET', '/debtor/limited/payment', { headers: { 'x-forwarded-for': network } })).body).toEqual({ ...typed, reference: null });
     expect(before.plan).toBeNull();
     const asked = await staff.call('POST', '/staff/payment-plans', {
       as: 'officerA',

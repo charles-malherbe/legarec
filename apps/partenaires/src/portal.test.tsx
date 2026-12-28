@@ -349,6 +349,8 @@ it('filters its cases with the bar of the espace: the statuses in tabs with thei
   await userEvent.click(await screen.findByRole('button', { name: 'Voir tous les dossiers' }));
   expect(await list().findByText('Bâtiplus SAS')).toBeVisible();
   expect(bar.getByRole('searchbox')).toHaveValue('');
+  // « Déposer des créances » is its tab alone: no second button in the header (28/12/2026).
+  expect(screen.getAllByRole('link', { name: 'Déposer des créances' })).toHaveLength(1);
   // The requests that wait, in the pale gold of what waits for an action in the menu of the espace.
   const waiting = screen.getByRole('link', { name: /^Demandes/u }).querySelector('[data-tone]');
   expect(waiting).toHaveAttribute('data-tone', 'action');

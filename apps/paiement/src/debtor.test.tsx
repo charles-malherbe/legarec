@@ -232,6 +232,9 @@ it('draws no transfer QR code while a bank detail is between brackets, nor in th
   const first = open('/espace/payer', 'durand');
   expect(await screen.findByText('[IBAN DU COMPTE DÉDIÉ]')).toBeVisible();
   expect(screen.queryByRole('img', { name: /QR code/u })).toBeNull();
+  // Nothing to copy either while the IBAN is between brackets (28/12/2026); the reference of the case is.
+  expect(screen.getByRole('button', { name: 'Copier l’IBAN' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Copier la référence' })).toBeEnabled();
   first.unmount();
   // Without the code, neither the amount nor the case is known: the details only, as written on the letter.
   const limited: PaymentInfo = { ...TYPED, reference: null, chequeOrder: 'LEGAREC', chequeAddress: '10 rue de la Paix, 75002 Paris' };
@@ -240,6 +243,7 @@ it('draws no transfer QR code while a bank detail is between brackets, nor in th
     open('/acces-limite');
     expect(await screen.findByText('FR76 3000 6000 0112 3456 7890 189')).toBeVisible();
     expect(screen.queryByRole('img', { name: /QR code/u })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copier l’IBAN' })).toBeEnabled();
     expect(document.body.textContent).not.toMatch(/Scannez/u);
   } finally {
     server.resetHandlers();
@@ -486,4 +490,26 @@ it('counts the unread messages in the pill of the espace, on the tab and on the 
   expect(tab.querySelector('[data-tone]')).toHaveAttribute('data-tone', 'new');
   const card = within(screen.getByRole('region', { name: 'Dernier message du cabinet' }));
   expect(card.getByText('1').closest('[data-tone]')).toHaveAttribute('data-tone', 'new');
+});
+it('titles each page of the space as its tab, the greeting on the first one only (28/12/2026)', async () => {
+  const first = open('/espace/payer', 'durand');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Payer' })).toBeVisible();
+  expect(screen.queryByRole('heading', { name: /^Bonjour/u })).toBeNull();
+  // Several cases: the open tab names the case and its creditor, no line says it twice.
+  expect(screen.getByRole('tab', { name: /LGR-2026-00181/u })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.queryByText(/^Dossier LGR-2026-00181/u)).toBeNull();
+  await userEvent.click(screen.getByRole('link', { name: 'Accueil' }));
+  expect(await screen.findByRole('heading', { level: 1, name: 'Bonjour Monsieur Durand' })).toBeVisible();
+  first.unmount();
+  // One case: no tab, its reference and its creditor under the title.
+  open('/espace/messages', 'meunier');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Messages' })).toBeVisible();
+  expect(screen.queryByRole('tablist', { name: 'Vos dossiers' })).toBeNull();
+  expect(screen.getByText(/^Dossier LGR-2026-00220/u)).toBeVisible();
+});
+it('writes each invoice on three lines: its number and its amount, its due date, its reference whole (28/12/2026)', async () => {
+  open('/espace', 'durand');
+  const list = within((await screen.findByRole('heading', { name: 'Factures concernées' })).closest('section')!);
+  const rows = list.getAllByRole('listitem').map((row) => row.textContent?.replace(/\s+/gu, ' '));
+  expect(rows[0]).toMatch(/^F-2026-0902 · 3 120 €Échue le 31\/10\/2026Réf\. facture LGR-7KQ2-MZ9P/u);
 });

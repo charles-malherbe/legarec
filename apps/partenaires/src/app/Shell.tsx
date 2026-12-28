@@ -2,7 +2,6 @@ import { companyName, personName, portalRequests, sirenText } from '@legarec/con
 import { signOut } from '@legarec/platform';
 import {
   AnnonceDePage,
-  Bouton,
   BoutonsAffichage,
   EntetePublique,
   Identifiant,
@@ -93,10 +92,7 @@ export function Shell() {
           ],
         }}
       >
-        {/* On a phone, its tab just under is enough (23/12/2026). */}
-        <span className={css.deposit}>
-          <Bouton label="Déposer des créances" href="/depot" />
-        </span>
+        {/* « Déposer des créances » is the tab just under, at every width: no second button for it (28/12/2026). */}
         <BoutonsAffichage value={shown} onChange={(next) => void saveDisplay(next)} />
         <span className={css.creditor}>
           {/* The disc of the account as in the bar of the espace (28/12/2026): marine, the initials in white; the name is beside it. */}

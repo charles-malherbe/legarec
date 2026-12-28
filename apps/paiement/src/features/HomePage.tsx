@@ -160,13 +160,18 @@ export function HomePage() {
             {item.invoices.map((invoice) => (
               <ElementListe
                 key={invoice.id}
-                title={<Identifiant value={invoice.number} />}
-                description={
+                // Its number and its amount first, then one line each for the due date and the reference (28/12/2026).
+                title={
                   <>
-                    Réf. facture <Identifiant value={invoiceReferenceText(invoice.reference)} /> · Échue le {formatDate(invoice.dueOn)} ·{' '}
-                    {formatCents(invoice.amount)}
+                    <Identifiant value={invoice.number} /> · <span className={css.whole}>{formatCents(invoice.amount)}</span>
                   </>
                 }
+                description={[
+                  <>Échue le {formatDate(invoice.dueOn)}</>,
+                  <span className={css.whole}>
+                    Réf. facture <Identifiant value={invoiceReferenceText(invoice.reference)} />
+                  </span>,
+                ]}
                 actions={
                   <Bouton
                     variant="link"

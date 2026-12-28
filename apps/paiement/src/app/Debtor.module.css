@@ -129,6 +129,10 @@
   flex-direction: column;
   min-width: 0;
 }
+/* A reference is never cut in two: it goes whole to the next line. */
+.whole {
+  white-space: nowrap;
+}
 .text small,
 .hint {
   font-size: var(--fs-xs);
@@ -194,9 +198,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* A phone: what the page is for comes sooner under the header (28/12/2026). */
 @media (max-width: 560px) {
   .main {
-    padding-inline: var(--sp-4);
+    padding: var(--sp-5) var(--sp-4) var(--sp-8);
+    gap: var(--sp-4);
+  }
+  .heading h1 {
+    font-size: var(--fs-xl);
+  }
+  .columns,
+  .stack {
+    gap: var(--sp-4);
   }
   .panel {
     padding: var(--sp-5);
