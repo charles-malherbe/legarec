@@ -293,12 +293,31 @@ const STEPS = {
       },
     ],
     [
-      'debiteurs',
+      // What happened in a case opens it. After the search, which is read before any case was opened: a case opened is
+      // listed there. Then back to the top, where the next steps read the page.
+      'activite',
       async () => {
         back();
         await see('Pages');
         back();
         await see('Bonjour Camille');
+        await reveal('Nordis Logistique a versé');
+        picture('accueil-activite');
+        await tap('Nordis Logistique a versé');
+        await see('Reste à payer');
+        back();
+        await see('Activité récente');
+        for (let tries = 0; tries < 5; tries += 1) {
+          shell('input', 'swipe', '500', '900', '500', '1700', '300');
+          await wait(700);
+        }
+        await see('Bonjour Camille');
+        await see('Priorités');
+      },
+    ],
+    [
+      'debiteurs',
+      async () => {
         await tap('Débiteurs');
         await see('encours du portefeuille');
       },

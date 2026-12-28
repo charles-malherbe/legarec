@@ -31,12 +31,19 @@ afterAll(() => test.stop());
 describe('the dashboard', () => {
   it('counts for each one the cases PostgreSQL lets them read', async () => {
     const mine = await makeCase(test.s.officerA, 100_000);
-    await makeCase(test.s.officerB, 50_000);
+    const other = await makeCase(test.s.officerB, 50_000);
     await makeCase(null, 25_000);
     const officer = await read('officerA');
     expect(officer).toMatchObject({ scope: 'PERSONAL', outstanding: 100_000, overdue30: 100_000, team: [] });
     // Each priority opens its case file, at its address in the espace.
     expect(officer.priorities.map((item) => item.href)).toEqual([`/debiteurs/${mine}`]);
+    // What happened in a case opens it too, and nothing is told of the case of someone else.
+    await rows(
+      "INSERT INTO case_events (case_id, creditor_id, kind, title, actor_kind, actor_label) VALUES ($1, $2, 'NOTE', 'Note du tableau', 'STAFF', 'Alba Test'), ($3, $2, 'NOTE', 'Note d’un autre', 'STAFF', 'Alba Test')",
+      [mine, creditor, other],
+    );
+    const told = (await read('officerA')).feed.filter((item) => item.text.startsWith('Note '));
+    expect(told.map((item) => [item.text, item.href])).toEqual([['Note du tableau', `/debiteurs/${mine}`]]);
     const manager = await read('manager');
     expect(manager).toMatchObject({ scope: 'TEAM', outstanding: 175_000 });
     expect(manager.aging.find((item) => item.label === '31 – 60 j')).toMatchObject({ amount: 175_000, percent: 100 });

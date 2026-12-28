@@ -9900,6 +9900,7 @@ export interface operations {
                             text: string;
                             meta: string;
                             time: string;
+                            href?: string;
                         }[];
                         monthlyTarget: number;
                         months: {

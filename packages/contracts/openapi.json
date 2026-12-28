@@ -9740,6 +9740,9 @@
                           },
                           "time": {
                             "type": "string"
+                          },
+                          "href": {
+                            "type": "string"
                           }
                         },
                         "required": [
