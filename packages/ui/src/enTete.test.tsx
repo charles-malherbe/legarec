@@ -2,7 +2,9 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LigneChiffres } from './LigneChiffres';
-import { PageHeader } from './PageHeader';
+import { Bouton } from './Bouton';
+import { AffichageCompact } from './compact';
+import { PageHeader, useStatistiques } from './PageHeader';
 
 // The head of every page and its row of figures (24/12/2026).
 describe('the head of a page', () => {
@@ -85,6 +87,28 @@ describe('« Statistiques » (27/12/2026)', () => {
     expect(within(screen.getByRole('region', { name: 'Chiffres clés' })).getByText('Encours total')).toBeVisible();
     await userEvent.click(button);
     expect(screen.queryByText('Encours total')).toBeNull();
+  });
+
+  it('shows its icon alone in the desktop application, wherever it stands, and keeps its name (28/12/2026)', () => {
+    const Lower = () => <Bouton {...useStatistiques().action} variant="secondary" size="sm" />;
+    render(
+      <AffichageCompact value>
+        <PageHeader title="Débiteurs" description="248 débiteurs" stats={stats} />
+        <Lower />
+      </AffichageCompact>,
+    );
+    const buttons = screen.getAllByRole('button', { name: 'Statistiques' });
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      expect(button).toHaveAttribute('data-icon-only');
+      expect(button).toHaveAttribute('title', 'Statistiques');
+      expect(button.querySelector('span:not([data-icon-label])')).toBeNull();
+    }
+  });
+  it('keeps its word in a browser', () => {
+    render(<PageHeader title="Débiteurs" description="248 débiteurs" stats={stats} />);
+    expect(screen.getByRole('button', { name: 'Statistiques' })).toHaveTextContent('Statistiques');
+    expect(screen.getByRole('button', { name: 'Statistiques' })).not.toHaveAttribute('data-icon-only');
   });
 
   it('has no such button on a page without figures', () => {
