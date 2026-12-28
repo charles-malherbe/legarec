@@ -141,8 +141,14 @@ export default function Home() {
                 <Card title="Activité récente">
                   {data.feed.length ? (
                     <View>
-                      {data.feed.slice(0, 5).map((item, index, shown) => (
-                        <Row key={item.id} last={index === shown.length - 1}>
+                      {data.feed.slice(0, 5).map(({ href, ...item }, index, shown) => (
+                        <Row
+                          key={item.id}
+                          last={index === shown.length - 1}
+                          // What happened in a case opens it; a count of the month belongs to none, and stays a line to read.
+                          onPress={href ? () => open(href) : undefined}
+                          label={href ? `${item.text}. ${[item.time, item.meta].filter(Boolean).join(', ')}. Ouvrir le dossier` : undefined}
+                        >
                           <Disc icon={FEED[item.kind].icon} tone={FEED[item.kind].tone} size={34} />
                           <View style={css.grow}>
                             <Txt>{item.text}</Txt>

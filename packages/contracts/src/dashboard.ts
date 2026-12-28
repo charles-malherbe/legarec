@@ -60,6 +60,8 @@ export const dashboard = z.object({
       text: z.string(),
       meta: z.string(),
       time: z.string(),
+      /** The case it happened in, as the address of its page; absent when it belongs to none (a count of the month). */
+      href: z.string().optional(),
     }),
   ),
   monthlyTarget: cents,

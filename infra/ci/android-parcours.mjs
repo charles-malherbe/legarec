@@ -118,6 +118,24 @@ const STEPS = {
       },
     ],
     [
+      // What happened in a case opens it. Then back to the top, where the next steps read the page.
+      'activite',
+      async () => {
+        await reveal('Nordis Logistique a versé');
+        picture('accueil-activite');
+        await tap('Nordis Logistique a versé');
+        await see('Reste à payer');
+        back();
+        await see('Activité récente');
+        for (let tries = 0; tries < 5; tries += 1) {
+          shell('input', 'swipe', '500', '900', '500', '1700', '300');
+          await wait(700);
+        }
+        await see('Bonjour Camille');
+        await see('Priorités');
+      },
+    ],
+    [
       // Allowed beforehand: the question of Android is written in the language of the phone.
       'notifications',
       async () => {
