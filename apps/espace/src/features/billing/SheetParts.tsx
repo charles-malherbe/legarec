@@ -1,5 +1,5 @@
 import { billingPreview, formatDate, todayInParis } from '@legarec/contracts';
-import { Alerte, Bouton, Identifiant, Logo, PageA4, TexteIdentifiants, useDebouncedValue, useFenetre } from '@legarec/ui';
+import { Alerte, Bouton, Identifiant, Logo, PageA4, TexteIdentifiants, useDebouncedValue, useFenetre, useSuiviFenetre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
@@ -59,29 +59,37 @@ export function useDocument(path: '/billing/preview' | '/credit-notes/preview', 
   };
 }
 
-/** The page of the PDF in a window, once it is that of what is typed. */
+/** The one window of the document being written: opened again, it comes back to the front. */
+const PREVIEW = 'apercu-facturation';
+/**
+ * The page of the PDF in a window, once it is that of what is typed. The window does not block the sheet: left open, it
+ * shows each new page as soon as it is written (28/12/2026), the one before staying meanwhile, and closes with the sheet.
+ */
 export function DocumentButton({ title, document }: { title: string; document: TypedDocument }) {
   const openWindow = useFenetre();
+  const follow = useSuiviFenetre();
   const { html, waiting } = document;
-  return (
-    <Bouton
-      variant="secondary"
-      icon="eye"
-      label="Voir le document"
-      disabled={!html || waiting}
-      onPress={() =>
-        openWindow({
-          id: 'apercu-facturation',
-          title,
-          content: (
-            <div className={css.page}>
-              <PageA4 title={title} srcDoc={framed(html!)} />
-            </div>
-          ),
-        })
-      }
-    />
+  const page = html && !waiting ? html : undefined;
+  const shown = useMemo(
+    () =>
+      page === undefined
+        ? null
+        : {
+            title,
+            content: (
+              <div className={css.page}>
+                <PageA4 title={title} srcDoc={framed(page)} />
+              </div>
+            ),
+          },
+    [page, title],
   );
+  useEffect(() => {
+    if (shown) follow(PREVIEW, shown);
+  }, [shown, follow]);
+  // Another sheet, or none: what the window showed is no longer being written.
+  useEffect(() => () => follow(PREVIEW, null), [follow]);
+  return <Bouton variant="secondary" icon="eye" label="Voir le document" disabled={!shown} onPress={() => shown && openWindow({ id: PREVIEW, ...shown })} />;
 }
 
 /** What stops the issuance, or the words of the document, said before the sheet in a line or two. */

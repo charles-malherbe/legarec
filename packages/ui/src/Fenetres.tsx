@@ -18,6 +18,13 @@ interface Opened extends Fenetre {
 
 const Ouvrir = createContext<(fenetre: Fenetre) => void>(() => {});
 export const useFenetre = () => use(Ouvrir);
+const Suivre = createContext<(id: string, shown: Omit<Fenetre, 'id'> | null) => void>(() => {});
+/**
+ * Keeps a window in step with the page that opened it (28/12/2026): `follow(id, { title, content })` replaces what an open
+ * window shows, without a second press and without moving it; `follow(id, null)` closes it. Nothing happens while that
+ * window is not open: it never opens one.
+ */
+export const useSuiviFenetre = () => use(Suivre);
 
 const other = (side: Side): Side => (side === 'left' ? 'right' : 'left');
 /** Under this width, a window takes the whole screen. */
@@ -52,6 +59,13 @@ export function FenetresProvider({ children }: { children: ReactNode }) {
       return [...kept, { ...fenetre, opener, side: kept[0] ? other(kept[0].side) : 'left' }];
     });
   }, []);
+  const follow = useCallback((id: string, shown: Omit<Fenetre, 'id'> | null) => {
+    setOpened((list) => {
+      const known = list.find((item) => item.id === id);
+      if (!known) return list;
+      return shown ? list.map((item) => (item === known ? { ...known, ...shown } : item)) : list.filter((item) => item !== known);
+    });
+  }, []);
   const close = (closed: Opened) => {
     setOpened((list) => list.filter((item) => item.id !== closed.id));
     if (closed.opener?.isConnected) closed.opener.focus();
@@ -59,10 +73,12 @@ export function FenetresProvider({ children }: { children: ReactNode }) {
   const place = (id: string, side: Side) => setOpened((list) => list.map((item) => (item.id === id ? { ...item, side } : item)));
   return (
     <Ouvrir value={open}>
-      {children}
-      {opened.map((item) => (
-        <FenetreOuverte key={item.id} item={item} onClose={() => close(item)} onPlace={(side) => place(item.id, side)} />
-      ))}
+      <Suivre value={follow}>
+        {children}
+        {opened.map((item) => (
+          <FenetreOuverte key={item.id} item={item} onClose={() => close(item)} onPlace={(side) => place(item.id, side)} />
+        ))}
+      </Suivre>
     </Ouvrir>
   );
 }
