@@ -3,6 +3,8 @@ import { HostContext, type PortalHost } from '@legarec/espace/src/app/host';
 import { AffichageCompact } from '@legarec/ui';
 import { useMemo } from 'react';
 import { BrowserRouter } from 'react-router';
+import { CaseFailure, Failure } from '../errors/Failure';
+import { MaintenanceWindow } from '../errors/MaintenanceWindow';
 import { CasePane } from '../frame/CasePane';
 import { CaseFrame, DesktopFrame } from '../frame/DesktopFrame';
 import frame from '../frame/Frame.module.css';
@@ -29,6 +31,9 @@ export function PortalWindow({ about, detached }: { about: About; detached: bool
       ...(detached ? {} : { CasePane, hasCasePane, OwnMailbox, LockFigures, LockSettings, NoticeSettings }),
       ownUnread,
       lockAfter,
+      // What goes wrong is said by screens of the application, in its window (28/12/2026).
+      Failure: detached ? CaseFailure : Failure,
+      Maintenance: MaintenanceWindow,
       ownIncomingCall: true,
       // The native side says what has just come, by a banner of the system or a card (notices.rs).
       quiet: true,

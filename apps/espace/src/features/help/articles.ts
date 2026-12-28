@@ -286,12 +286,38 @@ export const ARTICLES: Article[] = [
               'Le bouton « Mode sombre » reste en haut de ces pages. Pour les créanciers et les débiteurs, voir [Guide de l’espace créancier](/aide/espace-creancier) et [Questions fréquentes des débiteurs](/aide/espace-debiteur).',
             ],
           },
+          {
+            kind: 'p',
+            text: 'Dans l’application de bureau, ces écrans sont écrits pour la fenêtre, sans en-tête ni pied de page. Une fois connecté, le menu, la barre du haut et la recherche restent en place : l’écran d’erreur prend seulement la place de la page.',
+          },
+          {
+            kind: 'table',
+            head: ['Écran de l’application', 'Quand, et pour repartir'],
+            rows: [
+              ['« Page introuvable » (Erreur 404)', 'Adresse qui ne mène à aucun écran, ou dossier archivé. « Retour au tableau de bord », « Rechercher un dossier », « Centre d’aide ».'],
+              ['« Accès réservé » (Erreur 403)', 'Écran réservé à d’autres rôles. « Retour au tableau de bord », « Voir mes droits », « Rôles et permissions ».'],
+              ['« Cet écran n’a pas pu s’afficher »', 'Une erreur a interrompu l’écran ; ce qui était enregistré est conservé. « Réessayer », « Recharger la fenêtre », « Retour au tableau de bord ».'],
+              ['« Connexion impossible »', 'L’ordinateur ne joint pas le service : vérifiez sa connexion à Internet. L’application reprend d’elle-même ; « Réessayer » demande tout de suite.'],
+              ['« Le service est momentanément indisponible » (Erreur 502, 503 ou 504)', 'Le serveur ne répond pas pour l’instant. L’application reprend d’elle-même ; « Réessayer ».'],
+              ['« Un incident technique est en cours » (Erreur 500)', 'Le service a rencontré une erreur. « Réessayer », « Recharger la fenêtre ».'],
+              ['« Fonction pas encore disponible » (Erreur 501)', 'Le service ne propose pas encore ce qui est demandé ; rien n’a été modifié.'],
+              ['« Trop de demandes à la fois » (Erreur 429)', 'Patientez une minute, puis « Réessayer ».'],
+              ['« Legarec est en maintenance »', 'Le message du cabinet, le retour prévu et le temps restant ; l’application redemande d’elle-même à l’heure dite.'],
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Copier les détails » copie une ligne à coller dans un message au support : la version de l’application, ce qui s’est passé, le numéro de l’erreur et la référence donnée par le service s’il y en a, la date et l’heure. Elle ne contient ni adresse, ni nom, ni donnée d’un dossier.',
+              'Dans la fenêtre d’un dossier ouvert à part, l’écran propose « Fermer la fenêtre » : les autres pages sont dans la fenêtre principale.',
+            ],
+          },
         ],
       },
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
     // « État des services » (13/12/2026), then its summary and its families (13/12/2026).
-    updated: '23/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'application-de-bureau',

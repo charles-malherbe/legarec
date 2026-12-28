@@ -88,7 +88,7 @@ export * from './PageErreur';
 export * from './LimiteErreurs';
 export * from './lazyPart';
 export * from './PageMaintenance';
-export { timeText } from './CadreMarine';
+export { CadreMarine, timeText } from './CadreMarine';
 export * from './EcranVerrouillage';
 export * from './EditeurTexte';
 export * from './EditeurCode';

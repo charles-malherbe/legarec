@@ -1,5 +1,5 @@
 import type { CaseListItem } from '@legarec/contracts';
-import { Sidebar, Topbar, type SidebarProps, type TopbarProps } from '@legarec/ui';
+import { Sidebar, Topbar, type ErrorKind, type PageMaintenanceProps, type SidebarProps, type TopbarProps } from '@legarec/ui';
 import { createContext, type ComponentType, type ReactNode } from 'react';
 import css from './Shell.module.css';
 
@@ -33,6 +33,21 @@ export interface MailPlaceOfFirm {
   onOpen: () => void;
 }
 
+/** What went wrong, for the host that says it with screens of its own (the desktop application, 28/12/2026). */
+export interface FailureProps {
+  kind: ErrorKind;
+  /** What failed, when it is known: the answer of the API, or a request that never left. */
+  error?: unknown;
+  /** `requestId` of the API, when the screen already read it. */
+  reference?: string | null;
+  /** « Réessayer »: the session asked again, or the screen drawn again. */
+  onRetry?: () => void;
+  /** What the screen knows better. */
+  text?: string;
+  /** The frame of the portal is around it: the menu and the bars stay. */
+  framed?: boolean;
+}
+
 /**
  * What holds the portal: the browser, or the desktop application (apps/desktop, 24/12/2026), which runs these same screens
  * in its own window. Every screen, its rights and its rules stay here; only what surrounds them changes.
@@ -61,6 +76,13 @@ export interface PortalHost {
   ownIncomingCall?: boolean;
   /** A window that is not the main one: what has just been received is said there. */
   quiet?: boolean;
+  /**
+   * Every error screen, written for the window of the application (28/12/2026): an address that leads nowhere and a screen
+   * that fails then keep the frame around them. The browser keeps the pages of `packages/ui`.
+   */
+  Failure?: ComponentType<FailureProps>;
+  /** The maintenance of the service, in that window. */
+  Maintenance?: ComponentType<PageMaintenanceProps>;
 }
 
 export const WEB: PortalHost = { Frame: WebFrame, pageClassName: css.page };
