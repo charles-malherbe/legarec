@@ -10,6 +10,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter, MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AccountWindow } from '../account/AccountWindow';
 import { DebtorsWindow } from '../debtors/DebtorsWindow';
 import { DesktopFrame } from '../frame/DesktopFrame';
 import type { Goal } from '../native/bridge';
@@ -47,7 +48,7 @@ afterEach(() => {
 const openApplication = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <HostContext value={{ Frame: DesktopFrame, Debtors: DebtorsWindow, LockFigures, ownIncomingCall: true, quiet: true }}>
+      <HostContext value={{ Frame: DesktopFrame, Debtors: DebtorsWindow, Account: AccountWindow, LockFigures, ownIncomingCall: true, quiet: true }}>
         <AffichageCompact value>
           <App />
         </AffichageCompact>
@@ -136,7 +137,7 @@ describe('the main window', () => {
     window.history.replaceState(null, '', '/debiteurs');
     render(
       <BrowserRouter>
-        <HostContext value={{ Frame: DesktopFrame, Debtors: DebtorsWindow, ownIncomingCall: true, quiet: true }}>
+        <HostContext value={{ Frame: DesktopFrame, Debtors: DebtorsWindow, Account: AccountWindow, ownIncomingCall: true, quiet: true }}>
           <AffichageCompact value>
             <App />
           </AffichageCompact>

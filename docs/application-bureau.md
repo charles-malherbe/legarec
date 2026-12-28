@@ -246,3 +246,13 @@ Demande de l'utilisateur : « Réécrire la page liste des débiteurs pour Tauri
 
 **Pas de pages** : l'API rend jusqu'à 500 dossiers d'un coup et ignore `page` et `size` ; la liste les montre tous et le pied dit quand `total` dépasse ce qui est montré. Le tri par colonne se fait sur les lignes reçues.
 
+## Mon compte (28/12/2026)
+Demande de l'utilisateur : « Réécrire la partie accéder à mon compte et sous page ». La page de l'application est la sienne : `apps/desktop/src/account/AccountWindow.tsx`, donnée par l'hôte (`PortalHost.Account`). L'application web garde `features/account/AccountPage.tsx` et ses onglets, sans branche pour le bureau.
+
+- En tête de colonne : qui est connecté (initiales, nom, rôle). L'en-tête de page ne le répète pas.
+- Sections rangées par sujet, avec leurs noms validés : « Moi » (Profil, Activité), « Sécurité » (Sécurité et connexion, Coffre), « Réglages » (Notifications, Préférences), « Cabinet » (Kit média). La section reste dans l'adresse (`?onglet=`).
+- Point orange sur « Sécurité et connexion » tant que la double authentification n'est pas activée.
+- À droite : le nom de la section, une phrase sur ce qu'elle contient, puis « Dans cette section » : un bouton par partie quand il y en a plus de deux (`useParts` lit les titres des cartes une fois dessinées, pour ne pas les écrire deux fois).
+- Le contenu de chaque section (`AccountSection`) vient de l'application web : mot de passe, double authentification, sessions, coffre, notifications, préférences et kit média gardent une seule écriture de leurs règles. Largeur limitée à 60 rem, comme une fenêtre de réglages.
+- Le menu du compte n'est pas changé : la décision du 13/12/2026 en a retiré les liens vers les sections.
+

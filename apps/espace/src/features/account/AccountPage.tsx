@@ -30,7 +30,6 @@ import {
   ChampMotDePasse,
   ChampChoix,
   ChampTelephone,
-  AffichageCompact,
   CodesSecours,
   EtatListe,
   OFFLINE,
@@ -45,7 +44,6 @@ import {
   useToast,
   BoutonRadio,
   GroupeRadio,
-  VoletSections,
 } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { use, useState } from 'react';
@@ -72,15 +70,6 @@ const TABS = [
   ['preferences', 'Préférences'],
   ['kit', 'Kit média'],
 ] as const;
-const TAB_ICONS = {
-  profil: 'user',
-  activite: 'clock',
-  securite: 'shield',
-  coffre: 'key',
-  notifications: 'bell',
-  preferences: 'sliders',
-  kit: 'image',
-} as const;
 /** In the address, each section goes by its id: `/compte?onglet=securite`. */
 const SLUGS = {
   profil: 'profil',
@@ -115,46 +104,43 @@ const passwordError = (error: unknown) => {
   return (error.body as { code?: string } | undefined)?.code === 'INVALID' ? SAME_AS_ADDRESS : 'Mot de passe actuel incorrect.';
 };
 
+/** The sections of « Mon compte », in the order of the mock-up: their id, their words and, in the address, `?onglet=<slug>`. */
+export const ACCOUNT_SECTIONS = TABS;
+export const ACCOUNT_SLUGS = SLUGS;
+export type AccountSectionId = (typeof TABS)[number][0];
+
+/** One section of the account. The web application shows it under its tabs, the desktop application in its own window. */
+export function AccountSection({ id, data }: { id: AccountSectionId; data: AccountData }) {
+  return (
+    <>
+      {id === 'profil' && <Profile data={data} />}
+      {id === 'activite' && <MemberActivity path="/account/activity" />}
+      {id === 'securite' && <Security data={data} />}
+      {id === 'coffre' && <PersonalVault />}
+      {id === 'notifications' && <Notifications data={data} />}
+      {id === 'preferences' && <Preferences />}
+      {id === 'kit' && <MediaKit />}
+    </>
+  );
+}
+
+/** « Mon compte » in the web application; the desktop application writes its own for its window (28/12/2026). */
 export function AccountPage() {
   const user = useCurrentUser();
   const { data, error, refetch } = useApi(accountData, '/account');
   const [asked, setTab] = useTabParam(SLUGS, 'profil');
-  const tabs = TABS;
-  const tab = tabs.some(([id]) => id === asked) ? asked : 'profil';
-  const compact = use(AffichageCompact);
-  const body = !data ? (
-    <Carte padding="none">
-      <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-    </Carte>
-  ) : (
-    <>
-      {tab === 'profil' && <Profile data={data} />}
-      {tab === 'activite' && <MemberActivity path="/account/activity" />}
-      {tab === 'securite' && <Security data={data} />}
-      {tab === 'coffre' && <PersonalVault />}
-      {tab === 'notifications' && <Notifications data={data} />}
-      {tab === 'preferences' && <Preferences />}
-      {tab === 'kit' && <MediaKit />}
-    </>
-  );
-  if (compact)
-    return (
-      <>
-        <PageHeader title="Mon compte" description={`${personName(user.firstName, user.lastName)} · ${ROLE_LABELS[user.role]}`} titled />
-        <VoletSections
-          label="Sections du compte"
-          shown={tab}
-          groups={[{ items: tabs.map(([id, label]) => ({ label, icon: TAB_ICONS[id], current: id === tab, onPress: () => setTab(id) })) }]}
-        >
-          {body}
-        </VoletSections>
-      </>
-    );
+  const tab = TABS.some(([id]) => id === asked) ? asked : 'profil';
   return (
     <>
       <PageHeader title="Mon compte" description={`${personName(user.firstName, user.lastName)} · ${ROLE_LABELS[user.role]}`} />
-      <Onglets variant="underline" label="Sections du compte" items={tabs.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
-      {body}
+      <Onglets variant="underline" label="Sections du compte" items={TABS.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
+      {data ? (
+        <AccountSection id={tab} data={data} />
+      ) : (
+        <Carte padding="none">
+          <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
+        </Carte>
+      )}
     </>
   );
 }

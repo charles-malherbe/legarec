@@ -3144,6 +3144,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : le bouton « Voir mon profil », en haut à droite à côté de votre nom, mène à votre profil ; la section « Affichage » choisit le thème. Sécurité et connexion, Notifications et Préférences sont des onglets de Mon compte. Paramètres s’ouvre depuis le menu de gauche.',
           },
+          {
+            kind: 'p',
+            text: 'Dans l’application Windows ou Mac, Mon compte n’a pas d’onglets : une colonne à gauche rappelle qui est connecté, puis range les mêmes sections sous « Moi » (Profil, Activité), « Sécurité » (Sécurité et connexion, Coffre), « Réglages » (Notifications, Préférences) et « Cabinet » (Kit média). Un point orange à côté de « Sécurité et connexion » signale une double authentification à activer. À droite, sous le nom de la section, des boutons mènent à chacune de ses parties (« Mot de passe », « Double authentification », « Sessions actives »…). Ctrl + , ouvre les Préférences.',
+          },
         ],
       },
       {
@@ -3209,7 +3213,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: '26/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'roles-et-permissions',

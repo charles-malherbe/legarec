@@ -122,7 +122,7 @@ const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: 1,
 export function App() {
   const [client] = useState(newClient);
   // The desktop application has its own screens for what goes wrong, and keeps its frame around them (28/12/2026).
-  const { Failure, Maintenance, Debtors } = use(HostContext);
+  const { Failure, Maintenance, Debtors, Account } = use(HostContext);
   return (
     <>
       <QueryClientProvider client={client}>
@@ -180,7 +180,7 @@ export function App() {
                   <Route path="parametres/kit" element={<Navigate to="/compte?onglet=kit-media" replace />} />
                   <Route path="parametres/:section" element={<SettingsPage />} />
                   {LibraryPage && <Route path="bibliotheque" element={<LibraryPage />} />}
-                  <Route path="compte" element={<AccountPage />} />
+                  <Route path="compte" element={Account ? <Account /> : <AccountPage />} />
                   <Route path="aide" element={<HelpPage />} />
                   <Route path="aide/:slug" element={<ArticlePage />} />
                   {/* In the application, an address that leads nowhere is said inside the frame, which stays. */}
