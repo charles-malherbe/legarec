@@ -222,3 +222,10 @@ Demande de l'utilisateur : « Réécrire pour Tauri v2 […] page erreur 501 404
 - **Branchement** par l'hôte seulement (`PortalHost.Failure`, `PortalHost.Maintenance`, `apps/espace/src/app/host.tsx`) : `ErrorScreen` (`features/error/ErrorPage.tsx`) rend l'écran de l'hôte s'il en donne un, sinon `PageErreur`. Avec un hôte, le cadre de l'espace entoure aussi une adresse inconnue (route `*` dans le Shell) et un écran qui casse (`ErrorBoundary framed` autour de la page) ; dans un navigateur, ni l'un ni l'autre ne change.
 - **Essayer** : `/erreur-demo?code=403`, `404`, `429`, `500`, `501`, `502`, `503`, `504`, `session` ou `reseau`.
 
+## Un seul champ de recherche (28/12/2026)
+Demande de l'utilisateur : le champ de la barre du haut rend celui des pages inutile. Dans l'application, aucune page ne dessine de champ de recherche.
+- **`useRechercheDePage`** (`packages/ui/src/EcranApplication.tsx`) : une page qui filtre sa liste par des mots les confie à la fenêtre (`EcranApplication onSearch`) ; le crochet répond vrai quand la fenêtre les a pris, toujours faux dans un navigateur. `Toolbar` l'appelle pour toute barre qui a `onQuery` ; les colonnes de `SettingsPage` et de `HelpWindow` aussi.
+- **`usePageSearch`** (`apps/desktop/src/frame/DesktopFrame.tsx`) : ajoute aux résultats de la recherche de la fenêtre, en dernier, une ligne par recherche de page (groupe « Dans cette page », sorte `filter`) ; la choisir appelle `onQuery` de la page. En dernier, pour qu'Entrée ouvre toujours le premier dossier trouvé ; seule quand rien d'autre ne correspond.
+- **`FiltreActif`** (`Toolbar.tsx`) : les mots gardés, avec la croix « Effacer la recherche ».
+- Non concernés : les champs d'une carte ou d'un dialogue, qui filtrent une liste courte sur place.
+

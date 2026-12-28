@@ -1,9 +1,19 @@
 import { caseDetail, caseLabel } from '@legarec/contracts';
 import { useApi } from '@legarec/espace/src/app/data';
 import type { FrameProps } from '@legarec/espace/src/app/host';
-import { BandeauDelegation, EcranApplication, Initiale, MenuBureau, Topbar, useToast, type FaitsDePage } from '@legarec/ui';
+import {
+  BandeauDelegation,
+  EcranApplication,
+  Initiale,
+  MenuBureau,
+  Topbar,
+  useToast,
+  type FaitsDePage,
+  type RechercheDePage,
+  type TopbarProps,
+} from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { use, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { appWindow, native, onNative } from '../native/bridge';
 import { caseOf } from '../native/feel';
@@ -155,10 +165,52 @@ function useMenus(refresh: () => void, lock: () => void): void {
   }, [navigate]);
 }
 
+const FILTER = 'filter:';
+/**
+ * One search field for the whole window (request of the user, 28/12/2026): the pages draw none, and hand the words their
+ * list is filtered by to the search of the title bar. After what it finds everywhere, it offers to keep them for the page
+ * shown (« Filtrer les e-mails : dupont »): the only result when the words are those of a subject or of a number that
+ * the search of the cases does not know.
+ */
+function usePageSearch(search: TopbarProps['search']) {
+  const [pages, setPages] = useState<Record<string, RechercheDePage>>({});
+  const onSearch = useCallback(
+    (id: string, page: RechercheDePage | null) =>
+      setPages((current) => {
+        const others = Object.fromEntries(Object.entries(current).filter(([key]) => key !== id));
+        return page ? { ...others, [id]: page } : others;
+      }),
+    [],
+  );
+  const typed = search.query.trim();
+  const own = typed
+    ? Object.entries(pages).map(([id, page]) => ({
+        id: `${FILTER}${id}`,
+        group: 'Dans cette page',
+        title: `${page.label} : « ${typed} »`,
+        sub: 'Garder ce qui contient ces mots dans la page affichée',
+        href: '',
+        initials: '',
+        kind: 'filter' as const,
+      }))
+    : [];
+  const whole: TopbarProps['search'] = {
+    ...search,
+    hits: [...search.hits, ...own],
+    onOpen: (hit) => {
+      const page = hit.id.startsWith(FILTER) ? pages[hit.id.slice(FILTER.length)] : undefined;
+      if (page) page.onQuery(typed);
+      else search.onOpen(hit);
+    },
+  };
+  return { search: whole, onSearch };
+}
+
 /** The window of the mock-up: the title bar with the search, the menu, the page, what is chosen beside it, the status bar. */
 export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps) {
   const { mac } = use(AboutContext);
   const { delegation, ...bar } = topbar;
+  const { search, onSearch } = usePageSearch(topbar.search);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [facts, setFacts] = useState<FaitsDePage | null>(null);
   const { pathname } = useLocation();
@@ -179,7 +231,7 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
       <a href="#contenu" className={css.skip}>
         Aller au contenu
       </a>
-      <Topbar {...bar} desktop={{ lead, searchKeys: mac ? '⌘ K' : 'Ctrl K', Centre: NoticeCentre }} />
+      <Topbar {...bar} search={search} desktop={{ lead, searchKeys: mac ? '⌘ K' : 'Ctrl K', Centre: NoticeCentre }} />
       <div className={css.body}>
         {over && <div aria-hidden className={css.held} />}
         <MenuBureau {...sidebar} folded={folded} over={over} onLeave={leave} />
@@ -187,7 +239,7 @@ export function DesktopFrame({ sidebar, topbar, density, children }: FrameProps)
           {/* Above the page alone: the menu never moves from one page to another. */}
           <div className={css.column}>
             {delegation && <BandeauDelegation {...delegation} />}
-            <EcranApplication menu={place} onFacts={setFacts}>
+            <EcranApplication menu={place} onFacts={setFacts} onSearch={onSearch}>
               <Page>{children}</Page>
             </EcranApplication>
           </div>
