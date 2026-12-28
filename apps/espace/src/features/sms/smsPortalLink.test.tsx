@@ -41,12 +41,14 @@ describe('a new SMS', () => {
 
 describe('no conversation to show (24/12/2026)', () => {
   it('keeps the frame as tall as its message, without an empty heading', async () => {
-    openAs('cl', '/sms');
+    openAs('hb', '/sms');
     const list = await screen.findByRole('region', { name: 'Conversations' });
     expect(await within(list).findByText(/affichées?$/u)).toBeVisible();
     expect(list.parentElement).not.toHaveAttribute('data-empty');
-    await userEvent.type(screen.getByRole('searchbox'), 'zzzz');
-    expect(await screen.findByText(/Vérifiez l’orthographe/u)).toBeVisible();
+    // No search field of its own (28/12/2026): a tab without any conversation empties the list.
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: /^Non rattachés/u }));
+    expect(await screen.findByText('Aucune conversation')).toBeVisible();
     expect(screen.getByRole('region', { name: 'Conversations' }).parentElement).toHaveAttribute('data-empty');
     expect(screen.queryByText(/affichées?$/u)).toBeNull();
   });

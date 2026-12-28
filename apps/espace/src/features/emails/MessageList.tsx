@@ -12,8 +12,6 @@ interface MessageListProps {
   title: string;
   /** What the folder holds, beside its title: nothing while the mailbox is not read. */
   summary?: ReactNode;
-  /** Above the rows: what the search could not do. */
-  notice?: ReactNode;
   /** Loading, error, empty or no result: said instead of the rows. */
   state?: EtatListeProps;
   rows: EmailThread[];
@@ -41,11 +39,10 @@ function moveFocus(event: KeyboardEvent<HTMLUListElement>, onStep?: (id: string)
 }
 
 /** The conversations of a folder, a page at a time: sender and time, whole subject, excerpt, then labels. */
-export function MessageList({ ref, title, summary, notice, state, rows, currentId, paging, onOpen, pane }: MessageListProps) {
+export function MessageList({ ref, title, summary, state, rows, currentId, paging, onOpen, pane }: MessageListProps) {
   return (
     <section ref={ref} aria-label="Liste des e-mails" className={`${layout.card} ${pane ? panes.list : css.listPane}`}>
       <ListHead title={title}>{summary}</ListHead>
-      {notice}
       {state ? (
         <EtatListe {...state} />
       ) : (

@@ -255,7 +255,7 @@ it('never shows the original to the manager (question 118)', async () => {
 
 const listed = async () => within(await screen.findByRole('region', { name: 'Liste des documents' }));
 const detail = (name: string) => screen.findByRole('heading', { level: 2, name });
-it('searches by invoice number on the API, the words in the body and never in the address (06/12/2026)', async () => {
+it('has no search field of its own, the one of the top bar is enough (28/12/2026)', async () => {
   const addresses: string[] = [];
   const seen = ({ request }: { request: Request }) => void addresses.push(request.url);
   server.events.on('request:start', seen);
@@ -263,13 +263,10 @@ it('searches by invoice number on the API, the words in the body and never in th
     openAs('cl', '/documents');
     const list = await listed();
     await list.findAllByText('Mise en demeure – Charpentes Bellet.pdf');
-    await userEvent.type(list.getByRole('searchbox'), 'F-2026-0745');
-    // The three documents of the case of this invoice, the latest first.
-    expect(await detail('Proposition d’échéancier – Bâtiplus SAS.docx')).toBeVisible();
-    await waitFor(() => expect(list.queryAllByText('Mise en demeure – Charpentes Bellet.pdf')).toEqual([]));
-    expect(list.getAllByText(wholeText('F-2026-0712.pdf'))).not.toEqual([]);
+    expect(list.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByPlaceholderText('Nom, débiteur, n° de facture…')).toBeNull();
+    // The list is still asked to the API, page by page.
     expect(addresses.filter((address) => address.includes('/documents/search'))).not.toEqual([]);
-    expect(addresses.filter((address) => address.includes('0745'))).toEqual([]);
   } finally {
     server.events.removeListener('request:start', seen);
   }

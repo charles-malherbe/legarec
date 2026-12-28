@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi } from '../../app/data';
 import { HostContext } from '../../app/host';
-import { listState, matches } from '../../shared/listState';
+import { listState } from '../../shared/listState';
 import { CallsDemo, CallsNoApi, useCallsChange } from './callsDemo';
 import { DEMO_LAST_DROP, DEMO_EXTENSIONS, demoCalls, demoRecordings } from './demo';
 import { RecordingsJournal, totalLength } from './RecordingsJournal';
@@ -143,7 +143,6 @@ function Workspace({
     if (active) return { ...idle(active.caseId), inCall: true, secs: active.seconds, announced: active.announced };
     return idle((targets.find((item) => !item.doneOutcome) ?? targets[0]!).caseId);
   });
-  const [query, setQuery] = useState('');
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
   const place = usePlace();
   // What is asked first: the queue before a call, the script (or the sheet) once on the line.
@@ -168,22 +167,14 @@ function Workspace({
   const next = nextCall(data.targets, current.caseId);
   const phone = phoneOf(current);
   const test = tabs.find(([id]) => id === tab)?.[2] ?? (() => true);
-  const rows = data.targets.filter(
-    (item) =>
-      test(item) &&
-      (scope.id === 'all' || item.creditorId === scope.id) &&
-      matches(query, item.debtor, item.siret, item.creditor, ...item.coordinates.map((entry) => entry.value)),
-  );
+  const rows = data.targets.filter((item) => test(item) && (scope.id === 'all' || item.creditorId === scope.id));
   const queueState = listState({
     pending: false,
     error: null,
     count: rows.length,
-    query,
     empty: 'Aucun appel dans ce filtre',
     emptyText: 'Les autres appels de votre file vous attendent.',
-    noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro SIRET, SIREN ou de facture.',
     onRetry,
-    onClear: () => setQuery(''),
   });
 
   useEffect(() => {
@@ -448,8 +439,6 @@ function Workspace({
           total={data.targets.length}
           current={current.caseId}
           state={queueState}
-          query={query}
-          onQuery={setQuery}
           collapsed={collapsed}
           onCollapsed={setCollapsed}
           onPick={(caseId) =>

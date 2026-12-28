@@ -807,14 +807,6 @@
   }
 }
 /* The filters and the search of the queue share a line where it is as wide as the page. */
-.finds {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.finds > :last-child {
-  flex: 1 1 14rem;
-}
 .workspace[data-place='tabs'] .panelBody {
   padding-block: var(--sp-2);
   row-gap: var(--sp-2);

@@ -16,7 +16,6 @@ import { useExport } from '../../app/exportFile';
 import { useApi } from '../../app/data';
 import { soonAt } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
-import { matches } from '../../shared/listState';
 import { officerOptions } from '../../shared/officers';
 import { AgendaCalendar } from './AgendaCalendar';
 import { DayPane } from './DayPane';
@@ -65,7 +64,6 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
   const [selected, setSelected] = useState(today);
   const [current, setCurrent] = useState<string | null>(null);
   const [hidden, setHidden] = useState<ReminderType[]>([]);
-  const [query, setQuery] = useState('');
   const [officer, setOfficer] = useState('all');
   // The Director and the manager filter by colleague, among the active accounts of the firm; an officer sees their own.
   const validates = directs(user.role) || user.role === 'COLLECTION_MANAGER';
@@ -94,14 +92,8 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
   // On one line with the buttons in the application, where the pane writes the day in full.
   const label = compact && view === 'day' ? capital(fr(selected, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })) : period.label;
   const inScope = useMemo(
-    () =>
-      items.filter(
-        (item) =>
-          (scope.id === 'all' || item.creditorId === scope.id) &&
-          (officer === 'all' || item.officerId === officer) &&
-          matches(query, item.debtor, item.creditor, item.title),
-      ),
-    [items, scope.id, officer, query],
+    () => items.filter((item) => (scope.id === 'all' || item.creditorId === scope.id) && (officer === 'all' || item.officerId === officer)),
+    [items, scope.id, officer],
   );
   const visible = inScope.filter((item) => !hidden.includes(item.type));
   const todays = items.filter((item) => item.date === today);
@@ -210,9 +202,8 @@ function Agenda({ today, items, weekly }: { today: string; items: Reminder[]; we
       <Toolbar
         main
         label="Naviguer dans l'agenda"
-        placeholder="Débiteur, SIRET…"
-        query={query}
-        onQuery={setQuery}
+        // No search field of its own (28/12/2026, request of the user): the one of the top bar is the only one.
+        noSearch
         period={{ ...period, label, prev: () => select(period.go(-1)), next: () => select(period.go(1)), today: () => select(today) }}
         filters={compact ? [] : filters}
         scope={{

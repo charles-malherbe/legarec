@@ -23,7 +23,7 @@ import { useApi } from '../../app/data';
 import { useExport } from '../../app/exportFile';
 import layout from '@legarec/ui/layout.module.css';
 import { pageOf } from '../../shared/paging';
-import { listState, matches } from '../../shared/listState';
+import { listState } from '../../shared/listState';
 import { ReportsFrame } from '../reports/ReportsFrame';
 import { LecteurAppel } from '../calls/LecteurAppel';
 import { useTranscription } from '../calls/TranscriptionAppel';
@@ -65,7 +65,6 @@ function Activity({ sections }: { sections?: ReactNode }) {
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('day');
   const { data, isPending, error, refetch } = useApi(teamData, `/team?period=${period}`);
   const { exporting, exportFile } = useExport();
-  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState('');
   const [who, setWho] = useState('all');
   const [creditor, setCreditor] = useState('all');
@@ -78,28 +77,20 @@ function Activity({ sections }: { sections?: ReactNode }) {
   // Connected only when the answer says so: while it loads, after an error, or before 3CX, presence, calls, goals,
   // promises and durations are unknown, and none is shown.
   const telephony = data?.telephony === true;
-  // Without the calls, the search finds a manager (06/12/2026).
-  const shownAgents = telephony ? agents : agents.filter((item) => matches(query, item.name, item.scope));
+  // No search field of its own (28/12/2026, request of the user): every manager is shown.
+  const shownAgents = agents;
   const current = agents.find((item) => item.id === selected) ?? shownAgents[0] ?? agents[0];
   const total = (key: 'calls' | 'goal' | 'reached' | 'cashed') => agents.reduce((sum, item) => sum + item[key], 0);
-  const calls = (data?.calls ?? []).filter(
-    (item) =>
-      (who === 'all' || item.agentId === who) &&
-      (creditor === 'all' || item.creditor === creditor) &&
-      matches(query, item.agent, item.debtor, item.creditor, item.siret),
-  );
+  const calls = (data?.calls ?? []).filter((item) => (who === 'all' || item.agentId === who) && (creditor === 'all' || item.creditor === creditor));
   const paged = pageOf(calls, page, size);
   const heardCall = data?.calls.find((item) => item.id === heard);
   const state = listState({
     pending: isPending,
     error,
     count: calls.length,
-    query,
     empty: 'Aucun appel',
     emptyText: 'Aucun appel passé sur la période pour ce gestionnaire.',
-    noResultText: 'Vérifiez l’orthographe, ou cherchez par numéro SIRET, SIREN ou de facture.',
     onRetry: () => void refetch(),
-    onClear: () => setQuery(''),
   });
   // Promises are read by Legarec from the call sheets and the payment plans: shown without the telephony when the answer says so.
   const promised = telephony || data?.promises === true;
@@ -153,9 +144,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
       toolbar={{
         label: 'Période et filtres',
         tabsLabel: 'Période',
-        placeholder: telephony ? 'Gestionnaire, débiteur, SIRET…' : 'Gestionnaire, créancier suivi…',
-        query,
-        onQuery: setQuery,
+        noSearch: true,
         tabs: PERIODS.map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) })),
         filters: telephony
           ? [
@@ -233,9 +222,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                   activeRowId={current?.id}
                   state={
                     shownAgents.length === 0
-                      ? agents.length === 0
-                        ? { kind: 'empty', title: 'Aucun gestionnaire', text: 'Invitez un collaborateur dans Comptes de l’équipe, plus bas.' }
-                        : { kind: 'noresult', text: 'Cherchez par nom de gestionnaire ou de créancier suivi.', onAction: () => setQuery('') }
+                      ? { kind: 'empty', title: 'Aucun gestionnaire', text: 'Invitez un collaborateur dans Comptes de l’équipe, plus bas.' }
                       : undefined
                   }
                   columns={[

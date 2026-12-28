@@ -10,20 +10,7 @@ import {
   type DeliveryGroup,
   caseLabel,
 } from '@legarec/contracts';
-import {
-  AffichageCompact,
-  Badge,
-  Bouton,
-  BoutonLibre,
-  Carte,
-  PageHeader,
-  VoletDetail,
-  Pagination,
-  Tableau,
-  Toolbar,
-  useDebouncedValue,
-  TexteIdentifiants,
-} from '@legarec/ui';
+import { AffichageCompact, Badge, Bouton, BoutonLibre, Carte, PageHeader, VoletDetail, Pagination, Tableau, Toolbar, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { TexteSuivi } from '../../shared/TexteSuivi';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -95,15 +82,14 @@ export function LettersPage() {
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>('POSTAL');
   const [state, setState] = useState<State>('all');
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('90');
-  const [query, setQuery] = useState('');
-  const [search] = useDebouncedValue(query, 250);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const params = new URLSearchParams({ creditor: scope.id, channel: kind, direction: 'OUT', state, period, page: String(page), size: String(size) });
   const path = `/cases/exchanges?${params}`;
   const { data, isPending, error, refetch } = useQuery({
-    queryKey: [path, search],
-    queryFn: () => api(caseExchangeList, path, { method: 'POST', body: { query: search } }),
+    queryKey: [path],
+    // Asked without words (28/12/2026): the page has no search field of its own any more; the API still takes them.
+    queryFn: () => api(caseExchangeList, path, { method: 'POST', body: { query: '' } }),
     placeholderData: keepPreviousData,
     refetchInterval: followEvery(askedAt),
   });
@@ -114,12 +100,12 @@ export function LettersPage() {
       setPage(1);
     };
   const rows = data?.items ?? [];
-  // The key figures: the letters found on the period, the search and the type, whatever the filter « Statut ». Figures
+  // The key figures: the letters found on the period and the type, whatever the filter « Statut ». Figures
   // only, never buttons (14/12/2026, user's request): the filter « Statut » chooses what the list shows.
   const figure = (group: DeliveryGroup | 'all') => (data ? String(counted(data.counts, group)) : '');
   const acknowledged = data?.counts.ACKNOWLEDGED ?? 0;
   const toCheck = counted(data?.counts, 'TO_CHECK') ?? 0;
-  // The whole list as the screen filters it, without any page: an Excel file, the search kept out of the address.
+  // The whole list as the screen filters it, without any page: an Excel file.
   const exportParams = new URLSearchParams({ creditor: scope.id, channel: kind, direction: 'OUT', state, period });
   // « Voir l’accusé de réception » (19/12/2026): a window over the list; the link it copies opens it here, by the id alone.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -157,13 +143,10 @@ export function LettersPage() {
           pending: isPending,
           error: !!error,
           count: rows.length,
-          query: search,
           empty: 'Aucun courrier sur la période',
           emptyText: 'Les courriers envoyés depuis les dossiers apparaissent ici, avec leur suivi.',
-          noResultText: 'Essayez un autre nom, une référence ou un numéro de suivi.',
           errorTitle: 'Les courriers n’ont pas pu être chargés',
           onRetry: () => void refetch(),
-          onClear: () => setQuery(''),
         })}
         columns={[
           { key: 'date', label: 'Date', value: (row) => row.date },
@@ -291,7 +274,7 @@ export function LettersPage() {
             icon: 'download',
             small: compact,
             loading: exporting,
-            onPress: () => void exportFile(`/cases/exchanges/export?${exportParams}`, { query: search }),
+            onPress: () => void exportFile(`/cases/exchanges/export?${exportParams}`, { query: '' }),
           },
           ...(imports
             ? [
@@ -314,9 +297,8 @@ export function LettersPage() {
       <Toolbar
         main
         label="Filtrer les courriers"
-        placeholder="Débiteur, référence, suivi…"
-        query={query}
-        onQuery={reset(setQuery)}
+        // No search field of its own (28/12/2026, request of the user): the one of the top bar is the only one.
+        noSearch
         tabs={KINDS.map(([id, label]) => ({ label, selected: kind === id, pick: () => reset(setKind)(id) }))}
         tabsLabel="Type de courrier"
         filters={[

@@ -42,7 +42,6 @@ import { useState, type ReactNode } from 'react';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
-import { matches } from '../../shared/listState';
 import { MemberDetail } from './MemberDetail';
 import layout from '@legarec/ui/layout.module.css';
 import css from './Team.module.css';
@@ -77,18 +76,16 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
   const { data, error, refetch } = useApi(membersData, '/members');
   const [inviting, setInviting] = useState(false);
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>('team');
-  const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Member | null>(null);
   const [extension, setExtension] = useState('');
   // Shown once, kept nowhere: hidden for good by « Masquer définitivement » or by leaving the page.
   const [handed, setHanded] = useState<{ name: string; email: string; url: string; expiresAt: string } | null>(null);
   const toolbar: ToolbarProps = {
-    label: 'Type de compte et recherche',
+    label: 'Type de compte',
     tabsLabel: 'Type de compte',
-    placeholder: 'Collaborateur, e-mail, identifiant…',
-    query,
-    onQuery: setQuery,
+    // No search field of its own (28/12/2026, request of the user): the tabs alone narrow the accounts.
+    noSearch: true,
     tabs: KINDS.map(([id, label, match]) => ({
       label,
       count: data?.members.filter(match).length,
@@ -199,7 +196,7 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
     setEditing(null);
   };
   const test = KINDS.find(([id]) => id === kind)?.[2] ?? (() => true);
-  const rows = data.members.filter((item) => test(item) && matches(query, item.firstName, item.lastName, item.email, item.login));
+  const rows = data.members.filter(test);
   const open = data.members.find((item) => item.id === openId);
   const team = data.members.filter(KINDS[0][2]);
   const active = (item: Member) => item.status === 'ACTIVE';
@@ -246,10 +243,7 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
       opens: 'pending',
     },
   ];
-  const show = (next: (typeof KINDS)[number][0]) => {
-    setKind(next);
-    setQuery('');
-  };
+  const show = (next: (typeof KINDS)[number][0]) => setKind(next);
   const content = (
     <>
       {handed && (
@@ -308,7 +302,6 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
         {!children && (
           <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
             <Onglets label="Type de compte" items={toolbar.tabs ?? []} />
-            <Champ type="search" label="Rechercher un compte" hideLabel placeholder="Nom, e-mail ou identifiant" value={query} onChange={setQuery} />
           </div>
         )}
         <Tableau
@@ -323,9 +316,7 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
           state={
             rows.length > 0
               ? undefined
-              : query.trim()
-                ? { kind: 'noresult', title: 'Aucun compte ne correspond', text: 'Vérifiez le nom ou l’adresse.', onAction: () => setQuery('') }
-                : { kind: 'empty', title: kind === 'pending' ? 'Aucune invitation en attente' : 'Aucun compte', text: 'Les comptes créés apparaissent ici.' }
+              : { kind: 'empty', title: kind === 'pending' ? 'Aucune invitation en attente' : 'Aucun compte', text: 'Les comptes créés apparaissent ici.' }
           }
           columns={[
             {

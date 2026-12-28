@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import layout from '@legarec/ui/layout.module.css';
-import { listState, matches } from '../../shared/listState';
+import { listState } from '../../shared/listState';
 import css from './Creditors.module.css';
 
 const SORTS = [
@@ -19,25 +19,20 @@ export function CreditorsPage() {
   const user = useCurrentUser();
   const canCreate = directs(user.role) || user.role === 'COLLECTION_MANAGER';
   const compact = use(AffichageCompact);
-  const [query, setQuery] = useState('');
   const [sort, setSort] = useState<(typeof SORTS)[number][0]>('outstanding');
   const { data = [], isPending, error, refetch } = useApi(z.array(creditorListItem), '/creditors');
   // Rate, mean fee, mandates in force and year: computed by the API on what the person may read, never typed here.
   const { data: figures, isPending: figuresPending } = useApi(creditorFigures, '/creditors/figures');
   const recoveredLabel = figures ? `Recouvré en ${figures.year}` : 'Recouvré cette année';
-  const rows = data
-    .filter((item) => matches(query, item.name, item.sector, item.siren))
-    .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fr') : b[sort] - a[sort]));
-  const pages = usePages(rows, 'créanciers', 'Pagination des créanciers', [query, sort].join('|'));
+  const rows = [...data].sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fr') : b[sort] - a[sort]));
+  const pages = usePages(rows, 'créanciers', 'Pagination des créanciers', sort);
   const state = listState({
     pending: isPending,
     error,
     count: rows.length,
-    query,
     empty: 'Aucun créancier',
     emptyText: 'Ajoutez un créancier pour lui confier des dossiers.',
     onRetry: () => void refetch(),
-    onClear: () => setQuery(''),
   });
   const sum = (key: 'debtors' | 'invoices' | 'outstanding' | 'recovered') => data.reduce((total, item) => total + item[key], 0);
   return (
@@ -101,9 +96,8 @@ export function CreditorsPage() {
       <Toolbar
         main
         label="Filtrer les créanciers"
-        placeholder="Créancier, SIREN, secteur…"
-        query={query}
-        onQuery={setQuery}
+        // No search field of its own (28/12/2026, request of the user): the one of the top bar is the only one.
+        noSearch
         // In the application the heads of the columns sort the list.
         {...(compact ? {} : { views: SORTS.map(([id, label]) => ({ label, selected: id === sort, pick: () => setSort(id) })), note: 'Trier par' })}
       />

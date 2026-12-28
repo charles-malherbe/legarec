@@ -11,7 +11,7 @@ import {
   type DocumentState,
   directs,
 } from '@legarec/contracts';
-import { AffichageCompact, Bouton, Carte, EtatListe, PageHeader, Pagination, Toolbar, type EtatListeProps, useDebouncedValue } from '@legarec/ui';
+import { AffichageCompact, Bouton, Carte, EtatListe, PageHeader, Pagination, Toolbar, type EtatListeProps } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useRef, useState } from 'react';
@@ -46,8 +46,6 @@ export function DocumentsPage() {
   /** « Corbeille » (17/12/2026): the Director, the manager, the Developer for the Director, as the API. */
   const trashes = directs(user.role) || handlesAsManager(user);
   const [trashOpen, setTrashOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [search] = useDebouncedValue(query, 250);
   const [category, setCategory] = useState<DocumentCategory | 'all'>('all');
   const [status, setStatus] = useState<DocumentState | 'all'>('all');
   const [sort, setSort] = useState<DocumentSort>('date');
@@ -71,19 +69,19 @@ export function DocumentsPage() {
     return () => window.removeEventListener('dragenter', over);
   }, [compact]);
   // Any filter changed, the creditor of the menu included, starts again from the first page with nothing checked.
-  const filters = [scope.id, category, status, sort, size, search].join('\n');
+  const filters = [scope.id, category, status, sort, size].join('\n');
   const [applied, setApplied] = useState(filters);
   if (applied !== filters) {
     setApplied(filters);
     setPage(1);
     setChosen([]);
   }
-  // The search may hold a name or an invoice number: it is sent in the body, never in the URL.
+  // Asked without words (28/12/2026): the page has no search field of its own any more; the API still takes them in the body.
   const params = new URLSearchParams({ category, creditor: scope.id, state: status, sort, page: String(page), size: String(size) });
   const path = `/documents/search?${params}`;
   const { data, isPending, error, refetch } = useQuery({
-    queryKey: [path, search],
-    queryFn: () => api(documentList, path, { method: 'POST', body: { query: search } }),
+    queryKey: [path],
+    queryFn: () => api(documentList, path, { method: 'POST', body: { query: '' } }),
     placeholderData: keepPreviousData,
   });
   // The creditors of the menu, already read by the shell: the name of the one active.
@@ -115,7 +113,7 @@ export function DocumentsPage() {
   };
   const narrowed = category !== 'all' || status !== 'all';
   const state: EtatListeProps | undefined =
-    !isPending && !error && !items.length && !search.trim() && narrowed
+    !isPending && !error && !items.length && narrowed
       ? {
           kind: 'noresult',
           title: 'Aucun document pour ces filtres',
@@ -130,12 +128,9 @@ export function DocumentsPage() {
           pending: isPending,
           error,
           count: items.length,
-          query: search,
           empty: 'Aucun document',
           emptyText: 'Importez des fichiers ou générez un courrier : ils sont classés automatiquement par dossier.',
-          noResultText: 'Vérifiez l’orthographe, ou cherchez par nom de fichier, débiteur, référence du dossier ou n° de facture.',
           onRetry: () => void refetch(),
-          onClear: () => setQuery(''),
         });
   const add = () => client.invalidateQueries();
   const folders = (
@@ -155,9 +150,8 @@ export function DocumentsPage() {
       main={compact}
       fluid={!compact}
       label="Filtrer les documents"
-      placeholder="Nom, débiteur, n° de facture…"
-      query={query}
-      onQuery={setQuery}
+      // No search field of its own (28/12/2026, request of the user): the one of the top bar is the only one.
+      noSearch
       scope={{
         name: shell?.creditors.find((item) => item.id === scope.id)?.name ?? 'Tous les créanciers',
         onReset: scope.id === 'all' ? undefined : () => scope.setId('all'),
