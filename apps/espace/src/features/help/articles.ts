@@ -127,7 +127,7 @@ export const ARTICLES: Article[] = [
             head: ['Rubrique', 'Pages'],
             rows: [
               ['Recouvrement', 'Débiteurs, Relances, Appels, Échéanciers, Contentieux'],
-              ['Communication', 'E-mails, Conversations SMS'],
+              ['Messages', 'E-mails, SMS'],
               ['Documents', 'Rédiger un document, Suivi des courriers, Tous les documents'],
               ['Finances', 'Facturation, Trésorerie (reversements, banque, commission)'],
             ],
@@ -499,10 +499,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Dans le menu, une pastille bleue compte les messages non lus à côté de « E-mails » (messagerie du cabinet) et de « Conversations SMS ». Menu réduit, elle reste sur l’icône, et le nom affiché au survol dit le nombre ; quand un groupe du menu est refermé, son titre porte le total de ce qui attend dedans. Au-delà de 99, elle affiche « 99+ », et elle disparaît quand tout est lu. « Mes messageries » a la sienne dans la colonne de gauche de la page E-mails.',
+              'Dans le menu, une pastille bleue compte les messages non lus à côté de « E-mails » (messagerie du cabinet) et de « SMS ». Menu réduit, elle reste sur l’icône, et le nom affiché au survol dit le nombre ; quand un groupe du menu est refermé, son titre porte le total de ce qui attend dedans. Au-delà de 99, elle affiche « 99+ », et elle disparaît quand tout est lu. « Mes messageries » a la sienne dans la colonne de gauche de la page E-mails.',
               'La page [E-mails](/e-mails) montre trois volets : les dossiers, la liste et le message choisi. « Répondre », ou la touche R, ouvre votre réponse sous le message, qui reste lisible ; « Réduire la réponse » la referme sans rien perdre. Les flèches haut et bas montrent chaque message au passage ; il n’est marqué comme lu, pour tout le cabinet, que si vous vous y arrêtez.',
               'Un clic droit sur un message propose « Répondre », « Transférer », « Archiver » et « Voir le dossier du débiteur ».',
-              'La page [Conversations SMS](/sms) fonctionne de la même façon : la liste, puis la conversation avec le montant dû et le retard. « Appeler » compose le numéro qui a écrit ; « Proposer un échéancier » s’ouvre sur ce dossier ; « Réponse rapide » remplit votre SMS. Ctrl et Entrée envoient, après confirmation.',
+              'La page [SMS](/sms) fonctionne de la même façon : la liste, puis la conversation avec le montant dû et le retard. « Appeler » compose le numéro qui a écrit ; « Proposer un échéancier » s’ouvre sur ce dossier ; « Réponse rapide » remplit votre SMS. Ctrl et Entrée envoient, après confirmation.',
               'Une notification annonce les nouveaux e-mails de la messagerie du cabinet, sans montrer qui écrit. Cliquez dessus pour ouvrir [E-mails](/e-mails).',
               'Pour écrire : clic droit sur l’icône de Legarec dans la barre des tâches ou le Dock, puis « Écrire un e-mail ». Une adresse tapée dans la recherche rapide, ou sélectionnée puis cliquée à droite, ouvre aussi un nouveau message.',
               'Legarec peut s’ouvrir quand vous cliquez sur une adresse e-mail dans une autre application. Windows : Paramètres › Applications › Applications par défaut, puis Legarec. Mac : Mail › Réglages › Général, « Logiciel de courrier par défaut ». Le message est prêt, et ne part que si vous l’envoyez.',
@@ -576,7 +576,7 @@ export const ARTICLES: Article[] = [
           { kind: 'p', text: 'La recherche ne montre que les dossiers auxquels votre rôle donne accès.' },
           {
             kind: 'p',
-            text: 'C’est le seul champ de recherche des listes (28/12/2026) : Débiteurs, Créanciers, Échéanciers, Relances, Appels, E-mails, Conversations SMS, Contentieux, Tous les documents, Suivi des courriers, Facturation, Champs de fusion et les onglets « Activité de l’équipe » et « Collaborateurs » de Rapports n’ont plus le leur. Dans l’application web, leurs onglets et leurs filtres les réduisent ; pour un débiteur précis, ouvrez sa fiche par la recherche : ses factures, ses échanges, ses documents et son échéancier y sont réunis. Dans l’application de bureau, tapez les mots dans la recherche puis choisissez la ligne « Dans cette page » pour filtrer la liste affichée. Les fenêtres où l’on choisit un dossier, l’aide, les Paramètres et le coffre gardent leur champ.',
+            text: 'C’est le seul champ de recherche des listes (28/12/2026) : Débiteurs, Créanciers, Échéanciers, Relances, Appels, E-mails, SMS, Contentieux, Tous les documents, Suivi des courriers, Facturation, Champs de fusion et les onglets « Activité de l’équipe » et « Collaborateurs » de Rapports n’ont plus le leur. Dans l’application web, leurs onglets et leurs filtres les réduisent ; pour un débiteur précis, ouvrez sa fiche par la recherche : ses factures, ses échanges, ses documents et son échéancier y sont réunis. Dans l’application de bureau, tapez les mots dans la recherche puis choisissez la ligne « Dans cette page » pour filtrer la liste affichée. Les fenêtres où l’on choisit un dossier, l’aide, les Paramètres et le coffre gardent leur champ.',
           },
         ],
       },
@@ -1450,7 +1450,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez le dossier et cliquez sur « Envoyer une relance ».',
-              'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance part vers un mobile du dossier avec le texte du modèle « Relance SMS J+21 » en service dans [Paramètres › Modèles](/parametres/modeles), suivi de « STOP : répondez STOP » ; une mise en demeure ne part pas par SMS, ni vers un numéro qui a répondu STOP. Elle rejoint la conversation du numéro dans [Conversations SMS](/sms).',
+              'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance part vers un mobile du dossier avec le texte du modèle « Relance SMS J+21 » en service dans [Paramètres › Modèles](/parametres/modeles), suivi de « STOP : répondez STOP » ; une mise en demeure ne part pas par SMS, ni vers un numéro qui a répondu STOP. Elle rejoint la conversation du numéro dans [SMS](/sms).',
               'Choisissez le modèle : Rappel amiable, Relance ferme (niveau 3) ou Mise en demeure.',
               'Vérifiez le destinataire : un e-mail ne part qu’à une adresse du dossier.',
               'Cliquez sur « Envoyer la relance » et confirmez le récapitulatif (débiteur, canal, modèle, destinataire, montant, premier courrier).',
@@ -1582,7 +1582,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '26/12/2026',
+    updated: '28/12/2026',
   },
   // Paiements
   {
@@ -1826,7 +1826,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'L’e-mail part de votre boîte OVH ; le SMS part immédiatement et rejoint la conversation du numéro dans [Conversations SMS](/sms). L’envoi est ajouté à l’historique du dossier.',
+            text: 'L’e-mail part de votre boîte OVH ; le SMS part immédiatement et rejoint la conversation du numéro dans [SMS](/sms). L’envoi est ajouté à l’historique du dossier.',
           },
         ],
       },
@@ -1852,7 +1852,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
-    updated: '27/12/2026',
+    updated: '28/12/2026',
   },
   // Facturation
   {
@@ -2408,7 +2408,7 @@ export const ARTICLES: Article[] = [
     title: 'Envoyer un SMS de relance avec lien de paiement',
     summary: 'Conversations SMS avec les débiteurs, envoi groupé et désinscription STOP.',
     audience: 'Gestionnaires et Responsable',
-    screens: [{ label: 'Conversations SMS', href: '/sms' }],
+    screens: [{ label: 'SMS', href: '/sms' }],
     sections: [
       {
         id: 'envoyer',
@@ -2417,7 +2417,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Conversations SMS](/sms), choisissez une conversation ou cliquez sur « Nouveau » (dans l’application de bureau, écrivez sous la conversation, ou tapez R). Le texte commencé reste dans sa conversation si vous en ouvrez une autre.',
+              'Ouvrez [SMS](/sms), choisissez une conversation ou cliquez sur « Nouveau » (dans l’application de bureau, écrivez sous la conversation, ou tapez R). Le texte commencé reste dans sa conversation si vous en ouvrez une autre.',
               'Rédigez « Votre SMS », ou partez d’une réponse rapide. « Ajouter le lien de l’espace paiement » ajoute à la fin l’adresse du portail de paiement (paiement.legarec.fr), où le débiteur s’identifie avec son code. Une valeur entre crochets, comme [DATE], doit être remplacée : le SMS part tel qu’il est écrit, et « Envoyer » reste grisé tant qu’elle y est.',
               '« Envoyer », ou « Programmer » pour plus tard (application web, bientôt). « Envoi groupé » vise plusieurs débiteurs.',
             ],
@@ -2464,7 +2464,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions des 30 derniers jours s’affiche en tête de la page Conversations SMS.',
+            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions des 30 derniers jours s’affiche en tête de la page SMS.',
           },
           {
             kind: 'steps',
@@ -2482,7 +2482,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['repondre-aux-e-mails', 'parametrer-un-scenario', 'assistant-ia'],
-    updated: '27/12/2026',
+    updated: '28/12/2026',
   },
   // Contentieux
   {
@@ -2605,7 +2605,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '[Suivi des courriers](/documents/courriers) (menu Communication) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, courrier avec son type (Courrier, LRAR), statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) avec, dessous, le numéro de suivi de La Poste et ce qu’elle a dit (avis de passage, distribution, retour). Filtrez par type (Tous, Courriers simples, LRAR), statut et période ; le nom du débiteur ouvre les échanges de son dossier. Le numéro de suivi s’affiche en texte simple, à lire ou copier, jamais en lien d’appel souligné, ici comme dans les échanges et les preuves d’envoi des dossiers et dans le détail d’un document. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
+            text: '[Suivi des courriers](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, courrier avec son type (Courrier, LRAR), statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) avec, dessous, le numéro de suivi de La Poste et ce qu’elle a dit (avis de passage, distribution, retour). Filtrez par type (Tous, Courriers simples, LRAR), statut et période ; le nom du débiteur ouvre les échanges de son dossier. Le numéro de suivi s’affiche en texte simple, à lire ou copier, jamais en lien d’appel souligné, ici comme dans les échanges et les preuves d’envoi des dossiers et dans le détail d’un document. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
           },
           {
             kind: 'list',
@@ -2791,7 +2791,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '24/12/2026',
+    updated: '28/12/2026',
   },
   // Rapports
   {
@@ -3676,7 +3676,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé : après l’appel, jamais pendant, une fiche d’appel proposée dans [Appels](/appels) (voir [Passer et qualifier un appel](/aide/qualifier-un-appel)).',
               'Tri et analyse des e-mails reçus sur un dossier, jamais d’un e-mail sans dossier (voir [Traiter les e-mails des débiteurs](/aide/repondre-aux-e-mails)).',
-              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails) et dans [Conversations SMS](/sms), demandés par « Brouillon IA » (voir [Envoyer un SMS de relance](/aide/sms-de-relance)). Jamais de code d’accès dans un brouillon de SMS.',
+              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails) et dans [SMS](/sms), demandés par « Brouillon IA » (voir [Envoyer un SMS de relance](/aide/sms-de-relance)). Jamais de code d’accès dans un brouillon de SMS.',
               'Synthèse des dossiers en tête de la fiche débiteur ; avec « Synthèse refaite automatiquement », chaque nouvel événement envoie le dossier au fournisseur sans qu’un collaborateur l’ait ouvert.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',

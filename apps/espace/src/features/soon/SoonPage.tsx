@@ -7,7 +7,7 @@ import { SOON, type Feature } from '../../app/features';
 const TITLES = {
   calls: 'Appels',
   emails: 'E-mails',
-  sms: 'Conversations SMS',
+  sms: 'SMS',
   letters: 'Rédiger un document',
 } as const satisfies Partial<Record<Feature, string>>;
 

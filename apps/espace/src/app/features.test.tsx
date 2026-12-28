@@ -25,7 +25,7 @@ const simulated = () => vi.stubEnv('VITE_FEATURES', undefined);
 const SCREENS = ['/appels', '/e-mails', '/sms', '/documents/rediger', '/parametres/techniques/boites', '/enrichissement'];
 /** The entries of the menu of these parts. */
 const WAITING = ['/appels', '/e-mails', '/sms', '/documents/rediger'];
-/** The order of 19/12/2026 in the sections of 28/12/2026: the overview, Recouvrement, Communication, Documents, Finances. */
+/** The order of 19/12/2026 in the sections of 28/12/2026: the overview, Recouvrement, Messages, Documents, Finances. */
 const MENU = [
   '/',
   '/rapports',
@@ -127,7 +127,7 @@ describe('without the API of these parts', () => {
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
     expect(soonLinks(nav)).toEqual(WAITING);
     expect(within(nav).getByRole('link', { name: /^Appels.*Bientôt.*disponible/ })).toHaveAttribute('href', '/appels');
-    expect(within(nav).getByRole('button', { name: 'Communication' })).toBeVisible();
+    expect(within(nav).getByRole('button', { name: 'Messages' })).toBeVisible();
     expect(nav).not.toHaveTextContent(/appels en file|e-mails non lus|SMS non lus/);
     expect(await screen.findByRole('heading', { name: 'Bonjour Camille' })).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
@@ -135,7 +135,7 @@ describe('without the API of these parts', () => {
   it.each([
     ['cl', '/appels', 'Appels'],
     ['cl', '/e-mails', 'E-mails'],
-    ['cl', '/sms', 'Conversations SMS'],
+    ['cl', '/sms', 'SMS'],
     ['cl', '/documents/rediger?dossier=demo', 'Rédiger un document'],
     ['dev', '/parametres/techniques/boites', /Boîtes e-mail/],
   ])('opens for %s %s on « Bientôt disponible », never on a screen in error', async (account, path, title) => {
@@ -154,7 +154,7 @@ describe('without the API of these parts', () => {
     for (const [key, page] of [
       ['a', 'Appels'],
       ['m', 'E-mails'],
-      ['s', 'Conversations SMS'],
+      ['s', 'SMS'],
     ]) {
       await userEvent.keyboard(`g${key}`);
       // Asked again as a whole: the page of the calls draws its title anew once its data has come.
@@ -165,7 +165,7 @@ describe('without the API of these parts', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Raccourcis clavier' });
     const goTo = within(dialog).getByRole('heading', { name: 'Aller à' }).closest('section');
     expect(goTo).toHaveTextContent('Débiteurs');
-    expect(goTo).toHaveTextContent(/Appels \(bientôt\).*E-mails \(bientôt\).*Conversations SMS \(bientôt\)/);
+    expect(goTo).toHaveTextContent(/Appels \(bientôt\).*E-mails \(bientôt\).*SMS \(bientôt\)/);
     expect(within(dialog).queryByRole('heading', { name: 'Téléphone' })).toBeNull();
   });
   it('offers their pages in the search, and the letter in « Créer », marked as to come', async () => {
@@ -184,7 +184,7 @@ describe('without the API of these parts', () => {
     for (const [query, page] of [
       ['appels', /^Appels/],
       ['e-mail', /^E-mails/],
-      ['sms', /^Conversations SMS/],
+      ['conversations', /^SMS/],
       ['courrier', /^Rédiger un document/],
     ] as const) {
       await userEvent.clear(input);
@@ -323,12 +323,12 @@ describe('with the API of these parts, or in development', () => {
     expect(await menu()).toEqual(MENU);
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
     expect(soonLinks(nav)).toEqual([]);
-    expect(within(nav).getByRole('button', { name: 'Communication' })).toBeVisible();
+    expect(within(nav).getByRole('button', { name: 'Messages' })).toBeVisible();
     expect(await screen.findByRole('link', { name: 'Démarrer ma session d’appels' })).not.toHaveAttribute('data-soon');
     for (const [key, page] of [
       ['a', 'Appels'],
       ['m', 'E-mails'],
-      ['s', 'Conversations SMS'],
+      ['s', 'SMS'],
     ]) {
       await userEvent.keyboard(`g${key}`);
       // Asked again as a whole: the page of the calls draws its title anew once its data has come.

@@ -18,7 +18,7 @@ describe('no « Modèles » button in the head of a page (28/12/2026)', () => {
   it.each([
     ['/facturation', 'Facturation'],
     ['/e-mails', 'E-mails'],
-    ['/sms', 'Conversations SMS'],
+    ['/sms', 'SMS'],
     ['/documents/rediger', 'Rédiger un document'],
   ])('%s', async (path, title) => {
     openAs('cl', path);

@@ -78,7 +78,7 @@ const GO_TO_LISTED = [
   ['Relances', 'r'],
   ['Appels', 'a'],
   ['E-mails', 'm'],
-  ['Conversations SMS', 's'],
+  ['SMS', 's'],
   ['Contentieux', 'j'],
   ['Équipe', 't'],
   ['Paramètres', 'p'],
@@ -148,7 +148,8 @@ const PAGES: [href: string, label: string, words?: string][] = [
   ['/rapports', 'Rapports'],
   ['/appels', 'Appels'],
   ['/e-mails', 'E-mails'],
-  ['/sms', 'Conversations SMS'],
+  // « Conversations SMS » until 28/12/2026: « conversations » still finds it.
+  ['/sms', 'SMS', 'conversations'],
   ['/documents', 'Tous les documents'],
   // Its name until 28/12/2026 was « Rédiger un courrier »: « courrier » still finds it.
   ['/documents/rediger', 'Rédiger un document', 'courrier lettre'],
@@ -181,8 +182,8 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/echeanciers', [{ label: 'Recouvrement' }, { label: 'Échéanciers' }]],
   ['/contentieux', [{ label: 'Recouvrement' }, { label: 'Contentieux' }]],
   ['/appels', [{ label: 'Recouvrement' }, { label: 'Appels' }]],
-  ['/e-mails', [{ label: 'Communication' }, { label: 'E-mails' }]],
-  ['/sms', [{ label: 'Communication' }, { label: 'Conversations SMS' }]],
+  ['/e-mails', [{ label: 'Messages' }, { label: 'E-mails' }]],
+  ['/sms', [{ label: 'Messages' }, { label: 'SMS' }]],
   ['/documents/rediger', [{ label: 'Documents' }, { label: 'Rédiger un document' }]],
   ['/documents/courriers', [{ label: 'Documents' }, { label: 'Suivi des courriers' }]],
   ['/documents', [{ label: 'Documents' }, { label: 'Tous les documents' }]],
@@ -380,10 +381,11 @@ export function Shell() {
     },
     {
       id: 'com',
-      label: 'Communication',
+      // « Communication » until 28/12/2026: the letters went to « Documents », the messages stay.
+      label: 'Messages',
       items: [
         { href: '/e-mails', label: 'E-mails', icon: 'mail', count: counts?.unreadEmails, countTone: 'new', countLabel: 'e-mails non lus' },
-        { href: '/sms', label: 'Conversations SMS', icon: 'sms', count: counts?.unreadSms, countTone: 'new', countLabel: 'SMS non lus' },
+        { href: '/sms', label: 'SMS', icon: 'sms', count: counts?.unreadSms, countTone: 'new', countLabel: 'SMS non lus' },
       ],
     },
     {
