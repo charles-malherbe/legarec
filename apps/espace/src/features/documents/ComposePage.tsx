@@ -201,8 +201,8 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const [done, setDone] = useState<string | null>(null);
   const batch = mode === 'batch' && data.batch;
   const creditorName = batch ? batch.creditors.find((item) => item.id === filters.creditor)?.name : undefined;
-  // In a batch, the examples belong to the selection; the API counts all of it.
-  const examples = creditorName ? data.recipients.filter((item) => item.creditor === creditorName) : data.recipients;
+  // In a batch, the examples belong to the selection; the API counts all of it. A settled case is never part of one.
+  const examples = batch ? data.recipients.filter((item) => !item.settled && (!creditorName || item.creditor === creditorName)) : data.recipients;
   const position = examples.length > 0 ? index % examples.length : 0;
   const recipient = (batch ? examples[position] : chosen) ?? data.recipients[0]!;
   const definition = LETTER_TEMPLATES[template];

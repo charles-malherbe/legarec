@@ -47,6 +47,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { listState, matches } from '../../shared/listState';
 import css from './Billing.module.css';
 import { draftOf, money, refusalOf } from './billingShared';
+import { ClearanceSheet } from './ClearanceSheet';
 import { DocumentSheet, type Copy } from './DocumentSheet';
 import { modelLabel, ownTemplates, TYPES } from './templates';
 import { type Focus, inFocus, invoiceFigures } from './billingFigures';
@@ -72,11 +73,10 @@ const CHOICES: ChoixCarte[] = [
 const isKind = (value: string): value is Kind => value in KIND_ICON;
 /**
  * « Attestation de solde », offered with the documents of Facturation (28/12/2026): a letter to the debtor of a case paid
- * in full, written and sent where the other letters are. Its card leads there, with its name and its line of that page.
+ * in full. It has its own sheet here, written and sent by what writes and sends the other letters.
  */
 const CLEARANCE = 'CLEARANCE';
 const CLEARANCE_CHOICE: ChoixCarte = { value: CLEARANCE, label: LETTER_TEMPLATES.CLEARANCE.label, hint: LETTER_TEMPLATES.CLEARANCE.hint, icon: 'check-circle' };
-const CLEARANCE_PATH = `/documents/rediger?modele=${LETTER_TEMPLATES.CLEARANCE.slug}`;
 
 /** The answer the row offers to note (question 299). */
 type Answer = 'ACCEPTED' | 'REFUSED' | 'SIGNED';
@@ -559,13 +559,7 @@ function Creator({
         onChange={(next) => (isKind(next) || next === CLEARANCE) && setType(next)}
       />
       {type === CLEARANCE ? (
-        <Carte
-          region
-          title={LETTER_TEMPLATES.CLEARANCE.label}
-          description="Un courrier pour le débiteur d’un dossier soldé. Il se rédige et s’envoie avec les autres courriers."
-          actionLabel="Rédiger l’attestation"
-          actionHref={CLEARANCE_PATH}
-        />
+        <ClearanceSheet />
       ) : type === 'CREDIT_NOTE' ? (
         <CreditNoteCreator
           invoiceNumber={seed.invoice}

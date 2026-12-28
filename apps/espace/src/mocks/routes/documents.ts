@@ -323,7 +323,22 @@ const RECIPIENTS = [
     true,
     null,
   ),
+  // Paid in full, closed since: only its certificate is still written for it. Nothing is left due, as the API lists it.
+  {
+    ...r('castel', 'Imprimerie Castel', 'Mme Hélène Castel', ['21 rue Gutenberg', '73000 Chambéry'], 'TransAlp Leasing', 'LGR-2026-00119', '2026-10-06', 0, []),
+    settled: true,
+  },
 ];
+/** What a settled case received, as its certificate prints it. */
+const SETTLEMENTS: Record<string, { invoices: string[]; payments: [on: string, method: string, euros: number][] }> = {
+  castel: {
+    invoices: ['L-2026-0102'],
+    payments: [
+      ['2026-10-20', 'Virement', 2400],
+      ['2026-11-18', 'Chèque', 1980],
+    ],
+  },
+};
 /** The whole firm as the mockup counts it: shown while nothing narrows the list of a colleague who sees every case. */
 const MOCKUP_COUNTS = { REMINDER_LETTER: 1284, FORMAL_NOTICE: 212, PAYMENT_PLAN: 96, INVOICE: 1386, EVIDENCE: 318, COURT: 74, REMITTANCE: 112, RECEIPT: 148 };
 /** Letters and digits, without accents or capitals: how PostgreSQL compares a search (`unaccent`, `ILIKE`). */
@@ -762,8 +777,12 @@ export const documentHandlers = [
       // A template hidden or removed in Paramètres › Modèles is no longer offered (05/12/2026).
       const code = LETTER_TEMPLATES[template as keyof typeof LETTER_TEMPLATES]?.slug;
       if (code && !offeredTemplate(code)) return HttpResponse.json({ code: 'TEMPLATE_HIDDEN' }, { status: 409 });
-      // Every case of these lists still has a balance.
-      if (template === 'CLEARANCE') return HttpResponse.json({ code: 'NOT_SETTLED' }, { status: 422 });
+      // The certificate of a settled case: kept, posted or sent by e-mail, never registered (question 210).
+      if (template === 'CLEARANCE') {
+        if (channel === 'REGISTERED_LETTER' || channel === 'EMAIL_SIGNATURE') return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
+        if (!caseIds?.every((id) => RECIPIENTS.some((item) => item.caseId === id && item.settled)))
+          return HttpResponse.json({ code: 'NOT_SETTLED' }, { status: 409 });
+      }
       if (!caseIds) {
         if (!handlesAsManager(session)) return forbidden();
         const batch = batchOf(filters?.creditor ?? '', filters?.age ?? '');
@@ -816,6 +835,8 @@ export const documentHandlers = [
       const money = (cents: number) => formatCents(cents, { decimals: 'always' });
       const day = (iso: string) => iso.split('-').reverse().join('/');
       const limit = new Date(Date.now() + delay * 86_400_000).toISOString().slice(0, 10);
+      const received = template === 'CLEARANCE' ? SETTLEMENTS[caseId] : undefined;
+      const paid = (received?.payments ?? []).reduce((sum, [, , euros]) => sum + euros * 100, 0);
       const html = letterFor(
         LETTER_TEMPLATES[template].slug,
         {
@@ -830,13 +851,20 @@ export const documentHandlers = [
           'creance.interets': money(interest),
           'creance.indemnites': money(indemnity),
           'creance.total': money(amount),
-          'creance.factures': item.invoices.map((invoice) => invoice.number).join(', '),
+          'creance.factures': (received?.invoices ?? item.invoices.map((invoice) => invoice.number)).join(', '),
           'creancier.nom': item.creditor,
           'date.limite': day(limit),
         },
         item.invoices.map((invoice) => ({ numero: invoice.number, date: day(invoice.due), echeance: day(invoice.due), montant: money(invoice.amount) })),
         channel === 'REGISTERED_LETTER' ? 'Lettre recommandée avec accusé de réception' : 'Lettre simple',
         highlight,
+        received && {
+          settlement: {
+            total: money(paid),
+            settledOn: day(received.payments.at(-1)![0]),
+            payments: received.payments.map(([on, method, euros]) => ({ on: day(on), method, amount: money(euros * 100) })),
+          },
+        },
       );
       return HttpResponse.json({ html, refusal: html ? null : 'NOT_AVAILABLE', amount: html ? amount : null });
     }),

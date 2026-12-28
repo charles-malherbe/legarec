@@ -1852,7 +1852,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
-    updated: '27/12/2026',
+    updated: '28/12/2026',
   },
   // Facturation
   {
@@ -1909,7 +1909,7 @@ export const ARTICLES: Article[] = [
               'Devis : pour un créancier ou un prospect (« Nouveau prospect… » dans la liste des clients).',
               'Contrat : pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers). Vos conditions se placent dans les articles, plus bas sur la feuille.',
               'La facture de commission est émise par le reversement, pas ici.',
-              '« Attestation de solde » : un courrier pour le débiteur d’un dossier soldé. « Rédiger l’attestation » ouvre [Rédiger un courrier](/documents/rediger?modele=attestation) sur ce modèle ; il reste à choisir le dossier.',
+              '« Attestation de solde » a sa feuille, comme les autres documents. Rien ne s’y saisit : choisissez le dossier soldé à la place du débiteur (les dossiers récents sont proposés, les autres se trouvent par le nom du débiteur, le créancier ou la référence), et la feuille affiche le courrier tel qu’il partira, avec le montant total réglé et le détail des règlements reçus. « Envoi » : « E-mail avec PDF joint », « Courrier simple (MySendingBox) » ou « Télécharger seulement » ; jamais de lettre recommandée. « Générer et envoyer » demande une confirmation, « Générer » classe le PDF sans rien envoyer. Seuls les dossiers soldés que vous traitez sont proposés ; les autres courriers restent dans [Rédiger un courrier](/documents/rediger).',
               'Les autres textes viennent du modèle : ils se modifient dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=facturation). Voir [Modifier un modèle de document](/aide/modeles-de-documents).',
             ],
           },

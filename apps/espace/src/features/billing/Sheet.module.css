@@ -380,6 +380,36 @@
   border-radius: var(--r-sm);
   color: var(--text-3);
 }
+/* The table a letter prints (« Détail des règlements reçus »), as read from it. */
+.payments {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.payments caption {
+  padding-bottom: var(--sp-2);
+  text-align: left;
+  font-weight: 600;
+  color: var(--marine-text);
+}
+.payments th,
+.payments td {
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) 0;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.payments th {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-3);
+  border-bottom-color: var(--border-strong);
+}
+.payments th:last-child,
+.payments td:last-child {
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
 /* The page of the PDF, in its window. */
 .page {
   min-width: 0;

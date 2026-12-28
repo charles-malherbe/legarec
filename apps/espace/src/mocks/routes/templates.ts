@@ -27,6 +27,7 @@ import {
   previewable,
   sampleClaim,
   sampleTables,
+  type SampleTables,
   slug,
   specOf,
   storedSource,
@@ -187,7 +188,15 @@ const rendered = (item: Stored, zones: Zones, index: number, highlight: boolean)
  * « Rédiger un courrier » (26/12/2026), as the API writes it: the version in service of a letter, with the debtor, the
  * creditor and the invoices of the case over the values of the example.
  */
-export const letterFor = (id: string, own: Record<string, string>, invoices: SampleInvoice[], mode: string, highlight: boolean): string | null => {
+export const letterFor = (
+  id: string,
+  own: Record<string, string>,
+  invoices: SampleInvoice[],
+  mode: string,
+  highlight: boolean,
+  /** What the case itself received or was proposed, in place of the figures of the example. */
+  tables?: SampleTables,
+): string | null => {
   const item = all().find((entry) => entry.id === id);
   if (!item || item.kind !== 'LETTER') return null;
   const values: Record<string, string> = { ...sampleClaim(0).values, ...own };
@@ -200,7 +209,7 @@ export const letterFor = (id: string, own: Record<string, string>, invoices: Sam
     invoices,
     reference: values['dossier.reference'] ?? '',
     title: item.name,
-    ...sampleTables(item.id, 0),
+    ...(tables ?? sampleTables(item.id, 0)),
   };
   return renderRecovery(facts, ASSETS, highlight).html;
 };

@@ -57,24 +57,3 @@ describe('the document of Facturation follows what is typed (28/12/2026)', () =>
     await waitFor(() => expect(shown()).toContain('N° de contrat'), { timeout: 5_000 });
   });
 });
-
-describe('« Attestation de solde », offered with the documents of Facturation (28/12/2026)', () => {
-  it('leads to the letter, already chosen, and says what it is', async () => {
-    // The manager, who bills under the administrative delegation and writes the letters of the cases.
-    openAs('cl', '/facturation');
-    const types = await screen.findByRole('radiogroup', { name: 'Type de document' });
-    expect(
-      within(types)
-        .getAllByRole('radio')
-        .map((item) => item.querySelector('strong')?.textContent),
-    ).toEqual(['Facture', 'Devis', 'Contrat', 'Avoir', 'Attestation de solde']);
-    await userEvent.click(within(types).getByRole('radio', { name: /^Attestation de solde/u }));
-    const card = await screen.findByRole('region', { name: 'Attestation de solde' });
-    expect(card).toHaveTextContent('Un courrier pour le débiteur d’un dossier soldé.');
-    // No sheet of an invoice stays under it.
-    expect(screen.queryByRole('button', { name: /^Émettre/u })).toBeNull();
-    await userEvent.click(within(card).getByRole('link', { name: 'Rédiger l’attestation' }));
-    expect(await screen.findByRole('radio', { name: /Attestation de solde/u }, { timeout: 10_000 })).toBeChecked();
-    expect(screen.getByRole('radio', { name: /Mise en demeure/u })).not.toBeChecked();
-  });
-});
