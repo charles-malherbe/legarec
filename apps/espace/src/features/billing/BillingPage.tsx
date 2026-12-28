@@ -15,7 +15,6 @@ import {
   creditNotesData,
   templateDetail,
   templatesData,
-  LETTER_TEMPLATES,
 } from '@legarec/contracts';
 import {
   Badge,
@@ -40,7 +39,6 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { z } from 'zod';
 import { api } from '../../app/api';
-import { ready } from '../../app/features';
 import { saveFile } from '@legarec/platform';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
@@ -70,13 +68,6 @@ const CHOICES: ChoixCarte[] = [
   { value: 'CREDIT_NOTE', label: 'Avoir', hint: 'Corrige une facture émise', icon: KIND_ICON.CREDIT_NOTE },
 ];
 const isKind = (value: string): value is Kind => value in KIND_ICON;
-/**
- * « Attestation de solde », offered with the documents of Facturation (28/12/2026): a letter to the debtor of a case paid
- * in full, written and sent where the other letters are. Its card leads there, with its name and its line of that page.
- */
-const CLEARANCE = 'CLEARANCE';
-const CLEARANCE_CHOICE: ChoixCarte = { value: CLEARANCE, label: LETTER_TEMPLATES.CLEARANCE.label, hint: LETTER_TEMPLATES.CLEARANCE.hint, icon: 'check-circle' };
-const CLEARANCE_PATH = `/documents/rediger?modele=${LETTER_TEMPLATES.CLEARANCE.slug}`;
 
 /** The answer the row offers to note (question 299). */
 type Answer = 'ACCEPTED' | 'REFUSED' | 'SIGNED';
@@ -537,36 +528,13 @@ function Creator({
           TYPES[value].templates.some((item) => !hiddenModels.has(`${value}:${item.id}`)) ||
           ownTemplates(templates, value).length > 0)),
   );
-  const [wanted, setType] = useState<Kind | typeof CLEARANCE>(seed.type);
-  // Offered as long as the letters are open and its template is neither hidden nor removed, as « Rédiger un courrier » offers it.
-  const clearance = ready('letters') && (!templates || templates.some((item) => item.id === LETTER_TEMPLATES.CLEARANCE.slug && !item.hidden));
-  const type =
-    wanted === CLEARANCE
-      ? clearance
-        ? CLEARANCE
-        : (choices.map(({ value }) => value).find(isKind) ?? 'CREDIT_NOTE')
-      : choices.some(({ value }) => value === wanted)
-        ? wanted
-        : (choices.map(({ value }) => value).find(isKind) ?? 'CREDIT_NOTE');
+  const [wanted, setType] = useState<Kind>(seed.type);
+  const type = choices.some(({ value }) => value === wanted) ? wanted : (choices.map(({ value }) => value).find(isKind) ?? 'CREDIT_NOTE');
   return (
     <>
       {/* Outside the sheet, drawn anew for each type: the arrows of the keyboard go on from one type to the next. */}
-      <ChoixCartes
-        label="Type de document"
-        layout="grid"
-        value={type}
-        options={clearance ? [...choices, CLEARANCE_CHOICE] : choices}
-        onChange={(next) => (isKind(next) || next === CLEARANCE) && setType(next)}
-      />
-      {type === CLEARANCE ? (
-        <Carte
-          region
-          title={LETTER_TEMPLATES.CLEARANCE.label}
-          description="Un courrier pour le débiteur d’un dossier soldé. Il se rédige et s’envoie avec les autres courriers."
-          actionLabel="Rédiger l’attestation"
-          actionHref={CLEARANCE_PATH}
-        />
-      ) : type === 'CREDIT_NOTE' ? (
+      <ChoixCartes label="Type de document" layout="grid" value={type} options={choices} onChange={(next) => isKind(next) && setType(next)} />
+      {type === 'CREDIT_NOTE' ? (
         <CreditNoteCreator
           invoiceNumber={seed.invoice}
           reason={seed.reason}
