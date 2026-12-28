@@ -1,13 +1,14 @@
 //! The windows: the portal, a case in its own window, two small ones above the others (search, call), and the widget.
 use crate::{
     commands, notices, preferences, signals,
-    state::{App, Goal, lock},
+    state::{App, lock},
 };
 use legarec_core::{
     addresses::{Link, is_case_key, is_page, link},
     letters::Letter,
     notices::Notice,
     signals::Source,
+    wire::Goal,
 };
 use std::{
     sync::{

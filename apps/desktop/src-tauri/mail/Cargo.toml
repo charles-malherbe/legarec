@@ -17,4 +17,3 @@ imap-proto = "0.16"
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "hostname", "native-tls", "smtp-transport"] }
 mail-parser = { version = "0.11", default-features = false, features = ["full_encoding"] }
 native-tls = "0.2"
-serde = { version = "1", features = ["derive"] }

@@ -5,12 +5,11 @@ use crate::{
     state::{App, lock},
     vault, windows,
 };
-use legarec_core::addresses::is_api_path;
+use legarec_core::{addresses::is_api_path, wire::Head};
 use reqwest::{
     Method,
     header::{CONTENT_TYPE, COOKIE, HeaderValue, ORIGIN, SET_COOKIE},
 };
-use serde::Serialize;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -28,11 +27,6 @@ pub struct Ask {
     pub key: Option<String>,
     pub background: bool,
     pub body: Vec<u8>,
-}
-#[derive(Serialize)]
-pub struct Head {
-    pub status: u16,
-    pub headers: Vec<(String, String)>,
 }
 
 #[derive(Debug)]

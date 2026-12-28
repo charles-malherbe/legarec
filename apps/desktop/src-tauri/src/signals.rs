@@ -11,6 +11,7 @@ use crate::{
 use legarec_core::{
     notices::{Kind, Moment, Notice, Way},
     signals::{Call, Day, Incoming, Mail, Shell, Source, badge},
+    wire::Told,
 };
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, image::Image};
@@ -93,16 +94,6 @@ fn ring(app: &AppHandle, call: Option<Call>) {
             }
         }
     }
-}
-
-/// What came of a number told by the extension.
-#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Told {
-    Case,
-    Unknown,
-    /// Signed out, locked, a role without calls, or an API that does not know the question yet.
-    Refused,
 }
 
 /// The number that rings on the extension: 3CX starts Legarec with it (docs/application-bureau.md). Its case is asked to the

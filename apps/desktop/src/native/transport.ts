@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import type { Head } from './wire';
 
 /** What was last known of the API: said in the status bar. */
 export interface Link {
@@ -28,7 +29,7 @@ const EMPTY = new Set([204, 205, 304]);
 export function readAnswer(answer: ArrayBuffer | number[]): Response {
   const bytes = answer instanceof ArrayBuffer ? new Uint8Array(answer) : Uint8Array.from(answer);
   const size = new DataView(bytes.buffer).getUint32(0, true);
-  const head = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + size))) as { status: number; headers: [string, string][] };
+  const head = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + size))) as Head;
   return new Response(EMPTY.has(head.status) ? null : bytes.slice(4 + size), { status: head.status, headers: head.headers });
 }
 
@@ -66,28 +67,41 @@ export async function send(path: string, init: RequestInit): Promise<Response> {
   return asked;
 }
 
+/** The readings of this window that may still be given up, each under its number. */
+let readings = 0;
+
 /**
  * The request itself leaves from the native side, which adds the session. No cookie nor token is ever readable here.
+ * A reading that nobody waits for any more (a page left, a search typed further) is given up on the native side too
+ * (28/12/2026): nothing more is downloaded. A change always goes to its end.
  */
 async function request(path: string, init: RequestInit): Promise<Response> {
   const { signal } = init;
+  const method = init.method ?? 'GET';
   const body = await bytesOf(init.body);
   // After the wait above: an abort during it would be heard by nobody.
   signal?.throwIfAborted();
   const headers = new Headers(init.headers);
   // A header holds only ASCII: written as a browser writes an address.
   const { pathname, search } = new URL(path, 'https://legarec.invalid');
+  const number = signal && method === 'GET' ? ++readings : null;
   const asked = invoke<ArrayBuffer | number[]>('request', body, {
     headers: {
-      'x-method': init.method ?? 'GET',
+      'x-method': method,
       'x-path': pathname + search,
       ...(headers.has('content-type') && { 'x-kind': headers.get('content-type')! }),
       ...(headers.has('idempotency-key') && { 'x-key': headers.get('idempotency-key')! }),
       ...(headers.has('x-background') && { 'x-quiet': '1' }),
+      ...(number !== null && { 'x-id': String(number) }),
     },
   });
+  let leave = () => undefined as void;
   const left = new Promise<never>((_, reject) => {
-    signal?.addEventListener('abort', () => reject(signal.reason as Error), { once: true });
+    leave = () => {
+      if (number !== null) void invoke('leave', { number }).catch(() => undefined);
+      reject(signal?.reason as Error);
+    };
+    signal?.addEventListener('abort', leave, { once: true });
   });
   try {
     const response = readAnswer(await Promise.race([asked, left]));
@@ -98,5 +112,8 @@ async function request(path: string, init: RequestInit): Promise<Response> {
     noteLink(false);
     // What `fetch` throws without a network: the screens already know what to say.
     throw new TypeError('Failed to fetch', { cause: error });
+  } finally {
+    // A signal may live longer than its request: it keeps nothing of it.
+    signal?.removeEventListener('abort', leave);
   }
 }

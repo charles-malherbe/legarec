@@ -4,6 +4,7 @@ use crate::{
     state::{App, lock},
     windows,
 };
+pub use legarec_core::wire::Entry;
 use legarec_core::{
     addresses::{PORTAL, is_case_key, is_phone},
     letters::is_email,
@@ -16,15 +17,6 @@ use tauri::{
 use tauri_plugin_autostart::ManagerExt;
 
 pub const TRAY: &str = "legarec";
-
-/// A line of a menu asked by a screen; without an identifier, a separator.
-#[derive(serde::Deserialize)]
-pub struct Entry {
-    id: String,
-    label: String,
-    #[serde(default)]
-    off: bool,
-}
 
 /// The switches shown in the menus: the same ones everywhere.
 pub struct Switches {

@@ -48,12 +48,34 @@ describe('the network, by the native side', () => {
     await expect(send('/x', {})).rejects.toThrow(TypeError);
     expect(linkNow().online).toBe(false);
   });
-  it('lets go of a request nobody waits for any more', async () => {
-    answers.request = () => new Promise(() => undefined);
+  it('lets go of a request nobody waits for any more, and tells the native side to stop reading', async () => {
+    let number: string | undefined;
+    answers.request = (_, options) => {
+      number = options!.headers['x-id'];
+      return new Promise(() => undefined);
+    };
     const left = new AbortController();
     const waiting = send('/x', { signal: left.signal });
+    await vi.waitFor(() => expect(number).toMatch(/^\d+$/u));
     left.abort();
     await expect(waiting).rejects.toMatchObject({ name: 'AbortError' });
+    expect(asked.at(-1)).toEqual({ command: 'leave', args: { number: Number(number) } });
+  });
+  it('never gives up a change, nor numbers a reading nobody can give up', async () => {
+    const seen: (string | undefined)[] = [];
+    answers.request = (_, options) => {
+      seen.push(options!.headers['x-id']);
+      return answerOf(200, {});
+    };
+    await send('/x', {});
+    const left = new AbortController();
+    await send('/x', { method: 'POST', body: '{}', signal: left.signal });
+    await send('/x', { signal: left.signal });
+    // Given up once answered: nothing is left to stop.
+    left.abort();
+    expect(seen.slice(0, 2)).toEqual([undefined, undefined]);
+    expect(seen[2]).toMatch(/^\d+$/u);
+    expect(asked.map(({ command }) => command)).toEqual(['request', 'request', 'request']);
   });
   it('gives what was asked early once, then asks again', async () => {
     let answer = 0;

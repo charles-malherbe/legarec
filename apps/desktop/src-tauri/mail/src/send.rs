@@ -1,29 +1,14 @@
 //! A message sent by the server of the provider, encrypted: in plain text, and drawn too when its signature has colours.
-use crate::{Account, Trouble};
+use crate::{Account, Outgoing, Trouble};
 use legarec_core::letters::is_email;
 use lettre::{
     Message, SmtpTransport, Transport,
     message::{Mailbox, MultiPart, SinglePart, header::ContentType},
     transport::smtp::{SmtpTransportBuilder, authentication::Credentials},
 };
-use serde::Deserialize;
 use std::time::Duration;
 
 const PATIENCE: Duration = Duration::from_secs(20);
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Outgoing {
-    pub to: String,
-    pub subject: String,
-    pub text: String,
-    /// The message answered: both are shown together.
-    #[serde(default)]
-    pub in_reply_to: Option<String>,
-    /// The same words, drawn by the screens for a signature with colours; without it, a plain message.
-    #[serde(default)]
-    pub html: Option<String>,
-}
 
 pub fn draw(account: &Account, outgoing: &Outgoing) -> Result<Message, Trouble> {
     let line = |text: &str, length: usize| !text.trim().is_empty() && text.chars().count() <= length && !text.contains(['\r', '\n']);

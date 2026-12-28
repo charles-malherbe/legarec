@@ -1,10 +1,12 @@
 import { worker } from '@legarec/espace/src/mocks/browser';
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
+import type { About, LockedDay, MailAccount, MailChange, MailLogin, MailMessage, MailPage, MailRow, Phone, Saved, Told, Tried } from '../native/wire';
 
 /**
  * Development only: the screens of the application in a browser, over the simulated API of the portal. `?fenetre=appel`
  * plays another window, `?mac` the other system. `window.tauri` holds what was asked of the native side, and says its events.
+ * Each answer has the type of the contract (wire.ts): a name the native side does not write is refused here too.
  */
 export async function simulate(): Promise<void> {
   const asked = new URLSearchParams(window.location.search);
@@ -34,19 +36,30 @@ export async function simulate(): Promise<void> {
             widgetAmounts: asked.has('montants'),
           },
           identifier: asked.get('identifiant'),
-          signed_in: true,
-        };
+          signedIn: true,
+        } satisfies About;
       if (command === 'current_call') return call;
       if (command === 'locked_day')
-        return { remindersToday: 7, callQueue: 24, unreadEmails: 3, unreadSms: 0, litigationUrgent: 1, at: Math.floor(Date.now() / 1000) - 60 };
+        return {
+          remindersToday: 7,
+          callQueue: 24,
+          unreadEmails: 3,
+          unreadSms: 0,
+          litigationUrgent: 1,
+          at: Math.floor(Date.now() / 1000) - 60,
+        } satisfies LockedDay;
       if (command === 'check_update') return null;
       if (command === 'notify' || command === 'notice_try') return true;
       if (command === 'notice_allowed') return !asked.has('bloquees');
       if (command === 'phone')
-        return { handler: asked.get('telephone') ?? '3CX', program: mac ? null : 'C:\\Users\\Accueil\\AppData\\Local\\Legarec\\Legarec.exe', toldAt: null };
-      if (command === 'try_call') return 'case';
+        return {
+          handler: asked.get('telephone') ?? '3CX',
+          program: mac ? null : 'C:\\Users\\Accueil\\AppData\\Local\\Legarec\\Legarec.exe',
+          toldAt: null,
+        } satisfies Phone;
+      if (command === 'try_call') return 'case' satisfies Told;
       if (command.startsWith('mail_')) return mail(command, args as Record<string, unknown>);
-      if (command === 'save_file') return { id: 0, downloads: true };
+      if (command === 'save_file') return { id: 0, downloads: true } satisfies Saved;
       if (command === 'plugin:window|is_maximized') return false;
       return null;
     },
@@ -84,7 +97,7 @@ export async function simulate(): Promise<void> {
 
 /** Personal mailboxes that keep nothing: `?boite` starts with one, `?boite=3` with three; the password « refus » is refused. */
 function mailbox(count: number) {
-  let accounts = ['camille.laurent@exemple.fr', 'famille.laurent@exemple.org', 'association@exemple.net'].slice(0, count).map((address) => ({
+  let accounts: MailAccount[] = ['camille.laurent@exemple.fr', 'famille.laurent@exemple.org', 'association@exemple.net'].slice(0, count).map((address) => ({
     address,
     firstName: 'Camille',
     lastName: 'LAURENT',
@@ -92,12 +105,12 @@ function mailbox(count: number) {
     smtp: `smtp.${address.split('@')[1]!}`,
     signature: 'Camille Laurent\n06 00 00 00 00',
     signReplies: false,
-    card: null as object | null,
+    card: null,
   }));
   const now = Math.round(Date.now() / 1000);
   const people = ['Hélène Martin', 'Bibliothèque du quartier', 'Paul Renaud', 'Club de randonnée', 'Agence des Lilas'];
   const subjects = ['Dimanche midi', 'Votre réservation est prête', 'Photos du week-end', 'Sortie de samedi : horaires', 'Attestation annuelle'];
-  const row = (at: number) => ({
+  const row = (at: number): MailRow => ({
     uid: 100 - at,
     from: people[at % people.length]!,
     address: `contact${String(at)}@exemple.fr`,
@@ -113,8 +126,8 @@ function mailbox(count: number) {
         return accounts.map(({ address }, at) => ({ address, unread: [2, 0, 5][at] ?? 0 }));
       case 'mail_test':
       case 'mail_add': {
-        const asked = args.account as { address: string; firstName: string; lastName: string; password: string; imap: string; smtp: string };
-        const tried = { imap: asked.password === 'refus' ? 'REFUSED' : null, smtp: ['refus', 'envoi'].includes(asked.password) ? 'REFUSED' : null };
+        const asked = args.account as MailLogin;
+        const tried: Tried = { imap: asked.password === 'refus' ? 'REFUSED' : null, smtp: ['refus', 'envoi'].includes(asked.password) ? 'REFUSED' : null };
         if (command === 'mail_test' || tried.imap || tried.smtp) return tried;
         accounts = [
           ...accounts.filter((known) => known.address !== asked.address),
@@ -132,23 +145,30 @@ function mailbox(count: number) {
         return tried;
       }
       case 'mail_change': {
-        const { password, ...change } = args.change as (typeof accounts)[number] & { password: string | null };
-        if (password === 'refus') return { imap: 'REFUSED', smtp: 'REFUSED' };
+        const { password, ...change } = args.change as MailChange;
+        if (password === 'refus') return { imap: 'REFUSED', smtp: 'REFUSED' } satisfies Tried;
         accounts = accounts.map((known) => (known.address === args.address ? { ...known, ...change } : known));
-        return { imap: null, smtp: null };
+        return { imap: null, smtp: null } satisfies Tried;
       }
       case 'mail_remove':
         accounts = accounts.filter((known) => known.address !== args.address);
         return true;
       case 'mail_page':
-        return { total: 42, rows: Array.from({ length: args.page === 1 ? 30 : 12 }, (_, at) => row(at + (Number(args.page) - 1) * 30)) };
+        return { total: 42, rows: Array.from({ length: args.page === 1 ? 30 : 12 }, (_, at) => row(at + (Number(args.page) - 1) * 30)) } satisfies MailPage;
       case 'mail_message': {
         const { unread: _, ...head } = row(100 - Number(args.uid));
         const text = 'Bonjour Camille,\n\nTout est prêt pour dimanche. On se retrouve à 12 h 30, devant la gare.\n\nÀ bientôt,\n' + head.from;
-        return { ...head, replyTo: head.address, to: args.address, text, pieces: [{ name: 'plan.pdf', size: 184_000 }], messageId: 'x@exemple.fr' };
+        return {
+          ...head,
+          replyTo: head.address,
+          to: String(args.address),
+          text,
+          pieces: [{ name: 'plan.pdf', size: 184_000 }],
+          messageId: 'x@exemple.fr',
+        } satisfies MailMessage;
       }
       case 'mail_piece':
-        return { id: 0, downloads: true };
+        return { id: 0, downloads: true } satisfies Saved;
       default:
         return null;
     }

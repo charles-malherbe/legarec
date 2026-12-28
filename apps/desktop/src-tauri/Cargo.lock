@@ -2151,7 +2151,6 @@ dependencies = [
  "lettre",
  "mail-parser",
  "native-tls",
- "serde",
 ]
 
 [[package]]

@@ -67,6 +67,7 @@ pub fn run() {
         )
         .invoke_handler(tauri::generate_handler![
             commands::request,
+            commands::leave,
             commands::about,
             commands::ready,
             commands::paint,
@@ -113,7 +114,6 @@ pub fn run() {
             phone::phone,
             phone::try_call,
             phone::choose_phone_app,
-            commands::toggle_startup,
             commands::lock_after,
             commands::locked_day,
             commands::widget,

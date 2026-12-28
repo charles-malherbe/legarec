@@ -1,12 +1,11 @@
 //! The inbox: its messages a page at a time, one of them with its text, and the files it brings.
-use crate::Trouble;
+use crate::{Mailbox, Message, Piece, Row, Trouble};
 use imap::{
     Client, Error, Session,
     types::{Fetch, Flag},
 };
 use imap_proto::NameAttribute;
 use mail_parser::{Address, MessageParser, MimeHeaders};
-use serde::Serialize;
 use std::io::{Read, Write};
 
 /// Messages of a page.
@@ -15,47 +14,6 @@ const PAGE: u32 = 30;
 const LARGEST: u32 = 40 * 1024 * 1024;
 const LONGEST_TEXT: usize = 200_000;
 const HEAD: &str = "(UID FLAGS RFC822.SIZE BODY.PEEK[HEADER])";
-
-#[derive(Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Row {
-    pub uid: u32,
-    pub from: String,
-    pub address: String,
-    pub subject: String,
-    /// In seconds, as the message says it.
-    pub date: Option<i64>,
-    pub unread: bool,
-}
-
-/// A page of the inbox, the latest first.
-#[derive(Debug, Serialize)]
-pub struct Mailbox {
-    pub total: u32,
-    pub rows: Vec<Row>,
-}
-
-#[derive(Debug, PartialEq, Eq, Serialize)]
-pub struct Piece {
-    pub name: String,
-    pub size: usize,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Message {
-    pub uid: u32,
-    pub from: String,
-    pub address: String,
-    /// Where an answer goes: « Répondre à » when the message asks for it.
-    pub reply_to: String,
-    pub to: String,
-    pub subject: String,
-    pub date: Option<i64>,
-    pub text: String,
-    pub pieces: Vec<Piece>,
-    pub message_id: Option<String>,
-}
 
 pub struct Inbox<T: Read + Write> {
     session: Session<T>,

@@ -4,7 +4,7 @@ use crate::{
     state::{App, lock},
     windows,
 };
-use serde::Serialize;
+use legarec_core::wire::{Found, Progress};
 use tauri::{
     AppHandle, Emitter, Manager,
     window::{ProgressBarState, ProgressBarStatus},
@@ -13,16 +13,6 @@ use tauri_plugin_updater::UpdaterExt;
 
 const KEY: &str = include_str!("../update-key.pub");
 const LATEST: &str = "https://github.com/charles-malherbe/legarec/releases/download/bureau/latest.json";
-
-#[derive(Serialize)]
-pub struct Found {
-    version: String,
-}
-#[derive(Clone, Copy, Serialize)]
-struct Progress {
-    received: usize,
-    total: Option<u64>,
-}
 
 type Outcome<T> = Result<T, &'static str>;
 

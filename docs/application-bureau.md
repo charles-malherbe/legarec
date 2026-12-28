@@ -8,7 +8,7 @@
 
 ## Lien avec le serveur
 - Une seule adresse : `https://api.legarec.fr/staff` (`net.rs`). La page ne parle jamais elle-même à l'API : elle demande à la partie native, qui refuse toute autre adresse. La connexion, elle aussi, va droit à l'API : rien ne passe par espace.legarec.fr, dont l'application donne seulement le nom dans l'en-tête `Origin`, que l'API exige de ce portail. La barre d'état écrit donc « api.legarec.fr · connecté » (27/12/2026).
-- **Session** : le cookie de l'API reste dans la partie native, jamais lisible par la page. En mémoire, donc oublié à la fermeture ; avec « Rester connecté », dans le gestionnaire d'identification de Windows ou le trousseau de macOS. Durées et verrouillage de l'application web.
+- **Session** : le cookie de l'API reste dans la partie native, jamais lisible par la page. En mémoire, donc oublié à la fermeture ; avec « Rester connecté », dans le gestionnaire d'identification de Windows ou le trousseau de macOS, et repris à l'ouverture suivante (28/12/2026 : il ne l'était plus depuis la 1.0.5, voir « Contrat »). Durées et verrouillage de l'application web : rouverte après 30 minutes, l'application demande le code à 4 chiffres, ou le mot de passe s'il n'y a pas de code ; après 12 heures, toujours le mot de passe.
 - Chaque requête porte `LegarecDesktop/<version>` : la session s'appelle « Application Legarec · Windows » ou « · macOS » dans Mon compte.
 - **Version minimale** : `DESKTOP_MINIMUM` (`packages/contracts/src/desktop.ts`) ; une version plus ancienne reçoit 426. À augmenter après la mise à disposition de la nouvelle version, jamais avant.
 
@@ -29,7 +29,18 @@
 - Touches sur Windows : Alt + ← et → (page précédente, suivante), Ctrl + W (fermer la fenêtre), Ctrl + , (préférences). Sur Mac, elles sont dans la barre des menus.
 - Edge ne garde ni ne propose ce qui est tapé dans un formulaire.
 - Un fichier est écrit dans Téléchargements, sans remplacer un fichier du même nom, puis « Ouvrir » ou « Afficher dans le dossier » ; « Demander où enregistrer les fichiers » (menu de l'icône) ouvre « Enregistrer sous ». Un lien extérieur s'ouvre dans le navigateur, une adresse de l'espace dans l'application.
-- Tout ce que la page demande au système passe par `apps/desktop/src/native/bridge.ts` : c'est la seule liste des commandes natives.
+- Tout ce que la page demande au système passe par `apps/desktop/src/native/bridge.ts` : c'est la seule liste des commandes natives (avec `transport.ts` pour la requête elle-même).
+
+## Contrat entre l'écran et la partie native (28/12/2026)
+GitHub ouvre l'application sans personne de connecté : rien de ce qui demande une session n'y est essayé, et les tests de l'écran écrivaient eux-mêmes les réponses de la partie native. Un champ lu sous un autre nom (`signed_in` au lieu de `signedIn`) n'était vu par aucun test : depuis la version 1.0.5, une session gardée par « Rester connecté » n'était plus reprise à l'ouverture, et le mot de passe était redemandé à chaque fois. Corrigé, et tenu par trois contrôles :
+- **Un seul fichier d'échantillons**, `apps/desktop/src-tauri/core/wire.json`, écrit par Rust d'après ce que serde envoie vraiment (`core/src/wire.rs`, `mailbox.rs`). Les tests Rust le comparent à ce qu'ils écriraient ; `apps/desktop/src/native/wire.test.ts` le lit avec les schémas de `wire.ts`, qui refusent tout champ inconnu. Les types du pont (`bridge.ts`) viennent de ces schémas.
+- **Changer ce qui est échangé** : modifier la structure dans `core`, lancer `LEGAREC_WIRE=1 cargo test -p legarec-core` (le fichier est réécrit), puis corriger `wire.ts` jusqu'à ce que `wire.test.ts` passe. Une structure dite à l'écran se déclare dans `core`, jamais dans `src-tauri/src`, dont les tests ne tournent nulle part.
+- **Les commandes** : `commands.test.ts` lit les sources Rust. Chaque commande déclarée est inscrite dans `generate_handler!`, appelée par le pont sous le même nom et avec les mêmes arguments, et aucune n'est sans appelant (`toggle_startup`, que seul le menu de l'icône utilisait sans passer par elle, a été retirée). Une nouvelle fonction du pont demande une ligne dans la table `calls` du test.
+- La simulation (`dev/simulation.ts`) répond avec les types du contrat : un nom que Rust n'écrit pas n'y compile plus.
+
+**Lecture abandonnée** : une page quittée avant sa réponse, ou une recherche tapée plus loin, arrête la requête dans la partie native aussi (`x-id`, commande `leave`) : plus rien n'est téléchargé pour personne. Seules les lectures (`GET`) s'abandonnent ; une modification va toujours à son terme et sa réponse est lue.
+
+**Réglages de l'ordinateur** : `preferences.json` est écrit à côté puis mis à sa place, un changement après l'autre. Un ordinateur éteint pendant l'écriture garde les réglages d'avant, jamais un fichier coupé, qui serait lu comme l'absence de tout réglage (identifiant retenu, délai de verrouillage, widget).
 
 ## Améliorations natives (25/12/2026)
 - **Liens `legarec://`** : `legarec://debiteurs/<identifiant>`, `legarec://relances`, `legarec://rechercher`. N'importe qui peut en écrire un : il ouvre une page et ne fait rien d'autre, sans paramètre (sauf `accuse`), règles dans `core/src/addresses.rs`. Déclarés par l'installateur (`plugins.deep-link` de `tauri.conf.json`), donnés à l'application déjà ouverte ; une page demandée avant la connexion attend dans `App.page`, puis `take_page`.
