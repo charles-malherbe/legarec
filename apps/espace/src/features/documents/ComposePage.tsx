@@ -170,10 +170,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   const queryClient = useQueryClient();
   const [comparing, setComparing] = useState(false);
   const toast = useToast();
-  const [params] = useSearchParams();
-  /** The letter asked for by the page one comes from (« Attestation de solde » of Facturation, 28/12/2026): `?modele=attestation`. */
-  const asked = composedTemplate.options.find((id) => LETTER_TEMPLATES[id].slug === params.get('modele'));
-  const [template, setTemplate] = useState<ComposedTemplate>(asked ?? 'FORMAL_NOTICE');
+  const [template, setTemplate] = useState<ComposedTemplate>('FORMAL_NOTICE');
   // A template hidden or removed in Paramètres › Modèles is no longer offered (05/12/2026); the formal notice always is.
   const list = useApi(templatesData, '/templates').data?.items;
   const offered = composedTemplate.options.filter(
@@ -181,6 +178,7 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
   );
   const [mode, setMode] = useState<'single' | 'batch'>('single');
   /** « Nouveau courrier » of a case (26/12/2026): its debtor is the one chosen. Absent from the list, nobody is in its place. */
+  const [params] = useSearchParams();
   const from = params.get('dossier');
   const listed = data.recipients.find((item) => item.caseId === from);
   const sought = useRecipients(from && !listed ? { caseId: from } : null);
@@ -190,12 +188,11 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
     ? (data.recipients.find((item) => item.caseId === picked.caseId) ?? picked)
     : from
       ? (listed ?? sought.data?.items[0] ?? null)
-      : // An attestation is for a case paid in full: the first one of the list, when it has one.
-        ((asked === 'CLEARANCE' ? data.recipients.find((item) => item.settled) : undefined) ?? data.recipients[0]!);
+      : data.recipients[0]!;
   const lost = !chosen && mode === 'single';
   const seeking = lost && sought.isFetching;
   const reasons = useRef<HTMLDivElement>(null);
-  const [channel, setChannel] = useState(LETTER_TEMPLATES[asked ?? 'FORMAL_NOTICE'].channel);
+  const [channel, setChannel] = useState(LETTER_TEMPLATES.FORMAL_NOTICE.channel);
   const [delay, setDelay] = useState(8);
   const [marked, setMarked] = useState(true);
   const [done, setDone] = useState<string | null>(null);

@@ -1909,7 +1909,6 @@ export const ARTICLES: Article[] = [
               'Devis : pour un créancier ou un prospect (« Nouveau prospect… » dans la liste des clients).',
               'Contrat : pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers). Vos conditions se placent dans les articles, plus bas sur la feuille.',
               'La facture de commission est émise par le reversement, pas ici.',
-              '« Attestation de solde » : un courrier pour le débiteur d’un dossier soldé. « Rédiger l’attestation » ouvre [Rédiger un courrier](/documents/rediger?modele=attestation) sur ce modèle ; il reste à choisir le dossier.',
               'Les autres textes viennent du modèle : ils se modifient dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=facturation). Voir [Modifier un modèle de document](/aide/modeles-de-documents).',
             ],
           },
