@@ -4,7 +4,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../app/api';
-import css from './Documents.module.css';
+import css from './Compose.module.css';
 
 const SHOWN = 6;
 /** The debtor as it is shown: a person « Marie DUBREUIL », a company never all in capitals. */
