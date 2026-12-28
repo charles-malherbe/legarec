@@ -204,3 +204,55 @@ pub struct Count {
     pub address: String,
     pub unread: u32,
 }
+
+/// The names a provider gives the folder of what was sent, when it does not say which one it is; as the server writes them,
+/// accents included (modified UTF-7), and as they read.
+const SENT: [&str; 10] = [
+    "sent",
+    "sent messages",
+    "sent items",
+    "envoyés",
+    "envoy&aok-s",
+    "messages envoyés",
+    "messages envoy&aok-s",
+    "éléments envoyés",
+    "&amk-l&aok-ments envoy&aok-s",
+    "objets envoy&aok-s",
+];
+
+/// Where a message just sent is filed: the folder the server marks as such, or the one named as such, under the inbox too
+/// (`INBOX.Sent`, `INBOX/Sent`). None: no copy is kept, rather than one in a folder chosen at a guess.
+pub fn sent_folder<'a>(folders: &[(&'a str, bool)]) -> Option<&'a str> {
+    let marked = folders.iter().find(|(_, marked)| *marked);
+    let named = || {
+        folders.iter().find(|(name, _)| {
+            let name = name.to_lowercase();
+            let name = name.strip_prefix("inbox.").or_else(|| name.strip_prefix("inbox/")).unwrap_or(&name);
+            SENT.contains(&name)
+        })
+    };
+    marked.or_else(named).map(|(name, _)| *name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn files_what_was_sent_where_the_server_says() {
+        assert_eq!(sent_folder(&[("INBOX", false), ("Sent", false), ("Courrier parti", true)]), Some("Courrier parti"));
+    }
+
+    #[test]
+    fn files_what_was_sent_in_the_folder_named_so() {
+        for name in ["Sent", "INBOX.Sent", "INBOX/Sent", "Sent Messages", "Envoy&AOk-s", "&AMk-l&AOk-ments envoy&AOk-s", "Éléments envoyés"] {
+            assert_eq!(sent_folder(&[("INBOX", false), ("Drafts", false), (name, false)]), Some(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn keeps_no_copy_rather_than_guess_a_folder() {
+        assert_eq!(sent_folder(&[("INBOX", false), ("Drafts", false), ("Clients/Sent", false), ("Unsent", false)]), None);
+        assert_eq!(sent_folder(&[]), None);
+    }
+}

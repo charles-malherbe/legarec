@@ -10,4 +10,5 @@ pub mod readings;
 pub mod signals;
 #[cfg(windows)]
 pub mod toast;
+pub mod updates;
 pub mod wire;

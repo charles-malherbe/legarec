@@ -1,5 +1,5 @@
 import { Bouton, FenetreModale, Progression } from '@legarec/ui';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { native, onNative } from '../native/bridge';
 import css from './UpdateWindow.module.css';
 
@@ -34,6 +34,10 @@ const TEXTS = {
 /** « Une mise à jour est disponible » (mock-up): offered, never installed by itself. */
 export function UpdateWindow() {
   const [step, setStep] = useState<Step>({ name: 'none' });
+  const shown = useRef(false);
+  useEffect(() => {
+    shown.current = step.name !== 'none';
+  }, [step]);
   const look = useCallback(async (asked: boolean) => {
     try {
       const found = await native.checkUpdate();
@@ -46,7 +50,11 @@ export function UpdateWindow() {
   useEffect(() => {
     const first = setTimeout(() => void look(false), FIRST_MS);
     const next = setInterval(() => void look(false), EVERY_MS);
-    const stops = [onNative<string>('do', (action) => void (action === 'update' && look(true))), onNative('outdated', () => void look(true))];
+    const stops = [
+      onNative<string>('do', (action) => void (action === 'update' && look(true))),
+      // The API refuses this version, and says so at each answer: looked for once, not again while the window is open.
+      onNative('outdated', () => void (shown.current || look(true))),
+    ];
     return () => {
       clearTimeout(first);
       clearInterval(next);

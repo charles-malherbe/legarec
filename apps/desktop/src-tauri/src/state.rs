@@ -92,6 +92,8 @@ pub struct Signals {
     pub unread: Unread,
     pub read_at: Option<Instant>,
     pub call: Option<Call>,
+    /// How many times the call changed: a timer closes the call it was started for, never a later one from the same number.
+    pub calls: u64,
     /// A call answered here: its window stays open until its result.
     pub answered: bool,
     /// When 3CX last told of a number, in seconds: the settings of the calls say that it does.
@@ -100,6 +102,14 @@ pub struct Signals {
     pub day: Option<Day>,
     /// Windows is locked, and was told what waits.
     pub away: bool,
+}
+
+impl Signals {
+    /// The call that goes on, or none; what went on before is given back.
+    pub fn turn(&mut self, call: Option<Call>) -> Option<Call> {
+        self.calls += 1;
+        std::mem::replace(&mut self.call, call)
+    }
 }
 
 pub struct App {

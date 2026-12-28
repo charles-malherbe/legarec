@@ -102,9 +102,9 @@ impl<T: Read + Write> Inbox<T> {
     /// Files a message just sent with the others. Gmail does it by itself: `keeps` tells it.
     pub fn file_sent(&mut self, message: &[u8]) -> Result<(), Trouble> {
         let names = self.session.list(Some(""), Some("*")).map_err(|error| trouble(&error))?;
-        let Some(sent) = names.iter().find(|name| name.attributes().contains(&NameAttribute::Sent)).map(|name| name.name().to_owned()) else {
-            return Ok(());
-        };
+        let folders: Vec<_> = names.iter().map(|name| (name.name(), name.attributes().contains(&NameAttribute::Sent))).collect();
+        // Not every provider says which folder it is: then the one named so.
+        let Some(sent) = legarec_core::mailbox::sent_folder(&folders).map(str::to_owned) else { return Ok(()) };
         self.session.append(&sent, message).flag(Flag::Seen).finish().map_err(|error| trouble(&error))?;
         Ok(())
     }

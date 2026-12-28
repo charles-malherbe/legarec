@@ -44,8 +44,11 @@ pub fn run() {
     // Ctrl + Alt + L, ⌥ ⌘ L on a Mac, from any application.
     let search = Shortcut::new(Some(Modifiers::ALT | if cfg!(target_os = "macos") { Modifiers::SUPER } else { Modifiers::CONTROL }), Code::KeyL);
     tauri::Builder::default()
-        // First: a second start only brings the window of the first one back.
-        .plugin(tauri_plugin_single_instance::init(|app, arguments, _| windows::follow(app, link_of(arguments).as_deref().unwrap_or(HOME))))
+        // First: a second start only brings the window of the first one back, on the page it shows; a link is followed.
+        .plugin(tauri_plugin_single_instance::init(|app, arguments, _| match link_of(arguments) {
+            Some(link) => windows::follow(app, &link),
+            None => windows::show_main(app),
+        }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![DISCREET])))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())

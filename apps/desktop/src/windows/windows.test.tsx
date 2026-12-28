@@ -648,6 +648,20 @@ describe('an update', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Redémarrer' }));
     await waitFor(() => expect(commands('install_update')).toHaveLength(1));
   });
+  it('is looked for once when the API refuses this version, however often it says so', async () => {
+    answers.check_update = () => ({ version: '1.1.0' });
+    render(<UpdateWindow />);
+    act(() => say('outdated'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Installer' }));
+    expect(await screen.findByRole('button', { name: 'Redémarrer' })).toBeVisible();
+    act(() => say('outdated'));
+    act(() => say('outdated'));
+    expect(commands('check_update')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
+    act(() => say('outdated'));
+    expect(await screen.findByRole('dialog', { name: 'Une mise à jour est disponible' })).toBeVisible();
+    expect(commands('check_update')).toHaveLength(2);
+  });
   it('says when this copy cannot look for one', async () => {
     answers.check_update = () => Promise.reject('OFF');
     render(<UpdateWindow />);
