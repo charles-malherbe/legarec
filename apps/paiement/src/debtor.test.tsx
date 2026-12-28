@@ -109,6 +109,24 @@ it('asks who signs in, a company being chosen first', async () => {
   await userEvent.click(within(group).getByRole('radio', { name: /Une entreprise/u }));
   expect(await first('SIREN')).toBeVisible();
 });
+it('keeps the page short (28/12/2026): one sentence under the title, one button, the two ways without the code as links', async () => {
+  open();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Accéder à mon dossier' })).toBeVisible();
+  expect(screen.getByText('Avec l’identifiant et le code reçus')).toBeVisible();
+  expect(document.body.textContent).not.toMatch(/Vous les trouvez dans le courrier|Aucun compte à créer|avec votre SIREN|avec votre référence/u);
+  // The two choices carry their name alone.
+  expect(screen.getByRole('radio', { name: 'Une entreprise' })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'Un particulier' })).not.toBeChecked();
+  const form = screen.getByRole('heading', { level: 1 }).closest('form')!;
+  expect(
+    within(form)
+      .getAllByRole('button')
+      .map((button) => button.textContent),
+  ).toEqual(['Accéder à mon dossier', 'Recevoir mon code par SMS']);
+  expect(within(form).getByRole('link', { name: 'Je n’ai pas mon code : payer ou écrire au cabinet' })).toHaveAttribute('href', '/acces-limite');
+  // The telephone number stays in the header and the footer of the page.
+  expect(within(form).queryByRole('link', { name: /01 87 88 02 98/u })).toBeNull();
+});
 it('takes a whole reference pasted into its 9 boxes', async () => {
   open();
   await userEvent.click(await screen.findByRole('radio', { name: /Un particulier/u }));

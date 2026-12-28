@@ -218,15 +218,15 @@
 .panel a:not([class]) {
   color: var(--marine-text);
 }
-/* « Vous êtes » : two cards side by side (one above the other under 420 px), the chosen one marked in marine. */
+/* « Vous êtes » : two choices on one line at every width (28/12/2026), the circle of the radio saying which one is chosen. */
 .who {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
-  gap: var(--sp-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
 }
 .who legend {
   margin-bottom: var(--sp-2);
@@ -236,15 +236,19 @@
   color: var(--text);
 }
 .who label {
-  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  min-height: 64px;
-  padding: var(--sp-3) var(--sp-4);
+  gap: var(--sp-2);
+  min-height: var(--sp-10);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
   background: var(--surface);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--text);
   cursor: pointer;
   transition:
     border-color 120ms ease,
@@ -258,59 +262,16 @@
   background: var(--bleu-pale);
   box-shadow: inset 0 0 0 1px var(--marine);
 }
-/* The radio stays for the keyboard and screen readers; the card shows the choice. */
-.who [role='radio'] {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
 .who label:has([role='radio']:focus-visible) {
   outline: 2px solid var(--marine);
   outline-offset: 2px;
 }
-.whoIcon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-full);
-  color: var(--marine-text);
-  background: var(--surface-2);
-}
-.who label[data-checked] .whoIcon {
-  color: var(--on-primary);
-  background: var(--marine);
-}
-.whoText {
+/* Without the code: the two links under the button, one per line, centred. */
+.noCode {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
   min-width: 0;
-  line-height: 1.35;
-}
-.whoText strong {
-  font-size: var(--fs-base);
-  color: var(--text);
-}
-.whoText span {
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-}
-/* On the pale blue of the chosen card, the hint takes the second text colour: --text-3 is under 4.5:1 there in dark mode. */
-.who label[data-checked] .whoText span {
-  color: var(--text-2);
-}
-.whoCheck {
-  display: none;
-  margin-left: auto;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--r-full);
-  color: var(--on-primary);
-  background: var(--marine);
-}
-.who label[data-checked] .whoCheck {
-  display: grid;
+  text-align: center;
 }
