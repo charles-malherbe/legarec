@@ -19,10 +19,8 @@
 .hero p {
   margin: 0;
 }
-.search {
-  width: 100%;
-  max-width: 560px;
-  text-align: left;
+.sought {
+  padding: var(--sp-3) var(--sp-5);
 }
 .popular {
   min-height: 28px;
@@ -102,12 +100,6 @@
 }
 .category[aria-pressed='true'] {
   outline: 2px solid var(--marine);
-}
-.empty {
-  margin: 0;
-  padding: var(--sp-5);
-  font-size: var(--fs-base);
-  color: var(--text-2);
 }
 .content {
   max-width: 760px;

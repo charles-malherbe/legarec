@@ -1,4 +1,4 @@
-import { AffichageCompact, ListeElements, ElementListe, Badge, Bouton, Carte, Champ, Icone, BoutonLibre } from '@legarec/ui';
+import { AffichageCompact, ListeElements, ElementListe, Badge, Bouton, Carte, FiltreActif, Icone, BoutonLibre } from '@legarec/ui';
 import { use, useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import layout from '@legarec/ui/layout.module.css';
@@ -13,14 +13,10 @@ export function HelpPage() {
   return use(AffichageCompact) ? <HelpWindow /> : <HelpCentre />;
 }
 
+/** No search field here (28/12/2026): the one of the top bar reads the articles too. The frequent searches still filter the list. */
 function HelpCentre() {
   const [query, setQuery] = useState('');
-  // Kept here: « Contactez le support » under an empty search starts the message with what was looked for.
   const [message, setMessage] = useState('');
-  const askSupport = () => {
-    setMessage((typed) => (typed.trim() ? typed : `Je n’ai pas trouvé d’article sur « ${query.trim()} ».\n\n`));
-    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('#contact textarea')?.focus());
-  };
   // The theme is in the address (`/aide?theme=payments`): an article links back to its theme.
   const [params, setParams] = useSearchParams();
   const asked = params.get('theme') ?? '';
@@ -43,17 +39,6 @@ function HelpCentre() {
       <section aria-labelledby="aide-titre" className={css.hero}>
         <h1 id="aide-titre">Comment pouvons-nous vous aider ?</h1>
         <p>Guides, questions fréquentes et support</p>
-        <div className={css.search}>
-          <Champ
-            type="search"
-            size="lg"
-            label="Rechercher dans l’aide"
-            hideLabel
-            placeholder="Ex. : échéancier, mise en demeure, double authentification…"
-            value={query}
-            onChange={setQuery}
-          />
-        </div>
         <div className={css.frequent}>
           <span>Recherches fréquentes :</span>
           {['Échéancier', 'Mise en demeure', 'Double authentification', 'Importer des factures'].map((label) => (
@@ -102,14 +87,10 @@ function HelpCentre() {
             description={`${shown.length} article${shown.length > 1 ? 's' : ''}`}
             padding="none"
           >
-            {shown.length === 0 && (
-              <p className={css.empty}>
-                Aucun article ne correspond.{' '}
-                <a href="#contact" onClick={askSupport}>
-                  Contactez le support
-                </a>
-                , nous vous répondons sous un jour ouvré.
-              </p>
+            {searching && (
+              <div className={css.sought}>
+                <FiltreActif query={query} onClear={() => setQuery('')} />
+              </div>
             )}
             <ListeElements>
               {shown.map((item) => (

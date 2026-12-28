@@ -576,7 +576,7 @@ export const ARTICLES: Article[] = [
           { kind: 'p', text: 'La recherche ne montre que les dossiers auxquels votre rôle donne accès.' },
           {
             kind: 'p',
-            text: 'C’est le seul champ de recherche des listes (28/12/2026) : Débiteurs, Créanciers, Échéanciers, Relances, Appels, E-mails, SMS, Contentieux, Bibliothèque, Courriers envoyés, Facturation, Champs de fusion et les onglets « Activité de l’équipe » et « Collaborateurs » de Rapports n’ont plus le leur. Dans l’application web, leurs onglets et leurs filtres les réduisent ; pour un débiteur précis, ouvrez sa fiche par la recherche : ses factures, ses échanges, ses documents et son échéancier y sont réunis. Dans l’application de bureau, tapez les mots dans la recherche puis choisissez la ligne « Dans cette page » pour filtrer la liste affichée. Les fenêtres où l’on choisit un dossier, l’aide, les Paramètres et le coffre gardent leur champ.',
+            text: 'C’est le seul champ de recherche des listes (28/12/2026) : Débiteurs, Créanciers, Échéanciers, Relances, Appels, E-mails, SMS, Contentieux, Bibliothèque, Courriers envoyés, Facturation, Champs de fusion et les onglets « Activité de l’équipe » et « Collaborateurs » de Rapports n’ont plus le leur. Dans l’application web, leurs onglets et leurs filtres les réduisent ; pour un débiteur précis, ouvrez sa fiche par la recherche : ses factures, ses échanges, ses documents et son échéancier y sont réunis. Dans l’application de bureau, tapez les mots dans la recherche puis choisissez la ligne « Dans cette page » pour filtrer la liste affichée. Les Paramètres, la liste des comptes et l’aide n’ont plus de champ non plus : la recherche du haut trouve un paramètre par son nom et un article par les mots de son texte. Les fenêtres où l’on choisit un dossier et le coffre gardent le leur, car la recherche du haut ne peut pas y répondre.',
           },
         ],
       },
@@ -3447,7 +3447,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« Rechercher un paramètre » trouve un réglage par son nom. Un rôle sans droit de modification voit la section en lecture seule.',
+            text: 'La recherche de la barre du haut (Ctrl K) trouve un réglage par son nom ou sa description : la page n’a plus son propre champ (28/12/2026). Un rôle sans droit de modification voit la section en lecture seule.',
           },
           {
             kind: 'p',

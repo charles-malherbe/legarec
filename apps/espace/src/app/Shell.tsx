@@ -458,11 +458,19 @@ export function Shell() {
   // The articles of the help are only loaded once something is typed.
   const { data: articles = [] } = useQuery({
     queryKey: ['help-titles'],
-    queryFn: async () => (await import('../features/help/articles')).ARTICLES.map(({ slug, title, summary }) => ({ slug, title, summary })),
+    queryFn: async () => {
+      const { ARTICLES, articleText } = await import('../features/help/articles');
+      // Folded once: the texts of the help are long, and each key typed reads them all.
+      return ARTICLES.map((item) => ({ slug: item.slug, title: item.title, summary: item.summary, text: folded(articleText(item)) }));
+    },
     enabled: typed.length > 1,
     staleTime: Infinity,
   });
-  const helpHits = typed.length > 1 ? articles.filter((item) => matchesAll(typed, item.title, item.summary)).slice(0, 3) : [];
+  // The whole text is read since the help lost its own field (28/12/2026): what the title or the summary says comes first.
+  const helpWords = folded(typed).split(/\s+/u).filter(Boolean);
+  const helpFound = typed.length > 1 ? articles.filter((item) => helpWords.every((word) => item.text.includes(word))) : [];
+  const helpNamed = helpFound.filter((item) => matchesAll(typed, item.title, item.summary));
+  const helpHits = [...helpNamed, ...helpFound.filter((item) => !helpNamed.includes(item))].slice(0, 3);
   // Before anything is typed, the last cases opened; then what the API finds.
   const caseHits = typed
     ? debounced
