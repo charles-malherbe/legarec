@@ -40,6 +40,8 @@ export * from './Case';
 export * from './Reglage';
 export * from './NonLus';
 export * from './Onglets';
+export * from './VoletDetail';
+export * from './VoletSections';
 export * from './Carte';
 export * from './Tuile';
 export * from './Alerte';

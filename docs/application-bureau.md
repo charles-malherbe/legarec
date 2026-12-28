@@ -8,7 +8,7 @@
 
 ## Lien avec le serveur
 - Une seule adresse : `https://api.legarec.fr/staff` (`net.rs`). La page ne parle jamais elle-même à l'API : elle demande à la partie native, qui refuse toute autre adresse. La connexion, elle aussi, va droit à l'API : rien ne passe par espace.legarec.fr, dont l'application donne seulement le nom dans l'en-tête `Origin`, que l'API exige de ce portail. La barre d'état écrit donc « api.legarec.fr · connecté » (27/12/2026).
-- **Session** : le cookie de l'API reste dans la partie native, jamais lisible par la page. En mémoire, donc oublié à la fermeture ; avec « Rester connecté », dans le gestionnaire d'identification de Windows ou le trousseau de macOS. Durées et verrouillage de l'application web.
+- **Session** : le cookie de l'API reste dans la partie native, jamais lisible par la page. En mémoire, donc oublié à la fermeture ; avec « Rester connecté », dans le gestionnaire d'identification de Windows ou le trousseau de macOS, et repris à l'ouverture suivante (28/12/2026 : il ne l'était plus depuis la 1.0.5, voir « Contrat »). Durées et verrouillage de l'application web : rouverte après 30 minutes, l'application demande le code à 4 chiffres, ou le mot de passe s'il n'y a pas de code ; après 12 heures, toujours le mot de passe.
 - Chaque requête porte `LegarecDesktop/<version>` : la session s'appelle « Application Legarec · Windows » ou « · macOS » dans Mon compte.
 - **Version minimale** : `DESKTOP_MINIMUM` (`packages/contracts/src/desktop.ts`) ; une version plus ancienne reçoit 426. À augmenter après la mise à disposition de la nouvelle version, jamais avant.
 
@@ -29,7 +29,25 @@
 - Touches sur Windows : Alt + ← et → (page précédente, suivante), Ctrl + W (fermer la fenêtre), Ctrl + , (préférences). Sur Mac, elles sont dans la barre des menus.
 - Edge ne garde ni ne propose ce qui est tapé dans un formulaire.
 - Un fichier est écrit dans Téléchargements, sans remplacer un fichier du même nom, puis « Ouvrir » ou « Afficher dans le dossier » ; « Demander où enregistrer les fichiers » (menu de l'icône) ouvre « Enregistrer sous ». Un lien extérieur s'ouvre dans le navigateur, une adresse de l'espace dans l'application.
-- Tout ce que la page demande au système passe par `apps/desktop/src/native/bridge.ts` : c'est la seule liste des commandes natives.
+- Tout ce que la page demande au système passe par `apps/desktop/src/native/bridge.ts` : c'est la seule liste des commandes natives (avec `transport.ts` pour la requête elle-même).
+
+## Contrat entre l'écran et la partie native (28/12/2026)
+GitHub ouvre l'application sans personne de connecté : rien de ce qui demande une session n'y est essayé, et les tests de l'écran écrivaient eux-mêmes les réponses de la partie native. Un champ lu sous un autre nom (`signed_in` au lieu de `signedIn`) n'était vu par aucun test : depuis la version 1.0.5, une session gardée par « Rester connecté » n'était plus reprise à l'ouverture, et le mot de passe était redemandé à chaque fois. Corrigé, et tenu par trois contrôles :
+- **Un seul fichier d'échantillons**, `apps/desktop/src-tauri/core/wire.json`, écrit par Rust d'après ce que serde envoie vraiment (`core/src/wire.rs`, `mailbox.rs`). Les tests Rust le comparent à ce qu'ils écriraient ; `apps/desktop/src/native/wire.test.ts` le lit avec les schémas de `wire.ts`, qui refusent tout champ inconnu. Les types du pont (`bridge.ts`) viennent de ces schémas.
+- **Changer ce qui est échangé** : modifier la structure dans `core`, lancer `LEGAREC_WIRE=1 cargo test -p legarec-core` (le fichier est réécrit), puis corriger `wire.ts` jusqu'à ce que `wire.test.ts` passe. Une structure dite à l'écran se déclare dans `core`, jamais dans `src-tauri/src`, dont les tests ne tournent nulle part.
+- **Les commandes** : `commands.test.ts` lit les sources Rust. Chaque commande déclarée est inscrite dans `generate_handler!`, appelée par le pont sous le même nom et avec les mêmes arguments, et aucune n'est sans appelant (`toggle_startup`, que seul le menu de l'icône utilisait sans passer par elle, a été retirée). Une nouvelle fonction du pont demande une ligne dans la table `calls` du test.
+- La simulation (`dev/simulation.ts`) répond avec les types du contrat : un nom que Rust n'écrit pas n'y compile plus.
+
+**Lecture abandonnée** : une page quittée avant sa réponse, ou une recherche tapée plus loin, arrête la requête dans la partie native aussi (`x-id`, commande `leave`) : plus rien n'est téléchargé pour personne. Seules les lectures (`GET`) s'abandonnent ; une modification va toujours à son terme et sa réponse est lue.
+
+**Réglages de l'ordinateur** : `preferences.json` est écrit à côté puis mis à sa place, un changement après l'autre. Un ordinateur éteint pendant l'écriture garde les réglages d'avant, jamais un fichier coupé, qui serait lu comme l'absence de tout réglage (identifiant retenu, délai de verrouillage, widget).
+
+**Trois défauts trouvés à la relecture du même jour**, aucun visible sur GitHub puisqu'il faut une session, un second lancement ou un appel :
+- **Mise à jour imposée** (l'API répond 426 quand la version est trop ancienne, à chaque réponse, soit toutes les 5 secondes une fois connecté) : chaque refus faisait chercher la mise à jour de nouveau, et chaque recherche jetait le fichier déjà téléchargé. « Redémarrer », pressé après quelques secondes, n'avait plus rien à installer. Le fichier est maintenant gardé tant que la version trouvée est la même (`core/src/updates.rs`), une installation refusée par le système garde aussi son fichier pour « Réessayer », et la fenêtre ne cherche plus tant qu'elle est ouverte. Sans effet tant que la version minimale reste 1.0.0 (`packages/contracts/src/desktop.ts`) : c'est en la relevant que le défaut aurait bloqué tout le monde.
+- **Second lancement** (icône du bureau ou du menu Démarrer pendant que Legarec tourne dans la zone de notification) : la fenêtre revenait sur le tableau de bord, et un formulaire en cours était perdu. Elle revient maintenant sur la page qu'elle montrait ; seul un lien `legarec://` ou `mailto:` change de page.
+- **Appel dit par le poste** : la fenêtre se ferme seule après 45 secondes. Le minuteur d'un premier appel fermait aussi l'appel suivant du même numéro, arrivé entre-temps. Chaque changement d'appel est compté (`Signals.calls`) : un minuteur ne ferme que l'appel pour lequel il est parti.
+
+**Copie d'un message envoyé** (« Mes messageries ») : quand le serveur ne désigne aucun dossier d'envoi (`\Sent`), la copie n'allait nulle part, sans rien dire. Elle va maintenant dans le dossier nommé comme tel (`sent_folder` dans `core/src/mailbox.rs` : « Sent », « Sent Messages », « Envoyés », « Éléments envoyés »…, sous la boîte de réception aussi), et dans aucun autre : faute d'un tel nom, aucune copie plutôt qu'un dossier choisi au hasard. Non essayé sur de vraies boîtes.
 
 ## Améliorations natives (25/12/2026)
 - **Liens `legarec://`** : `legarec://debiteurs/<identifiant>`, `legarec://relances`, `legarec://rechercher`. N'importe qui peut en écrire un : il ouvre une page et ne fait rien d'autre, sans paramètre (sauf `accuse`), règles dans `core/src/addresses.rs`. Déclarés par l'installateur (`plugins.deep-link` de `tauri.conf.json`), donnés à l'application déjà ouverte ; une page demandée avant la connexion attend dans `App.page`, puis `take_page`.
@@ -104,15 +122,18 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 `copySecret` (`packages/platform`) : dans l'application, un mot de passe ou un jeton copié n'entre ni dans l'historique du presse-papiers (Windows + V) ni dans celui partagé entre appareils, et s'efface après une minute s'il y est encore. Dans un navigateur, la copie reste ordinaire.
 
 ## Documents (26/12/2026)
-- **Tous les documents** : à la taille courante (contenu de 62 à 84 rem), les catégories passent au-dessus et l'aperçu se place à côté de la liste (`html[data-frame]`, `Documents.module.css`) ; l'application web garde l'aperçu dessous. Flèches, Début et Fin dans la liste ; un fichier déposé n'importe où rejoint l'import (`DepotFichiers`, `wholePage`).
-- Le nom du fichier garde sa ligne, les actions du volet précèdent les détails, les catégories s'alignent en cinq colonnes. En cartes, `--tableau-card-indent` (`Tableau.module.css`) aligne ce qui suit le nom sous ses mots.
-- Menu du système au clic droit, double-clic, Ctrl + O et Suppr (`useDocumentActions.ts`) : `NativeHost.menu` (commande `choose`, `menus::choice`) dessine le menu dont un écran donne les lignes et rend celle choisie ; `NativeHost.openFile` enregistre le fichier puis l'ouvre avec le programme de l'ordinateur. Rien de tout cela dans un navigateur.
+- **Tous les documents**, réécrite le 27/12/2026 : trois volets dans la hauteur de la fenêtre (`data-panes="any"`, `Library.module.css`), selon la place de la page et non de l'écran. Catégories (icônes seules sous 58 rem, icônes et noms dès 90 rem), liste (la date a sa colonne dès 44 rem, sinon sous le statut), document choisi (`DocumentPane` : onglets « Aperçu », « Détails », « Historique », boutons en bas). L'import prend la place du document et reste monté une fois ouvert, pour ne perdre ni fichiers ni envoi. L'application web garde sa page (`DocumentDetail`) ; `useSharing.ts` porte le partage et l'envoi pour les deux et pour le clic droit.
+- Le lecteur PDF recalcule la largeur de la page quand son cadre change (`ResizeObserver`) : dessiné encore masqué, il affichait parfois « -5 % ». Sous 23 rem, sa barre garde l'essentiel sur une ligne.
+- Menu du système au clic droit, double-clic, Entrée, Ctrl + O et Suppr (`useDocumentActions.ts`) : `NativeHost.menu` (commande `choose`, `menus::choice`) dessine le menu dont un écran donne les lignes et rend celle choisie ; `NativeHost.openFile` enregistre le fichier puis l'ouvre avec le programme de l'ordinateur. Rien de tout cela dans un navigateur.
 - **Rédiger un courrier** : la barre d'envoi reste au bas des étapes ; `?dossier=<id>` choisit le débiteur, sans jamais le remplacer par un autre s'il manque à la liste. L'aperçu vient de l'API (`POST /documents/compose/preview`, `letterWriter`) : la page même qui devient le PDF, sans le code d'accès ni l'image de la signature. La recherche du destinataire porte sur tous les dossiers (`POST /documents/compose/recipients`). Les deux demandent l'API déployée ; sans elle, l'envoi reste possible.
 
 ## Page « E-mails » et barre du haut (26/12/2026)
 
 - **Chiffres masqués** à l'ouverture ; « Statistiques » les affiche en une bande fine (`statsSize="line"` de `PageHeader`). Rien n'est gardé d'une ouverture à l'autre.
-- Dossiers et liste gardent la largeur dont ils ont besoin (`html[data-frame]`, `Emails.module.css`) : le reste va au message.
+- **Réécrite le 27/12/2026** : trois volets dans la hauteur de la fenêtre (`MailWindow.module.css`), selon la place de la page. `MailColumn` réunit les dossiers du cabinet et « Mes messageries » (`HostContext.OwnMailbox` reçoit `firm`, le chemin du retour) ; icônes seules sous 58 rem. `MessagePane` garde en vue l'objet, le dossier et les actions ; la réponse et le transfert s'écrivent dessous (`ReplyPanel dock`, par un portail React), sur demande (« Répondre », touche R, clic droit).
+- Les flèches montrent chaque message ; il est marqué lu 1,5 s plus tard s'il reste affiché, car cette marque vaut pour tout le cabinet. Dans « Non lus », le message lu reste tant qu'il est à l'écran (application web comprise).
+- **Conversations SMS** (27/12/2026) reprend la même fenêtre : `SmsPane` (`features/sms`). Le numéro est masqué par l'API ; « Appeler » le retrouve parmi les contacts du dossier (`numberOf`), sinon ouvre ces contacts. Un texte commencé reste dans sa conversation (application web comprise).
+- `useMailActions.ts` : archivage partagé avec l'application web, et menu du clic droit.
 - Barre du haut : sous 900 px, la recherche prend la place entre « L. » et la cloche au lieu du milieu ; sous 480 px, sa loupe seule. La fenêtre principale n'est jamais aussi étroite, sauf très fort agrandissement de l'écran.
 
 ## Tête des pages (26/12/2026)
@@ -181,3 +202,13 @@ Une version installée avant la clé ne se met pas à jour seule : chaque poste 
 - Dans l'application (`AffichageCompact`), `data-panes="any"` : le calendrier prend la hauteur de la fenêtre (`fill`), un mois de six semaines compris, et montre autant de relances par jour qu'il en tient ; le reste est dans « + n en plus » et dans le volet. « Planifier » et « Modifier » prennent la place du volet, jamais une fenêtre.
 - Clic droit : `nativeHost().menu`, avec les lignes grisées selon `canAct`, `done` et `ownedBy`. Aucun menu dans un navigateur.
 - Clavier : porté par la section « Calendrier » elle-même, car FullCalendar est redessiné à chaque période et perdrait le focus.
+
+## Sections d'une page (27/12/2026)
+- `VoletSections` (`packages/ui`) : la colonne des sections et leur contenu, chacun avec son défilement (`data-panes="any"`). Prend des groupes d'entrées (`href` pour une page, `onPress` sinon, `notice` pour un point, `count` pour un nombre). Sous 56 rem, les icônes seules, si chaque entrée en a une.
+- Pages : Paramètres du cabinet et Paramètres techniques (`SettingsPage`), Mon compte (`AccountPage`), Centre de notifications (`NotificationsPage`), Aide et articles (`HelpWindow`). Dans l'application web, ces pages ne changent pas. Les éditeurs de modèle, qui ont besoin de toute la largeur, n'ont pas la colonne.
+- Aide : le support, l'état des services, les raccourcis et les nouveautés sont des entrées de la colonne, aux mêmes adresses (`/aide#contact`).
+
+## Listes et fiches (27/12/2026)
+- `VoletDetail` (`packages/ui`) : une liste et ce qui y est choisi, chacun avec son défilement ; sous 56 rem, le volet passe par-dessus la droite de la liste. Pages : Contentieux, Échéanciers (liste et calendrier), Suivi des courriers (`LetterPane`). Il remplace `SidePane`, l'ancien volet du cadre, que seul Contentieux utilisait.
+- Créanciers : un tableau (`CreditorTable`) à la place des cartes de l'application web.
+- Fiches débiteur et créancier : `layout.file` et `layout.filePanes` avec `data-panes="any"`. `CaseSituation` reprend dans le volet ce que l'en-tête de l'application web dit sous le nom.

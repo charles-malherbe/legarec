@@ -9,6 +9,10 @@
   grid-template-rows: auto 1fr;
   gap: var(--sp-2h) var(--sp-3);
 }
+/* Beside the pane of the application, the four stages without a scroll of their own. */
+:global([data-panes]) .board:not([data-single]) {
+  grid-auto-columns: minmax(9rem, 1fr);
+}
 .board[data-single] {
   grid-auto-columns: minmax(0, 420px);
 }

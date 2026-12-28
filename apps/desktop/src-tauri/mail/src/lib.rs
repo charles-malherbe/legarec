@@ -4,77 +4,15 @@
 mod read;
 mod send;
 
-pub use read::{Inbox, Mailbox, Message, Piece, Row};
-pub use send::{Outgoing, check, send};
+pub use legarec_core::mailbox::{Account, Card, Change, Count, Mailbox, Message, Outgoing, Piece, Row, Shown, Signature, Tried, Trouble};
+pub use read::Inbox;
+pub use send::{check, send};
 
-use legarec_core::letters::is_email;
 use native_tls::TlsConnector;
-use serde::{Deserialize, Serialize};
 use std::{
     net::{TcpStream, ToSocketAddrs},
     time::Duration,
 };
-
-/// What went wrong, as the screens say it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum Trouble {
-    /// The server cannot be reached, or its certificate is not good.
-    Unreachable,
-    /// The address or the password is refused.
-    Refused,
-    /// It answered something else than expected.
-    Failed,
-    /// Too large to be read here.
-    TooLarge,
-    /// Not an address, a server nor a message.
-    Invalid,
-}
-
-/// What each server answered: nothing when it takes the account.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
-pub struct Tried {
-    pub imap: Option<Trouble>,
-    pub smtp: Option<Trouble>,
-}
-
-#[derive(Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Account {
-    pub address: String,
-    pub first_name: String,
-    pub last_name: String,
-    pub password: String,
-    pub imap: String,
-    pub smtp: String,
-}
-
-impl Account {
-    /// Who writes, as the correspondents see it: « Camille LAURENT ». Either part may be missing.
-    pub fn name(&self) -> Option<String> {
-        let name = format!("{} {}", self.first_name.trim(), self.last_name.trim()).trim().to_owned();
-        Some(name).filter(|name| !name.is_empty())
-    }
-
-    /// The servers are names, never an address with a port or a path; the rest holds on one line.
-    pub fn is_valid(&self) -> bool {
-        let host = |name: &str| {
-            name.len() <= 253
-                && name.contains('.')
-                && name
-                    .split('.')
-                    .all(|part| !part.is_empty() && !part.starts_with('-') && part.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'))
-        };
-        let line = |text: &str, length: usize| text.chars().count() <= length && !text.contains(char::is_control);
-        is_email(&self.address)
-            && host(&self.imap)
-            && host(&self.smtp)
-            && line(&self.first_name, 60)
-            && line(&self.last_name, 60)
-            && line(&self.password, 256)
-            && !self.password.is_empty()
-    }
-}
 
 const PATIENCE: Duration = Duration::from_secs(20);
 

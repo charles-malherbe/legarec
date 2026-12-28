@@ -2,8 +2,8 @@
 //! in this application only. The computer speaks to the provider directly: nothing goes through the API of Legarec, and
 //! nothing but the accounts is kept, by the vault of the system. Closed with the session.
 use crate::{
-    card::{self, Card},
-    commands::{Saved, store},
+    card,
+    commands::store,
     notices::{self, OWN_EMAILS},
     state::{App, lock},
     vault, windows,
@@ -12,9 +12,9 @@ use legarec_core::{
     files::safe_name,
     notices::{Kind, Notice},
     signals::{Mail, Unread},
+    wire::Saved,
 };
-use legarec_mail::{Account, Inbox, Mailbox, Message, Outgoing, Secure, Tried, Trouble, open, send, try_out};
-use serde::{Deserialize, Serialize};
+use legarec_mail::{Account, Card, Change, Count, Inbox, Mailbox, Message, Outgoing, Secure, Shown, Signature, Tried, Trouble, open, send, try_out};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 /// Whose mailbox is open, which one, and the line to its server, kept between two questions.
@@ -32,62 +32,17 @@ pub struct Watched {
     refused: bool,
 }
 
-/// What the screens know of the account: never its password.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Shown {
-    address: String,
-    first_name: String,
-    last_name: String,
-    imap: String,
-    smtp: String,
-    #[serde(flatten)]
-    signature: Signature,
-    card: Option<Card>,
+/// What a person signs the messages of a mailbox with is set beside its account in the vault, under a name of its own:
+/// the one of Windows takes 1 280 characters a name.
+fn signature_name(entry: &str) -> String {
+    format!("{entry}:signature")
 }
-
-/// What a person signs the messages of a mailbox with, set beside its account in the vault, under a name of its own: the
-/// one of Windows takes 1 280 characters a name.
-#[derive(Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Signature {
-    signature: String,
-    /// In the answers too, above the message answered.
-    sign_replies: bool,
+fn signature_of(entry: &str) -> Signature {
+    vault::text(&signature_name(entry)).and_then(|kept| serde_json::from_str(&kept).ok()).unwrap_or_default()
 }
-
-/// `SIGNATURE` of the screens.
-const SIGNATURE: usize = 800;
-
-impl Signature {
-    fn name(entry: &str) -> String {
-        format!("{entry}:signature")
-    }
-    fn of(entry: &str) -> Self {
-        vault::text(&Self::name(entry)).and_then(|kept| serde_json::from_str(&kept).ok()).unwrap_or_default()
-    }
-    fn is_valid(&self) -> bool {
-        self.signature.encode_utf16().count() <= SIGNATURE && !self.signature.contains(|letter: char| letter.is_control() && letter != '\n')
-    }
-    fn keep(&self, entry: &str) -> bool {
-        let text = if self.signature.is_empty() { None } else { serde_json::to_string(self).ok() };
-        vault::keep(&Self::name(entry), text.as_deref())
-    }
-}
-
-/// The settings of a mailbox, as the screen gives them: no password, the one kept stays.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Change {
-    first_name: String,
-    last_name: String,
-    imap: String,
-    smtp: String,
-    password: Option<String>,
-    #[serde(flatten)]
-    signature: Signature,
-    /// The signature with colours, whose words are those of `signature`; none, a plain one.
-    card: Option<Card>,
+fn keep_signature(entry: &str, signature: &Signature) -> bool {
+    let text = if signature.signature.is_empty() { None } else { serde_json::to_string(signature).ok() };
+    vault::keep(&signature_name(entry), text.as_deref())
 }
 
 /// How many mailboxes one person may add (`MOST` of the screens): the vault takes a short text under each name, not a list.
@@ -175,8 +130,8 @@ pub async fn mail_accounts(owner: String) -> Vec<Shown> {
         last_name: account.last_name,
         imap: account.imap,
         smtp: account.smtp,
-        signature: Signature::of(&entry),
-        card: Card::of(&entry),
+        signature: signature_of(&entry),
+        card: card::of(&entry),
     };
     accounts(&owner).map(shown).collect()
 }
@@ -239,7 +194,7 @@ pub async fn mail_change(app: AppHandle, owner: String, address: String, change:
             return Ok(tried);
         }
         let text = serde_json::to_string(&account).map_err(|_| Trouble::Failed)?;
-        let signed = signature.keep(&entry) && card::keep(&entry, card.as_ref());
+        let signed = keep_signature(&entry, &signature) && card::keep(&entry, card.as_ref());
         if !signed || !vault::keep(&entry, Some(&text)) {
             return Err(Trouble::Failed);
         }
@@ -257,15 +212,9 @@ pub async fn mail_remove(app: AppHandle, owner: String, address: String) -> bool
     hang_up(taken(&app, &owner, &address).into_iter().collect());
     lock(&app.state::<App>().watched).remove(&address);
     accounts(&owner).find(|(_, account)| account.address == address).is_some_and(|(entry, _)| {
-        let unsigned = vault::keep(&Signature::name(&entry), None) && card::keep(&entry, None);
+        let unsigned = vault::keep(&signature_name(&entry), None) && card::keep(&entry, None);
         unsigned && vault::keep(&entry, None)
     })
-}
-
-#[derive(Serialize)]
-pub struct Count {
-    address: String,
-    unread: u32,
 }
 
 /// The messages not read of each mailbox that answers, asked by the main window from time to time. Those that came are told

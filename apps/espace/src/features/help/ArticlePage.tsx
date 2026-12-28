@@ -1,10 +1,11 @@
-import { Bouton, Carte, EtatListe, Icone, PageHeader, BoutonLibre } from '@legarec/ui';
-import { Fragment, useState, type ReactNode } from 'react';
+import { AffichageCompact, Bouton, Carte, EtatListe, Icone, PageHeader, BoutonLibre } from '@legarec/ui';
+import { Fragment, use, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import layout from '@legarec/ui/layout.module.css';
 import { soonAt } from '../../app/features';
 import { ARTICLES, categoryLabel, readingTime, type Article, type Block } from './articles';
 import css from './Help.module.css';
+import { HelpWindow } from './HelpWindow';
 
 /** French signs stay with their word: no « alone at the end of a line, no » nor « : » at the start of the next one. */
 const bound = (text: string) => text.replace(/« /gu, '«\u00a0').replace(/ (?=[»:;?!])/gu, '\u00a0');
@@ -34,6 +35,7 @@ export function RichText({ text: written }: { text: string }) {
 }
 
 export function ArticlePage() {
+  const compact = use(AffichageCompact);
   const { slug } = useParams();
   const navigate = useNavigate();
   const article = ARTICLES.find((item) => item.slug === slug);
@@ -54,10 +56,19 @@ export function ArticlePage() {
       </>
     );
   // A new key per article: the vote and the open questions do not follow to the next one.
-  return <ArticleView key={article.slug} article={article} />;
+  const view = <ArticleView key={article.slug} article={article} />;
+  // In the application the themes stay beside it; a key per article too, so that the search leaves with it.
+  return compact ? (
+    <HelpWindow key={article.slug} article={article}>
+      {view}
+    </HelpWindow>
+  ) : (
+    view
+  );
 }
 
 function ArticleView({ article }: { article: Article }) {
+  const compact = use(AffichageCompact);
   const [vote, setVote] = useState<'yes' | 'no' | null>(null);
   const theme = ARTICLES.filter((item) => item.category === article.category && item.slug !== article.slug);
   const related = article.related.flatMap((slug) => ARTICLES.find((item) => item.slug === slug) ?? []);
@@ -65,15 +76,18 @@ function ArticleView({ article }: { article: Article }) {
     <div className={layout.columns}>
       <article className={`${layout.wide} ${css.content}`} aria-labelledby="article-titre">
         <header className={layout.stack}>
-          <nav aria-label="Fil de l’aide" className={css.trail}>
-            <Link className={layout.link} to="/aide">
-              Centre d’aide
-            </Link>
-            <span aria-hidden>›</span>
-            <Link className={layout.link} to={`/aide?theme=${article.category}`}>
-              {categoryLabel(article.category)}
-            </Link>
-          </nav>
+          {/* The column beside the article already says its theme. */}
+          {!compact && (
+            <nav aria-label="Fil de l’aide" className={css.trail}>
+              <Link className={layout.link} to="/aide">
+                Centre d’aide
+              </Link>
+              <span aria-hidden>›</span>
+              <Link className={layout.link} to={`/aide?theme=${article.category}`}>
+                {categoryLabel(article.category)}
+              </Link>
+            </nav>
+          )}
           <h1 id="article-titre">{article.title}</h1>
           <p>{article.summary}</p>
           <div className={css.meta}>

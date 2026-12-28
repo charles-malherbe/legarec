@@ -4,7 +4,10 @@ use crate::{
     state::{App, lock},
     windows,
 };
-use serde::Serialize;
+use legarec_core::{
+    updates::kept,
+    wire::{Found, Progress},
+};
 use tauri::{
     AppHandle, Emitter, Manager,
     window::{ProgressBarState, ProgressBarStatus},
@@ -13,16 +16,6 @@ use tauri_plugin_updater::UpdaterExt;
 
 const KEY: &str = include_str!("../update-key.pub");
 const LATEST: &str = "https://github.com/charles-malherbe/legarec/releases/download/bureau/latest.json";
-
-#[derive(Serialize)]
-pub struct Found {
-    version: String,
-}
-#[derive(Clone, Copy, Serialize)]
-struct Progress {
-    received: usize,
-    total: Option<u64>,
-}
 
 type Outcome<T> = Result<T, &'static str>;
 
@@ -36,7 +29,11 @@ pub async fn check_update(app: AppHandle) -> Outcome<Option<Found>> {
     let updater = app.updater_builder().pubkey(KEY.trim()).endpoints(vec![address]).and_then(|builder| builder.build()).map_err(|_| "FAILED")?;
     let found = updater.check().await.map_err(|_| "FAILED")?;
     let version = found.as_ref().map(|update| Found { version: update.version.clone() });
-    *lock(&app.state::<App>().update) = found.map(|update| (update, None));
+    let state = app.state::<App>();
+    let mut held = lock(&state.update);
+    // Looked for again while one waits (every few seconds once the API refuses this version): what was downloaded stays.
+    let file = held.take().and_then(|(update, file)| kept(&update.version, file, version.as_ref().map(|found| found.version.as_str())));
+    *held = found.map(|update| (update, file));
     Ok(version)
 }
 
@@ -74,6 +71,10 @@ fn on_the_icon(app: &AppHandle, percent: Option<u64>) {
 #[tauri::command]
 pub fn install_update(app: AppHandle) -> Outcome<()> {
     let Some((update, Some(file))) = lock(&app.state::<App>().update).take() else { return Err("FAILED") };
-    update.install(file).map_err(|_| "FAILED")?;
+    if update.install(&file).is_err() {
+        // Refused by the system, or by whoever was asked: « Réessayer » installs the same file.
+        *lock(&app.state::<App>().update) = Some((update, Some(file)));
+        return Err("FAILED");
+    }
     app.restart()
 }

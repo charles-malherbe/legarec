@@ -11,6 +11,7 @@ use crate::{
 use legarec_core::{
     notices::{Kind, Moment, Notice, Way},
     signals::{Call, Day, Incoming, Mail, Shell, Source, badge},
+    wire::Told,
 };
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, image::Image};
@@ -76,7 +77,7 @@ fn ring(app: &AppHandle, call: Option<Call>) {
         if signals.answered || told || signals.call == call {
             return;
         }
-        std::mem::replace(&mut signals.call, call.clone())
+        signals.turn(call.clone())
     };
     match call {
         Some(call) if !quiet => {
@@ -93,16 +94,6 @@ fn ring(app: &AppHandle, call: Option<Call>) {
             }
         }
     }
-}
-
-/// What came of a number told by the extension.
-#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Told {
-    Case,
-    Unknown,
-    /// Signed out, locked, a role without calls, or an API that does not know the question yet.
-    Refused,
 }
 
 /// The number that rings on the extension: 3CX starts Legarec with it (docs/application-bureau.md). Its case is asked to the
@@ -128,13 +119,15 @@ pub async fn told(app: &AppHandle, number: &str) -> Told {
         received(app, &call);
     } else if !lock(&state.signals).call.as_ref().is_some_and(|now| known && now.case_id == call.case_id) {
         ring(app, Some(call.clone()));
+        let rang = lock(&state.signals).calls;
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(RINGS_FOR).await;
             let left = {
                 let state = app.state::<App>();
                 let signals = lock(&state.signals);
-                !signals.answered && signals.call.as_ref() == Some(&call)
+                // The same call, not the next one from the same number.
+                !signals.answered && signals.calls == rang && signals.call.as_ref() == Some(&call)
             };
             if left {
                 over(&app);
@@ -167,7 +160,7 @@ pub fn placed(app: &AppHandle, call: Call) {
             return;
         }
         signals.answered = true;
-        signals.call = Some(call.clone());
+        signals.turn(Some(call.clone()));
     }
     let _ = app.emit("call", Some(call));
     windows::show_call(app);
@@ -179,7 +172,7 @@ pub fn over(app: &AppHandle) {
         let state = app.state::<App>();
         let mut signals = lock(&state.signals);
         signals.answered = false;
-        signals.call = None;
+        signals.turn(None);
     }
     let _ = app.emit("call", None::<Call>);
     windows::hide(app, windows::CALL);
@@ -250,7 +243,7 @@ pub fn close(app: &AppHandle, ended: bool) {
         let mut signals = lock(&state.signals);
         signals.unread.forget();
         signals.read_at = None;
-        signals.call = None;
+        signals.turn(None);
         signals.answered = false;
         if ended {
             signals.day = None;

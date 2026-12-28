@@ -1,12 +1,14 @@
 import { companyName, emailText, fullName, type EmailThread, type MessageTemplate, caseLabel } from '@legarec/contracts';
 import { Alerte, Bouton, Case, Champ, ChampChoix, EditeurTexte, Icone, useConfirm, useToast } from '@legarec/ui';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ApiError } from '../../app/api';
 import { isContactCap, PlafondAtteint } from '../../app/contactCap';
 import { useChange } from '../../app/data';
 import css from './Emails.module.css';
 import { PORTAL_TEXT, QUOTA_WARNING, type ReplyKeeper, type Sender } from './mailbox';
 import { MessageSignature } from './MessageSignature';
+import panes from './MailWindow.module.css';
 import { Address } from './parts';
 import { RECAP, withRecap } from './recap';
 import { refusalText } from './refusals';
@@ -21,6 +23,8 @@ interface ReplyPanelProps {
   onDraftAsked: () => void;
   /** Keeps the answer being written while another message is read. */
   replies: ReplyKeeper;
+  /** The desktop application (27/12/2026): the answer is written there, under the message, once `open`. Else after the text. */
+  dock?: { place: HTMLElement | null; open: boolean; onClose: () => void };
 }
 
 /** The label of « Brouillon IA », from asked to inserted. */
@@ -34,7 +38,7 @@ function draftLabel(ai: NonNullable<EmailThread['ai']>, drafted: boolean, drafti
  * The answers already sent (a failed one tried again), then the answer being written: from the professional mailbox of
  * the author (OVH), or in the space of the debtor for a message written with the access code. Confirmed with a summary.
  */
-export function ReplyPanel({ mail, sender, templates, drafting, onDraftAsked, replies }: ReplyPanelProps) {
+export function ReplyPanel({ mail, sender, templates, drafting, onDraftAsked, replies, dock }: ReplyPanelProps) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
@@ -83,6 +87,7 @@ export function ReplyPanel({ mail, sender, templates, drafting, onDraftAsked, re
     setTemplate('');
     setStatement(false);
     setDrafted(false);
+    dock?.onClose();
     toast({ message: capOverride ? 'Réponse envoyée, en dérogation au plafond de contacts.' : 'Réponse envoyée.' });
   };
   const send = (text: string) =>
@@ -159,6 +164,91 @@ export function ReplyPanel({ mail, sender, templates, drafting, onDraftAsked, re
       });
   };
 
+  const composer = (
+    // The answer, apart from the message read: a line above it and its own title.
+    <section aria-labelledby="reponse-titre" className={css.composer} onKeyDownCapture={sendWithKeys(!!reply.trim() && !quotaReached, () => send(reply))}>
+      <div className={css.composerHead}>
+        <h3 id="reponse-titre" className={css.composerTitle}>
+          Répondre à {mail.from}
+          {/* The space stays out of the span: kept in the name read by a screen reader. */}
+          {!inSpace && (
+            <>
+              {' '}
+              <span className={css.composerFrom}>
+                · de{' '}
+                <strong>
+                  <Address value={emailText(sender.address)} />
+                </strong>
+              </span>
+            </>
+          )}
+        </h3>
+        {mail.ai && (
+          <Bouton
+            variant="ai"
+            size="sm"
+            icon="sparkle"
+            label={draftLabel(mail.ai, drafted, drafting)}
+            disabled={mail.ai.draft ? drafted : drafting || !mail.ai.draftable}
+            onPress={insertDraft}
+          />
+        )}
+        {dock && <Bouton variant="ghost" size="sm" iconOnly icon="chevron-down" label="Réduire la réponse" onPress={dock.onClose} />}
+      </div>
+      <div className={dock && panes.template}>
+        <ChampChoix
+          label="Modèle"
+          value={template}
+          options={[
+            { value: '', label: 'Aucun (message libre)' },
+            ...templates.map((item) => ({ value: item.id, label: item.name })),
+            ...(recapOffered ? [{ value: RECAP.id, label: RECAP.name }] : []),
+          ]}
+          onChange={pickTemplate}
+        />
+      </div>
+      {inSpace ? (
+        // The portal of payment shows a plain text: no marks there.
+        <Champ label="Votre réponse" type="textarea" rows={6} maxLength={PORTAL_TEXT} value={reply} onChange={setReply} />
+      ) : (
+        <div className={dock && panes.editor}>
+          <EditeurTexte label="Votre réponse" value={reply} onChange={setReply} end={<MessageSignature />} />
+        </div>
+      )}
+      {capped !== null && (
+        <PlafondAtteint
+          what="Cet e-mail"
+          details={[{ k: 'Destinataire', v: emailText(mail.email) }, ...(caseText ? [{ k: 'Dossier', v: caseText }] : [])]}
+          onOverride={(reason) => post(capped, reason)}
+          onDismiss={() => setCapped(null)}
+        />
+      )}
+      {drafted && (
+        // In the violet of the assistant, with its sparkle, as the mockup.
+        <span role="status" className={css.aiNote}>
+          <Icone icon="sparkle" size={14} />
+          <span>Brouillon proposé par l’IA : relisez et complétez avant d’envoyer. Les mentions obligatoires sont ajoutées par le modèle.</span>
+        </span>
+      )}
+      {!inSpace && quotaLeft <= QUOTA_WARNING && (
+        <Alerte
+          tone={quotaReached ? 'danger' : 'warning'}
+          compact
+          text={
+            quotaReached
+              ? `Quota OVH atteint pour ${emailText(sender.address)} (${sender.hourlyQuota} e-mails par heure). Réessayez dans l’heure ; le message est conservé.`
+              : `Encore ${quotaLeft} envois possibles cette heure depuis votre boîte.`
+          }
+        />
+      )}
+      {refusal && <Alerte tone="danger" compact title="Réponse non envoyée" text={refusal} />}
+      {/* « Envoyer » stays at the end of the line, even under the box once the line is too short. */}
+      <div className={css.composerFoot}>
+        {statementOffered && <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />}
+        <Bouton label="Envoyer" icon="send" disabled={!reply.trim() || quotaReached} onPress={() => send(reply)} />
+      </div>
+    </section>
+  );
   return (
     <>
       {mail.replies.map((item) => (
@@ -173,86 +263,7 @@ export function ReplyPanel({ mail, sender, templates, drafting, onDraftAsked, re
       ))}
       {!canAct && <Alerte tone="info" compact icon="lock" text="Lecture seule : ce dossier est suivi par un autre collaborateur." />}
       {unreachable && <Alerte tone="info" compact text="Aucune adresse e-mail laissée : rien ne peut être répondu d’ici." />}
-      {canAct && !unreachable && mail.category !== 'BOUNCE' && (
-        // The answer, apart from the message read: a line above it and its own title.
-        <section aria-labelledby="reponse-titre" className={css.composer} onKeyDownCapture={sendWithKeys(!!reply.trim() && !quotaReached, () => send(reply))}>
-          <div className={css.composerHead}>
-            <h3 id="reponse-titre" className={css.composerTitle}>
-              Répondre à {mail.from}
-              {/* The space stays out of the span: kept in the name read by a screen reader. */}
-              {!inSpace && (
-                <>
-                  {' '}
-                  <span className={css.composerFrom}>
-                    · de{' '}
-                    <strong>
-                      <Address value={emailText(sender.address)} />
-                    </strong>
-                  </span>
-                </>
-              )}
-            </h3>
-            {mail.ai && (
-              <Bouton
-                variant="ai"
-                size="sm"
-                icon="sparkle"
-                label={draftLabel(mail.ai, drafted, drafting)}
-                disabled={mail.ai.draft ? drafted : drafting || !mail.ai.draftable}
-                onPress={insertDraft}
-              />
-            )}
-          </div>
-          <ChampChoix
-            label="Modèle"
-            value={template}
-            options={[
-              { value: '', label: 'Aucun (message libre)' },
-              ...templates.map((item) => ({ value: item.id, label: item.name })),
-              ...(recapOffered ? [{ value: RECAP.id, label: RECAP.name }] : []),
-            ]}
-            onChange={pickTemplate}
-          />
-          {inSpace ? (
-            // The portal of payment shows a plain text: no marks there.
-            <Champ label="Votre réponse" type="textarea" rows={6} maxLength={PORTAL_TEXT} value={reply} onChange={setReply} />
-          ) : (
-            <EditeurTexte label="Votre réponse" value={reply} onChange={setReply} end={<MessageSignature />} />
-          )}
-          {capped !== null && (
-            <PlafondAtteint
-              what="Cet e-mail"
-              details={[{ k: 'Destinataire', v: emailText(mail.email) }, ...(caseText ? [{ k: 'Dossier', v: caseText }] : [])]}
-              onOverride={(reason) => post(capped, reason)}
-              onDismiss={() => setCapped(null)}
-            />
-          )}
-          {drafted && (
-            // In the violet of the assistant, with its sparkle, as the mockup.
-            <span role="status" className={css.aiNote}>
-              <Icone icon="sparkle" size={14} />
-              <span>Brouillon proposé par l’IA : relisez et complétez avant d’envoyer. Les mentions obligatoires sont ajoutées par le modèle.</span>
-            </span>
-          )}
-          {!inSpace && quotaLeft <= QUOTA_WARNING && (
-            <Alerte
-              tone={quotaReached ? 'danger' : 'warning'}
-              compact
-              text={
-                quotaReached
-                  ? `Quota OVH atteint pour ${emailText(sender.address)} (${sender.hourlyQuota} e-mails par heure). Réessayez dans l’heure ; le message est conservé.`
-                  : `Encore ${quotaLeft} envois possibles cette heure depuis votre boîte.`
-              }
-            />
-          )}
-          {refusal && <Alerte tone="danger" compact title="Réponse non envoyée" text={refusal} />}
-          {/* « Envoyer » stays at the end of the line, even under the box once the line is too short. */}
-          <div className={css.composerFoot}>
-            {statementOffered && <Case label="Joindre le relevé de compte" checked={statement} onToggle={setStatement} />}
-            <Bouton label="Envoyer" icon="send" disabled={!reply.trim() || quotaReached} onPress={() => send(reply)} />
-          </div>
-        </section>
-      )}
+      {canAct && !unreachable && mail.category !== 'BOUNCE' && (!dock ? composer : dock.open && dock.place && createPortal(composer, dock.place))}
     </>
   );
 }

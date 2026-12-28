@@ -2,8 +2,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  max-width: 40rem;
   padding: var(--sp-5);
+  overflow-y: auto;
+}
+.add > * {
+  max-width: 38rem;
 }
 .add :is(h2, p) {
   margin: 0;
@@ -26,18 +29,10 @@
   align-content: start;
   gap: var(--sp-4);
 }
-.panes {
-  display: grid;
-  grid-template-columns: minmax(16rem, 23rem) minmax(0, 1fr);
-  overflow: hidden;
-}
 .list,
 .reader {
   min-height: 0;
   overflow-y: auto;
-}
-.list {
-  border-right: 1px solid var(--border);
 }
 .list ul,
 .pieces {
@@ -151,12 +146,6 @@
 }
 .reader p {
   margin: 0;
-}
-.blank {
-  display: grid;
-  place-items: center;
-  padding: var(--sp-5);
-  color: var(--text-2);
 }
 .pieces {
   display: flex;

@@ -1,0 +1,481 @@
+{
+  "about": [
+    {
+      "identifier": "camille.laurent",
+      "mac": false,
+      "preferences": {
+        "doNotDisturb": false,
+        "lockAfter": 15,
+        "lockFigures": true,
+        "locksWithComputer": true,
+        "notices": {
+          "details": true,
+          "later": 10,
+          "sound": true,
+          "ways": {
+            "CALL": "centre",
+            "EMAIL": "off",
+            "PAYMENT": "banner"
+          }
+        },
+        "quietUntil": 1798000000,
+        "startup": true,
+        "widget": true,
+        "widgetAmounts": false,
+        "widgetOnTop": false
+      },
+      "signedIn": true,
+      "version": "1.0.10"
+    },
+    {
+      "identifier": null,
+      "mac": true,
+      "preferences": {
+        "doNotDisturb": false,
+        "lockAfter": 15,
+        "lockFigures": true,
+        "locksWithComputer": true,
+        "notices": {
+          "details": true,
+          "later": 10,
+          "sound": true,
+          "ways": {
+            "CALL": "centre",
+            "EMAIL": "off",
+            "PAYMENT": "banner"
+          }
+        },
+        "quietUntil": null,
+        "startup": true,
+        "widget": true,
+        "widgetAmounts": false,
+        "widgetOnTop": false
+      },
+      "signedIn": false,
+      "version": "1.0.10"
+    }
+  ],
+  "call": [
+    {
+      "caseId": "c-1042",
+      "company": "Bâtiplus SARL",
+      "creditor": "Atelier Dupré",
+      "last": "Relance du 12/12/2026",
+      "name": "Hélène Martin",
+      "phone": "01 02 03 04 05",
+      "reference": "LG-2026-1042",
+      "siret": "12345678900012",
+      "source": "pbx"
+    },
+    {
+      "caseId": "c-1042",
+      "company": "Bâtiplus SARL",
+      "creditor": "Atelier Dupré",
+      "last": "Relance du 12/12/2026",
+      "name": "Hélène Martin",
+      "phone": "01 02 03 04 05",
+      "reference": "LG-2026-1042",
+      "siret": null,
+      "source": "extension"
+    },
+    {
+      "caseId": "c-1042",
+      "company": "Bâtiplus SARL",
+      "creditor": "Atelier Dupré",
+      "last": "Relance du 12/12/2026",
+      "name": "Hélène Martin",
+      "phone": "01 02 03 04 05",
+      "reference": "LG-2026-1042",
+      "siret": null,
+      "source": "placed"
+    }
+  ],
+  "choices": [
+    {
+      "details": true,
+      "later": 10,
+      "sound": true,
+      "ways": {
+        "CALL": "centre"
+      }
+    },
+    {
+      "details": true,
+      "later": 10,
+      "sound": true,
+      "ways": {
+        "CALL": "centre",
+        "EMAIL": "off",
+        "PAYMENT": "banner"
+      }
+    }
+  ],
+  "entry": [
+    {
+      "id": "open",
+      "label": "Ouvrir",
+      "off": false
+    },
+    {
+      "id": "",
+      "label": "",
+      "off": false
+    }
+  ],
+  "found": [
+    {
+      "version": "1.0.11"
+    }
+  ],
+  "goal": [
+    {
+      "letter": null,
+      "page": "/relances"
+    },
+    {
+      "letter": {
+        "subject": "Dossier",
+        "text": "Bonjour,",
+        "to": "contact@exemple.fr"
+      },
+      "page": "/e-mails"
+    }
+  ],
+  "head": [
+    {
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "status": 200
+    }
+  ],
+  "lockedDay": [
+    {
+      "at": 1798000000,
+      "callQueue": 24,
+      "litigationUrgent": 1,
+      "remindersToday": 7,
+      "unreadEmails": 3,
+      "unreadSms": 0
+    }
+  ],
+  "mailAccount": [
+    {
+      "address": "camille.laurent@exemple.fr",
+      "card": {
+        "accent": "#C9A227",
+        "extension": "12",
+        "main": "#002B74",
+        "phone": "01 87 88 02 98",
+        "postal": "20 avenue de Ségur, 75007 Paris",
+        "role": "Gestionnaire de créances",
+        "siren": "123456789"
+      },
+      "firstName": "Camille",
+      "imap": "imap.exemple.fr",
+      "lastName": "LAURENT",
+      "signReplies": true,
+      "signature": "Camille Laurent\n06 00 00 00 00",
+      "smtp": "smtp.exemple.fr"
+    },
+    {
+      "address": "camille.laurent@exemple.fr",
+      "card": null,
+      "firstName": "Camille",
+      "imap": "imap.exemple.fr",
+      "lastName": "LAURENT",
+      "signReplies": true,
+      "signature": "Camille Laurent\n06 00 00 00 00",
+      "smtp": "smtp.exemple.fr"
+    }
+  ],
+  "mailChange": [
+    {
+      "card": {
+        "accent": "#C9A227",
+        "extension": "12",
+        "main": "#002B74",
+        "phone": "01 87 88 02 98",
+        "postal": "20 avenue de Ségur, 75007 Paris",
+        "role": "Gestionnaire de créances",
+        "siren": ""
+      },
+      "firstName": "Camille",
+      "imap": "imap.exemple.fr",
+      "lastName": "LAURENT",
+      "password": "un autre",
+      "signReplies": true,
+      "signature": "Camille Laurent\n06 00 00 00 00",
+      "smtp": "smtp.exemple.fr"
+    },
+    {
+      "card": null,
+      "firstName": "Camille",
+      "imap": "imap.exemple.fr",
+      "lastName": "LAURENT",
+      "password": null,
+      "signReplies": true,
+      "signature": "Camille Laurent\n06 00 00 00 00",
+      "smtp": "smtp.exemple.fr"
+    }
+  ],
+  "mailCount": [
+    {
+      "address": "camille.laurent@exemple.fr",
+      "unread": 2
+    }
+  ],
+  "mailLogin": [
+    {
+      "address": "camille.laurent@exemple.fr",
+      "firstName": "Camille",
+      "imap": "imap.exemple.fr",
+      "lastName": "LAURENT",
+      "password": "un mot de passe",
+      "smtp": "smtp.exemple.fr"
+    }
+  ],
+  "mailMessage": [
+    {
+      "address": "helene@exemple.fr",
+      "date": 1798000000,
+      "from": "Hélène Martin",
+      "messageId": "x@exemple.fr",
+      "pieces": [
+        {
+          "name": "plan.pdf",
+          "size": 184000
+        }
+      ],
+      "replyTo": "helene@exemple.fr",
+      "subject": "Dimanche midi",
+      "text": "Bonjour Camille,",
+      "to": "camille.laurent@exemple.fr",
+      "uid": 42
+    },
+    {
+      "address": "helene@exemple.fr",
+      "date": null,
+      "from": "Hélène Martin",
+      "messageId": null,
+      "pieces": [
+        {
+          "name": "plan.pdf",
+          "size": 184000
+        }
+      ],
+      "replyTo": "helene@exemple.fr",
+      "subject": "Dimanche midi",
+      "text": "Bonjour Camille,",
+      "to": "camille.laurent@exemple.fr",
+      "uid": 42
+    }
+  ],
+  "mailOutgoing": [
+    {
+      "html": "<p>Entendu.</p>",
+      "inReplyTo": "x@exemple.fr",
+      "subject": "Re: Dimanche midi",
+      "text": "Entendu.",
+      "to": "helene@exemple.fr"
+    },
+    {
+      "html": null,
+      "inReplyTo": null,
+      "subject": "Re: Dimanche midi",
+      "text": "Entendu.",
+      "to": "helene@exemple.fr"
+    }
+  ],
+  "mailPage": [
+    {
+      "rows": [
+        {
+          "address": "helene@exemple.fr",
+          "date": 1798000000,
+          "from": "Hélène Martin",
+          "subject": "Dimanche midi",
+          "uid": 42,
+          "unread": true
+        },
+        {
+          "address": "helene@exemple.fr",
+          "date": null,
+          "from": "Hélène Martin",
+          "subject": "Dimanche midi",
+          "uid": 42,
+          "unread": false
+        }
+      ],
+      "total": 42
+    }
+  ],
+  "notice": [
+    {
+      "body": "Bâtiplus SARL · 1 250.00 €",
+      "id": "n-1",
+      "kind": "PAYMENT",
+      "page": "/paiements",
+      "reads": [
+        "n-1"
+      ],
+      "title": "Paiement reçu"
+    },
+    {
+      "body": "Bâtiplus SARL · 1 250.00 €",
+      "id": "n-1",
+      "kind": "MESSAGE",
+      "page": "/paiements",
+      "reads": [
+        "n-1"
+      ],
+      "title": "Paiement reçu"
+    },
+    {
+      "body": "Bâtiplus SARL · 1 250.00 €",
+      "id": "n-1",
+      "kind": "DEADLINE",
+      "page": "/paiements",
+      "reads": [
+        "n-1"
+      ],
+      "title": "Paiement reçu"
+    },
+    {
+      "body": "Bâtiplus SARL · 1 250.00 €",
+      "id": "n-1",
+      "kind": "CREDITOR",
+      "page": "/paiements",
+      "reads": [
+        "n-1"
+      ],
+      "title": "Paiement reçu"
+    },
+    {
+      "body": "Bâtiplus SARL · 1 250.00 €",
+      "id": "n-1",
+      "kind": "EMAIL",
+      "page": "/paiements",
+      "reads": [
+        "n-1"
+      ],
+      "title": "Paiement reçu"
+    },
+    {
+      "body": "Bâtiplus SARL · 1 250.00 €",
+      "id": "n-1",
+      "kind": "OWN_EMAIL",
+      "page": "/paiements",
+      "reads": [
+        "n-1"
+      ],
+      "title": "Paiement reçu"
+    },
+    {
+      "body": "Bâtiplus SARL · 1 250.00 €",
+      "id": "n-1",
+      "kind": "CALL",
+      "page": "/paiements",
+      "reads": [
+        "n-1"
+      ],
+      "title": "Paiement reçu"
+    },
+    {
+      "body": "Bâtiplus SARL · 1 250.00 €",
+      "id": "n-1",
+      "kind": "SYSTEM",
+      "page": "/paiements",
+      "reads": [
+        "n-1"
+      ],
+      "title": "Paiement reçu"
+    },
+    {
+      "body": "Bâtiplus SARL · 1 250.00 €",
+      "id": "n-1",
+      "kind": "SYSTEM",
+      "page": null,
+      "reads": [
+        "n-1"
+      ],
+      "title": "Paiement reçu"
+    }
+  ],
+  "phone": [
+    {
+      "handler": "3CX",
+      "program": "C:\\Users\\Accueil\\AppData\\Local\\Legarec\\Legarec.exe",
+      "toldAt": 1798000000
+    },
+    {
+      "handler": null,
+      "program": null,
+      "toldAt": null
+    }
+  ],
+  "preferences": [
+    {
+      "doNotDisturb": false,
+      "lockAfter": 15,
+      "lockFigures": true,
+      "locksWithComputer": true,
+      "notices": {
+        "details": true,
+        "later": 10,
+        "sound": true,
+        "ways": {
+          "CALL": "centre",
+          "EMAIL": "off",
+          "PAYMENT": "banner"
+        }
+      },
+      "quietUntil": 1798000000,
+      "startup": true,
+      "widget": true,
+      "widgetAmounts": false,
+      "widgetOnTop": false
+    }
+  ],
+  "progress": [
+    {
+      "received": 1024,
+      "total": 4096
+    },
+    {
+      "received": 1024,
+      "total": null
+    }
+  ],
+  "saved": [
+    {
+      "downloads": true,
+      "id": 0
+    }
+  ],
+  "told": [
+    "case",
+    "unknown",
+    "refused"
+  ],
+  "tried": [
+    {
+      "imap": null,
+      "smtp": null
+    },
+    {
+      "imap": "REFUSED",
+      "smtp": "UNREACHABLE"
+    }
+  ],
+  "trouble": [
+    "UNREACHABLE",
+    "REFUSED",
+    "FAILED",
+    "TOO_LARGE",
+    "INVALID"
+  ]
+}

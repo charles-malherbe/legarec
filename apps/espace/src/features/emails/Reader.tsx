@@ -1,17 +1,16 @@
 import { companyName, EMAIL_CATEGORIES, emailText, formatCents, fullName, type EmailThread, type MessageTemplate, caseLabel } from '@legarec/contracts';
-import { Alerte, Avatar, Badge, Bouton, Icone, TexteIdentifiants, useToast } from '@legarec/ui';
+import { Alerte, Avatar, Badge, Bouton, Icone, TexteIdentifiants } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useChange } from '../../app/data';
 import { soonAt } from '../../app/features';
 import { AiAnalysis } from './AiAnalysis';
 import css from './Emails.module.css';
 import { ForwardMessage } from './ForwardMessage';
 import { TONE, type ReplyKeeper, type Sender } from './mailbox';
 import { Address } from './parts';
-import { refusalText } from './refusals';
 import { ReplyPanel } from './ReplyPanel';
+import { useArchive } from './useMailActions';
 
 /** The id of the subject of the message read: names the pane, and takes the focus when the pane replaces the list. */
 export const SUBJECT_ID = 'mail-sujet';
@@ -29,26 +28,10 @@ interface ReaderProps {
 
 /** The message read: its actions, sender, linked case, text, attachment, analysis, then the answers. */
 export function Reader({ mail, sender, templates, drafting, onDraftAsked, onBack, replies }: ReaderProps) {
-  const change = useChange();
-  const toast = useToast();
+  const archive = useArchive();
   const [forwarding, setForwarding] = useState(false);
   const portal = mail.source === 'DEBTOR_PORTAL';
   const canAct = mail.canAct !== false;
-  const archive = async (archived: boolean) => {
-    try {
-      await change(`/emails/${mail.id}/archive`, { method: 'PUT', body: { archived } });
-    } catch (error) {
-      toast({
-        tone: 'danger',
-        message: refusalText(error) ?? (archived ? 'Le message n’a pas été archivé. Réessayez.' : 'Le message n’a pas été remis dans la boîte. Réessayez.'),
-      });
-      return;
-    }
-    toast({
-      message: archived ? 'Message archivé.' : 'Message remis dans la boîte.',
-      undo: () => void change(`/emails/${mail.id}/archive`, { method: 'PUT', body: { archived: !archived } }),
-    });
-  };
   return (
     <article aria-labelledby={SUBJECT_ID} className={`${layout.card} ${css.readerPane}`}>
       <div className={css.readerBar}>
@@ -59,9 +42,7 @@ export function Reader({ mail, sender, templates, drafting, onDraftAsked, onBack
         <span className={css.readerActions}>
           {/* The space of the debtor keeps its messages with the case: neither forwarded nor archived from here. */}
           {canAct && !portal && <Bouton variant="secondary" size="sm" label="Transférer" disabled={forwarding} onPress={() => setForwarding(true)} />}
-          {canAct && !portal && (
-            <Bouton variant="secondary" size="sm" label={mail.archived ? 'Désarchiver' : 'Archiver'} onPress={() => void archive(!mail.archived)} />
-          )}
+          {canAct && !portal && <Bouton variant="secondary" size="sm" label={mail.archived ? 'Désarchiver' : 'Archiver'} onPress={() => void archive(mail)} />}
         </span>
         <Bouton
           variant="secondary"

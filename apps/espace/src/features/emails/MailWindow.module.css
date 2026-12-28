@@ -1,0 +1,304 @@
+/*
+ * E-mails in the desktop application (27/12/2026): the mailboxes and their folders, the list and the message fill the window,
+ * each with its own scroll. In rem, on the room the page has: a larger text also needs more of it.
+ */
+.window {
+  container: window / size;
+}
+.panes {
+  display: grid;
+  grid-template-columns: 13rem 22.5rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--sp-3);
+  height: 100%;
+}
+.panes[data-wide] {
+  grid-template-columns: 13rem minmax(0, 1fr);
+}
+.panes > * {
+  min-width: 0;
+  min-height: 0;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-2);
+  overflow-y: auto;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.groupTitle {
+  padding: var(--sp-1) var(--sp-2);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.group:last-child:not(:first-child, [role='group']) {
+  margin-top: auto;
+}
+.place {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 2rem;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.place > svg {
+  flex: none;
+}
+.place:hover {
+  background: var(--surface-3);
+}
+/* The folder open, as in « Tous les documents ». */
+.place[aria-current] {
+  background: var(--surface-3);
+  color: var(--text);
+  box-shadow: inset 3px 0 0 var(--marine-text);
+}
+.placeName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.placeCount {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* The other folders: drafts and automatic reminders. */
+.wide {
+  overflow-y: auto;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.list > ul {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+.list ul button {
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--sp-2);
+}
+/* The message: what names it and what is done with it stay in sight. */
+.pane {
+  container: message / size;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+}
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+.subject {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.subject:focus:not(:focus-visible) {
+  outline: none;
+}
+.actions {
+  display: flex;
+  flex: none;
+  gap: var(--sp-2);
+}
+.from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.from > :last-child {
+  margin-left: auto;
+}
+.case {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-4);
+  padding: var(--sp-1h) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+.caseName {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1) var(--sp-3);
+}
+/* A target of 24 px, in the same height of line. */
+.subject a,
+.caseName a {
+  display: inline-block;
+  margin-block: -4px;
+  padding-block: 4px;
+}
+.read {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-height: 6rem;
+  padding: var(--sp-4);
+  overflow-y: auto;
+  user-select: text;
+}
+.read > * {
+  flex: none;
+  max-width: 52rem;
+}
+/* The answer under the message, never in its place: it takes what it needs, to two thirds of the pane. */
+.dock {
+  flex: 0 1 auto;
+  max-height: 70%;
+  padding: var(--sp-2) var(--sp-4) 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--border-strong);
+  background: var(--surface);
+  --editor-max: clamp(6rem, 70cqb - 16rem, 26rem);
+}
+.dock[hidden] {
+  display: none;
+}
+.dock > section {
+  gap: var(--sp-2);
+  padding: 0 0 var(--sp-3);
+  border: 0;
+}
+.dock > section > :first-child {
+  flex-wrap: nowrap;
+}
+.dock > section > :first-child > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+/* « Envoyer » in sight, whatever the length of the answer. */
+.dock > section > :last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-bottom: calc(-1 * var(--sp-3));
+  padding-block: var(--sp-2);
+  background: var(--surface);
+}
+/* One line for the template; the title of the answer already names the editor. */
+.template > * {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-3);
+}
+.editor [id$='-label'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.dock [role='textbox'][aria-multiline='true'] {
+  min-height: 4rem;
+}
+/* A small window: the answer first, the message still in sight above it. */
+@container message (max-height: 28rem) {
+  .read {
+    min-height: 3.5rem;
+  }
+  .dock {
+    max-height: 100%;
+  }
+  .head:has(~ .dock:not([hidden])) .case {
+    display: none;
+  }
+}
+@container message (max-width: 40rem) {
+  .actions kbd {
+    display: none;
+  }
+}
+/* Nothing chosen: said in the middle of the pane. */
+.blank {
+  display: grid;
+  place-items: center;
+  padding: var(--sp-5);
+  color: var(--text-2);
+}
+@container window (min-width: 90rem) {
+  .panes {
+    grid-template-columns: 15rem 27rem minmax(0, 1fr);
+  }
+  .panes[data-wide] {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+}
+@container window (max-width: 58rem) {
+  .panes {
+    grid-template-columns: 3.25rem minmax(15rem, 18rem) minmax(0, 1fr);
+  }
+  .panes[data-wide] {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+  }
+  .place {
+    justify-content: center;
+  }
+  .placeName,
+  .placeCount,
+  .groupTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .place > :not(svg, .placeName, .placeCount) {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}

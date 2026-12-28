@@ -1,0 +1,226 @@
+/*
+ * « Tous les documents » in the desktop application (27/12/2026): the folders, the list and the document chosen fill the
+ * window, each with its own scroll. In rem, on the room the page has: a larger text also needs more of it.
+ */
+.library {
+  container: window / size;
+}
+.panes {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr) clamp(19rem, 28cqi, 38rem);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--sp-3);
+  height: 100%;
+}
+.panes[data-alone] {
+  grid-template-columns: 14rem minmax(0, 1fr);
+}
+.folders {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: var(--sp-2);
+  overflow-y: auto;
+}
+.folders > button {
+  flex: none;
+  min-height: 2rem;
+  padding: 0 var(--sp-2);
+}
+.folders > button > :nth-child(2) {
+  flex: 1 1 auto;
+}
+.folders > button > svg {
+  display: none;
+  flex: none;
+}
+.folders > button:hover {
+  background: var(--surface-3);
+}
+/* The folder open, as the page open in the menu: seen at once, without its title. */
+.folders > button[aria-pressed='true'] {
+  background: var(--surface-3);
+  color: var(--text);
+  box-shadow: inset 3px 0 0 var(--marine-text);
+}
+.folders > button:last-child:not(:only-child) {
+  margin-top: auto;
+}
+/* Their icons where the names still hold on one line beside them. */
+@container window (min-width: 90rem) {
+  .panes {
+    grid-template-columns: 16rem minmax(0, 1fr) clamp(19rem, 30cqi, 38rem);
+  }
+  .panes[data-alone] {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+  .folders > button > svg {
+    display: block;
+  }
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  container: rows / inline-size;
+  --tableau-gutter: var(--sp-3);
+}
+/* The table scrolls under its head, down to the pages at the foot of the list. */
+.rows > * {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+}
+.rows [data-table-scroll] {
+  height: 100%;
+  max-height: none;
+}
+/* The date has its column where the list has the room; else it stands under the status. */
+@container rows (min-width: 44rem) {
+  .rows .shortDate {
+    display: none;
+  }
+}
+@container rows (max-width: 43.99rem) {
+  .rows .step,
+  .rows :is(th, td):nth-last-child(2) {
+    display: none;
+  }
+}
+/* In a small window, the names first: the buttons of a file are at the foot of its pane and in the right click. */
+@container rows (max-width: 32rem) {
+  .rows :is(th, td):last-child {
+    display: none;
+  }
+}
+.trash {
+  min-height: 0;
+  overflow-y: auto;
+}
+.beside {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.beside[hidden] {
+  display: none;
+}
+.import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  height: 100%;
+  padding: var(--sp-3);
+  overflow-y: auto;
+}
+.importHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.title {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.pane > [role='tablist'] {
+  flex: none;
+  padding-inline: var(--sp-3);
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2h) var(--sp-3) var(--sp-1);
+}
+.name {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* A target of 24 px, in the same height of line. */
+.debtor a {
+  display: inline-block;
+  margin-block: -5px;
+  padding-block: 5px;
+}
+.kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-2);
+}
+.body {
+  flex: 1 1 auto;
+  min-height: 7rem;
+  padding: var(--sp-3);
+  overflow-y: auto;
+}
+.body[data-view='preview'] {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-2);
+}
+.body[data-view='preview'] > * {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+}
+.foot {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  gap: var(--sp-2);
+  max-height: 60%;
+  padding: var(--sp-2h) var(--sp-3);
+  border-top: 1px solid var(--border);
+  overflow-y: auto;
+}
+.why {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+/* A small window, or a larger text: the folders by their icons alone, their names on hover and for a screen reader. */
+@container window (max-width: 58rem) {
+  .panes,
+  .panes[data-alone] {
+    grid-template-columns: 3.25rem minmax(0, 1fr) 17rem;
+  }
+  .panes[data-alone] {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+  }
+  .folders > button {
+    justify-content: center;
+  }
+  .folders > button > svg {
+    display: block;
+  }
+  .folders > button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

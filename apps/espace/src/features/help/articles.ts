@@ -362,6 +362,9 @@ export const ARTICLES: Article[] = [
               'Dans le menu de gauche, la page ouverte est sur fond bleu marine : son nom n’est pas répété au-dessus. Menu réduit, c’est son icône ; rubrique repliée, c’est le nom de la rubrique.',
               'Les filtres, la recherche et les boutons sont réunis dans une barre, qui reste en haut quand vous faites défiler la page.',
               'Le nombre de dossiers ou de factures et l’heure de la dernière synchronisation se lisent tout en bas de la fenêtre.',
+              'Dans [Échéanciers](/echeanciers), [Contentieux](/contentieux) et [Suivi des courriers](/documents/courriers), cliquez sur une ligne ou une carte : son détail et ses actions s’ouvrent dans un volet, à côté de la liste. La croix ou la touche Échap le ferme. [Créanciers](/creanciers) est un tableau : cliquez sur le titre d’une colonne pour trier.',
+              'Dans la fiche d’un débiteur ou d’un créancier, le nom, les boutons et les onglets restent en vue. Pour un débiteur, la carte « Où en est le dossier » garde la prochaine action, les relances et les scores à côté de chaque onglet.',
+              'Dans [Paramètres](/parametres), [Mon compte](/compte), les [notifications](/notifications) et l’aide, une colonne garde toutes les sections à côté de la page : un clic suffit pour passer de l’une à l’autre. Le champ en haut de la colonne cherche un paramètre ou un article ; un point orange signale un réglage à compléter. Dans une petite fenêtre, il ne reste que les icônes.',
             ],
           },
         ],
@@ -410,10 +413,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Dans [E-mails](/e-mails), ouvrez l’onglet « Mes messageries », saisissez votre adresse et son mot de passe, puis cliquez sur « Ajouter ma boîte ». Cet onglet n’existe que dans l’application.',
+              'Dans [E-mails](/e-mails), cliquez sur « Mes messageries », en bas de la colonne de gauche, saisissez votre adresse et son mot de passe, puis cliquez sur « Ajouter ma boîte ». « Messagerie du cabinet », en haut de cette colonne, revient à la boîte partagée. « Mes messageries » n’existe que dans l’application.',
               '« Tester la connexion » essaie la réception (IMAP) et l’envoi (SMTP), et dit lequel est refusé ou ne répond pas. Rien n’est enregistré ni envoyé. « Ajouter ma boîte » refait ce test : la boîte n’est ajoutée que si les deux réussissent. Le même bouton se trouve dans « Réglages de la boîte ».',
               'Une pastille montre les messages non lus de chaque adresse, relevés toutes les deux minutes. Une notification annonce les nouveaux, sans dire qui écrit.',
-              '« Ajouter une boîte » en ajoute d’autres, huit au plus. Un onglet par adresse choisit celle à lire ; en écrivant, « De » choisit celle qui envoie.',
+              '« Ajouter une boîte », dans la colonne de gauche, en ajoute d’autres, huit au plus. Un clic sur une adresse de cette colonne ouvre sa boîte ; en écrivant, « De » choisit celle qui envoie.',
               '« Réglages de la boîte » règle, pour chaque adresse, votre nom et votre prénom (tels que vos correspondants les voient), la signature et les serveurs. La signature se place sous vos nouveaux messages ; cochez « Ajouter aussi la signature aux réponses » pour l’avoir partout. Vous pouvez toujours la modifier avant l’envoi.',
               'Dans ces réglages, « Créer ma signature » ouvre une page où composer votre signature : nom, prénom, fonction, téléphone, poste, adresse et deux couleurs. La fonction se choisit dans une liste ; « Autre… » permet de l’écrire. Une adresse @legarec.fr a le modèle de Legarec, le même que vos e-mails envoyés depuis l’espace, dont les couleurs ne changent pas. Pour une autre adresse, tapez un SIREN : « Chercher dans le répertoire Sirene », puis « Reprendre cette adresse », remplit l’adresse postale ; cochez « Afficher le SIREN dans la signature » pour l’écrire dessous. L’aperçu, à côté des champs, montre ce que vos correspondants verront. Chez eux, un clic sur le téléphone ou l’adresse e-mail l’ouvre. Si vous modifiez cette signature dans un message, il part en texte simple, sans couleurs.',
               'Votre mot de passe a changé chez votre fournisseur ? Saisissez-le dans « Réglages de la boîte », sous « Nouveau mot de passe ».',
@@ -449,7 +452,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Dans le menu, une pastille bleue compte les messages non lus à côté de « E-mails » (messagerie du cabinet) et de « Conversations SMS ». Menu réduit, elle reste sur l’icône, et le nom affiché au survol dit le nombre ; quand un groupe du menu est refermé, son titre porte le total de ce qui attend dedans. Au-delà de 99, elle affiche « 99+ », et elle disparaît quand tout est lu. « Mes messageries » a la sienne dans leur onglet.',
+              'Dans le menu, une pastille bleue compte les messages non lus à côté de « E-mails » (messagerie du cabinet) et de « Conversations SMS ». Menu réduit, elle reste sur l’icône, et le nom affiché au survol dit le nombre ; quand un groupe du menu est refermé, son titre porte le total de ce qui attend dedans. Au-delà de 99, elle affiche « 99+ », et elle disparaît quand tout est lu. « Mes messageries » a la sienne dans la colonne de gauche de la page E-mails.',
+              'La page [E-mails](/e-mails) montre trois volets : les dossiers, la liste et le message choisi. « Répondre », ou la touche R, ouvre votre réponse sous le message, qui reste lisible ; « Réduire la réponse » la referme sans rien perdre. Les flèches haut et bas montrent chaque message au passage ; il n’est marqué comme lu, pour tout le cabinet, que si vous vous y arrêtez.',
+              'Un clic droit sur un message propose « Répondre », « Transférer », « Archiver » et « Voir le dossier du débiteur ».',
+              'La page [Conversations SMS](/sms) fonctionne de la même façon : la liste, puis la conversation avec le montant dû et le retard. « Appeler » compose le numéro qui a écrit ; « Proposer un échéancier » s’ouvre sur ce dossier ; « Réponse rapide » remplit votre SMS. Ctrl et Entrée envoient, après confirmation.',
               'Une notification annonce les nouveaux e-mails de la messagerie du cabinet, sans montrer qui écrit. Cliquez dessus pour ouvrir [E-mails](/e-mails).',
               'Pour écrire : clic droit sur l’icône de Legarec dans la barre des tâches ou le Dock, puis « Écrire un e-mail ». Une adresse tapée dans la recherche rapide, ou sélectionnée puis cliquée à droite, ouvre aussi un nouveau message.',
               'Legarec peut s’ouvrir quand vous cliquez sur une adresse e-mail dans une autre application. Windows : Paramètres › Applications › Applications par défaut, puis Legarec. Mac : Mail › Réglages › Général, « Logiciel de courrier par défaut ». Le message est prêt, et ne part que si vous l’envoyez.',
@@ -2280,7 +2286,7 @@ export const ARTICLES: Article[] = [
               'Dans la liste, chaque message montre l’expéditeur et l’heure, l’objet en entier (un montant ou une référence n’est jamais coupé), le début du texte, puis l’étiquette et le créancier ; un message non lu est en gras, avec un point. Le message ouvert s’affiche à droite, et la liste reste visible pendant que vous lisez un long message. Sur un écran étroit ou avec un grand texte, le message ouvert prend la place de la liste : « Retour à la liste », en haut du message, y revient sur le message lu. Le message montre son dossier lié, sa pièce jointe, son analyse IA, puis la réponse, sous « Répondre à … », qui rappelle l’adresse d’où elle part.',
               'La recherche interroge toute la messagerie pendant que vous tapez, dès deux caractères, au-delà des 200 conversations affichées : objet, texte de tous les messages, expéditeur, pièces jointes, débiteur, créancier, SIRET, SIREN ou montant. Plusieurs mots se cherchent ensemble, dans n’importe quel ordre. Seuls les messages que votre rôle peut lire sont trouvés.',
               '« Statistiques », en haut de la page, affiche les chiffres de la boîte (non lus, à traiter, délai de réponse moyen, envoyés automatiquement), et les masque de nouveau. Ils sont masqués à chaque ouverture de la page, pour laisser la place aux messages.',
-              'Au clavier, dans la liste, les flèches haut et bas passent d’un message à l’autre, Début et Fin vont au premier et au dernier ; Entrée ouvre le message.',
+              'Au clavier, dans la liste, les flèches haut et bas passent d’un message à l’autre, Début et Fin vont au premier et au dernier ; Entrée ouvre le message. Dans « Non lus », le message que vous lisez reste dans la liste jusqu’à ce que vous en choisissiez un autre.',
               'Si un onglet ou une étiquette ne laisse aucun message dans le dossier, la liste affiche « Aucun e-mail avec ces filtres » : « Effacer les filtres » revient à « Tous » et à toutes les étiquettes.',
               'Si la boîte ne peut pas être lue, la liste affiche « Chargement impossible » avec « Réessayer » ; aucun chiffre ni compteur n’est montré en attendant.',
             ],
@@ -2353,7 +2359,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['sms-de-relance', 'assistant-ia'],
-    updated: '26/12/2026',
+    updated: '27/12/2026',
   },
   {
     slug: 'sms-de-relance',
@@ -2370,9 +2376,9 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Conversations SMS](/sms), choisissez une conversation ou cliquez sur « Nouveau ».',
+              'Ouvrez [Conversations SMS](/sms), choisissez une conversation ou cliquez sur « Nouveau » (dans l’application de bureau, écrivez sous la conversation, ou tapez R). Le texte commencé reste dans sa conversation si vous en ouvrez une autre.',
               'Rédigez « Votre SMS », ou partez d’une réponse rapide. « Ajouter le lien de l’espace paiement » ajoute à la fin l’adresse du portail de paiement (paiement.legarec.fr), où le débiteur s’identifie avec son code. Une valeur entre crochets, comme [DATE], doit être remplacée : le SMS part tel qu’il est écrit, et « Envoyer » reste grisé tant qu’elle y est.',
-              '« Envoyer », ou « Programmer » pour plus tard. « Envoi groupé » vise plusieurs débiteurs.',
+              '« Envoyer », ou « Programmer » pour plus tard (application web, bientôt). « Envoi groupé » vise plusieurs débiteurs.',
             ],
           },
           {
@@ -2551,7 +2557,8 @@ export const ARTICLES: Article[] = [
               '« Supprimer », au bout de chaque ligne et dans le détail d’un document (et dans les actions groupées du Directeur), met le document à la corbeille : réservé au Directeur sur ses dossiers, au Responsable du recouvrement et au Développeur. Après confirmation, le document disparaît des listes, du dossier et des espaces créancier et débiteur ; « Annuler » le remet aussitôt. Une preuve reste toujours : courrier ou LRAR envoyé, accusé de réception, original avec code, quittance, échéancier, pièce d’un message ou d’une réponse au créancier, document comptable ; un document partagé au créancier ou visible du débiteur aussi, et un fichier en cours d’analyse attend son résultat. Le détail dit alors pourquoi.',
               '« Corbeille », sous les catégories : les documents mis à la corbeille sur les dossiers où vous agissez, avec qui les y a mis, quand, et le jour où ils seront effacés. « Restaurer » remet un document à sa place, pendant 30 jours ; ensuite il est effacé définitivement, la nuit, avec son fichier. L’historique du dossier et le journal d’audit notent chaque mise à la corbeille et chaque restauration.',
               'Un dossier préparé pour le créancier avant le 21/12/2026 (« dossier-creancier-… » ; cette préparation a été retirée de la fiche) indique dans son détail le nombre de commentaires internes inclus ; il se partage au créancier, mais ne s’envoie jamais au débiteur.',
-              'Dans l’application pour ordinateur, un double-clic sur un document, « Ouvrir » dans son détail ou Ctrl + O l’ouvre avec le programme de l’ordinateur (Word, lecteur de PDF) ; une copie est enregistrée dans Téléchargements. Un clic droit propose « Ouvrir », « Télécharger », « Voir le dossier du débiteur » et « Supprimer » ; la touche Suppr demande aussi la suppression, avec la même confirmation.',
+              'Dans l’application pour ordinateur, la fenêtre se partage en trois volets fixes : les catégories, la liste et le document choisi. Dans ce dernier, « Aperçu », « Détails » et « Historique » se suivent en onglets, et l’onglet ouvert reste le même d’un document au suivant ; les boutons restent en bas. « Volet d’aperçu », dans la barre, le masque pour donner toute la place à la liste. « Importer », ou des fichiers glissés sur la fenêtre, ouvrent l’import à la place du document ; « Fermer » y revient, sans perdre les fichiers déjà choisis.',
+              'Toujours dans l’application, un double-clic sur un document, Entrée, Ctrl + O ou « Ouvrir » l’ouvrent avec le programme de l’ordinateur (Word, lecteur de PDF) ; une copie est enregistrée dans Téléchargements. Un clic droit propose « Ouvrir », « Télécharger », « Voir le dossier du débiteur » et, quand ils sont possibles, « Partager au créancier », « Envoyer » et « Supprimer » ; la touche Suppr demande aussi la suppression, avec la même confirmation. Le Directeur coche plusieurs documents avec Ctrl + clic, une suite avec Maj + clic, toute la page avec Ctrl + A ; Échap décoche tout.',
               '« Nouveau » ouvre [Rédiger un courrier](/documents/rediger).',
             ],
           },
@@ -2598,7 +2605,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '26/12/2026',
+    updated: '27/12/2026',
   },
   {
     slug: 'modeles-de-documents',

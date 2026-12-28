@@ -30,6 +30,7 @@ import {
   ChampMotDePasse,
   ChampChoix,
   ChampTelephone,
+  AffichageCompact,
   CodesSecours,
   EtatListe,
   OFFLINE,
@@ -44,6 +45,7 @@ import {
   useToast,
   BoutonRadio,
   GroupeRadio,
+  VoletSections,
 } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { use, useState } from 'react';
@@ -70,6 +72,15 @@ const TABS = [
   ['preferences', 'Préférences'],
   ['kit', 'Kit média'],
 ] as const;
+const TAB_ICONS = {
+  profil: 'user',
+  activite: 'clock',
+  securite: 'shield',
+  coffre: 'key',
+  notifications: 'bell',
+  preferences: 'sliders',
+  kit: 'image',
+} as const;
 /** In the address, each section goes by its id: `/compte?onglet=securite`. */
 const SLUGS = {
   profil: 'profil',
@@ -110,25 +121,40 @@ export function AccountPage() {
   const [asked, setTab] = useTabParam(SLUGS, 'profil');
   const tabs = TABS;
   const tab = tabs.some(([id]) => id === asked) ? asked : 'profil';
+  const compact = use(AffichageCompact);
+  const body = !data ? (
+    <Carte padding="none">
+      <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
+    </Carte>
+  ) : (
+    <>
+      {tab === 'profil' && <Profile data={data} />}
+      {tab === 'activite' && <MemberActivity path="/account/activity" />}
+      {tab === 'securite' && <Security data={data} />}
+      {tab === 'coffre' && <PersonalVault />}
+      {tab === 'notifications' && <Notifications data={data} />}
+      {tab === 'preferences' && <Preferences />}
+      {tab === 'kit' && <MediaKit />}
+    </>
+  );
+  if (compact)
+    return (
+      <>
+        <PageHeader title="Mon compte" description={`${personName(user.firstName, user.lastName)} · ${ROLE_LABELS[user.role]}`} titled />
+        <VoletSections
+          label="Sections du compte"
+          shown={tab}
+          groups={[{ items: tabs.map(([id, label]) => ({ label, icon: TAB_ICONS[id], current: id === tab, onPress: () => setTab(id) })) }]}
+        >
+          {body}
+        </VoletSections>
+      </>
+    );
   return (
     <>
       <PageHeader title="Mon compte" description={`${personName(user.firstName, user.lastName)} · ${ROLE_LABELS[user.role]}`} />
       <Onglets variant="underline" label="Sections du compte" items={tabs.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
-      {!data ? (
-        <Carte padding="none">
-          <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-        </Carte>
-      ) : (
-        <>
-          {tab === 'profil' && <Profile data={data} />}
-          {tab === 'activite' && <MemberActivity path="/account/activity" />}
-          {tab === 'securite' && <Security data={data} />}
-          {tab === 'coffre' && <PersonalVault />}
-          {tab === 'notifications' && <Notifications data={data} />}
-          {tab === 'preferences' && <Preferences />}
-          {tab === 'kit' && <MediaKit />}
-        </>
-      )}
+      {body}
     </>
   );
 }

@@ -17,6 +17,7 @@ import { counted, eachOf, isBigGroup, namesOf } from '../../shared/groupAction';
 import { TexteSuivi } from '../../shared/TexteSuivi';
 import { CATEGORY_TONE, saveDocument } from './documentFiles';
 import css from './Documents.module.css';
+import library from './Library.module.css';
 import { isWaiting, useDocumentActions } from './useDocumentActions';
 import { useTrash } from './useTrash';
 
@@ -31,6 +32,8 @@ interface Props {
   onPick: (id: string) => void;
   /** The arrows, Home and End go from one document to the next, its preview following (26/12/2026); the focus stays in the list. */
   onBrowse?: (id: string) => void;
+  /** A pane of the window (27/12/2026): the debtor under the name of the file, one row per document whatever the width. */
+  pane?: boolean;
   /** The Director's checkboxes (06/12/2026). */
   selection?: { selected: string[]; onChange: (ids: string[]) => void };
 }
@@ -91,7 +94,7 @@ function TrashButton({ item }: { item: DocumentItem }) {
 }
 
 /** The documents of the page, as a table or as tiles: picking one shows it in the detail. */
-export function DocumentList({ items, view, state, current, onPick, onBrowse, selection, inCase }: Props) {
+export function DocumentList({ items, view, state, current, onPick, onBrowse, selection, inCase, pane }: Props) {
   const { open, menu, remove } = useDocumentActions();
   /** The document of the line, of the tile or of its button. */
   const under = (target: EventTarget) => {
@@ -99,6 +102,35 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
     const button = element.closest('[data-document]') ?? element.closest('tr')?.querySelector('[data-document]');
     return items.find((item) => item.id === button?.getAttribute('data-document'));
   };
+  /** From the document shown to this one, added to those checked. */
+  const reach = (to: DocumentItem) => {
+    if (!selection) return;
+    const [a, b] = [items.findIndex((item) => item.id === current?.id), items.indexOf(to)].sort((x, y) => x - y) as [number, number];
+    selection.onChange([...new Set([...selection.selected, ...items.slice(Math.max(a, 0), b + 1).map((item) => item.id)])]);
+  };
+  // Ctrl, Cmd or Maj on a row checks it, as in the Explorer and the Finder: for whoever has the checkboxes.
+  const checks =
+    pane && selection
+      ? {
+          onMouseDown: (event: MouseEvent) => {
+            if (event.shiftKey) event.preventDefault();
+          },
+          onClickCapture: (event: MouseEvent) => {
+            const several = event.ctrlKey || event.metaKey;
+            const item =
+              (several || event.shiftKey) && !(event.target as Element).closest('a, input, label, button:not([data-document])')
+                ? under(event.target)
+                : undefined;
+            if (!item) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (several)
+              selection.onChange(selection.selected.includes(item.id) ? selection.selected.filter((id) => id !== item.id) : [...selection.selected, item.id]);
+            else reach(item);
+            onPick(item.id);
+          },
+        }
+      : {};
   // The habits of the Explorer and of the Finder, in the desktop application alone: a double click opens, a right click offers.
   const asFiles = menu
     ? {
@@ -123,6 +155,16 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
       else void open?.(item);
       return;
     }
+    if (item && pane && event.key === 'Enter') {
+      event.preventDefault();
+      void open?.(item);
+      return;
+    }
+    if (pane && selection && (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') || (event.key === 'Escape' && selection.selected.length))) {
+      event.preventDefault();
+      selection.onChange(event.key === 'Escape' ? [] : items.map((entry) => entry.id));
+      return;
+    }
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[event.key];
     if (!onBrowse || !step || event.altKey || event.ctrlKey || event.metaKey) return;
     const rows = [...(event.currentTarget.closest('table, [data-tiles]')?.querySelectorAll<HTMLElement>('[data-document]') ?? [])];
@@ -131,17 +173,20 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
     event.preventDefault();
     next.focus({ preventScroll: true });
     next.scrollIntoView({ block: 'nearest' });
+    const reached = pane && event.shiftKey ? items.find((entry) => entry.id === next.dataset.document) : undefined;
+    if (reached) reach(reached);
     onBrowse(next.dataset.document);
   };
   if (view === 'grid' && !state)
     return (
-      <div data-tiles className={css.tiles} {...asFiles}>
+      <div data-tiles className={css.tiles} {...asFiles} {...checks}>
         {items.map((item) => (
           <BoutonLibre
             key={item.id}
             className={css.tile}
             data-document={item.id}
             aria-pressed={item.id === current?.id}
+            data-checked={(pane && selection?.selected.includes(item.id)) || undefined}
             onClick={() => onPick(item.id)}
             onKeyDown={browse}
           >
@@ -159,13 +204,13 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
       </div>
     );
   return (
-    <div className={css.list} {...asFiles}>
+    <div className={css.list} data-pane={pane || undefined} {...asFiles} {...checks}>
       <Tableau
         caption="Documents"
         opens="name"
         hideCaption
         tight="fit"
-        narrowCards="compact"
+        narrowCards={pane ? undefined : 'compact'}
         bordered={false}
         rows={items}
         rowId={(row) => row.id}
@@ -177,7 +222,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
           {
             key: 'name',
             label: 'Document',
-            width: '42%',
+            width: pane ? '100%' : '42%',
             card: 'title',
             render: (row) => (
               <BoutonLibre className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)} onKeyDown={browse}>
@@ -186,33 +231,44 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
                   <span className={layout.strong}>
                     <TexteIdentifiants text={row.name} />
                   </span>
-                  <span className={layout.hint}>
-                    {DOCUMENT_CATEGORIES[row.category]} · {row.size}
-                  </span>
+                  {!pane && (
+                    <span className={layout.hint}>
+                      {DOCUMENT_CATEGORIES[row.category]} · {row.size}
+                    </span>
+                  )}
+                  {pane && (
+                    <span className={layout.hint}>
+                      {companyName(row.debtor)} · {companyName(row.creditor)}
+                    </span>
+                  )}
                 </span>
               </BoutonLibre>
             ),
           },
-          inCase
-            ? { key: 'tracking', label: 'Suivi', render: (row: DocumentItem) => <TexteSuivi text={row.tracking} /> }
-            : {
-                key: 'debtor',
-                label: 'Débiteur · créancier',
-                width: '21%',
-                // The debtor leads to its case, the rest of the line to the preview (22/12/2026).
-                render: (row: DocumentItem) => (
-                  <span className={layout.text}>
-                    {row.caseId ? (
-                      <Link to={`/debiteurs/${row.caseId}`} className={layout.link}>
-                        {companyName(row.debtor)}
-                      </Link>
-                    ) : (
-                      <span>{row.debtor}</span>
-                    )}
-                    <span className={layout.hint}>{companyName(row.creditor)}</span>
-                  </span>
-                ),
-              },
+          ...(pane
+            ? []
+            : [
+                inCase
+                  ? { key: 'tracking', label: 'Suivi', render: (row: DocumentItem) => <TexteSuivi text={row.tracking} /> }
+                  : {
+                      key: 'debtor',
+                      label: 'Débiteur · créancier',
+                      width: '21%',
+                      // The debtor leads to its case, the rest of the line to the preview (22/12/2026).
+                      render: (row: DocumentItem) => (
+                        <span className={layout.text}>
+                          {row.caseId ? (
+                            <Link to={`/debiteurs/${row.caseId}`} className={layout.link}>
+                              {companyName(row.debtor)}
+                            </Link>
+                          ) : (
+                            <span>{row.debtor}</span>
+                          )}
+                          <span className={layout.hint}>{companyName(row.creditor)}</span>
+                        </span>
+                      ),
+                    },
+              ]),
           {
             key: 'status',
             label: 'Statut',
@@ -222,8 +278,13 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
                   <Badge label={row.status} tone={row.tone} />
                 </span>
                 {/* The last sending of a letter, where it was only in the preview. */}
+                {pane && (
+                  <span className={`${layout.hint} ${library.shortDate}`} title={row.tracking === '—' ? undefined : row.tracking}>
+                    {formatDate(row.date)}
+                  </span>
+                )}
                 {!inCase && row.tracking !== '—' && (
-                  <span className={layout.hint} title={row.tracking}>
+                  <span className={pane ? `${layout.hint} ${library.step}` : layout.hint} title={row.tracking}>
                     {lastStep(row.tracking)}
                   </span>
                 )}

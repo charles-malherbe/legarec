@@ -1,7 +1,21 @@
 import { companyName, emailText, fullName, type CaseDetail } from '@legarec/contracts';
 import { startCall, type CallCase } from '@legarec/platform';
-import { LigneChiffres, Badge, Bouton, Icone, LienTelephone, MenuActions, Statut, Identifiant, TexteIdentifiants, lignesEgales } from '@legarec/ui';
-import type { ReactNode } from 'react';
+import {
+  AffichageCompact,
+  Carte,
+  Faits,
+  LigneChiffres,
+  Badge,
+  Bouton,
+  Icone,
+  LienTelephone,
+  MenuActions,
+  Statut,
+  Identifiant,
+  TexteIdentifiants,
+  lignesEgales,
+} from '@legarec/ui';
+import { use, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ready } from '../../app/features';
 import { EmailLink } from '../../app/EmailLink';
@@ -78,6 +92,8 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
   const writable = ready('letters') && !['ON_HOLD', 'SETTLED', 'LOST'].includes(data.status);
   const letter = writable ? [{ label: 'Rédiger un courrier', href: `/documents/rediger?dossier=${encodeURIComponent(data.id)}` }] : [];
   const hold = canHold(data) ? [{ label: 'Suspendre à la demande du créancier', onPress: () => open('hold') }] : [];
+  // In the application, `CaseSituation` says them beside the section read.
+  const compact = use(AffichageCompact);
   return (
     <section aria-label="Débiteur" className={layout.record}>
       <div className={layout.recordHead}>
@@ -131,67 +147,118 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
             </span>
           </div>
         )}
-        {/* Each fact under its label (17/12/2026); the number of the case and the SIRET are the subtitle (24/12/2026). */}
-        <dl className={layout.recordFacts}>
-          <div>
-            <dt>Créancier</dt>
-            <dd>
-              <Link to={`/creanciers/${data.creditorId}`} className={layout.strong}>
-                {companyName(data.creditor)}
-              </Link>
-            </dd>
-          </div>
-          {data.creditorRef && data.creditorRef !== '—' && (
+        {!compact && (
+          /* Each fact under its label (17/12/2026); the number of the case and the SIRET are the subtitle (24/12/2026). */
+          <dl className={layout.recordFacts}>
             <div>
-              <dt>Réf. créancier</dt>
+              <dt>Créancier</dt>
               <dd>
-                <Identifiant value={data.creditorRef} />
+                <Link to={`/creanciers/${data.creditorId}`} className={layout.strong}>
+                  {companyName(data.creditor)}
+                </Link>
               </dd>
             </div>
-          )}
-          <div>
-            <dt>Gestionnaire</dt>
-            <dd>{officerName ?? 'à attribuer'}</dd>
-          </div>
-        </dl>
+            {data.creditorRef && data.creditorRef !== '—' && (
+              <div>
+                <dt>Réf. créancier</dt>
+                <dd>
+                  <Identifiant value={data.creditorRef} />
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>Gestionnaire</dt>
+              <dd>{officerName ?? 'à attribuer'}</dd>
+            </div>
+          </dl>
+        )}
       </div>
-      <LigneChiffres label="Chiffres du dossier" cards>
-        <dl className={layout.figures}>
-          <div>
-            <dt>Relances envoyées</dt>
-            {/* What left, then where the scenario stands (20/12/2026): never « 2 sur 0 » when the case follows no scenario. */}
-            <dd>
-              <span>{data.remindersSent}</span>
-              <span className={layout.hint}>{scenarioText(data.scenario)}</span>
-            </dd>
-          </div>
-          {data.risk && (
+      {!compact && (
+        <LigneChiffres label="Chiffres du dossier" cards>
+          <dl className={layout.figures}>
             <div>
-              <dt>Score de risque</dt>
+              <dt>Relances envoyées</dt>
+              {/* What left, then where the scenario stands (20/12/2026): never « 2 sur 0 » when the case follows no scenario. */}
               <dd>
-                <span className={RISK_TONE[data.risk.level]}>{data.risk.label}</span>
-                <span className={layout.hint}>{data.risk.reason}. Indicatif, aucune décision automatique</span>
+                <span>{data.remindersSent}</span>
+                <span className={layout.hint}>{scenarioText(data.scenario)}</span>
               </dd>
             </div>
-          )}
-          {/* The score of the debtor drawn from the BODACC (17/12/2026), or why there is none. */}
-          <div>
-            <dt>Score BODACC</dt>
-            <dd>
-              <BodaccScore bodacc={data.bodacc} />
-            </dd>
-          </div>
-          <div>
-            <dt>Prochaine action</dt>
-            <dd>
-              {data.nextAction}
-              {data.nextDate !== '—' && <span className={layout.hint}>{data.nextDate}</span>}
-            </dd>
-          </div>
-        </dl>
-      </LigneChiffres>
+            {data.risk && (
+              <div>
+                <dt>Score de risque</dt>
+                <dd>
+                  <span className={RISK_TONE[data.risk.level]}>{data.risk.label}</span>
+                  <span className={layout.hint}>{data.risk.reason}. Indicatif, aucune décision automatique</span>
+                </dd>
+              </div>
+            )}
+            {/* The score of the debtor drawn from the BODACC (17/12/2026), or why there is none. */}
+            <div>
+              <dt>Score BODACC</dt>
+              <dd>
+                <BodaccScore bodacc={data.bodacc} />
+              </dd>
+            </div>
+            <div>
+              <dt>Prochaine action</dt>
+              <dd>
+                {data.nextAction}
+                {data.nextDate !== '—' && <span className={layout.hint}>{data.nextDate}</span>}
+              </dd>
+            </div>
+          </dl>
+        </LigneChiffres>
+      )}
       {children}
     </section>
+  );
+}
+
+/** What the head of the web page says under the name, in one card beside the sections of the application (27/12/2026). */
+export function CaseSituation({ data }: { data: CaseDetail }) {
+  const lines: [string, ReactNode, string?][] = [
+    ['Prochaine action', data.nextAction, data.nextDate === '—' ? undefined : data.nextDate],
+    ['Relances envoyées', data.remindersSent, scenarioText(data.scenario)],
+    ...(data.risk
+      ? [
+          [
+            'Score de risque',
+            <span key="risk" className={RISK_TONE[data.risk.level]}>
+              {data.risk.label}
+            </span>,
+            `${data.risk.reason}. Indicatif, aucune décision automatique`,
+          ] as [string, ReactNode, string],
+        ]
+      : []),
+    ['Score BODACC', <BodaccScore key="bodacc" bodacc={data.bodacc} />],
+  ];
+  return (
+    <Carte title="Où en est le dossier">
+      <div className={layout.stack}>
+        <dl className={css.situation}>
+          {lines.map(([label, value, hint]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+              {hint && <dd className={layout.hint}>{hint}</dd>}
+            </div>
+          ))}
+        </dl>
+        <Faits
+          items={[
+            [
+              'Créancier',
+              <Link key="creditor" to={`/creanciers/${data.creditorId}`} className={layout.link}>
+                {companyName(data.creditor)}
+              </Link>,
+            ],
+            !!data.creditorRef && data.creditorRef !== '—' && ['Réf. créancier', <Identifiant key="reference" value={data.creditorRef} />],
+            ['Gestionnaire', data.officer ? fullName(data.officer) : 'à attribuer'],
+          ]}
+        />
+      </div>
+    </Carte>
   );
 }
 

@@ -27,6 +27,12 @@ function WebFrame({ sidebar, topbar, density, children }: FrameProps) {
   );
 }
 
+/** The way back to the mailbox of the firm, with what waits there. */
+export interface MailPlaceOfFirm {
+  unread: number | undefined;
+  onOpen: () => void;
+}
+
 /**
  * What holds the portal: the browser, or the desktop application (apps/desktop, 24/12/2026), which runs these same screens
  * in its own window. Every screen, its rights and its rules stay here; only what surrounds them changes.
@@ -39,10 +45,8 @@ export interface PortalHost {
   CasePane?: ComponentType<{ row: CaseListItem; name: string; chosen: boolean }>;
   /** Whether the window has room for that pane now: without it, a click on a row opens the case. */
   hasCasePane?: () => boolean;
-  /** What is chosen in a page, beside it where the window is wide enough, else where the page draws it. */
-  SidePane?: ComponentType<{ label: string; children: ReactNode }>;
   /** « Mes messageries », beside that of the firm in E-mails: the application alone can reach it. */
-  OwnMailbox?: ComponentType;
+  OwnMailbox?: ComponentType<{ firm?: MailPlaceOfFirm }>;
   /** The messages not read of those mailboxes. */
   ownUnread?: number;
   /** Minutes without activity before the lock screen, chosen on this computer: 30 in a browser, as the API. */

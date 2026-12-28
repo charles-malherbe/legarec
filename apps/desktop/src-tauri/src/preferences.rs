@@ -4,8 +4,7 @@ use crate::{
     state::{App, LONGEST, Preferences, lock, now},
     windows,
 };
-use legarec_core::notices::Choices;
-use serde::Serialize;
+use legarec_core::{notices::Choices, wire::Shown};
 use std::{fs, path::PathBuf};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_autostart::ManagerExt;
@@ -24,22 +23,6 @@ pub fn read(app: &AppHandle) -> Preferences {
 }
 
 /// What the screens show of them.
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Shown {
-    pub do_not_disturb: bool,
-    /// When it ends, in seconds; none, when it is turned off.
-    pub quiet_until: Option<u64>,
-    pub notices: Choices,
-    pub startup: bool,
-    pub lock_after: u8,
-    pub locks_with_computer: bool,
-    pub lock_figures: bool,
-    pub widget: bool,
-    pub widget_on_top: bool,
-    pub widget_amounts: bool,
-}
-
 pub fn shown(app: &AppHandle) -> Shown {
     let startup = app.autolaunch().is_enabled().unwrap_or(false);
     let kept = lock(&app.state::<App>().preferences).clone();
@@ -132,17 +115,20 @@ fn keep(app: &AppHandle, change: impl FnOnce(&mut Preferences)) {
 }
 
 fn write(app: &AppHandle, change: impl FnOnce(&mut Preferences)) {
-    let kept = {
-        let state = app.state::<App>();
-        let mut preferences = lock(&state.preferences);
-        change(&mut preferences);
-        preferences.clone()
-    };
-    if let (Some(path), Ok(text)) = (file(app), serde_json::to_vec(&kept)) {
+    let state = app.state::<App>();
+    // One write at a time, in the order of the changes: the lock is held until the file is there.
+    let mut preferences = lock(&state.preferences);
+    change(&mut preferences);
+    if let (Some(path), Ok(text)) = (file(app), serde_json::to_vec(&*preferences)) {
         if let Some(folder) = path.parent() {
             let _ = fs::create_dir_all(folder);
         }
-        let _ = fs::write(path, text);
+        // Written beside, then put in its place (28/12/2026): a computer turned off meanwhile keeps the choices of before,
+        // never half a file, which would be read as no choice at all.
+        let beside = path.with_extension("json.part");
+        if fs::write(&beside, text).is_err() || fs::rename(&beside, &path).is_err() {
+            let _ = fs::remove_file(&beside);
+        }
     }
 }
 

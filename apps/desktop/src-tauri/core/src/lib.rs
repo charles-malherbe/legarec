@@ -4,7 +4,11 @@ pub mod addresses;
 pub mod files;
 pub mod jar;
 pub mod letters;
+pub mod mailbox;
 pub mod notices;
+pub mod readings;
 pub mod signals;
 #[cfg(windows)]
 pub mod toast;
+pub mod updates;
+pub mod wire;

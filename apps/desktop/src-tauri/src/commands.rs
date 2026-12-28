@@ -2,10 +2,8 @@
 use crate::{
     menus,
     net::{self, Ask, Refusal},
-    notices,
-    preferences::{self, Shown},
-    signals,
-    state::{App, Goal, lock},
+    notices, preferences, signals,
+    state::{App, lock},
     windows,
 };
 use legarec_core::{
@@ -13,9 +11,10 @@ use legarec_core::{
     files::{numbered, safe_name},
     letters::{Letter, is_email},
     notices::Notice,
+    readings::unless_left,
     signals::{Call, Source},
+    wire::{About, Goal, Saved},
 };
-use serde::Serialize;
 use std::{
     fs::OpenOptions,
     io::Write,
@@ -28,6 +27,7 @@ use tauri::{
 };
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
+use tokio::sync::oneshot;
 
 /// How long a copied password may be pasted.
 const FORGOTTEN: Duration = Duration::from_secs(60);
@@ -45,7 +45,7 @@ fn bytes(request: &Request<'_>) -> Vec<u8> {
 
 /// A request to the API. The answer: the length of its head on four bytes, its head, then its body as it came.
 #[tauri::command]
-pub async fn request(app: AppHandle, request: Request<'_>) -> Result<Response, &'static str> {
+pub async fn request(app: AppHandle, window: WebviewWindow, request: Request<'_>) -> Result<Response, &'static str> {
     let ask = Ask {
         method: header(&request, "x-method").unwrap_or_else(|| "GET".into()),
         path: header(&request, "x-path").ok_or("ADDRESS")?,
@@ -54,7 +54,19 @@ pub async fn request(app: AppHandle, request: Request<'_>) -> Result<Response, &
         background: header(&request, "x-quiet").is_some(),
         body: bytes(&request),
     };
-    let (head, body) = net::ask(&app, ask).await.map_err(|refusal| match refusal {
+    // A reading alone can be given up: a change always goes to its end, and its answer is read.
+    let number = header(&request, "x-id").and_then(|number| number.parse::<u32>().ok()).filter(|_| ask.method == "GET");
+    let answer = match number {
+        Some(number) => {
+            let (leave, left) = oneshot::channel();
+            let own = lock(&app.state::<App>().readings).start(window.label(), number, leave);
+            let answer = unless_left(net::ask(&app, ask), left).await;
+            lock(&app.state::<App>().readings).end(window.label(), number, own);
+            answer.ok_or("LEFT")?
+        }
+        None => net::ask(&app, ask).await,
+    };
+    let (head, body) = answer.map_err(|refusal| match refusal {
         Refusal::Address => "ADDRESS",
         Refusal::Network => "NETWORK",
     })?;
@@ -66,17 +78,15 @@ pub async fn request(app: AppHandle, request: Request<'_>) -> Result<Response, &
     Ok(Response::new(answer))
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct About {
-    version: String,
-    mac: bool,
-    preferences: Shown,
-    /// Whoever chose « Rester connecté » here last.
-    identifier: Option<String>,
-    /// Somebody may be signed in: the first answers are asked while the screens are read.
-    signed_in: bool,
+/// A screen no longer waits for a reading (28/12/2026): a page left before its answer, a search typed further.
+#[tauri::command]
+pub fn leave(app: AppHandle, window: WebviewWindow, number: u32) {
+    let asked = lock(&app.state::<App>().readings).leave(window.label(), number);
+    if let Some(leave) = asked {
+        let _ = leave.send(());
+    }
 }
+
 #[tauri::command]
 pub fn about(app: AppHandle) -> About {
     About {
@@ -125,13 +135,6 @@ pub fn theme(app: AppHandle, choice: String) {
 #[tauri::command]
 pub fn keep_identifier(app: AppHandle, identifier: Option<String>) {
     preferences::keep_identifier(&app, identifier);
-}
-
-/// A file just written: its place among the others, and whether it went to « Téléchargements ».
-#[derive(Serialize)]
-pub struct Saved {
-    pub id: usize,
-    downloads: bool,
 }
 
 /// Writes a file of the API in « Téléchargements », never over another one, or where the person says; none when they give up.
@@ -367,10 +370,6 @@ pub fn dial(app: AppHandle, phone: String, call: Option<Call>) {
     }
 }
 
-#[tauri::command]
-pub fn toggle_startup(app: AppHandle) {
-    preferences::toggle_startup(&app);
-}
 /// When this computer locks Legarec: after so many minutes without activity, and with the computer itself; with the numbers of
 /// the day or not.
 #[tauri::command]

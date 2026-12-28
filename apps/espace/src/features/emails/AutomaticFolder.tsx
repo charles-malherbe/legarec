@@ -1,14 +1,17 @@
 import { companyName } from '@legarec/contracts';
-import { Badge, ElementListe, EtatListe, ListeElements } from '@legarec/ui';
+import { AffichageCompact, Badge, ElementListe, EtatListe, ListeElements } from '@legarec/ui';
+import layout from '@legarec/ui/layout.module.css';
+import { use } from 'react';
 import { counted } from '../../shared/groupAction';
 import type { FolderRowsProps } from './DraftsFolder';
 import { AUTO_STATUS, type AutomaticEmail } from './mailbox';
+import panes from './MailWindow.module.css';
 import { ListHead } from './parts';
 
 /** The reminders sent by Resend over the last 30 days, with what became of each. */
 export function AutomaticFolder({ items, failed, onRetry, searching, onClear }: FolderRowsProps<AutomaticEmail>) {
   return (
-    <section aria-label="Relances automatiques">
+    <section aria-label="Relances automatiques" className={use(AffichageCompact) ? `${layout.card} ${panes.wide}` : undefined}>
       <ListHead title="Relances auto.">{!!items?.length && counted(items.length, 'e-mail')}</ListHead>
       {!items ? (
         <EtatListe kind={failed ? 'error' : 'loading'} onAction={onRetry} />

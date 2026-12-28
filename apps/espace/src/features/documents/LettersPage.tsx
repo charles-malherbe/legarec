@@ -10,11 +10,24 @@ import {
   type DeliveryGroup,
   caseLabel,
 } from '@legarec/contracts';
-import { Badge, Bouton, PageHeader, Pagination, Tableau, Toolbar, useDebouncedValue, TexteIdentifiants } from '@legarec/ui';
+import {
+  AffichageCompact,
+  Badge,
+  Bouton,
+  BoutonLibre,
+  Carte,
+  PageHeader,
+  VoletDetail,
+  Pagination,
+  Tableau,
+  Toolbar,
+  useDebouncedValue,
+  TexteIdentifiants,
+} from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { TexteSuivi } from '../../shared/TexteSuivi';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -25,6 +38,7 @@ import css from './Documents.module.css';
 import { listState } from '../../shared/listState';
 import { CHANNEL, DELIVERY } from '../cases/exchangeBadges';
 import { ACKNOWLEDGMENT_PARAM, AcknowledgmentWindow, type Acknowledgment } from './AcknowledgmentWindow';
+import { LetterPane } from './LetterPane';
 import { followEvery, ImportAsk, PendingImports, useUnmatch } from './LetterImports';
 
 /**
@@ -68,6 +82,9 @@ const ASK_PANEL = 'importer-mysendingbox';
  * manager and the Developer for the Director also import those sent outside Legarec, and match them with their cases.
  */
 export function LettersPage() {
+  const compact = use(AffichageCompact);
+  /** In the application, the letter shown beside the list. */
+  const [picked, setPicked] = useState<string | null>(null);
   const scope = useCreditorScope();
   const imports = importsLetters(useCurrentUser());
   const unmatch = useUnmatch();
@@ -122,6 +139,121 @@ export function LettersPage() {
         { replace: true },
       );
   };
+  const showAcknowledgment = (row: CaseExchangeItem) =>
+    setOpened({ id: row.acknowledgmentId!, reference: row.reference, letter: `${row.title} du ${row.date}` });
+  const chosen = rows.find((row) => row.id === picked);
+  const list = (
+    <>
+      <Tableau<CaseExchangeItem>
+        caption="Courriers envoyés"
+        opens="debtor"
+        activeRowId={compact ? (picked ?? undefined) : undefined}
+        bordered={compact ? false : undefined}
+        hideCaption
+        rows={rows}
+        rowId={(row) => row.id}
+        narrowCards
+        state={listState({
+          pending: isPending,
+          error: !!error,
+          count: rows.length,
+          query: search,
+          empty: 'Aucun courrier sur la période',
+          emptyText: 'Les courriers envoyés depuis les dossiers apparaissent ici, avec leur suivi.',
+          noResultText: 'Essayez un autre nom, une référence ou un numéro de suivi.',
+          errorTitle: 'Les courriers n’ont pas pu être chargés',
+          onRetry: () => void refetch(),
+          onClear: () => setQuery(''),
+        })}
+        columns={[
+          { key: 'date', label: 'Date', value: (row) => row.date },
+          {
+            key: 'debtor',
+            label: 'Débiteur',
+            render: (row) => (
+              <span className={layout.text}>
+                {compact ? (
+                  <BoutonLibre className={css.letterPick} aria-pressed={row.id === picked} onClick={() => setPicked(row.id)}>
+                    {row.debtor}
+                  </BoutonLibre>
+                ) : (
+                  <Link className={layout.link} to={`/debiteurs/${row.caseId}?onglet=echanges`}>
+                    {row.debtor}
+                  </Link>
+                )}
+                {!compact && (
+                  <span className={`${layout.hint} ${css.letterReference}`}>
+                    <TexteIdentifiants text={caseLabel(row.siret, row.reference)} />
+                  </span>
+                )}
+                <span className={layout.hint}>{row.creditor}</span>
+              </span>
+            ),
+          },
+          {
+            key: 'title',
+            label: 'Courrier',
+            // Its type, and for a letter imported from MySendingBox its badge and « Dissocier » for whoever may.
+            render: (row) => (
+              <span className={layout.text}>
+                <span>{row.title}</span>
+                <span className={layout.inline}>
+                  <Badge label={CHANNEL[row.channel].label} tone={CHANNEL[row.channel].tone} />
+                  {row.imported && <Badge label={IMPORTED_LETTER_LABEL} tone="neutral" variant="outline" />}
+                  {row.importId && !compact && (
+                    <Bouton
+                      variant="secondary"
+                      size="xs"
+                      label="Dissocier"
+                      ariaLabel={`Dissocier du dossier ${row.debtor} : courrier du ${row.date}`}
+                      onPress={() => void unmatch(row)}
+                    />
+                  )}
+                </span>
+              </span>
+            ),
+          },
+          {
+            key: 'delivery',
+            label: 'Statut',
+            // What MySendingBox and La Poste said, under the state: the number La Poste follows it by, the notice of the
+            // postman, its delivery or its return; and the signed acknowledgment once back and found clean.
+            render: (row) =>
+              row.delivery ? (
+                <span className={layout.text}>
+                  <span>
+                    <Badge label={DELIVERY_LABELS[row.delivery]} tone={DELIVERY[row.delivery]} />
+                  </span>
+                  {row.text && !compact && (
+                    <span className={layout.hint}>
+                      <TexteSuivi text={row.text} />
+                    </span>
+                  )}
+                  {row.acknowledgmentId && !compact && (
+                    <span>
+                      <Bouton
+                        variant="link"
+                        size="sm"
+                        label="Voir l’accusé de réception"
+                        ariaLabel={`Voir l’accusé de réception : courrier à ${row.debtor} du ${row.date}`}
+                        haspopup="dialog"
+                        onPress={() => showAcknowledgment(row)}
+                      />
+                    </span>
+                  )}
+                </span>
+              ) : (
+                '—'
+              ),
+          },
+        ]}
+      />
+      {data && data.total > size && (
+        <Pagination total={data.total} page={page} size={size} unit="courriers" label="Pagination des courriers" onPage={setPage} onSize={reset(setSize)} />
+      )}
+      {data?.limited && <p className={layout.hint}>Liste limitée aux envois les plus récents : choisissez une période plus courte ou un filtre.</p>}
+    </>
+  );
   return (
     <>
       <PageHeader
@@ -157,6 +289,7 @@ export function LettersPage() {
           {
             label: 'Exporter',
             icon: 'download',
+            small: compact,
             loading: exporting,
             onPress: () => void exportFile(`/cases/exchanges/export?${exportParams}`, { query: search }),
           },
@@ -165,6 +298,7 @@ export function LettersPage() {
                 {
                   label: 'Importer',
                   icon: 'upload' as const,
+                  small: compact,
                   expanded: asking,
                   controls: ASK_PANEL,
                   onPress: () => setAsking((value) => !value),
@@ -200,104 +334,18 @@ export function LettersPage() {
           },
         ]}
       />
-      <Tableau<CaseExchangeItem>
-        caption="Courriers envoyés"
-        opens="debtor"
-        hideCaption
-        rows={rows}
-        rowId={(row) => row.id}
-        narrowCards
-        state={listState({
-          pending: isPending,
-          error: !!error,
-          count: rows.length,
-          query: search,
-          empty: 'Aucun courrier sur la période',
-          emptyText: 'Les courriers envoyés depuis les dossiers apparaissent ici, avec leur suivi.',
-          noResultText: 'Essayez un autre nom, une référence ou un numéro de suivi.',
-          errorTitle: 'Les courriers n’ont pas pu être chargés',
-          onRetry: () => void refetch(),
-          onClear: () => setQuery(''),
-        })}
-        columns={[
-          { key: 'date', label: 'Date', value: (row) => row.date },
-          {
-            key: 'debtor',
-            label: 'Débiteur',
-            render: (row) => (
-              <span className={layout.text}>
-                <Link className={layout.link} to={`/debiteurs/${row.caseId}?onglet=echanges`}>
-                  {row.debtor}
-                </Link>
-                <span className={`${layout.hint} ${css.letterReference}`}>
-                  <TexteIdentifiants text={caseLabel(row.siret, row.reference)} />
-                </span>
-                <span className={layout.hint}>{row.creditor}</span>
-              </span>
-            ),
-          },
-          {
-            key: 'title',
-            label: 'Courrier',
-            // Its type, and for a letter imported from MySendingBox its badge and « Dissocier » for whoever may.
-            render: (row) => (
-              <span className={layout.text}>
-                <span>{row.title}</span>
-                <span className={layout.inline}>
-                  <Badge label={CHANNEL[row.channel].label} tone={CHANNEL[row.channel].tone} />
-                  {row.imported && <Badge label={IMPORTED_LETTER_LABEL} tone="neutral" variant="outline" />}
-                  {row.importId && (
-                    <Bouton
-                      variant="secondary"
-                      size="xs"
-                      label="Dissocier"
-                      ariaLabel={`Dissocier du dossier ${row.debtor} : courrier du ${row.date}`}
-                      onPress={() => void unmatch(row)}
-                    />
-                  )}
-                </span>
-              </span>
-            ),
-          },
-          {
-            key: 'delivery',
-            label: 'Statut',
-            // What MySendingBox and La Poste said, under the state: the number La Poste follows it by, the notice of the
-            // postman, its delivery or its return; and the signed acknowledgment once back and found clean.
-            render: (row) =>
-              row.delivery ? (
-                <span className={layout.text}>
-                  <span>
-                    <Badge label={DELIVERY_LABELS[row.delivery]} tone={DELIVERY[row.delivery]} />
-                  </span>
-                  {row.text && (
-                    <span className={layout.hint}>
-                      <TexteSuivi text={row.text} />
-                    </span>
-                  )}
-                  {row.acknowledgmentId && (
-                    <span>
-                      <Bouton
-                        variant="link"
-                        size="sm"
-                        label="Voir l’accusé de réception"
-                        ariaLabel={`Voir l’accusé de réception : courrier à ${row.debtor} du ${row.date}`}
-                        haspopup="dialog"
-                        onPress={() => setOpened({ id: row.acknowledgmentId!, reference: row.reference, letter: `${row.title} du ${row.date}` })}
-                      />
-                    </span>
-                  )}
-                </span>
-              ) : (
-                '—'
-              ),
-          },
-        ]}
-      />
-      {data && data.total > size && (
-        <Pagination total={data.total} page={page} size={size} unit="courriers" label="Pagination des courriers" onPage={setPage} onSize={reset(setSize)} />
+      {compact ? (
+        <VoletDetail
+          label="Courrier choisi"
+          shown={picked ?? undefined}
+          onClose={() => setPicked(null)}
+          detail={chosen && <LetterPane row={chosen} onAcknowledgment={() => showAcknowledgment(chosen)} onUnmatch={() => void unmatch(chosen)} />}
+        >
+          <Carte padding="none">{list}</Carte>
+        </VoletDetail>
+      ) : (
+        list
       )}
-      {data?.limited && <p className={layout.hint}>Liste limitée aux envois les plus récents : choisissez une période plus courte ou un filtre.</p>}
       <AcknowledgmentWindow shown={acknowledgment} onClose={closeAcknowledgment} />
     </>
   );

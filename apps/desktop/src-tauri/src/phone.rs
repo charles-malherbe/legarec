@@ -1,23 +1,14 @@
 //! The telephone of this computer (26/12/2026): which application takes the numbers, and what 3CX needs to tell Legarec of the
 //! one that rings. The licence of 4 extensions gives no API: everything goes through the two applications, side by side.
 use crate::{
-    signals::{self, Told},
+    signals,
     state::{App, lock},
 };
-use legarec_core::addresses::is_phone;
-use serde::Serialize;
+use legarec_core::{
+    addresses::is_phone,
+    wire::{Phone, Told},
+};
 use tauri::{AppHandle, Manager};
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Phone {
-    /// The application that opens the numbers, by its name; none when the system has none.
-    handler: Option<String>,
-    /// Where Legarec is, for 3CX to start it; none where 3CX starts no program.
-    program: Option<String>,
-    /// When 3CX last told of a number, in seconds.
-    told_at: Option<u64>,
-}
 
 #[tauri::command]
 pub async fn phone(app: AppHandle) -> Phone {

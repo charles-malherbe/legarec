@@ -2,9 +2,10 @@
 use crate::mail::{Line, Watched};
 use legarec_core::{
     jar::Jar,
-    letters::Letter,
     notices::{Choices, Desk},
+    readings::Readings,
     signals::{Call, Day, Unread},
+    wire::Goal,
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -91,6 +92,8 @@ pub struct Signals {
     pub unread: Unread,
     pub read_at: Option<Instant>,
     pub call: Option<Call>,
+    /// How many times the call changed: a timer closes the call it was started for, never a later one from the same number.
+    pub calls: u64,
     /// A call answered here: its window stays open until its result.
     pub answered: bool,
     /// When 3CX last told of a number, in seconds: the settings of the calls say that it does.
@@ -101,11 +104,12 @@ pub struct Signals {
     pub away: bool,
 }
 
-/// Where the main window is asked to go, with the message to write when a link brought one: never in the address.
-#[derive(Clone, Serialize)]
-pub struct Goal {
-    pub page: String,
-    pub letter: Option<Letter>,
+impl Signals {
+    /// The call that goes on, or none; what went on before is given back.
+    pub fn turn(&mut self, call: Option<Call>) -> Option<Call> {
+        self.calls += 1;
+        std::mem::replace(&mut self.call, call)
+    }
 }
 
 pub struct App {
@@ -116,6 +120,8 @@ pub struct App {
     pub preferences: Mutex<Preferences>,
     /// The files written since the start: only those may be opened or shown again, by their place here.
     pub files: Mutex<Vec<PathBuf>>,
+    /// The readings a screen may still give up (`leave`).
+    pub readings: Mutex<Readings<oneshot::Sender<()>>>,
     /// Whoever waits for the choice made in a menu of a right click; a new menu forgets the one before.
     pub menu: Mutex<Option<oneshot::Sender<String>>>,
     /// The lines to the personal mailboxes of whoever is signed in.
@@ -140,6 +146,7 @@ impl App {
             desk: Mutex::default(),
             preferences: Mutex::new(preferences),
             files: Mutex::default(),
+            readings: Mutex::default(),
             menu: Mutex::default(),
             mail: Mutex::default(),
             watched: Mutex::default(),

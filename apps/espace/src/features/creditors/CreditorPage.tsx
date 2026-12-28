@@ -16,6 +16,7 @@ import {
   caseLabel,
 } from '@legarec/contracts';
 import {
+  AffichageCompact,
   LigneChiffres,
   Badge,
   Bouton,
@@ -33,6 +34,7 @@ import {
   ListeElements,
   useStatistiques,
 } from '@legarec/ui';
+import { use } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
 import { EmailLink } from '../../app/EmailLink';
@@ -63,6 +65,7 @@ const SLUGS: Record<(typeof TABS)[number][0], string> = { portfolio: 'portefeuil
 const dotTone = (status: CaseStatus | null) => (status ? STATUS_TONE[status] : undefined);
 
 export function CreditorPage() {
+  const compact = use(AffichageCompact);
   const statistics = useStatistiques();
   const { id = '' } = useParams();
   const user = useCurrentUser();
@@ -218,195 +221,197 @@ export function CreditorPage() {
           items={TABS.map(([key, label]) => ({ label, selected: key === tab, pick: () => setTab(key) }))}
         />
       </section>
-      <div className={layout.columns}>
-        {tab !== 'mandate' && (
-          <div className={layout.wide}>
-            {tab === 'portfolio' && data.portfolio.length === 0 && (
-              <Carte title="Débiteurs et factures" padding="none">
-                <EtatListe
-                  kind="empty"
-                  title="Aucun dossier en cours"
-                  text={
-                    canChange ? 'Ajoutez un débiteur pour confier un premier dossier à ce créancier.' : 'Aucun dossier de ce créancier ne vous est attribué.'
-                  }
-                />
-              </Carte>
-            )}
-            {tab === 'portfolio' && data.portfolio.length > 0 && (
-              <Carte
-                title="Débiteurs et factures"
-                description="Cliquez sur les factures d’un débiteur pour les voir"
-                padding="none"
-                footer={
-                  <>
-                    {data.portfolio.length} débiteurs affichés sur {data.totalDebtors} ·{' '}
-                    <Link to="/debiteurs" className={layout.link} onClick={() => scope.setId(data.id)}>
-                      Voir tous les débiteurs de ce créancier →
-                    </Link>
-                  </>
-                }
-              >
-                {/* The list of Débiteurs (21/12/2026): sorted by a click, the invoices in the same bubble. */}
-                <Tableau
-                  caption="Débiteurs et factures"
-                  opens="name"
-                  hideCaption
-                  tight
-                  bordered={false}
-                  narrowCards="medium"
-                  rows={debtors.shown}
-                  rowId={(row) => row.id}
-                  rowLabel={debtorName}
-                  columns={[
-                    {
-                      key: 'name',
-                      label: 'Débiteur',
-                      sortValue: (row) => row.name,
-                      render: (row) => (
-                        <span className={layout.text}>
-                          <Link to={`/debiteurs/${row.id}`} className={layout.strong}>
-                            {debtorName(row)}
-                          </Link>
-                          {/* The name, then the SIRET, what the creditor knows the company by (06/12/2026); the number of the case
-                              for a person, or while the SIRET is missing (26/12/2026). */}
-                          <span className={layout.hint}>
-                            <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} />
-                            {row.identifier && caseLabel(row.identifier, '') === '' && ` · ${row.identifier}`}
-                          </span>
-                        </span>
-                      ),
-                    },
-                    {
-                      key: 'invoices',
-                      label: 'Factures',
-                      sortValue: (row) => row.invoices.length,
-                      render: (row) => (
-                        <InvoicesBubble
-                          caseId={row.id}
-                          name={debtorName(row)}
-                          label={`${row.invoices.length} facture${row.invoices.length > 1 ? 's' : ''}`}
-                          creditorRefs={Object.fromEntries(row.invoices.map((invoice) => [invoice.number, invoice.externalRef]))}
-                        />
-                      ),
-                    },
-                    {
-                      key: 'amount',
-                      label: 'Montant dû',
-                      align: 'right',
-                      sortValue: (row) => row.amount,
-                      value: (row) => ({ text: formatCents(row.amount, { decimals: 'never' }), strong: true }),
-                    },
-                    {
-                      key: 'late',
-                      label: 'Retard',
-                      align: 'right',
-                      sortValue: (row) => row.daysLate,
-                      render: (row) => (
-                        <span className={row.status === 'OVERDUE' || row.status === 'FORMAL_NOTICE' ? layout.danger : undefined}>
-                          {row.daysLate > 0 ? `${row.daysLate} j` : '—'}
-                        </span>
-                      ),
-                    },
-                    { key: 'status', label: 'Statut', render: (row) => <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} /> },
-                  ]}
-                />
-                {debtors.bar}
-              </Carte>
-            )}
-            {tab === 'payouts' && (
-              <Carte
-                title="Reversements"
-                description={amicableFee ? `Honoraires amiable retenus : ${amicableFee}` : undefined}
-                badge={data.nextPayout.net > 0 ? `Prochain : ${formatExact(data.nextPayout.net)}` : undefined}
-                badgeTone="marine"
-                padding="none"
-              >
-                {data.payouts.length === 0 ? (
+      <div className={compact ? layout.file : undefined} data-panes={compact ? 'any' : undefined}>
+        <div className={compact ? layout.filePanes : layout.columns}>
+          {tab !== 'mandate' && (
+            <div className={layout.wide}>
+              {tab === 'portfolio' && data.portfolio.length === 0 && (
+                <Carte title="Débiteurs et factures" padding="none">
                   <EtatListe
                     kind="empty"
-                    title="Aucun reversement pour le moment"
-                    text="Les reversements validés dans Facturation › Reversements apparaîtront ici, avec leur relevé."
+                    title="Aucun dossier en cours"
+                    text={
+                      canChange ? 'Ajoutez un débiteur pour confier un premier dossier à ce créancier.' : 'Aucun dossier de ce créancier ne vous est attribué.'
+                    }
                   />
-                ) : (
+                </Carte>
+              )}
+              {tab === 'portfolio' && data.portfolio.length > 0 && (
+                <Carte
+                  title="Débiteurs et factures"
+                  description="Cliquez sur les factures d’un débiteur pour les voir"
+                  padding="none"
+                  footer={
+                    <>
+                      {data.portfolio.length} débiteurs affichés sur {data.totalDebtors} ·{' '}
+                      <Link to="/debiteurs" className={layout.link} onClick={() => scope.setId(data.id)}>
+                        Voir tous les débiteurs de ce créancier →
+                      </Link>
+                    </>
+                  }
+                >
+                  {/* The list of Débiteurs (21/12/2026): sorted by a click, the invoices in the same bubble. */}
                   <Tableau
-                    caption="Reversements"
+                    caption="Débiteurs et factures"
+                    opens="name"
                     hideCaption
-                    narrowCards
+                    tight
                     bordered={false}
-                    rows={payouts.shown}
+                    narrowCards="medium"
+                    rows={debtors.shown}
                     rowId={(row) => row.id}
+                    rowLabel={debtorName}
                     columns={[
-                      { key: 'date', label: 'Date', value: (row) => ({ text: formatDate(row.date), sub: `${row.collections} encaissements` }) },
-                      { key: 'gross', label: 'Encaissé', align: 'right', value: (row) => formatExact(row.gross) },
-                      { key: 'fee', label: 'Commission', align: 'right', value: (row) => `− ${formatExact(row.fee)}` },
-                      { key: 'net', label: 'Net reversé', align: 'right', value: (row) => ({ text: formatExact(row.net), strong: true }) },
                       {
-                        key: 'pdf',
-                        label: 'Relevé',
+                        key: 'name',
+                        label: 'Débiteur',
+                        sortValue: (row) => row.name,
                         render: (row) => (
-                          <Link to="/documents" className={layout.link} aria-label={`PDF du relevé du ${formatDate(row.date)}`}>
-                            PDF
-                          </Link>
+                          <span className={layout.text}>
+                            <Link to={`/debiteurs/${row.id}`} className={layout.strong}>
+                              {debtorName(row)}
+                            </Link>
+                            {/* The name, then the SIRET, what the creditor knows the company by (06/12/2026); the number of the case
+                              for a person, or while the SIRET is missing (26/12/2026). */}
+                            <span className={layout.hint}>
+                              <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} />
+                              {row.identifier && caseLabel(row.identifier, '') === '' && ` · ${row.identifier}`}
+                            </span>
+                          </span>
                         ),
                       },
+                      {
+                        key: 'invoices',
+                        label: 'Factures',
+                        sortValue: (row) => row.invoices.length,
+                        render: (row) => (
+                          <InvoicesBubble
+                            caseId={row.id}
+                            name={debtorName(row)}
+                            label={`${row.invoices.length} facture${row.invoices.length > 1 ? 's' : ''}`}
+                            creditorRefs={Object.fromEntries(row.invoices.map((invoice) => [invoice.number, invoice.externalRef]))}
+                          />
+                        ),
+                      },
+                      {
+                        key: 'amount',
+                        label: 'Montant dû',
+                        align: 'right',
+                        sortValue: (row) => row.amount,
+                        value: (row) => ({ text: formatCents(row.amount, { decimals: 'never' }), strong: true }),
+                      },
+                      {
+                        key: 'late',
+                        label: 'Retard',
+                        align: 'right',
+                        sortValue: (row) => row.daysLate,
+                        render: (row) => (
+                          <span className={row.status === 'OVERDUE' || row.status === 'FORMAL_NOTICE' ? layout.danger : undefined}>
+                            {row.daysLate > 0 ? `${row.daysLate} j` : '—'}
+                          </span>
+                        ),
+                      },
+                      { key: 'status', label: 'Statut', render: (row) => <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} /> },
                     ]}
                   />
-                )}
-                {payouts.bar}
-              </Carte>
-            )}
-            {tab === 'activity' && (
-              <Carte title="Activité sur le portefeuille" padding="none">
-                {data.activity.length === 0 ? (
-                  <EtatListe kind="empty" title="Aucune activité pour le moment" text="Les étapes des dossiers de ce créancier apparaîtront ici." />
-                ) : (
-                  <ListeElements>
-                    {data.activity.map((item) => (
-                      <ElementListe
-                        key={item.id}
-                        media={<span aria-hidden className={layout.dot} data-tone={dotTone(item.status)} />}
-                        title={
-                          <>
-                            <strong>{companyName(item.who)}</strong> · {item.what}
-                          </>
-                        }
-                        actions={item.when}
-                      />
-                    ))}
-                  </ListeElements>
-                )}
-              </Carte>
-            )}
-          </div>
-        )}
-        {tab === 'portfolio' && (
-          <aside className={layout.aside} aria-label="Mandat et contact">
-            <Carte title="Convention de mandat">
-              {data.mandateTerms.length === 0 ? (
-                <p className={layout.muted}>Aucun mandat en vigueur.</p>
-              ) : (
-                <Faits items={data.mandateTerms.map((term) => [term.label, term.value])} />
+                  {debtors.bar}
+                </Carte>
               )}
-            </Carte>
-            {payoutsCard}
-            {contactCard}
-          </aside>
-        )}
-        {/* « Convention et contacts » (13/12/2026): the terms of the mandate in the wide column, grouped by theme; the
-            signed agreement, the remittances and the contact beside them, or under them when the page is narrow. */}
-        {tab === 'mandate' && (
-          <>
-            <div className={css.mandate}>
-              <MandateCard mandate={data.mandate} nextOn={data.nextMandateOn} />
+              {tab === 'payouts' && (
+                <Carte
+                  title="Reversements"
+                  description={amicableFee ? `Honoraires amiable retenus : ${amicableFee}` : undefined}
+                  badge={data.nextPayout.net > 0 ? `Prochain : ${formatExact(data.nextPayout.net)}` : undefined}
+                  badgeTone="marine"
+                  padding="none"
+                >
+                  {data.payouts.length === 0 ? (
+                    <EtatListe
+                      kind="empty"
+                      title="Aucun reversement pour le moment"
+                      text="Les reversements validés dans Facturation › Reversements apparaîtront ici, avec leur relevé."
+                    />
+                  ) : (
+                    <Tableau
+                      caption="Reversements"
+                      hideCaption
+                      narrowCards
+                      bordered={false}
+                      rows={payouts.shown}
+                      rowId={(row) => row.id}
+                      columns={[
+                        { key: 'date', label: 'Date', value: (row) => ({ text: formatDate(row.date), sub: `${row.collections} encaissements` }) },
+                        { key: 'gross', label: 'Encaissé', align: 'right', value: (row) => formatExact(row.gross) },
+                        { key: 'fee', label: 'Commission', align: 'right', value: (row) => `− ${formatExact(row.fee)}` },
+                        { key: 'net', label: 'Net reversé', align: 'right', value: (row) => ({ text: formatExact(row.net), strong: true }) },
+                        {
+                          key: 'pdf',
+                          label: 'Relevé',
+                          render: (row) => (
+                            <Link to="/documents" className={layout.link} aria-label={`PDF du relevé du ${formatDate(row.date)}`}>
+                              PDF
+                            </Link>
+                          ),
+                        },
+                      ]}
+                    />
+                  )}
+                  {payouts.bar}
+                </Carte>
+              )}
+              {tab === 'activity' && (
+                <Carte title="Activité sur le portefeuille" padding="none">
+                  {data.activity.length === 0 ? (
+                    <EtatListe kind="empty" title="Aucune activité pour le moment" text="Les étapes des dossiers de ce créancier apparaîtront ici." />
+                  ) : (
+                    <ListeElements>
+                      {data.activity.map((item) => (
+                        <ElementListe
+                          key={item.id}
+                          media={<span aria-hidden className={layout.dot} data-tone={dotTone(item.status)} />}
+                          title={
+                            <>
+                              <strong>{companyName(item.who)}</strong> · {item.what}
+                            </>
+                          }
+                          actions={item.when}
+                        />
+                      ))}
+                    </ListeElements>
+                  )}
+                </Carte>
+              )}
             </div>
-            <div className={css.mandateSide}>
-              <AgreementCard creditorId={data.id} creditorName={companyName(data.name)} canChange={canChange} />
+          )}
+          {tab === 'portfolio' && (
+            <aside className={layout.aside} aria-label="Mandat et contact">
+              <Carte title="Convention de mandat">
+                {data.mandateTerms.length === 0 ? (
+                  <p className={layout.muted}>Aucun mandat en vigueur.</p>
+                ) : (
+                  <Faits items={data.mandateTerms.map((term) => [term.label, term.value])} />
+                )}
+              </Carte>
               {payoutsCard}
               {contactCard}
-              <CreditorCompanyCard company={data.company} />
-            </div>
-          </>
-        )}
+            </aside>
+          )}
+          {/* « Convention et contacts » (13/12/2026): the terms of the mandate in the wide column, grouped by theme; the
+            signed agreement, the remittances and the contact beside them, or under them when the page is narrow. */}
+          {tab === 'mandate' && (
+            <>
+              <div className={css.mandate}>
+                <MandateCard mandate={data.mandate} nextOn={data.nextMandateOn} />
+              </div>
+              <div className={css.mandateSide}>
+                <AgreementCard creditorId={data.id} creditorName={companyName(data.name)} canChange={canChange} />
+                {payoutsCard}
+                {contactCard}
+                <CreditorCompanyCard company={data.company} />
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </>
   );
