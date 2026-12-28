@@ -7,6 +7,7 @@ import { ApiError, troubleOf } from '../lib/client';
 import { useAuth } from '../lib/session';
 import { Button, css, Field, Icon, Problem, Txt } from '../ui/kit';
 import { Emblem } from '../ui/Emblem';
+import { brandName } from '../ui/fonts';
 import { useColors } from '../ui/theme';
 
 const PORTAL = 'https://espace.legarec.fr';
@@ -34,7 +35,7 @@ export function Entrance({ children }: { children: ReactNode }) {
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 16, gap: 24 }}>
             <View style={{ alignItems: 'center', gap: 8 }}>
               <Emblem height={84} />
-              <Txt kind="title" color="on-primary">
+              <Txt kind="title" color="on-primary" style={brandName(24)}>
                 Legarec
               </Txt>
             </View>

@@ -21,7 +21,7 @@ import { Mark } from '../ui/Mark';
 import { useCardEdge } from '../ui/bar';
 import { useGutter } from '../ui/gutter';
 import { TabletBar } from '../ui/TabletBar';
-import { ThemeProvider, useColors } from '../ui/theme';
+import { ThemeProvider, useColors, useFamily } from '../ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -54,7 +54,7 @@ function Gate() {
   const locked = isLocked(data) ? data : null;
   const session = data && !isLocked(data) ? data : null;
   return (
-    <ThemeProvider choice={session?.preferences.theme}>
+    <ThemeProvider choice={session?.preferences.theme} font={session?.preferences.display.font}>
       <StatusBar style="light" />
       {session ? (
         <SessionProvider session={session}>
@@ -100,6 +100,7 @@ function Unreachable({ error, retry }: { error: unknown; retry: () => void }) {
 
 function Pages() {
   const colors = useColors();
+  const fontFamily = useFamily();
   const edge = useCardEdge();
   const gutter = useGutter();
   return (
@@ -109,7 +110,7 @@ function Pages() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.nuit },
         headerTintColor: '#FFFFFF',
-        headerTitleStyle: { fontWeight: '700' },
+        headerTitleStyle: { fontFamily, fontWeight: '700' },
         headerBackButtonDisplayMode: 'minimal',
         headerRight: Mark,
         // Android draws the bar of a phone; it cannot move its arrow and its title in line with the cards of a tablet.

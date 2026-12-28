@@ -167,6 +167,19 @@ const LINKED = [
   '/tresorerie',
 ];
 
+/**
+ * The fonts of the web application, carried by this one (DECISIONS.md, 28/12/2026): without them a phone draws its own.
+ * Their names are those of `src/ui/fonts.ts`; `src/ui/fonts.test.ts` holds the two together.
+ */
+const font = (name: string) => `./assets/fonts/${name}.ttf`;
+const FONTS = [
+  { fontFamily: 'Roboto', fontDefinitions: [400, 500, 600, 700, 900].map((weight) => ({ path: font(`roboto-${weight}`), weight })) },
+  // Only the name of the firm under the emblem.
+  { fontFamily: 'Poppins', fontDefinitions: [{ path: font('poppins-700'), weight: 700 }] },
+  // « Très lisible » in the preferences. It has two weights: Android draws a 600 with the bold one.
+  { fontFamily: 'Atkinson Hyperlegible', fontDefinitions: [400, 700].map((weight) => ({ path: font(`atkinson-hyperlegible-${weight}`), weight })) },
+];
+
 const config: ExpoConfig = {
   name: demo ? 'Legarec démo' : 'Legarec',
   slug: 'legarec',
@@ -217,6 +230,8 @@ const config: ExpoConfig = {
       { cameraPermission: 'Pour photographier un document et l’ajouter à un dossier.', microphonePermission: false, photosPermission: false },
     ],
     ['expo-sharing', { ios: { enabled: false }, android: { enabled: true, singleShareMimeTypes: HANDED, multipleShareMimeTypes: HANDED } }],
+    // An iPhone reads the name of a family in its files, and their weights with it.
+    ['expo-font', { android: { fonts: FONTS }, ios: { fonts: FONTS.flatMap((family) => family.fontDefinitions.map((definition) => definition.path)) } }],
     ['expo-notifications', { icon: './assets/notification.png', color: NIGHT, defaultChannel: 'legarec' }],
     ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 200, backgroundColor: NIGHT }],
     ['expo-build-properties', { android: { minSdkVersion: 26, enableMinifyInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true } }],

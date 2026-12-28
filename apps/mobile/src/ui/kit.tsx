@@ -17,7 +17,7 @@ import { troubleOf } from '../lib/client';
 import type { Color } from './colors';
 import { EvenLines, useEvenCard, useEvenLine } from './even';
 import { ICONS, type IconName } from './icons';
-import { toneColors, useBigText, useColors, type Tone } from './theme';
+import { toneColors, useBigText, useColors, useFamily, type Tone } from './theme';
 
 /** The smallest thing a finger presses, on both systems. */
 const TARGET = 48;
@@ -55,6 +55,7 @@ interface TxtProps {
 // React Compiler leaves alone a function whose default values are computed: here and in `Row`, they are not.
 export function Txt({ kind = 'body', color, lines, short, heading, selectable, style, children }: TxtProps) {
   const colors = useColors();
+  const fontFamily = useFamily();
   const big = useBigText();
   const header = heading ?? (kind === 'title' || kind === 'heading');
   // Titles are in the marine of the brand, as on the web application.
@@ -64,7 +65,7 @@ export function Txt({ kind = 'body', color, lines, short, heading, selectable, s
       numberOfLines={short ? (big ? 2 : 1) : lines}
       selectable={selectable}
       accessibilityRole={header ? 'header' : undefined}
-      style={[KINDS[kind], { color: colors[ink] }, style]}
+      style={[KINDS[kind], { color: colors[ink], fontFamily }, style]}
     >
       {children}
     </Text>
@@ -354,6 +355,7 @@ export function Segments<T extends string>({
 export function Field(props: TextInputProps & { label: string; error?: string; help?: string; secret?: boolean; ref?: Ref<ComponentRef<typeof TextInput>> }) {
   const { label, error, help, secret = false, style, ref, ...input } = props;
   const colors = useColors();
+  const fontFamily = useFamily();
   const [shown, setShown] = useState(false);
   return (
     <View style={css.field}>
@@ -368,7 +370,7 @@ export function Field(props: TextInputProps & { label: string; error?: string; h
           selectionColor={colors['marine-text']}
           secureTextEntry={secret && !shown}
           {...input}
-          style={[css.typed, input.multiline && css.long, { color: input.editable === false ? colors['text-2'] : colors.text }, style]}
+          style={[css.typed, input.multiline && css.long, { color: input.editable === false ? colors['text-2'] : colors.text, fontFamily }, style]}
         />
         {secret && (
           <Pressable
@@ -407,6 +409,7 @@ export function SearchField({
   autoFocus?: boolean;
 }) {
   const colors = useColors();
+  const fontFamily = useFamily();
   return (
     <View style={[css.input, css.search, { backgroundColor: colors.surface, borderColor: colors['border-strong'] }]}>
       <Icon name="search" size={20} color="text-3" />
@@ -420,7 +423,7 @@ export function SearchField({
         autoCorrect={false}
         autoComplete="off"
         returnKeyType="search"
-        style={[css.typed, { color: colors.text }]}
+        style={[css.typed, { color: colors.text, fontFamily }]}
       />
       {!!value && (
         <Pressable accessibilityRole="button" accessibilityLabel="Effacer la recherche" onPress={() => onChange('')} style={css.eye}>

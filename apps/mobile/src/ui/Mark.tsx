@@ -1,4 +1,5 @@
 import { StyleSheet, Text } from 'react-native';
+import { FAMILIES } from './fonts';
 import { useColors } from './theme';
 
 /** « L. », the signature of Legarec at the right end of the blue bar: a white capital, a gold full stop. Never read aloud. */
@@ -10,4 +11,5 @@ export function Mark() {
     </Text>
   );
 }
-const style = StyleSheet.create({ mark: { fontSize: 26, lineHeight: 32, fontWeight: '900' } });
+// A drawing more than a text: Roboto Black whatever the font chosen to read.
+const style = StyleSheet.create({ mark: { fontSize: 26, lineHeight: 32, fontFamily: FAMILIES.roboto, fontWeight: '900' } });
