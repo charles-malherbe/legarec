@@ -1,0 +1,212 @@
+/* The list of the debtors of the desktop application (28/12/2026): it fills what the window leaves under the bar of the
+   page, scrolls by itself under titles that stay, and shows as many columns as it has room for. */
+.root {
+  container: debtors / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  font-size: var(--fs-sm);
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.state {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table :is(th, td) {
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0 var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.table :is(th, td)[data-right] {
+  text-align: right;
+}
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 2.125rem;
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.table tbody th {
+  font-weight: 400;
+}
+.table :is(th, td):first-child {
+  padding-left: var(--sp-6);
+}
+.table :is(th, td):last-child {
+  padding-right: var(--sp-6);
+}
+.table [data-col='tick'] {
+  width: 1%;
+  padding-right: 0;
+}
+/* The name takes the room the others leave, and is the last to be cut. */
+.table [data-col='name'] {
+  width: 99%;
+  min-width: 12rem;
+  max-width: 0;
+}
+.table [data-col='officer'] {
+  width: 1%;
+}
+.table tbody tr {
+  cursor: default;
+  outline: none;
+}
+.table tbody tr:hover {
+  background: var(--surface-2);
+}
+.table tbody tr[data-ticked] {
+  background: var(--bleu-pale);
+}
+/* The row shown beside the list, as the page open in the menu. */
+.table tbody tr[aria-current] {
+  background: var(--surface-3);
+  box-shadow: inset 3px 0 0 var(--marine-text);
+}
+.table tbody tr[aria-current]:focus-visible {
+  box-shadow:
+    inset 3px 0 0 var(--marine-text),
+    inset 0 0 0 1px var(--border-strong);
+}
+.name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.link {
+  color: var(--text) !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.under {
+  display: none;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+}
+.soft {
+  color: var(--text-3);
+}
+.table td[data-late] {
+  color: var(--danger-fg);
+  font-weight: 600;
+}
+.badges {
+  display: inline-flex;
+  gap: var(--sp-1);
+}
+.tick {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--marine);
+}
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sort:hover {
+  color: var(--text);
+}
+.table th[aria-sort] .sort {
+  color: var(--marine-text);
+}
+.foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-6);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.keys {
+  color: var(--text-3);
+}
+.keys kbd {
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font: inherit;
+}
+/* What the window has no room for goes first: the next action, the score, the invoices, then the identifier, which then
+   stands under the name on a second line. Each width is the one under which the name would have less than its 12rem,
+   measured on the longest values of the list. */
+@container debtors (max-width: 88rem) {
+  .table [data-col='next'] {
+    display: none;
+  }
+}
+@container debtors (max-width: 74rem) {
+  .table [data-col='risk'] {
+    display: none;
+  }
+}
+@container debtors (max-width: 66rem) {
+  .table [data-col='invoices'] {
+    display: none;
+  }
+}
+@container debtors (max-width: 60rem) {
+  .table [data-col='id'] {
+    display: none;
+  }
+  .under {
+    display: block;
+  }
+  .table tbody :is(th, td) {
+    height: 3rem;
+  }
+}
+@container debtors (max-width: 40rem) {
+  .table :is([data-col='officer'], [data-col='late']) {
+    display: none;
+  }
+  .keys {
+    display: none;
+  }
+}

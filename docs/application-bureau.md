@@ -232,3 +232,17 @@ Demande de l'utilisateur : le champ de la barre du haut rend celui des pages inu
 ## Paramètres : deux familles (28/12/2026)
 Dans la fenêtre, `SettingsPage` donne à `VoletSections` ses `families` (« Cabinet », « Technique ») : un sélecteur en tête de colonne, pour le Directeur et le Développeur, à la place du lien de bas de colonne. La vue d'ensemble est titrée (`titled`) et décrite par `TITLES[scope].window`. `TWINS` relie les sections réglées des deux côtés (`sms` et `smspartner`, `ia` et `assistant`) par une ligne qui dit ce que la page règle et mène à l'autre. Le catalogue (`settingsCatalogue.ts`) et les droits ne changent pas.
 
+## Liste des débiteurs (28/12/2026)
+Demande de l'utilisateur : « Réécrire la page liste des débiteurs pour Tauri v2 en partant de zéro ». La page de l'application n'est plus celle du web avec des cas particuliers : elle est écrite dans `apps/desktop/src/debtors/` et donnée à l'espace par l'hôte (`PortalHost.Debtors`, à la place de `CasePane` et `hasCasePane`). L'application web garde `features/cases/CasesPage.tsx`, débarrassée de ses branches pour le bureau.
+
+- `DebtorsWindow.tsx` : la page. Barre de la page (`PageHeader`, `Toolbar`) avec les statuts, les filtres et les actions, la liste, le dossier choisi à côté, les actions groupées.
+- `DebtorList.tsx` et `.module.css` : la liste. Un vrai `<table>`, une ligne par débiteur (40 px), titres qui restent en vue, défilement propre, pied avec le nombre de débiteurs. Les colonnes se retirent par requêtes de conteneur quand la place manque (prochaine action, score de risque, factures, identifiant, puis suivi et retard) ; sous 60 rem, l'identifiant et les factures passent sous le nom. Le nom garde 12 rem au moins.
+- `rows.ts` : tri (`sorted`, `nextSort`) et déplacement au clavier (`moved`), sans React.
+- `DebtorPane.tsx` : le dossier choisi (ancien `frame/CasePane.tsx`), avec le score de risque, ce qui manque à la fiche et « Ouvrir le dossier ».
+
+**Règles partagées avec le web** : `apps/espace/src/features/cases/caseList.tsx` porte ce que les deux pages ont en commun, pour qu'aucune règle ne soit écrite deux fois : onglets et filtres, droits (`useCaseRoles`), recherche (`useCaseSearch`, la recherche part dans le corps de la requête, jamais dans l'adresse), chiffres du portefeuille (`portfolioFigures`) et actions groupées (`GroupActions` : relance, contentieux, attribution, avec leurs confirmations).
+
+**Clavier** : une seule ligne est atteinte par Tab (la ligne choisie) ; ↑ ↓ Page préc. Page suiv. Début Fin déplacent le choix, Entrée ouvre, Espace coche, Ctrl + A coche tout ce sur quoi le rôle peut agir, Échap décoche. Le nom reste un lien vers `/debiteurs/:id` : le clic droit du système trouve ainsi le dossier (`native/feel.ts`).
+
+**Pas de pages** : l'API rend jusqu'à 500 dossiers d'un coup et ignore `page` et `size` ; la liste les montre tous et le pied dit quand `total` dépasse ce qui est montré. Le tri par colonne se fait sur les lignes reçues.
+

@@ -3,13 +3,12 @@ import { HostContext, type PortalHost } from '@legarec/espace/src/app/host';
 import { AffichageCompact } from '@legarec/ui';
 import { useMemo } from 'react';
 import { BrowserRouter } from 'react-router';
+import { DebtorsWindow } from '../debtors/DebtorsWindow';
 import { CaseFailure, Failure } from '../errors/Failure';
 import { MaintenanceWindow } from '../errors/MaintenanceWindow';
-import { CasePane } from '../frame/CasePane';
 import { CaseFrame, DesktopFrame } from '../frame/DesktopFrame';
 import frame from '../frame/Frame.module.css';
 import { WindowControls } from '../frame/WindowControls';
-import { hasCasePane } from '../frame/pane';
 import { AboutContext, useAbout } from '../frame/about';
 import { LockFigures } from '../frame/LockFigures';
 import { LockSettings } from '../frame/LockSettings';
@@ -28,7 +27,7 @@ export function PortalWindow({ about, detached }: { about: About; detached: bool
     () => ({
       Frame: detached ? CaseFrame : DesktopFrame,
       pageClassName: frame.page,
-      ...(detached ? {} : { CasePane, hasCasePane, OwnMailbox, LockFigures, LockSettings, NoticeSettings }),
+      ...(detached ? {} : { Debtors: DebtorsWindow, OwnMailbox, LockFigures, LockSettings, NoticeSettings }),
       ownUnread,
       lockAfter,
       // What goes wrong is said by screens of the application, in its window (28/12/2026).

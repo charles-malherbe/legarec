@@ -1,4 +1,4 @@
-import { caseDetail, caseLabel, companyName, formatCents, fullName, type CaseListItem } from '@legarec/contracts';
+import { BODACC_LEVELS, CASE_GAP_LABELS, caseDetail, caseLabel, companyName, formatCents, fullName, type CaseListItem } from '@legarec/contracts';
 import { api } from '@legarec/espace/src/app/api';
 import { startCall } from '@legarec/platform';
 import { Bouton, TexteIdentifiants, useDebouncedValue, useToast } from '@legarec/ui';
@@ -7,8 +7,8 @@ import { use, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { native } from '../native/bridge';
-import css from './CasePane.module.css';
-import { PaneSlot } from './pane';
+import { PaneSlot } from '../frame/pane';
+import css from './DebtorPane.module.css';
 
 /** A case read is noted in its history: the arrows that go through the list read none, the one stopped on is read. */
 const SETTLED_MS = 400;
@@ -17,7 +17,7 @@ const SETTLED_MS = 400;
  * The debtor chosen, beside the list (mock-up). The list already says nearly everything; the case itself, whose reading is
  * noted, is only read for the one a person has chosen: its last exchange and its phone number.
  */
-export function CasePane({ row, name, chosen }: { row: CaseListItem; name: string; chosen: boolean }) {
+export function DebtorPane({ row, name, chosen }: { row: CaseListItem; name: string; chosen: boolean }) {
   const slot = use(PaneSlot);
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -91,6 +91,18 @@ export function CasePane({ row, name, chosen }: { row: CaseListItem; name: strin
         <dd>{row.invoicesLabel}</dd>
         <dt>Gestionnaire</dt>
         <dd>{row.officer ? fullName(row.officer) : 'À attribuer'}</dd>
+        {row.bodaccLevel && (
+          <>
+            <dt>Score de risque</dt>
+            <dd>{BODACC_LEVELS[row.bodaccLevel]}</dd>
+          </>
+        )}
+        {row.missing.length > 0 && (
+          <>
+            <dt>À compléter</dt>
+            <dd>{row.missing.map((gap) => CASE_GAP_LABELS[gap]).join(', ')}</dd>
+          </>
+        )}
       </dl>
       <section>
         <h3>Prochaine action</h3>
@@ -106,6 +118,9 @@ export function CasePane({ row, name, chosen }: { row: CaseListItem; name: strin
           </p>
         </section>
       )}
+      <div className={css.open}>
+        <Bouton size="sm" full variant="secondary" icon="arrow-right" label="Ouvrir le dossier" href={`/debiteurs/${row.id}`} />
+      </div>
     </aside>,
     slot,
   );

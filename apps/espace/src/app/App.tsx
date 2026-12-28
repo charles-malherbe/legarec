@@ -122,7 +122,7 @@ const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: 1,
 export function App() {
   const [client] = useState(newClient);
   // The desktop application has its own screens for what goes wrong, and keeps its frame around them (28/12/2026).
-  const { Failure, Maintenance } = use(HostContext);
+  const { Failure, Maintenance, Debtors } = use(HostContext);
   return (
     <>
       <QueryClientProvider client={client}>
@@ -148,7 +148,7 @@ export function App() {
                   <Route path="creanciers/nouveau" element={<CreditorFormPage key="new" />} />
                   <Route path="creanciers/:id" element={<CreditorPage />} />
                   <Route path="creanciers/:id/modifier" element={<CreditorFormPage />} />
-                  <Route path="debiteurs" element={<CasesPage />} />
+                  <Route path="debiteurs" element={Debtors ? <Debtors /> : <CasesPage />} />
                   <Route path="debiteurs/nouveau" element={<CaseFormPage />} />
                   <Route path="debiteurs/import" element={<ImportPage />} />
                   <Route path="debiteurs/:id" element={<CasePage />} />
