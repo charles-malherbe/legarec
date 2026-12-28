@@ -423,7 +423,7 @@
   margin: 0;
 }
 
-/* « Rédiger un courrier »: the icon beside the name of a model or a channel. */
+/* « Rédaction »: the icon beside the name of a model or a channel. */
 .choiceHead {
   display: flex;
   align-items: center;
@@ -571,7 +571,7 @@
   }
 }
 
-/* « Rédiger un courrier » in the desktop application (25/12/2026): the steps and the letter each scroll in the window. */
+/* « Rédaction » in the desktop application (25/12/2026): the steps and the letter each scroll in the window. */
 @media (min-width: 1280px) {
   :global(html[data-frame]) .compose {
     grid-template-rows: minmax(0, 1fr);

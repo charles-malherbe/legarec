@@ -1236,7 +1236,9 @@ describe('account and help', () => {
   });
   it('finds an article', async () => {
     openAs('cl', '/aide');
-    await userEvent.type(await screen.findByRole('searchbox', { name: 'Rechercher dans l’aide' }), 'double authentification');
+    // One search field, the one of the top bar (28/12/2026): the page keeps its frequent searches.
+    await userEvent.click(await screen.findByRole('button', { name: 'Double authentification' }));
+    expect(within(screen.getByRole('main')).queryByRole('searchbox')).toBeNull();
     // The result shows the summary of the article; the summary by theme below lists the title alone.
     expect(screen.getByRole('link', { name: /Activer la double authentification.*Protéger votre compte/ })).toBeVisible();
     expect(document.body.textContent).not.toMatch(/SEPA|carte bancaire/i);
@@ -1311,14 +1313,11 @@ describe('signature of the letters', () => {
     expect(screen.queryByText('Déposez l’image de la signature du cabinet')).toBeNull();
     expect((await call('cl', '/firm-signature/signer', { directorId: '0193a7f2-6c1e-7b3d-9f40-00000000000b', current: null }, 'PUT')).status).toBe(403);
   });
-  it('searches the hub and never shows online payment', async () => {
+  it('has no search field of its own and never shows online payment', async () => {
     openAs('cl', '/parametres');
     expect(await screen.findByRole('link', { name: /Cabinet/ })).toBeVisible();
     expect(document.body.textContent).not.toMatch(/Paiement en ligne|SEPA|PCI/);
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher un paramètre' }), 'plafonds');
-    expect(screen.getByRole('link', { name: /^Relances ?Plafonds/ })).toBeVisible();
-    // Of the page: the side menu has its own « Reversements » (19/12/2026).
-    expect(within(screen.getByRole('main')).queryByRole('link', { name: /Reversements/ })).toBeNull();
+    expect(within(screen.getByRole('main')).queryByRole('searchbox')).toBeNull();
   });
 });
 

@@ -257,8 +257,8 @@ export function LettersPage() {
   return (
     <>
       <PageHeader
-        title="Suivi des courriers"
-        description="Courriers simples et recommandés envoyés"
+        title="Courriers envoyés"
+        description="Lettres simples et recommandées, avec leur suivi postal"
         statsLabel="Courriers de la période"
         loading={isPending}
         stats={[

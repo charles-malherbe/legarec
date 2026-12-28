@@ -201,7 +201,7 @@ export function DocumentsPage() {
   const importOpen = importing === 'open';
   const header = (
     <PageHeader
-      title="Documents"
+      title="Bibliothèque"
       loading={isPending}
       description={data ? `${data.total.toLocaleString('fr-FR')} documents · ${data.size}` : ' '}
       actions={[

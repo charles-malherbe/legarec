@@ -24,6 +24,7 @@ import {
   Champ,
   ChampChoix,
   EtatListe,
+  FiltreActif,
   Indicateur,
   type IndicateurProps,
   Onglets,
@@ -36,6 +37,7 @@ import {
   type ToolbarProps,
   BoutonLibre,
   useStatistiques,
+  useRechercheDePage,
 } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import { useState, type ReactNode } from 'react';
@@ -78,6 +80,8 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
   const [inviting, setInviting] = useState(false);
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>('team');
   const [query, setQuery] = useState('');
+  // No field of its own (28/12/2026): in the desktop application, the accounts are filtered from the search of the title bar.
+  useRechercheDePage(children ? null : { label: 'Filtrer les comptes', query, onQuery: setQuery });
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Member | null>(null);
   const [extension, setExtension] = useState('');
@@ -308,7 +312,7 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
         {!children && (
           <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
             <Onglets label="Type de compte" items={toolbar.tabs ?? []} />
-            <Champ type="search" label="Rechercher un compte" hideLabel placeholder="Nom, e-mail ou identifiant" value={query} onChange={setQuery} />
+            <FiltreActif query={query} onClear={() => setQuery('')} />
           </div>
         )}
         <Tableau

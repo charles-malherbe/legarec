@@ -149,16 +149,16 @@ describe('the main window', () => {
     expect(back).toBeDisabled();
     expect(forward).toBeDisabled();
     const menu = within(screen.getByRole('navigation', { name: 'Navigation principale' }));
-    await userEvent.click(menu.getByRole('link', { name: /^Créanciers/ }));
-    await waitFor(() => expect(window.location.pathname).toBe('/creanciers'));
-    expect(within(bar.getByRole('navigation', { name: "Fil d'Ariane" })).getByText('Créanciers')).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(menu.getByRole('link', { name: /^Échéanciers/ }));
+    await waitFor(() => expect(window.location.pathname).toBe('/echeanciers'));
+    expect(within(bar.getByRole('navigation', { name: "Fil d'Ariane" })).getByText('Échéanciers')).toHaveAttribute('aria-current', 'page');
     await userEvent.click(back);
     await waitFor(() => expect(window.location.pathname).toBe('/debiteurs'));
     await waitFor(() => expect(forward).toBeEnabled());
     await userEvent.click(forward);
     // The address changes first, the buttons with the page.
     await waitFor(() => expect(forward).toBeDisabled());
-    expect(window.location.pathname).toBe('/creanciers');
+    expect(window.location.pathname).toBe('/echeanciers');
     expect(back).toBeEnabled();
   });
   it('says where one is in the menu, on the name of the group once it is closed (27/12/2026)', async () => {
@@ -166,9 +166,9 @@ describe('the main window', () => {
     const menu = within(await screen.findByRole('navigation', { name: 'Navigation principale' }));
     const current = () => [...menu.getAllByRole('link'), ...menu.getAllByRole('button')].filter((entry) => entry.hasAttribute('aria-current'));
     expect(current()).toEqual([menu.getByRole('link', { name: 'Débiteurs' })]);
-    await userEvent.click(menu.getByRole('button', { name: 'Portefeuille' }));
-    expect(current()).toEqual([menu.getByRole('button', { name: 'Portefeuille' })]);
-    await userEvent.click(menu.getByRole('button', { name: 'Portefeuille' }));
+    await userEvent.click(menu.getByRole('button', { name: 'Recouvrement' }));
+    expect(current()).toEqual([menu.getByRole('button', { name: 'Recouvrement' })]);
+    await userEvent.click(menu.getByRole('button', { name: 'Recouvrement' }));
     expect(current()).toEqual([menu.getByRole('link', { name: 'Débiteurs' })]);
   });
   it('folds its menu to the icons, from the title bar or by Ctrl + B, and moves in it with the arrows', async () => {
@@ -179,13 +179,13 @@ describe('the main window', () => {
       '/',
       '/rapports',
       '/debiteurs',
-      '/creanciers',
       '/relances',
       '/appels',
       '/echeanciers',
       '/contentieux',
       '/e-mails',
       '/sms',
+      '/documents/rediger',
       '/documents/courriers',
       '/documents',
       '/facturation',
@@ -194,7 +194,7 @@ describe('the main window', () => {
     ]);
     menu.getByRole('link', { name: /^Débiteurs/ }).focus();
     await userEvent.keyboard('{ArrowDown}');
-    expect(menu.getByRole('link', { name: /^Créanciers/ })).toHaveFocus();
+    expect(menu.getByRole('link', { name: /^Relances/ })).toHaveFocus();
     await userEvent.keyboard('{End}');
     expect(menu.getByRole('link', { name: 'Paramètres' })).toHaveFocus();
     // A group closes on its title, never the one of the page shown at the next page.

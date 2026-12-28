@@ -208,7 +208,7 @@ it('gives the manager what to ask, without a way to Secrets she may not open, an
 it('offers neither the import nor the letters to match to a claims officer, and the Director acts on his cases only', async () => {
   await call('cl', '/letters/imports', { since: '2026-01-01' });
   openAs('hb', '/documents/courriers');
-  expect(await screen.findByRole('heading', { name: 'Suivi des courriers' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Courriers envoyés' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Importer' })).toBeNull();
   expect(screen.queryByRole('heading', { name: /Courriers importés à rattacher/ })).toBeNull();
   expect((await call('hb', '/letters/imports')).status).toBe(403);

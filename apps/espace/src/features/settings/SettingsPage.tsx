@@ -133,18 +133,6 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
         </Carte>
       ) : !section ? (
         <div className={css.hub}>
-          {!compact && (
-            <div className={css.search}>
-              <Champ
-                type="search"
-                label="Rechercher un paramètre"
-                hideLabel
-                placeholder="Rechercher : SMS, mot de passe, logo…"
-                value={query}
-                onChange={setQuery}
-              />
-            </div>
-          )}
           {!data.canEdit && (
             // Said once for the page, not on every tile (03/12/2026).
             <Alerte

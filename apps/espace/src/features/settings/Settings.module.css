@@ -3,9 +3,6 @@
   flex-direction: column;
   gap: var(--sp-6);
 }
-.search {
-  max-width: 520px;
-}
 .groups {
   /* As many columns as groups, three at most: two groups share the width instead of leaving a third column empty. */
   columns: min(var(--groups, 3), 3) 300px;
