@@ -367,7 +367,6 @@ export function SmsPage() {
               ]
         }
         actions={[
-          { label: compact ? 'Modèles' : 'Modèles de SMS', href: '/parametres/modeles/sms' },
           // A grouped sending: the manager's, and the Developer's for the Director (question 410).
           ...(handlesAsManager(user) ? [{ label: 'Envoi groupé', href: '/documents/rediger', soon: soonAt('/documents/rediger') }] : []),
           // In the application the answer is always there, under the conversation: R leads to it.

@@ -93,13 +93,7 @@ export function ComposePage() {
   const [last, setLast] = useState(data);
   if (data && data !== last) setLast(data);
   const shown = data ?? last;
-  const header = (
-    <PageHeader
-      title="Rédiger un courrier"
-      description="Choisissez un modèle, puis un destinataire"
-      actions={[{ label: 'Gérer les modèles', href: '/parametres/modeles' }]}
-    />
-  );
+  const header = <PageHeader title="Rédiger un courrier" description="Choisissez un modèle, puis un destinataire" />;
   if (!shown)
     return (
       <>

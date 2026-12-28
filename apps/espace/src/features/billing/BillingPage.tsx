@@ -245,7 +245,6 @@ export function BillingPage() {
         description="Factures, devis, contrats et avoirs du cabinet"
         actions={[
           figures.action,
-          { label: 'Modèles', href: '/parametres/modeles?onglet=facturation' },
           {
             label: 'Modèles Word',
             loading: writing,
