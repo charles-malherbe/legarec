@@ -202,7 +202,7 @@ fn bar(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &entry(app, "go:/debiteurs/nouveau", "Nouveau débiteur")?,
             &entry(app, "go:/creanciers/nouveau", "Nouveau créancier")?,
             &entry(app, "go:/debiteurs/import", "Importer des factures…")?,
-            &entry(app, "go:/documents/rediger", "Rédiger un courrier")?,
+            &entry(app, "go:/documents/rediger", "Rédaction")?,
             &entry(app, "legarec://ecrire", "Écrire un e-mail")?,
         ])
         .separator()
@@ -227,7 +227,7 @@ fn bar(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &entry(app, "go:/relances", "Relances")?,
             &entry(app, "go:/echeanciers", "Échéanciers")?,
             &entry(app, "go:/contentieux", "Contentieux")?,
-            &entry(app, "go:/documents", "Tous les documents")?,
+            &entry(app, "go:/documents", "Bibliothèque")?,
         ])
         .separator()
         .item(&entry(app, "do:window", "Ouvrir le dossier dans sa propre fenêtre")?)
@@ -239,7 +239,7 @@ fn bar(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &entry(app, "go:/", "Tableau de bord")?,
             &entry(app, "go:/rapports", "Rapports")?,
             &entry(app, "go:/e-mails", "E-mails")?,
-            &entry(app, "go:/sms", "Conversations SMS")?,
+            &entry(app, "go:/sms", "SMS")?,
             &entry(app, "go:/facturation", "Facturation")?,
             &entry(app, "go:/tresorerie", "Trésorerie")?,
             &entry(app, "go:/parametres", "Paramètres")?,
