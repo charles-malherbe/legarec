@@ -335,6 +335,18 @@ const STEPS = {
       },
     ],
     [
+      // The actions of the list, one line each, with its icon: the window opens, and closes without anything done.
+      'actions-liste',
+      async () => {
+        await tap('Actions sur la liste');
+        await see('Exporter en Excel');
+        await see('Exporter en CSV');
+        picture('actions-liste');
+        back();
+        await see('encours du portefeuille');
+      },
+    ],
+    [
       // The title of a window pulled down: a little, it stays; further, it closes.
       'glisser-fenetre',
       async () => {

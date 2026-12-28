@@ -182,8 +182,18 @@ export function Floating({ label, onPress, disabled = false, bottom = 0 }: { lab
 }
 
 /** One line that opens something: the whole width is pressed, and read as one. As high as the others of its list, unless it stands `alone`. */
-export function Row(props: { children: ReactNode; onPress?: () => void; label?: string; hint?: string; last?: boolean; chevron?: boolean; alone?: boolean }) {
-  const { children, onPress, label, hint, last = false, chevron = true, alone = false } = props;
+export function Row(props: {
+  children: ReactNode;
+  onPress?: () => void;
+  label?: string;
+  hint?: string;
+  last?: boolean;
+  chevron?: boolean;
+  alone?: boolean;
+  /** Shown, and not to be pressed for now. */
+  disabled?: boolean;
+}) {
+  const { children, onPress, label, hint, last = false, chevron = true, alone = false, disabled = false } = props;
   const colors = useColors();
   const { outer, inner } = useEvenLine(2 * ROW_PADDING, alone);
   const look = [css.row, outer, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }];
@@ -200,6 +210,8 @@ export function Row(props: { children: ReactNode; onPress?: () => void; label?: 
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       android_ripple={{ color: colors['surface-3'] }}
       style={({ pressed }) => [look, pressed && Platform.OS === 'ios' && { backgroundColor: colors['surface-3'] }]}

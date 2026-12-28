@@ -30,6 +30,8 @@ La barre bleue porte « L. » à droite (`src/ui/Mark.tsx`) : une signature, jam
 
 **Menu** (refonte du 27/12/2026, `src/app/(tabs)/menu.tsx`) : chaque page tient sur une ligne (icône, nom, ce qui attend), deux par rangée ; elles étaient deux fois plus hautes. « Créer » prend la même forme. « Rechercher » n'y est plus : la recherche est en tête de l'accueil. « Verrouiller » et « Se déconnecter » restent en bas du menu, à un toucher.
 
+**Fenêtres d'actions** (refonte du 28/12/2026, `Choices` dans `src/ui/Choices.tsx`) : une fenêtre qui propose plusieurs actions les montre en lignes, chacune avec son icône et son nom, toutes du même poids, comme « Actions du dossier ». Ce qui ne se défait pas (supprimer, passer en contentieux, marquer invalide) est en rouge. C'est le cas des actions de la liste des débiteurs et de leur sélection (« Attribuer à… » compris), des actions des documents et de leur sélection, des actions d'un contact, des autres actions d'une relance. Une fenêtre qui pose une question (« Noter l'appel ? ») ou qui porte un formulaire garde ses boutons. Les libellés n'ont pas changé.
+
 Le menu (`src/lib/menu.ts`) reprend les groupes, les libellés et l'ordre de l'application web ; sa page laisse de côté ce que la barre du bas ouvre déjà (`beyondBar`). Une page s'y ouvre dans l'application dès qu'elle est dans `PAGES` (`src/lib/cases.ts`) ; sinon elle porte l'icône de lien extérieur et s'ouvre dans le navigateur, après confirmation.
 
 ## Modifier

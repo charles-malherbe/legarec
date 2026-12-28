@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatPhone } from '@legarec/contracts';
+import { Choices, type Choice } from '../../ui/Choices';
 import { Sheet } from '../../ui/feedback';
 import type { IconName } from '../../ui/icons';
-import { Button, css, Icon, Row, Txt } from '../../ui/kit';
+import { Button } from '../../ui/kit';
 import { useColors } from '../../ui/theme';
 import { PlanSheet } from '../plans/PlanSheet';
 import { AddContactSheet, CreditorRequestSheet, DebtorSheet } from './ContactSheets';
@@ -51,15 +52,23 @@ export function CaseBar(props: { data: CaseDetail; phone: string | undefined; di
   const colors = useColors();
   const { bottom } = useSafeAreaInsets();
   const [listed, setListed] = useState(false);
-  const others: [Panel, string, IconName][] = [
-    ['link', 'Envoyer un lien de paiement', 'link'],
-    ['plan', 'Proposer un échéancier', 'calendar'],
-    ['note', 'Ajouter une note', 'note'],
-    ['message', 'Répondre dans l’espace paiement', 'message'],
-    ['contact', 'Ajouter un contact', 'user'],
-    ['creditor', 'Demander au créancier', 'building'],
-    ...(data.correctable ? ([['debtor', 'Modifier le débiteur', 'edit']] as [Panel, string, IconName][]) : []),
-    ...(canHold(data) ? ([['hold', 'Suspendre à la demande du créancier', 'clock']] as [Panel, string, IconName][]) : []),
+  const other = (panel: Panel, label: string, icon: IconName): Choice => ({
+    label,
+    icon,
+    onPress: () => {
+      setListed(false);
+      open(panel);
+    },
+  });
+  const others = [
+    other('link', 'Envoyer un lien de paiement', 'link'),
+    other('plan', 'Proposer un échéancier', 'calendar'),
+    other('note', 'Ajouter une note', 'note'),
+    other('message', 'Répondre dans l’espace paiement', 'message'),
+    other('contact', 'Ajouter un contact', 'user'),
+    other('creditor', 'Demander au créancier', 'building'),
+    data.correctable && other('debtor', 'Modifier le débiteur', 'edit'),
+    canHold(data) && other('hold', 'Suspendre à la demande du créancier', 'clock'),
   ];
   return (
     <View style={[local.bar, { paddingBottom: bottom + 8, backgroundColor: colors.surface, borderTopColor: colors.border }]}>
@@ -69,24 +78,7 @@ export function CaseBar(props: { data: CaseDetail; phone: string | undefined; di
       <Button compact look="secondary" label="Plus" spoken="Plus d’actions" onPress={() => setListed(true)} />
       {listed && (
         <Sheet title="Actions du dossier" onClose={() => setListed(false)}>
-          <View>
-            {others.map(([panel, label, icon], index) => (
-              <Row
-                key={panel}
-                label={label}
-                last={index === others.length - 1}
-                onPress={() => {
-                  setListed(false);
-                  open(panel);
-                }}
-              >
-                <View style={[css.wrap, { gap: 12 }]}>
-                  <Icon name={icon} />
-                  <Txt style={css.grow}>{label}</Txt>
-                </View>
-              </Row>
-            ))}
-          </View>
+          <Choices opens items={others} />
         </Sheet>
       )}
     </View>
