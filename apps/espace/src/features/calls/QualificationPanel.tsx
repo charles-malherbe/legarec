@@ -20,6 +20,7 @@ import {
 import { Alerte, Badge, Bouton, Case, Champ, ChampNombre, Icone, Identifiant, Onglets, SuggestionIA, useConfirm, BoutonLibre } from '@legarec/ui';
 import { useContext, useEffect, useImperativeHandle, useRef, useState, type Dispatch, type Ref } from 'react';
 import { ApiError } from '../../app/api';
+import { HostContext } from '../../app/host';
 import { CallsDemo, CallsNoApi, useCallsChange } from './callsDemo';
 import layout from '@legarec/ui/layout.module.css';
 import { clock, qualificationErrors, type CallEvent, type CallState } from './callMachine';
@@ -273,6 +274,16 @@ export function QualificationPanel({
                 : target.aiAsked
                   ? 'failed'
                   : 'ready';
+  // The summary asked here has come: the host may say so to who went on with something else. Nothing is applied.
+  const { aiReady } = useContext(HostContext);
+  const awaited = useRef(false);
+  useEffect(() => {
+    if (aiMode === 'preparing') awaited.current = true;
+    else if (awaited.current) {
+      awaited.current = false;
+      if (aiMode === 'post') aiReady?.('Le résumé de l’appel est prêt : il attend votre validation.');
+    }
+  }, [aiMode, aiReady]);
   const apply = () => {
     if (!ai) return;
     setPrevious({ notes, outcome: state.outcome, promise, promiseDate, invoices });

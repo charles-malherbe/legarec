@@ -99,3 +99,12 @@
   margin-top: auto;
   padding-top: var(--sp-2);
 }
+/* The summary written by the AI: each line under its name, the pane being too narrow for two columns. */
+.root section dl[data-weight] {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
+  font-size: var(--fs-sm);
+}
+.root section dl[data-weight] > div + div dt {
+  margin-top: var(--sp-2);
+}

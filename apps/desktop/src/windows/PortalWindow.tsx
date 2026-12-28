@@ -4,6 +4,7 @@ import { AffichageCompact } from '@legarec/ui';
 import { useMemo } from 'react';
 import { BrowserRouter } from 'react-router';
 import { AccountWindow } from '../account/AccountWindow';
+import { aiReady } from '../ai/ready';
 import { DebtorsWindow } from '../debtors/DebtorsWindow';
 import { CaseFailure, Failure } from '../errors/Failure';
 import { MaintenanceWindow } from '../errors/MaintenanceWindow';
@@ -32,6 +33,7 @@ export function PortalWindow({ about, detached }: { about: About; detached: bool
       ownUnread,
       lockAfter,
       // What goes wrong is said by screens of the application, in its window (28/12/2026).
+      aiReady,
       Failure: detached ? CaseFailure : Failure,
       Maintenance: MaintenanceWindow,
       ownIncomingCall: true,

@@ -3658,6 +3658,19 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'application-de-bureau',
+        title: 'Dans l’application Windows ou Mac',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Dans [Débiteurs](/debiteurs), choisissez un débiteur : sa « Synthèse du dossier » rédigée par l’IA s’affiche dans le volet de droite, sous « Dernier échange », quand le dossier en a une. Elle se lit avant un appel, sans ouvrir le dossier. « Régénérer » et « Signaler une erreur » restent sur le dossier, par « Ouvrir le dossier ».',
+              'Après « Résumer » sur un appel terminé, vous pouvez passer à autre chose : quand le résumé est prêt et que la fenêtre de Legarec n’est pas au premier plan, une notification de l’ordinateur « Assistant IA » vous le dit. Elle ne nomme aucun débiteur, suit « Ne pas déranger », et rien n’est appliqué : la proposition attend votre validation dans [Appels](/appels).',
+            ],
+          },
+        ],
+      },
+      {
         id: 'fonctions',
         title: 'Les fonctions',
         blocks: [
@@ -3705,7 +3718,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
-    updated: '24/12/2026',
+    updated: '28/12/2026',
   },
   // Espaces externes
   {
