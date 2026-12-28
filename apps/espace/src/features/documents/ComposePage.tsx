@@ -93,13 +93,7 @@ export function ComposePage() {
   const [last, setLast] = useState(data);
   if (data && data !== last) setLast(data);
   const shown = data ?? last;
-  const header = (
-    <PageHeader
-      title="Rédiger un courrier"
-      description="Choisissez un modèle, puis un destinataire"
-      actions={[{ label: 'Gérer les modèles', href: '/parametres/modeles' }]}
-    />
-  );
+  const header = <PageHeader title="Rédiger un courrier" description="Choisissez un modèle, puis un destinataire" />;
   if (!shown)
     return (
       <>
@@ -374,9 +368,6 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   ))}
                 </div>
               </div>
-              <Link to={`/parametres/modeles/${definition.slug}`} className={layout.link}>
-                Voir le modèle et son fichier HBS →
-              </Link>
             </div>
           </Carte>
           <Carte>

@@ -485,9 +485,6 @@ export function DocumentSheet({
           issue={<Bouton label={definition.issue} disabled={incomplete || Boolean(reason)} onPress={issue} />}
         >
           <DocumentButton title={title} document={document} />
-          {isOwnTemplate(template.id) && (
-            <Bouton variant="link" size="sm" label={`Modifier le modèle « ${template.label} »`} href={`/parametres/modeles/${template.id}`} />
-          )}
           {type === 'INVOICE' && <span className={layout.hint}>La commission du mois se facture au reversement, pas ici.</span>}
         </SheetSide>
       </div>

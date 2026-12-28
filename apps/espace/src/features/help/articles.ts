@@ -1918,20 +1918,6 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
-        id: 'word',
-        title: 'Télécharger un modèle Word',
-        blocks: [
-          {
-            kind: 'p',
-            text: 'Dans [Facturation](/facturation), « Modèles Word » télécharge un fichier Word modifiable : Facture, Devis, Avoir ou Contrat. Il reprend le texte du modèle en service, le logo et l’identité du cabinet ; ce qui reste à remplir est entre crochets, sur fond jaune.',
-          },
-          {
-            kind: 'note',
-            text: 'Un document rempli dans Word n’est ni numéroté, ni enregistré, ni suivi par Legarec, et ses totaux ne se calculent pas. Pour une facture, un devis, un avoir ou un contrat du cabinet, remplissez la feuille de Facturation.',
-          },
-        ],
-      },
-      {
         id: 'facture',
         title: 'Brouillon, émission et règlement d’une facture',
         blocks: [
