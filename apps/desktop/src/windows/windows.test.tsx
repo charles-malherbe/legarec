@@ -715,6 +715,29 @@ describe('an update', () => {
       vi.useRealTimers();
     }
   });
+  it('is looked for from the status bar, and says how it went', async () => {
+    let answer: (found: { version: string } | null) => void = () => undefined;
+    answers.check_update = () => new Promise((resolve) => (answer = resolve));
+    render(
+      <>
+        <StatusBar extension="104" presence="dispo" page={null} />
+        <UpdateWindow />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Rechercher une mise à jour' }));
+    expect(await screen.findByRole('dialog', { name: 'Recherche d’une mise à jour…' })).toBeVisible();
+    await act(async () => answer(null));
+    expect(await screen.findByRole('dialog', { name: 'Legarec est à jour' })).toBeVisible();
+    await userEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: /^Fermer/u })[0]!);
+    // Closed while it looks: « à jour » does not open the window again, an update found does.
+    await userEvent.click(screen.getByRole('button', { name: 'Rechercher une mise à jour' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getAllByRole('button', { name: /^Fermer/u })[0]!);
+    await act(async () => answer(null));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Rechercher une mise à jour' }));
+    await act(async () => answer({ version: '1.1.0' }));
+    expect(await screen.findByRole('dialog', { name: 'Une mise à jour est disponible' })).toBeVisible();
+  });
   it('says when this copy cannot look for one', async () => {
     answers.check_update = () => Promise.reject('OFF');
     render(<UpdateWindow />);

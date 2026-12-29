@@ -1,6 +1,7 @@
-import type { FaitsDePage } from '@legarec/ui';
+import { Icone, type FaitsDePage } from '@legarec/ui';
 import { use, useEffect, useState } from 'react';
 import { native, onNative } from '../native/bridge';
+import { lookForUpdate } from '../windows/lookForUpdate';
 import { AboutContext, useCall, useLink, usePreferences } from './about';
 import { PhoneSettings } from './PhoneSettings';
 import css from './StatusBar.module.css';
@@ -14,7 +15,7 @@ interface StatusBarProps {
   /** What the page counts, as the « 248 éléments » of a file manager, and the state of its service. */
   page: FaitsDePage | null;
 }
-/** « api.legarec.fr · connecté », the only server the application talks to (27/12/2026), the extension, the page, the last answer of the API and the version, as in the mock-up. */
+/** « api.legarec.fr · connecté », the only server the application talks to (27/12/2026), the extension, the page, the last answer of the API and the version, as in the mock-up; then the search for an update (29/12/2026). */
 export function StatusBar({ extension, presence, page }: StatusBarProps) {
   const { version } = use(AboutContext);
   const { online, at } = useLink();
@@ -58,8 +59,12 @@ export function StatusBar({ extension, presence, page }: StatusBarProps) {
           {page.status.label}
         </span>
       )}
-      {at !== null && <span className={css.item}>Mis à jour à {clock.format(at)}</span>}
+      {at !== null && <span className={`${css.item} ${css.roomy}`}>Mis à jour à {clock.format(at)}</span>}
       <span className={css.item}>Version {version}</span>
+      <button type="button" className={css.item} onClick={lookForUpdate}>
+        <Icone icon="refresh" size={14} />
+        Rechercher une mise à jour
+      </button>
     </footer>
   );
 }
