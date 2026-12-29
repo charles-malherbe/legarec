@@ -63,14 +63,17 @@ export function DocHead({ assets, kind, subtitle }: { assets: CharteAssets; kind
   );
 }
 
+/** The public site of the firm, as the foot of its documents says it (models of 30/12/2026). */
+const SITE = 'www.legarec.fr';
+
 /**
  * The identity of the firm on one line: its name, its legal form, its RCS, its SIREN unless the RCS already says it, its
- * address and its contacts.
+ * address, its phone, then its site; a payment plan ends with the e-mail to answer to (models of 30/12/2026).
  */
-export function firmIdentity(firm: FirmLine): string {
+export function firmIdentity(firm: FirmLine, end: 'site' | 'email' = 'site'): string {
   const digits = (text: string) => text.replace(/\D/gu, '');
   const siren = firm.siren && !(firm.rcs && digits(firm.siren) && digits(firm.rcs).includes(digits(firm.siren))) ? `SIREN ${sirenText(firm.siren)}` : '';
-  return [firm.name, firm.legalForm, firm.rcs, siren, firm.address, firm.phone, firm.email].filter(Boolean).join(' · ');
+  return [firm.name, firm.legalForm, firm.rcs, siren, firm.address, firm.phone, end === 'site' ? SITE : firm.email].filter(Boolean).join(' · ');
 }
 
 /**
