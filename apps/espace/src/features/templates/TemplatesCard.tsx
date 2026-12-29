@@ -1,4 +1,4 @@
-import { administersOffice, templatesData, directs } from '@legarec/contracts';
+import { administersOffice, templateDetail, templatesData, directs } from '@legarec/contracts';
 import { ListeElements, ElementListe, Badge, Bouton, Carte, EtatListe, FenetreModale, Onglets, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
 import { useState } from 'react';
 import type { z } from 'zod';
@@ -8,7 +8,8 @@ import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
 import css from '../settings/Settings.module.css';
 import { AddTemplateForm } from './AddTemplateForm';
-import { TemplatePreview } from './TemplatePreview';
+import { TemplateReadOnly } from './TemplatePage';
+import templates from './Templates.module.css';
 import { TransactionalEmails } from './TransactionalEmails';
 
 const TONES: Record<string, Tone> = {
@@ -185,7 +186,7 @@ export function TemplatesCard() {
                     size={item.channel === 'SMS' ? 'compact' : 'page'}
                     onClose={() => setShown(null)}
                   >
-                    <TemplatePreview id={item.id} />
+                    <Apercu id={item.id} />
                   </FenetreModale>
                 </>
               }
@@ -195,5 +196,26 @@ export function TemplatesCard() {
       )}
       {!transactional && pages.bar}
     </Carte>
+  );
+}
+
+/**
+ * « Afficher »: the template in read only, with the merge fields of an example, never a real case, in a window over the list
+ * (18/12/2026): a letter, a registered letter, an invoice, a quote or a contract as an A4 page; an e-mail or an SMS as it leaves.
+ */
+function Apercu({ id }: { id: string }) {
+  const { data, error, refetch } = useApi(templateDetail, `/templates/${encodeURIComponent(id)}`);
+  return (
+    <section aria-label="Aperçu en lecture seule" className={`${layout.stack} ${templates.apercu}`}>
+      {data ? (
+        <>
+          <span className={layout.hint}>Lecture seule, avec les valeurs d’exemple de « {data.samples[0]?.label ?? 'l’aperçu'} ».</span>
+          {data.whileHidden && <span className={layout.hint}>{data.whileHidden}</span>}
+          <TemplateReadOnly item={data} />
+        </>
+      ) : (
+        <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
+      )}
+    </section>
   );
 }

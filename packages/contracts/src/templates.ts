@@ -37,7 +37,6 @@ export const templateSummary = z.object({
   /** Used as it is: one of the catalogue, or one of the firm with a version published. */
   ready: z.boolean(),
 });
-export type TemplateSummary = z.infer<typeof templateSummary>;
 export const templatesData = z.object({ items: z.array(templateSummary) });
 
 /** Templates of the catalogue used by the automatic reminders or a scenario: they keep using them once hidden. */

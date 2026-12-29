@@ -3138,7 +3138,7 @@ export const ARTICLES: Article[] = [
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
               'Coffre : vos [mots de passe, codes et notes importantes](/aide/coffre-personnel), visibles par vous seul.',
               'Kit média : logos, icône des portails et couleurs du cabinet, à télécharger ou à partager. Il était dans Paramètres jusqu’au 24/12/2026.',
-              'Kit modèles : les factures, devis, avoirs, contrats et courriers du cabinet en [fichiers Word](/aide/mon-compte#kit-modeles), à remplir à la main.',
+              'Kit modèles : les courriers, factures, contrats, relevés et rapports du cabinet en [fichiers Word](/aide/mon-compte#kit-modeles), à remplir à la main.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
             ],
@@ -3159,7 +3159,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans [Mon compte › Kit modèles](/compte?onglet=kit-modeles), le bouton bleu « Télécharger en Word » donne un fichier modifiable : facture, devis, avoir, contrat, ou courrier au débiteur (relances, mise en demeure, échéancier, attestation de solde). Il reprend le texte en service, le logo et l’identité du cabinet ; ce qui reste à remplir est entre crochets, sur fond jaune. Un modèle masqué n’est pas proposé. « Aperçu », à côté, montre le document dans une fenêtre, avec des valeurs d’exemple, sans rien télécharger.',
+            text: 'Dans [Mon compte › Kit modèles](/compte?onglet=kit-modeles), le bouton bleu « Télécharger en Word » donne un fichier modifiable, avec le logo et l’identité du cabinet : courriers au débiteur, factures et contrats, relevés et rapports, compte rendu de réunion et contrat de travail. « Aperçu » montre ce fichier sans le télécharger. Ce qui reste à remplir est entre crochets, sur fond jaune ; la place de la signature est laissée libre. Ces fichiers ne changent pas quand un texte est modifié dans Paramètres › Modèles de documents.',
           },
           {
             kind: 'note',
