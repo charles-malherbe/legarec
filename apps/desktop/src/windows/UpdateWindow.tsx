@@ -5,7 +5,11 @@ import css from './UpdateWindow.module.css';
 
 /** Looked for a little after the start, then as often: an application left open for days finds its updates too. */
 const FIRST_MS = 20_000;
-const EVERY_MS = 6 * 60 * 60_000;
+const EVERY_MS = 60 * 60_000;
+/** Looked for too when the window comes back to the front, unless that was done a moment ago. */
+const RETURN_MS = 15 * 60_000;
+/** « Plus tard »: the same version is not offered again before then, unless it is asked for. */
+const LATER_MS = 6 * 60 * 60_000;
 
 type Step =
   | { name: 'none' }
@@ -35,21 +39,31 @@ const TEXTS = {
 export function UpdateWindow() {
   const [step, setStep] = useState<Step>({ name: 'none' });
   const shown = useRef(false);
+  const looked = useRef(0);
+  const later = useRef<{ version: string; until: number } | null>(null);
   useEffect(() => {
     shown.current = step.name !== 'none';
   }, [step]);
   const look = useCallback(async (asked: boolean) => {
+    looked.current = Date.now();
     try {
       const found = await native.checkUpdate();
+      if (found && !asked && later.current?.version === found.version && Date.now() < later.current.until) return;
       if (found) setStep((now) => (now.name === 'downloading' || now.name === 'ready' ? now : { name: 'found', version: found.version }));
       else if (asked) setStep({ name: 'latest' });
     } catch (error) {
+      // Without the network nothing was looked for: the next return to the window tries again.
+      looked.current = 0;
       if (asked) setStep(error === 'OFF' ? { name: 'off' } : { name: 'failed', version: null });
     }
   }, []);
   useEffect(() => {
+    // The window takes the focus as it opens: the first look stays the one of the start.
+    looked.current = Date.now();
     const first = setTimeout(() => void look(false), FIRST_MS);
     const next = setInterval(() => void look(false), EVERY_MS);
+    const back = () => void (Date.now() - looked.current >= RETURN_MS && look(false));
+    window.addEventListener('focus', back);
     const stops = [
       onNative<string>('do', (action) => void (action === 'update' && look(true))),
       // The API refuses this version, and says so at each answer: looked for once, not again while the window is open.
@@ -58,6 +72,7 @@ export function UpdateWindow() {
     return () => {
       clearTimeout(first);
       clearInterval(next);
+      window.removeEventListener('focus', back);
       for (const stop of stops) stop();
     };
   }, [look]);
@@ -78,8 +93,11 @@ export function UpdateWindow() {
     }
   };
   if (step.name === 'none') return null;
-  const close = () => setStep({ name: 'none' });
   const version = 'version' in step ? step.version : null;
+  const close = () => {
+    if (version) later.current = { version, until: Date.now() + LATER_MS };
+    setStep({ name: 'none' });
+  };
   return (
     <FenetreModale open size="form" title={TITLES[step.name]} description={version && `Version ${version} · signée par Legarec`} onClose={close}>
       <div className={css.root}>

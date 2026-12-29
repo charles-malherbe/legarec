@@ -662,6 +662,59 @@ describe('an update', () => {
     expect(await screen.findByRole('dialog', { name: 'Une mise à jour est disponible' })).toBeVisible();
     expect(commands('check_update')).toHaveLength(2);
   });
+  it('is looked for each hour, and when the window comes back to the front', async () => {
+    vi.useFakeTimers();
+    try {
+      answers.check_update = () => null;
+      render(<UpdateWindow />);
+      const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+      const back = () => act(async () => void window.dispatchEvent(new Event('focus')));
+      await back();
+      expect(commands('check_update')).toHaveLength(0);
+      await wait(20_000);
+      expect(commands('check_update')).toHaveLength(1);
+      await back();
+      expect(commands('check_update')).toHaveLength(1);
+      await wait(16 * 60_000);
+      await back();
+      expect(commands('check_update')).toHaveLength(2);
+      await wait(44 * 60_000);
+      expect(commands('check_update')).toHaveLength(3);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      // Without the network nothing was looked for: the next return tries again at once.
+      answers.check_update = () => Promise.reject('FAILED');
+      await wait(60 * 60_000);
+      answers.check_update = () => ({ version: '1.1.0' });
+      await back();
+      expect(screen.getByRole('dialog', { name: 'Une mise à jour est disponible' })).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('leaves alone for six hours whoever answered « Plus tard », unless asked or for another version', async () => {
+    vi.useFakeTimers();
+    try {
+      answers.check_update = () => ({ version: '1.1.0' });
+      render(<UpdateWindow />);
+      const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+      const later = () => act(async () => screen.getByRole('button', { name: 'Plus tard' }).click());
+      await wait(20_000);
+      await later();
+      await wait(5 * 60 * 60_000);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      await act(async () => say('do', 'update'));
+      expect(screen.getByRole('dialog')).toBeVisible();
+      await later();
+      await wait(7 * 60 * 60_000);
+      expect(screen.getByRole('dialog')).toBeVisible();
+      await later();
+      answers.check_update = () => ({ version: '1.2.0' });
+      await wait(60 * 60_000);
+      expect(screen.getByRole('dialog')).toHaveTextContent('Version 1.2.0');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('says when this copy cannot look for one', async () => {
     answers.check_update = () => Promise.reject('OFF');
     render(<UpdateWindow />);
