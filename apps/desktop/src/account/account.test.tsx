@@ -2,6 +2,7 @@ import { App } from '@legarec/espace/src/app/App';
 import { HostContext } from '@legarec/espace/src/app/host';
 import { setAccount } from '@legarec/espace/src/mocks/state';
 import { mockApi } from '@legarec/espace/src/testing';
+import { setNativeHost, type NativeHost } from '@legarec/platform';
 import { AffichageCompact } from '@legarec/ui';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -19,7 +20,10 @@ vi.mock('@tauri-apps/api/webviewWindow', async () => {
   return { getCurrentWebviewWindow: () => main };
 });
 mockApi();
-afterEach(forgetNative);
+afterEach(() => {
+  forgetNative();
+  setNativeHost(null);
+});
 
 const open = (path = '/compte', account = 'ad') => {
   setAccount(account);
@@ -88,5 +92,20 @@ describe('« Mon compte » in the desktop application', () => {
     open();
     const nav = await column();
     expect(await nav.findByRole('button', { name: /Sécurité et connexion.*Double authentification à activer/u }, { timeout: 5000 })).toBeVisible();
+  });
+
+  it('holds the Word files of the web application, and says once where one was saved', async () => {
+    const saveFile = vi.fn();
+    setNativeHost({ send: (path: string, init: RequestInit) => fetch(`/api${path}`, init), saveFile } as unknown as NativeHost);
+    open('/compte?onglet=kit-modeles');
+    await column();
+    expect(sectionTitle()).toHaveTextContent('Kit modèles');
+    const take = await screen.findByRole('button', { name: 'Télécharger : Facture' }, { timeout: 5000 });
+    expect(screen.getByRole('button', { name: 'Aperçu : Facture' })).toBeVisible();
+    await userEvent.click(take);
+    await waitFor(() => expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'modele-facture.docx'), { timeout: 5000 });
+    // The frame of the application says it itself, once the file is on the computer.
+    await waitFor(() => expect(take).toBeEnabled());
+    expect(screen.queryByText('Fichier Word téléchargé.')).toBeNull();
   });
 });
