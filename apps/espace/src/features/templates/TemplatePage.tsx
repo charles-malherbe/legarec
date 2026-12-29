@@ -329,7 +329,7 @@ function Template({ item }: { item: TemplateDetail }) {
         description={`${item.channel} · ${item.category === 'COLLECTION' ? 'Recouvrement' : 'Facturation'} · utilisé ${item.uses.toLocaleString('fr-FR')} fois ce mois`}
         status={status}
         actions={[
-          { label: 'Liste des champs de fusion', href: '/parametres/champs-de-fusion' },
+          { label: 'Liste des champs de fusion', icon: 'list', href: '/parametres/champs-de-fusion' },
           { label: 'Télécharger le fichier texte', primary: true, onPress: download },
         ]}
       />

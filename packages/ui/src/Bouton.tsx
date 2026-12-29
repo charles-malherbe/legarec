@@ -22,6 +22,10 @@ export interface BoutonProps extends LayoutProps {
   icon?: IconName;
   iconRight?: IconName;
   iconOnly?: boolean;
+  /** At the top of a page (29/12/2026): its icon alone on a phone; without `iconOnly`, the label stays on a wider screen. */
+  phoneIcon?: boolean;
+  /** An icon alone shows its label with « Icônes avec libellé » of the preferences. */
+  labelled?: boolean;
   kbd?: string;
   count?: string | number;
   href?: string;
@@ -79,6 +83,7 @@ export function Bouton(props: BoutonProps) {
     'data-size': size,
     'data-full': full || undefined,
     'data-icon-only': iconOnly || undefined,
+    'data-phone-icon': (!iconOnly && !!props.phoneIcon && !!icon) || undefined,
     'data-soon': soon ? true : undefined,
     'data-ph-key': kbd?.toUpperCase(),
   };
@@ -87,7 +92,12 @@ export function Bouton(props: BoutonProps) {
     <>
       {loading && <span aria-hidden className={css.spinner} />}
       {icon && !loading && <Icone icon={icon} size={ICON_SIZE[size]} />}
-      {!iconOnly && <span>{label}</span>}
+      {!iconOnly && <span className={css.label}>{label}</span>}
+      {iconOnly && props.labelled && (
+        <span aria-hidden data-icon-label>
+          {label}
+        </span>
+      )}
       {count !== undefined && count !== '' && <span className={css.count}>{count}</span>}
       {/* The tag is seen; a screen reader hears the whole sentence, as the description of the button. */}
       {soon && !iconOnly && variant !== 'link' && size !== 'xs' && (

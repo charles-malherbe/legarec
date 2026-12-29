@@ -162,19 +162,23 @@ export function CreditorPage() {
             )}
           </p>
           <div className={layout.recordActions}>
-            <Bouton {...statistics.action} variant="secondary" />
-            {directs(user.role) && <Bouton variant="secondary" icon="upload" label="Importer" href={`/debiteurs/import?creancier=${data.id}`} />}
+            <Bouton {...statistics.action} labelled variant="secondary" />
+            {directs(user.role) && (
+              <Bouton variant="secondary" icon="upload" iconOnly labelled label="Importer" href={`/debiteurs/import?creancier=${data.id}`} />
+            )}
             {/* The monthly report of the last whole month, as the portal serves it (question 274): those who read the billing. */}
             {canAccessBilling(user) && (
               <Bouton
                 variant="secondary"
+                icon="file"
+                phoneIcon
                 label="Rapport créancier"
                 ariaLabel={`Rapport créancier de ${lastMonth.name.replace('Rapport mensuel – ', '')} (PDF)`}
                 loading={report.pending === data.id}
                 onPress={() => void report.fetchStatement(data.id, data.id, { from: lastMonth.from, to: lastMonth.to })}
               />
             )}
-            {canChange && <Bouton variant="secondary" label="Modifier" href={`/creanciers/${creditorPath(data)}/modifier`} />}
+            {canChange && <Bouton variant="secondary" icon="edit" iconOnly labelled label="Modifier" href={`/creanciers/${creditorPath(data)}/modifier`} />}
             {canChange && <Bouton label="Ajouter un débiteur" href={`/debiteurs/nouveau?creancier=${data.id}`} />}
           </div>
           <dl className={layout.recordFacts}>

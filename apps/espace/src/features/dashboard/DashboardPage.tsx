@@ -175,8 +175,14 @@ export function DashboardPage() {
         description={data ? `${date.charAt(0).toUpperCase()}${date.slice(1)} · ${portfolio}` : ' '}
         actions={[
           statistics.action,
-          { label: 'Exporter', loading: exporting, onPress: () => void exportFile(`/dashboard/export?creditor=${scope.id}&period=${period}`) },
-          { label: 'Démarrer ma session d’appels', href: '/appels', soon: soonAt('/appels') },
+          {
+            label: 'Exporter',
+            icon: 'download',
+            iconOnly: true,
+            loading: exporting,
+            onPress: () => void exportFile(`/dashboard/export?creditor=${scope.id}&period=${period}`),
+          },
+          { label: 'Démarrer ma session d’appels', icon: 'phone', href: '/appels', soon: soonAt('/appels') },
         ]}
       />
       {/* Claims deposited by creditors, waiting before they become cases (question 155): the Director and the manager. */}

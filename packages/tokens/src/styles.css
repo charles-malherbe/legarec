@@ -113,18 +113,19 @@
 /* Sizes of the text and the controls in rem instead of the px of the mockup (DECISIONS.md, 28/11/2026): the size chosen
    in the browser counts, 16 px giving the mockup. No text under 12 px: --fs-2xs, 11 px in the mockup, is 12 px. The
    sizes of the documents (--fs-doc-*) stay those of the paper.
-   Since 26/12/2026 (request of the user), the small sizes are 1 px larger, on the scale of shadcn/ui: 14 px for what is read,
-   13 px for what goes with it. 12 px is left to --fs-2xs, the counts and the shortcuts. */
+   Since 29/12/2026 (request of the user: the text of the web interface is far too large), what is read is back to the
+   13 px of the mockup, 12 px for what goes with it, and the titles are smaller than there. The desktop application keeps
+   its own sizes (apps/desktop/src/natif.css). */
 :root {
   --fs-2xs: 0.75rem;
-  --fs-xs: 0.8125rem;
-  --fs-sm: 0.875rem;
-  --fs-base: 0.9375rem;
-  --fs-md: 1rem;
-  --fs-lg: 1.125rem;
-  --fs-xl: 1.25rem;
-  --fs-2xl: 1.625rem;
-  --fs-3xl: 2.125rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.875rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1rem;
+  --fs-xl: 1.125rem;
+  --fs-2xl: 1.375rem;
+  --fs-3xl: 1.75rem;
   --control-xs: 1.75rem;
   --control-sm: 2.25rem;
   --control-md: 2.5rem;

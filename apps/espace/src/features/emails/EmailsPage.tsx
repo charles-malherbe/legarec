@@ -450,7 +450,7 @@ function FirmMailbox({ own }: { own?: { unread: number | undefined; onOpen: () =
           composer
             ? undefined
             : [
-                { label: 'Actualiser', icon: 'refresh', small: true, loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
+                { label: 'Actualiser', icon: 'refresh', iconOnly: true, loading: mailbox.refreshing, onPress: () => void mailbox.refresh() },
                 {
                   label: 'Rédiger',
                   primary: true,

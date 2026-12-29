@@ -1,8 +1,15 @@
 /* What makes the screens those of an application (24/12/2026, request of the user): nothing to select in what is pressed,
    the arrow of the system, thin scroll bars, and no page that bounces. The amounts, names and texts stay selectable. */
-/* Calmer titles than in the web application, whose other sizes are the same (26/12/2026, request of the user). In rem, as
-   styles.css writes them: « Taille du texte » of the preferences still applies on top. */
+/* The sizes chosen for the application on 26/12/2026 (request of the user), with calmer titles; those of the web
+   application are smaller since 29/12/2026. In rem, as styles.css writes them: « Taille du texte » of the preferences still
+   applies on top. */
 html:root {
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 0.9375rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.25rem;
   --fs-2xl: 1.5rem;
   --fs-3xl: 1.875rem;
   /* What floats over the work, the widget and the notifications: white tiles on a true light grey, those of the theme

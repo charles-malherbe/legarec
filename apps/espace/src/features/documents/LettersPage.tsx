@@ -289,7 +289,7 @@ export function LettersPage() {
           {
             label: 'Exporter',
             icon: 'download',
-            small: compact,
+            iconOnly: true,
             loading: exporting,
             onPress: () => void exportFile(`/cases/exchanges/export?${exportParams}`, { query: search }),
           },
@@ -298,7 +298,7 @@ export function LettersPage() {
                 {
                   label: 'Importer',
                   icon: 'upload' as const,
-                  small: compact,
+                  iconOnly: true,
                   expanded: asking,
                   controls: ASK_PANEL,
                   onPress: () => setAsking((value) => !value),

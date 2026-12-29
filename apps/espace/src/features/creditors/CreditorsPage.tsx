@@ -73,7 +73,7 @@ export function CreditorsPage() {
         ]}
         actions={[
           // The Director imports a file of invoices (30/11/2026); the creditor is chosen on the page.
-          ...(directs(user.role) ? [{ label: 'Importer', href: '/debiteurs/import' }] : []),
+          ...(directs(user.role) ? [{ label: 'Importer', icon: 'upload' as const, iconOnly: true, href: '/debiteurs/import' }] : []),
           ...(canCreate ? [{ label: 'Nouveau', primary: true, kbd: 'N', href: '/creanciers/nouveau' }] : []),
         ]}
       />
