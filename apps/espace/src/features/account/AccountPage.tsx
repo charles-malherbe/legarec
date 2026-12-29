@@ -60,6 +60,7 @@ import css from './Account.module.css';
 import { MailSignatureCard } from './MailSignatureCard';
 import { MediaKit } from './MediaKit';
 import { PersonalVault } from './PersonalVault';
+import { TemplateKit } from './TemplateKit';
 
 const TABS = [
   ['profil', 'Profil'],
@@ -69,6 +70,7 @@ const TABS = [
   ['notifications', 'Notifications'],
   ['preferences', 'Préférences'],
   ['kit', 'Kit média'],
+  ['modeles', 'Kit modèles'],
 ] as const;
 /** In the address, each section goes by its id: `/compte?onglet=securite`. */
 const SLUGS = {
@@ -79,6 +81,7 @@ const SLUGS = {
   notifications: 'notifications',
   preferences: 'preferences',
   kit: 'kit-media',
+  modeles: 'kit-modeles',
 } as const;
 const issues = (schema: ZodType, value: unknown) => {
   const parsed = schema.safeParse(value);
@@ -120,6 +123,7 @@ export function AccountSection({ id, data }: { id: AccountSectionId; data: Accou
       {id === 'notifications' && <Notifications data={data} />}
       {id === 'preferences' && <Preferences />}
       {id === 'kit' && <MediaKit />}
+      {id === 'modeles' && <TemplateKit />}
     </>
   );
 }

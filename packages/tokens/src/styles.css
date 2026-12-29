@@ -69,6 +69,8 @@
   --teal: #1f8a80;
   --teal-fg: #14605a;
   --solid-teal: #14605a;
+  /* The blue of Microsoft Word, for the button of a Word file alone (29/12/2026). */
+  --word: #185abd;
 }
 :root[data-theme='dark'] {
   /* A deeper ink than the page, so that the two sides of the sign-in stay apart. */

@@ -15,9 +15,10 @@ export interface BoutonProps extends LayoutProps {
   label: string;
   /**
    * `ai`: asks the assistant for something, in its violet (24/12/2026); `ai-solid`: the main action of a window of the
-   * assistant (« Appliquer »). Nothing else takes them: the violet says « l’IA » at a glance.
+   * assistant (« Appliquer »). Nothing else takes them: the violet says « l’IA » at a glance. `word`: a Microsoft Word file
+   * to download, in the blue of Word (29/12/2026); nothing else takes it.
    */
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline' | 'success' | 'dark' | 'link' | 'ai' | 'ai-solid';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline' | 'success' | 'dark' | 'link' | 'ai' | 'ai-solid' | 'word';
   size?: 'xs' | 'sm' | 'md' | 'lg';
   icon?: IconName;
   iconRight?: IconName;
@@ -59,6 +60,7 @@ const BASE = {
   link: 'link',
   ai: 'outline',
   'ai-solid': 'default',
+  word: 'default',
 } as const;
 const ICON_SIZE = { xs: 14, sm: 16, md: 16, lg: 18 } as const;
 
