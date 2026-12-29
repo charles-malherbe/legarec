@@ -73,9 +73,3 @@ export function addressSize(mode: string, lines: readonly { text: string; bold?:
   }
   return null;
 }
-
-/** The size of the kind of a letter in its corner (22 pt as the models, smaller for a long one): within 100 mm. */
-export function kindSize(kind: string): number {
-  const at22 = widthOf(kind, 22, true);
-  return at22 <= 100 ? 22 : Math.max(14, Math.floor((22 * 100 * 4) / at22) / 4);
-}

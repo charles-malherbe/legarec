@@ -121,9 +121,11 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
   it('prints the legal identity of the firm at the foot of every page, whatever is typed in it', () => {
     const values = { ...facts().values, 'cabinet.forme': 'SARL au capital de 100 €', 'cabinet.rcs': 'RCS Paris 123 456 789' };
     const said = renderRecovery(facts({ values }), assets).html;
-    expect(said).toContain("content: 'LEGAREC, SARL au capital de 100 \\20ac  · RCS Paris 123 456 789 · Cabinet de recouvrement amiable de créances'");
+    // Three columns (models of 29/12/2026): who it is and where, its contacts, its legal form and its RCS.
+    expect(said).toContain("content: 'LEGAREC · Cabinet de recouvrement\\a 18 rue de la Paix, 75002 Paris'");
+    expect(said).toContain("content: 'SARL au capital de 100 \\20ac \\a RCS Paris 123 456 789'");
     // Without its RCS, its SIREN; a character of the style never leaves the text.
-    expect(renderRecovery(facts(), assets).html).toContain("content: 'LEGAREC · SIREN 123 456 789 · Cabinet de recouvrement amiable de créances'");
+    expect(renderRecovery(facts(), assets).html).toContain("content: 'SIREN 123 456 789'");
     expect(renderRecovery(facts({ values: { ...values, 'cabinet.forme': "x'} </style><b>" } }), assets).html).not.toContain("x'}");
   });
 
@@ -132,7 +134,10 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     const letter = renderRecovery(facts(), assets).html;
     expect(email).not.toContain('Service recouvrement');
     expect(letter).toContain('Service recouvrement');
-    expect(letter.indexOf('Service recouvrement')).toBeLessThan(letter.indexOf('Détail de la créance'));
+    // Under the text, its table and its payment; the law after it (models of 29/12/2026).
+    expect(letter.indexOf('Détail de la créance')).toBeLessThan(letter.indexOf('Par chèque'));
+    expect(letter.indexOf('Par chèque')).toBeLessThan(letter.indexOf('Service recouvrement'));
+    expect(letter.indexOf('Service recouvrement')).toBeLessThan(letter.indexOf('Rappel légal'));
     // Without an image, the logo alone; with that of the Directeur signataire (question 308), under « Pour le cabinet … ».
     expect(letter).not.toContain('<img class="signed"');
     const image = 'data:image/png;base64,iVBORw0KGgo=';
@@ -147,10 +152,9 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
 
   it('numbers the pages from the second on, with the reference of the case, and lays the logo on the first', () => {
     const { html } = renderRecovery(facts({ reference: 'LGR-2026-04812"} *{' }), assets);
-    expect(html).toContain("content: 'Réf. LGR-2026-04812 (suite)'");
-    expect(html).toContain("content: counter(page) ' / ' counter(pages)");
+    expect(html).toContain("content: 'Réf. LGR-2026-04812 (suite) · ' counter(page) ' / ' counter(pages)");
     // The first page at the places of the window envelope (17/12/2026): no margin at its top, the blocks placed from its corner.
-    expect(html).toMatch(/@page :first \{[^}]*margin: 0 0 13mm/u);
+    expect(html).toMatch(/@page :first \{[^}]*margin: 0 0 18mm/u);
     expect(html).toContain('<img class="logo letter-logo" src="data:image/png;base64,');
     expect(html).toContain("font-weight: 700; font-style: normal; src: url('data:font/woff;base64,");
     expect(html).not.toContain('{{');

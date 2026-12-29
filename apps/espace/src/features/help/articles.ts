@@ -1434,7 +1434,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'qualifier-un-appel'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   {
     slug: 'envoyer-une-relance',
@@ -1580,7 +1580,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le créancier et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), avec le téléphone et l’e-mail du recouvrement, à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet), le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne (avec un QR code). Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’identité légale du cabinet, SIREN compris, est au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
+            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le cabinet, le créancier et les références du dossier (« Votre créancier », « Référence », « Affaire suivie par », « Contact »), à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Le détail de la créance, facture par facture, s’imprime dans le texte du modèle, après le paragraphe qui dit la somme due ; l’encadré du paiement par chèque ou par virement, après celui qui donne la date limite. Le créancier, la somme due et la date limite ressortent en gras. Sous le texte viennent la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet), puis le rappel de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne (avec un QR code). Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’adresse, les coordonnées et l’identité légale du cabinet sont au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
           },
           {
             kind: 'p',
@@ -1971,7 +1971,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. Une quantité a trois décimales au plus.',
+            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. Une quantité a trois décimales au plus. Depuis le 31/12/2026, ils reprennent les derniers modèles du cabinet : période ou échéance dans le bandeau, conditions en liste, identité du cabinet et numéro de page au pied de chaque page, « Convention » en tête d’un contrat de recouvrement. Un document émis avant se réimprime comme il est parti.',
           },
         ],
       },

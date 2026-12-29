@@ -79,16 +79,22 @@ export function firmIdentity(firm: FirmLine): string {
  */
 export const cssText = (text: string) => text.replace(/[^\p{L}\p{N} .,·[\]-]/gu, (char) => `\\${char.codePointAt(0)!.toString(16)} `);
 
-/** The foot of every page (models of 29/12/2026): the identity of the firm on the left, « Page 1 / 2 » on the right. */
-const footCss = (identity: string) => `
-  @media screen { body { padding: 9mm 18mm 18mm; } }
+/**
+ * The page of the models of 29/12/2026: 16 mm around, 20 mm at the bottom, a larger logo and kind, the identity of the firm at
+ * the foot of every page on the left, « Page 1 / 2 » on the right.
+ */
+export const modelPage = (identity: string) => `
+  @media screen { body { padding: 16mm 16mm 20mm; } }
   @page {
     size: A4;
-    margin: 14mm 18mm 20mm;
+    margin: 16mm 16mm 20mm;
     @bottom-left { content: '${cssText(identity)}'; font: 7pt/1.3 'Poppins', Arial, sans-serif; color: #5D7087; }
     @bottom-right { content: 'Page ' counter(page) ' / ' counter(pages); font: 7pt/1.3 'Poppins', Arial, sans-serif; color: #5D7087; white-space: nowrap; }
   }
-  @page :first { margin-top: 9mm; }
+  .doc-head .logo { width: 58mm; }
+  .kind { font-size: 24pt; }
+  .lines:not(.dense) td { padding-top: 1.8mm; padding-bottom: 1.8mm; }
+  .grand { margin-top: 0; }
 `;
 
 /**
@@ -118,7 +124,7 @@ export function FirmDocument({
       title={title}
       assets={assets}
       css={`
-        ${footCss(identity)}${css}
+        ${modelPage(identity)}${css}
       `}
     >
       <DocHead assets={assets} kind={kind} subtitle={subtitle} />

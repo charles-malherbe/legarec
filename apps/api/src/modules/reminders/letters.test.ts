@@ -226,12 +226,10 @@ describe('a registered letter from a case (question 210)', () => {
     // Laid out as the cabinet's models (06/12/2026): the logo of the kit, the references of the case, the signature of the
     // service, the claim invoice by invoice, and never a payment by card.
     expect(page).toContain('<img class="logo letter-logo" src="data:image/png;base64,');
-    expect(text).toMatch(/Votre créancier : .+ N\/Réf\. : LGR-2026-\d+/u);
+    expect(text).toMatch(/Votre créancier : .+ Référence : LGR-2026-\d+/u);
     expect(text).toContain('Pour le cabinet');
     expect(text).toContain('Service recouvrement');
-    expect(text).toMatch(
-      /Détail de la créance N° de facture Date d’émission Date d’échéance Reste dû F-2026-0712 \d{2}\/\d{2}\/\d{4} \d{2}\/\d{2}\/\d{4} [\d\s]+\.\d{2}\s€/u,
-    );
+    expect(text).toMatch(/N° de facture Date d’émission Date d’échéance Reste dû F-2026-0712 \d{2}\/\d{2}\/\d{4} \d{2}\/\d{2}\/\d{4} [\d\s]+\.\d{2}\s€/u);
     expect(text).not.toMatch(/carte bancaire|par carte/iu);
     expect(page).toMatch(/18\s600\.00\s€/u);
     // A React page since the end of Handlebars (15/12/2026): its line breaks closed, its quotes escaped.
@@ -261,7 +259,7 @@ describe('a registered letter from a case (question 210)', () => {
       await worker.run();
       const without = worker.letterPages.splice(0).at(-1)!;
       expect(await lines(other.id)).toMatchObject([{ status: 'SENT' }]);
-      expect(without).toContain('<b>Par virement</b> sur le compte dédié');
+      expect(without).toContain('<b>Par virement</b> : ');
       expect(without).not.toContain('<svg');
       expect(without).not.toContain('scannez');
     } finally {

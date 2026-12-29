@@ -68,7 +68,7 @@ describe('the transfer QR code of a letter (07/12/2026)', () => {
       expect(html).not.toContain('class="qr"');
       expect(html).not.toContain('scannez');
       // The transfer stays written, as before.
-      expect(html).toContain('<b>Par virement</b> sur le compte dédié');
+      expect(html).toContain('<b>Par virement</b> : ');
     }
   });
 });
