@@ -189,6 +189,8 @@ figcaption {
 
 /* Enhanced contrast: text of 7:1 at least (WCAG AAA), no light grey, sharp borders, dark badges. */
 :root[data-contrast='enhanced'] {
+  /* The blue of Word, deepened to 7:1 under its white text. */
+  --word: #134a9c;
   --text-3: var(--text-2);
   --ardoise: var(--text-2);
   --border: var(--border-strong);
