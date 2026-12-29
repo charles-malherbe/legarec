@@ -17,7 +17,7 @@ import { useCurrentUser } from '../../app/session';
 import { counted, eachOf, namesOf } from '../../shared/groupAction';
 import { pageOf } from '../../shared/paging';
 import { refusalOf } from '../cases/ReminderForm';
-import { withSkipped } from '../documents/ComposePage';
+import { withSkipped } from '../documents/composition';
 import { debtorName, next, overdue, paid, paidAmount, PLAN_TONE, PlanDetail, remindable, useDiscardPlan } from './PlanCard';
 import css from './Plans.module.css';
 

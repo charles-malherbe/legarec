@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { use } from 'react';
 import { api } from '../../app/api';
 import { framed } from '../templates/framed';
-import css from './Documents.module.css';
+import css from './Compose.module.css';
 
 export interface LetterAsked {
   template: string;

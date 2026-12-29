@@ -72,7 +72,9 @@ describe('Rédaction', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Paul MEUNIER/u }));
     await userEvent.click(screen.getByRole('radio', { name: /Relance amiable/u }));
     const send = screen.getByRole('button', { name: 'Générer et envoyer' });
-    expect(channelCard('E-mail avec PDF joint')).toBeChecked();
+    // Proposed registered at once (28/12/2026): the first letter always is.
+    expect(channelCard(REGISTERED)).toBeChecked();
+    await userEvent.click(channelCard('E-mail avec PDF joint'));
     expect(screen.getByText(/rien ne part par e-mail ni par courrier simple avant lui/u)).toBeVisible();
     expect(send).toBeDisabled();
     // The PDF alone is sent to nobody.
