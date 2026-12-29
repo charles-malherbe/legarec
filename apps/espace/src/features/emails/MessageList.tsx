@@ -1,5 +1,5 @@
 import { companyName, EMAIL_CATEGORIES, type EmailThread } from '@legarec/contracts';
-import { Badge, ElementChoix, EtatListe, ListeElements, Pagination, TexteIdentifiants, type EtatListeProps } from '@legarec/ui';
+import { Avatar, Badge, ElementChoix, EtatListe, ListeElements, Pagination, TexteIdentifiants, type EtatListeProps } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import css from './Emails.module.css';
@@ -70,6 +70,14 @@ export function MessageList({ ref, title, summary, notice, state, rows, currentI
   );
 }
 
+/**
+ * « Bonjour Madame Laurent, » says nothing of the message: its excerpt starts after it. Only a greeting and a name go,
+ * never a word of the sentence that follows without a comma.
+ */
+const GREETING =
+  /^\s*(?:(?:Bonjour|Bonsoir)(?:[ \t]+(?:à tous|Madame|Monsieur|Mme|M\.|Maître))?(?:[ \t]+\p{Lu}[\p{L}'’-]*){0,3}[ \t]*[,!\n]|Madame, Monsieur,|Madame,|Monsieur,)\s*/u;
+const excerptOf = (body: string) => (body.replace(GREETING, '') || body).replace(/\s+/g, ' ');
+
 function MessageRow({ item, current, onOpen, pane }: { item: EmailThread; current: boolean; onOpen: () => void; pane: MessageListProps['pane'] }) {
   const unread = item.unread || undefined;
   return (
@@ -86,7 +94,15 @@ function MessageRow({ item, current, onOpen, pane }: { item: EmailThread; curren
           : undefined
       }
       // The accent of the mock-up, never the only sign: the name is bold, « non lu » is read.
-      media={<span aria-hidden className={css.unreadDot} data-unread={unread} />}
+      media={
+        pane ? (
+          <span aria-hidden className={css.unreadDot} data-unread={unread} />
+        ) : (
+          <span aria-hidden>
+            <Avatar title={item.from} size={32} tone={unread ? 'marine' : 'neutral'} />
+          </span>
+        )
+      }
       // The name wraps beside the time, which keeps its place on the right.
       title={
         <span className={css.from} data-unread={unread}>
@@ -94,7 +110,12 @@ function MessageRow({ item, current, onOpen, pane }: { item: EmailThread; curren
           {item.unread && <span className={layout.hidden}> (non lu)</span>}
         </span>
       }
-      aside={<span className={`${layout.hint} ${css.time}`}>{item.time}</span>}
+      aside={
+        <span className={`${layout.hint} ${css.time}`} data-unread={pane ? undefined : unread}>
+          {!pane && unread && <span aria-hidden className={css.unreadDot} data-unread />}
+          {item.time}
+        </span>
+      }
     >
       {/* Whole: a subject often carries an amount or a reference, never cut. Only the excerpt is. */}
       <span className={css.itemSubject} data-unread={unread}>
@@ -102,7 +123,7 @@ function MessageRow({ item, current, onOpen, pane }: { item: EmailThread; curren
       </span>
       {!pane && (
         <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
-          <TexteIdentifiants text={item.body.replace(/\s+/g, ' ')} />
+          <TexteIdentifiants text={excerptOf(item.body)} />
         </span>
       )}
       <span className={pane ? panes.tags : css.tags}>
@@ -112,7 +133,7 @@ function MessageRow({ item, current, onOpen, pane }: { item: EmailThread; curren
           icon={item.ai?.categoryProposed ? 'sparkle' : undefined}
           title={item.ai?.categoryProposed ? 'Catégorie proposée par l’IA' : undefined}
         />
-        {item.creditor && (pane ? <span className={layout.hint}>{companyName(item.creditor)}</span> : <Badge label={companyName(item.creditor)} />)}
+        {item.creditor && <span className={layout.hint}>{companyName(item.creditor)}</span>}
         {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace paiement" tone="teal" />}
       </span>
     </ElementChoix>
