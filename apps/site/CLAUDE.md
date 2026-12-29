@@ -1,10 +1,11 @@
 # Site vitrine Legarec
 
-Site d'une page en HTML, CSS et JavaScript, sans build ni dépendance. Tout est dans `index.html`.
+Site en HTML, CSS et JavaScript, sans build ni dépendance. L'accueil est dans `index.html` ; quatre guides et une page 404 l'accompagnent depuis le 29/12/2026.
 Aperçu local : `python3 -m http.server 8000`, puis http://localhost:8000
 
 ## Fichiers
 - `index.html` : toute la page. Chaque section a son `<style>` juste avant son HTML.
+- `facture-impayee/`, `mise-en-demeure/`, `penalites-de-retard/`, `courrier-de-recouvrement/` : guides pour les moteurs de recherche, une page par dossier, sans script. `404.html` : page introuvable. Leur style commun est `guides.css`.
 - `embleme.png`, `embleme-negatif.png` : en-tête, bas de page et maquette.
 - `logo-couleur.png` : lettre illustrée de l'accueil. `logo-negatif.png` : réserve, non utilisé.
 - `filigrane.png` : fond de l'accueil. `favicon.png` : icône d'onglet. `icone.png` (192 px, moteurs de recherche et Android) et `icone-apple.png` (180 px, fond blanc, iPhone) : l'emblème centré dans un carré, sans retouche.
@@ -22,6 +23,8 @@ Aperçu local : `python3 -m http.server 8000`, puis http://localhost:8000
 - « Confier cette créance » (estimation) reporte le montant et l'ancienneté dans le formulaire.
 - En ligne, seuls les scripts dont l'empreinte est dans `infra/caddy/Caddyfile` s'exécutent. Après un changement de script, lancer `scripts/site.test.ts` et y recopier les empreintes. Pas d'attribut `onclick` ni de fichier d'un autre site.
 - Un nouveau fichier du site s'ajoute aussi à `infra/docker/caddy.Dockerfile`.
+- Un nouveau guide s'ajoute à `sitemap.xml`, au pied de page des autres guides, à la section « Guides pratiques » de l'accueil, à `infra/ci/smoke.sh` et à `scripts/site.test.ts`. Titre de 65 caractères au plus, description de 160 au plus, sources officielles en fin de page. Après une correction, changer `dateModified`, et `lastmod` dans `sitemap.xml`.
+- Moteurs de recherche : `espace.legarec.fr` est exclu ; de `partenaires` et `paiement`, seule la première page peut être trouvée (`X-Robots-Tag` dans `infra/caddy/Caddyfile`).
 - Thème automatique (28/12/2026, comme les trois portails) : clair ou sombre selon l’appareil du visiteur, avec `light-dark()` ; pas de bouton.
 - Un numéro qui n’est pas un téléphone n’a jamais l’air d’un lien : `format-detection: telephone=no` dans l’en-tête et règle `tcxspan` (extension 3CX du navigateur) du premier `<style>`. Les téléphones restent des liens `a[data-tel]`.
 - Portails existants : partenaires.legarec.fr (créanciers), paiement.legarec.fr (débiteurs).
