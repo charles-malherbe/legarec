@@ -183,8 +183,8 @@ describe('the maintenance of the service', () => {
     expect(leftText(now + 3 * 24 * 3_600_000, now)).toBe('dans 3 jours');
   });
   it('shows what the firm wrote and when the service comes back, on the navy of the sign-in', async () => {
-    // Noon in Paris: from 23:35 on, « dans 25 min » would fall on the next day. Only the clock is held, the timers run.
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T11:00:00Z') });
+    // The clock alone is set: run after 23:35 in Paris, « in 25 minutes » was tomorrow.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T10:00:00Z') });
     const retry = vi.fn();
     const endsAt = new Date(Date.now() + 25 * 60_000).toISOString();
     const { container } = alone(<MaintenanceWindow onRetry={retry} endsAt={endsAt} message="Mise à jour de la base, retour dans la matinée." />);

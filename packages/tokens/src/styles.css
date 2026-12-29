@@ -235,6 +235,18 @@ figcaption {
   font-family: var(--font-text);
 }
 
+/*
+ * The 3CX extension of the browser wraps every run of digits it takes for a phone number (RCS, SIREN, IBAN, references) in
+ * a <tcxspan> drawn as a link (28/12/2026, request of the user). It is not a link of ours: no link style and no call on a
+ * click. A real phone number is one of our own tel: links or buttons, which still call through 3CX.
+ */
+tcxspan {
+  color: inherit !important;
+  text-decoration: none !important;
+  cursor: inherit !important;
+  pointer-events: none !important;
+}
+
 /* Markers. */
 :root[data-underline-links='true'] a[href]:not([style*='background']) {
   text-decoration: underline;

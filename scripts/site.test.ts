@@ -85,4 +85,13 @@ describe('the page of www.legarec.fr', () => {
     expect(described.email).toBe(fallback.mail);
     expect(`${described.address.streetAddress}, ${described.address.postalCode} ${described.address.addressLocality}`).toBe(fallback.adresse);
   });
+  // 28/12/2026 (request of the user): the page follows the device, and digits that are no link are not drawn as one.
+  it('follows the theme of the device, and draws no link on the RCS number or any other run of digits', () => {
+    expect(page).toContain(':root{color-scheme:light dark;');
+    expect(page).not.toMatch(/<html[^>]*data-theme/u);
+    expect(page).toContain('<meta name="format-detection" content="telephone=no">');
+    expect(page).toContain('tcxspan{color:inherit!important;text-decoration:none!important;cursor:inherit!important;pointer-events:none!important}');
+    // The telephone of the firm stays a real link.
+    expect(page).toContain('<a data-tel href="tel:+33187880298"');
+  });
 });
