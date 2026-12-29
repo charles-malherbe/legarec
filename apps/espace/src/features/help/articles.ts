@@ -3159,7 +3159,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans [Mon compte › Kit modèles](/compte?onglet=kit-modeles), le bouton bleu « Télécharger en Word » donne un fichier modifiable, avec le logo et l’identité du cabinet : courriers au débiteur, factures et contrats, relevés et rapports, compte rendu de réunion et contrat de travail. « Aperçu » montre ce fichier sans le télécharger. Ce qui reste à remplir est entre crochets, sur fond jaune ; la place de la signature est laissée libre. Ces fichiers ne changent pas quand un texte est modifié dans Paramètres › Modèles de documents.',
+            text: 'Dans [Mon compte › Kit modèles](/compte?onglet=kit-modeles), le bouton bleu « Télécharger » donne un fichier modifiable, avec le logo et l’identité du cabinet : courriers au débiteur, factures et contrats, relevés et rapports, compte rendu de réunion et contrat de travail. « Aperçu » montre ce fichier sans le télécharger. Ce qui reste à remplir est entre crochets, sur fond jaune ; la place de la signature est laissée libre. Ces fichiers ne changent pas quand un texte est modifié dans Paramètres › Modèles de documents.',
           },
           {
             kind: 'note',
