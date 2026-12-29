@@ -41,6 +41,8 @@ describe('template kit (29/12/2026)', () => {
     expect(await within(shown).findByRole('region', { name: 'Aperçu en lecture seule' })).toBeVisible();
     expect(await within(shown).findByText(/avec les valeurs d’exemple/)).toBeVisible();
     expect(within(shown).queryByText(/^Masqu/)).toBeNull();
+    // Downloaded from there too, once read.
+    expect(within(shown).getByRole('button', { name: 'Docx : Mise en demeure' })).toBeVisible();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(opener).toHaveFocus();

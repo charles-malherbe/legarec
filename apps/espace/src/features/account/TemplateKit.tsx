@@ -1,6 +1,6 @@
 import { settingsSection, templateDetail, templatesData, type TemplateSummary } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Alerte, Bouton, Carte, EtatListe, FenetreModale, useToast } from '@legarec/ui';
+import { Alerte, Badge, Bouton, Carte, ElementListe, EtatListe, FenetreModale, ListeElements, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { lazy, Suspense, useState } from 'react';
 import { api } from '../../app/api';
@@ -16,10 +16,11 @@ const USES: Record<string, string> = {
   avoir: 'Corrige une facture déjà émise',
   amiable: 'Premier courrier au débiteur',
   ferme: 'Deuxième courrier, sans réponse au premier',
-  demeure: 'Lettre recommandée avec accusé de réception',
+  demeure: 'Dernier courrier avant une procédure, en recommandé',
   echeancier: 'Paiement en plusieurs fois proposé au débiteur',
   attestation: 'Dossier entièrement réglé',
 };
+const ICONS = { INVOICE: 'invoice', QUOTE: 'quote', CONTRACT: 'contract', CREDIT_NOTE: 'file' } as const;
 const purposeOf = (item: TemplateSummary) => USES[item.id] ?? 'Modèle ajouté par le cabinet';
 /** « modele-mise-en-demeure.docx ». */
 export const wordFileName = (name: string) =>
@@ -62,6 +63,17 @@ export function TemplateKit() {
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
       </Carte>
     );
+  const word = (item: TemplateSummary) => (
+    <Bouton
+      variant="word"
+      size="sm"
+      icon="file-word"
+      label="Docx"
+      ariaLabel={`Docx : ${item.name}`}
+      loading={writing === item.id}
+      onPress={() => void take(item)}
+    />
+  );
   const offered = data.items.filter((item) => item.ready && !item.hidden);
   const groups = [
     { title: 'Facturation', description: 'Factures, devis, avoirs et contrats du cabinet', items: offered.filter((item) => item.billing) },
@@ -76,35 +88,35 @@ export function TemplateKit() {
       <Alerte
         tone="info"
         title="Des fichiers à remplir à la main"
-        text="Chaque fichier reprend le texte en service et l’identité du cabinet ; ce qui reste à remplir est entre crochets, sur fond jaune. Un document rempli dans Word n’est ni numéroté, ni enregistré, ni suivi par Legarec."
+        text="Remplissez ce qui est entre crochets, sur fond jaune. Un document rempli dans Word n’est ni numéroté, ni enregistré, ni suivi par Legarec."
       />
       {groups.map(({ title, description, items }) => (
-        <Carte key={title} title={title} description={description}>
+        <Carte key={title} title={title} description={description} padding="none" region>
           {items.length === 0 ? (
             <EtatListe kind="empty" title="Aucun modèle proposé" text="Tous les modèles de ce groupe sont masqués dans Paramètres › Modèles de documents." />
           ) : (
-            <div className={layout.grid}>
+            <ListeElements label={title}>
               {items.map((item) => (
-                <article key={item.id} className={layout.stack}>
-                  <div className={layout.text}>
-                    <span className={layout.strong}>{item.name}</span>
-                    <span className={layout.hint}>{purposeOf(item)}</span>
-                  </div>
-                  <div className={layout.inline}>
-                    <Bouton
-                      variant="word"
-                      size="sm"
-                      icon="file-word"
-                      label="Docx"
-                      ariaLabel={`Docx : ${item.name}`}
-                      loading={writing === item.id}
-                      onPress={() => void take(item)}
-                    />
-                    <Bouton variant="secondary" size="sm" icon="eye" label="Aperçu" ariaLabel={`Aperçu : ${item.name}`} onPress={() => setShown(item)} />
-                  </div>
-                </article>
+                <ElementListe
+                  key={item.id}
+                  icon={item.billing ? ICONS[item.billing] : 'mail'}
+                  tone={item.billing ? 'marine' : 'info'}
+                  title={
+                    <span className={layout.inline}>
+                      {item.name}
+                      {item.channel === 'LRAR' && <Badge label="LRAR" tone="danger" />}
+                    </span>
+                  }
+                  description={purposeOf(item)}
+                  actions={
+                    <>
+                      <Bouton variant="secondary" size="sm" icon="eye" label="Aperçu" ariaLabel={`Aperçu : ${item.name}`} onPress={() => setShown(item)} />
+                      {word(item)}
+                    </>
+                  }
+                />
               ))}
-            </div>
+            </ListeElements>
           )}
         </Carte>
       ))}
@@ -114,6 +126,7 @@ export function TemplateKit() {
             <span className={layout.hint}>
               Le document tel que Legarec l’imprime. Le fichier Word reprend ces textes, dans une mise en page plus simple à modifier.
             </span>
+            <div className={layout.inline}>{word(shown)}</div>
             <Suspense fallback={<EtatListe kind="loading" />}>
               <TemplatePreview id={shown.id} kit />
             </Suspense>
