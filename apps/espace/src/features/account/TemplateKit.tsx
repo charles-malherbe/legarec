@@ -95,8 +95,8 @@ export function TemplateKit() {
                       variant="word"
                       size="sm"
                       icon="file-word"
-                      label="Fichier Word"
-                      ariaLabel={`Fichier Word : ${item.name}`}
+                      label="Docx"
+                      ariaLabel={`Docx : ${item.name}`}
                       loading={writing === item.id}
                       onPress={() => void take(item)}
                     />
