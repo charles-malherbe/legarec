@@ -262,10 +262,10 @@ export const creditNoteHandlers = [
       const source = INVOICES.find((item) => item.id === invoiceId && leftOf(item) > 0);
       if (!source) return notFound();
       const sequel = !source.settledOn
-        ? `Montant déduit de la facture ${source.number}.`
+        ? `Le montant de cet avoir est déduit de la facture ${source.number}.`
         : followUp === 'TRANSFER'
-          ? 'Montant remboursé par virement.'
-          : 'Montant ajouté à votre prochain reversement.';
+          ? 'Le montant de cet avoir est remboursé par virement.'
+          : 'Le montant de cet avoir est ajouté à votre prochain reversement.';
       return HttpResponse.json(
         billingPageFor({
           kind: 'CREDIT_NOTE',
@@ -277,7 +277,9 @@ export const creditNoteHandlers = [
             return net > 0 ? [{ label: item.label, quantity: 1, unitPrice: net }] : [];
           }),
           corrected: `${source.number} du ${source.issuedOn.split('-').reverse().join('/')}`,
-          notes: [...(reason ? [`Motif : ${reason}`] : []), sequel],
+          notes: [],
+          motive: reason ? `Motif de l’avoir : ${reason}` : '',
+          settlement: sequel,
         }),
       );
     }),

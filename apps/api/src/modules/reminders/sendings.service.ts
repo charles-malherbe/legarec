@@ -27,7 +27,7 @@ import { Ledgers } from '../payments/ledger';
 import { nextInstallment, PLAN_INSTALLMENTS, respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { insolventCases } from '../insolvency/insolvency';
-import { capOf, capPeriod, LAST_PROMISE, promisedUntil, suspensionOf } from './contact-rules';
+import { capOf, capPeriod, heldUntil, LAST_PROMISE, promisedUntil, suspensionOf } from './contact-rules';
 import { MessageCaps } from './message-caps';
 import { smsReminderText } from './sms-reminder';
 
@@ -329,9 +329,17 @@ export class SendingsService {
    * individual; the firm and the second letters quote the first one. The monthly cap of letters holds, without any
    * override; no hours. One letter at a time per case. The worker writes the PDF, keeps it in the case, then posts it.
    * A plain letter (`LETTER`, « Courrier simple » of Rédaction) follows the same rules, and never is a first letter:
-   * its friendly reminder waits for the registered one.
+   * its friendly reminder waits for the registered one. `spaced`: a reminder of Rédaction, held for a week after the last
+   * sending of the case, by e-mail or by post (29/12/2026).
    */
-  private async remindByLetter(found: Found, template: LetterOf, channel: 'REGISTERED_LETTER' | 'LETTER', delay = 8, document?: string): Promise<void> {
+  private async remindByLetter(
+    found: Found,
+    template: LetterOf,
+    channel: 'REGISTERED_LETTER' | 'LETTER',
+    delay = 8,
+    document?: string,
+    spaced = false,
+  ): Promise<void> {
     const { tx } = this.database;
     // A settled case is closed at once: its certificate still leaves for it, whatever stopped the reminders (question 210).
     const clearance = template === 'CLEARANCE';
@@ -366,6 +374,7 @@ export class SendingsService {
       select: { channel: true, template: true, level: true, status: true, sentAt: true, confirmedAt: true, createdAt: true },
     });
     if (pending(lines, now, 'LETTER')) throw refused('REMINDER_PENDING');
+    if (spaced && heldUntil(lines, dayOf(now))) throw refused('TOO_SOON');
     if ((row?.count ?? 0) >= capOf('LETTER', (field) => settings.text('firm', 'relances', field)).cap) throw refused('CONTACT_CAP');
     const line = await tx.sending.create({
       data: { caseId: found.id, creditorId: found.creditorId, channel, template, level: null, contactId: null, ...(document ? { documentId: document } : {}) },
@@ -398,7 +407,8 @@ export class SendingsService {
     const found = await this.caseOf(caseId);
     if (!found) throw notFound();
     if (!(await mayActOn(caseId)(tx))) throw forbidden();
-    return this.remindByLetter(found, template, channel, delay);
+    // The certificate and the proposal of a plan answer the debtor: no gap holds them.
+    return this.remindByLetter(found, template, channel, delay, undefined, QUOTES_FIRST_LETTER.has(template) || template === 'FRIENDLY');
   }
 
   /**
@@ -416,7 +426,10 @@ export class SendingsService {
     const stopped = this.ofCase(found, rules.now);
     if (stopped) throw refused(stopped);
     if (!streetLinesOf(found.debtorAddress) || !found.debtorPostalCode || !found.debtorCity?.trim()) throw refused('NO_ADDRESS');
-    const refusal = (await this.queue([found], rules, () => ({ contactId: found.contacts[0]!.id, template }), undefined, { delay })).get(found.id);
+    // Held for a week after the last sending of the case, by e-mail or by post (29/12/2026).
+    const choose = (_: Found, lines: readonly Line[]): Chosen =>
+      heldUntil(lines, dayOf(rules.now)) ? 'TOO_SOON' : { contactId: found.contacts[0]!.id, template };
+    const refusal = (await this.queue([found], rules, choose, undefined, { delay })).get(found.id);
     if (refusal) throw refused(refusal);
   }
 

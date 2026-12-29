@@ -65,6 +65,16 @@ const FOLLOW_UPS = {
   TRANSFER: () => 'Montant remboursé par virement.',
   DEDUCTED: (invoice: string) => `Montant déduit de la facture ${invoice}.`,
 } as const;
+/** The same, as the cabinet's model of credit note says it. */
+const SETTLEMENTS = {
+  NEXT_REMITTANCE: () => 'Le montant de cet avoir est ajouté à votre prochain reversement.',
+  TRANSFER: () => 'Le montant de cet avoir est remboursé par virement.',
+  DEDUCTED: (invoice: string) => `Le montant de cet avoir est déduit de la facture ${invoice}.`,
+} as const;
+/** A credit note issued from this day follows the cabinet's model of 29/12/2026; one issued before reprints as it left. */
+const DETAILED_CREDIT_SINCE = '2026-12-30';
+/** The example of Paramètres › Modèles, dated in the past: always the layout of the day. A credit note being typed has its own day. */
+export const SAMPLE_ID = 'exemple';
 
 /**
  * What an invoice or a credit note prints, before `billingFields` names it as the templates do: a credit note prints the firm
@@ -86,7 +96,10 @@ export function billingView(print: BillingPrint, current: Firm) {
   // The flat-rate compensation of 40 € is owed between professionals only (13/12/2026): a client with a SIREN.
   const professional = Boolean(client.siren?.trim());
   const notes: string[] = [];
-  if (credit) {
+  const detailed = credit && (print.id === SAMPLE_ID || print.issuedOn >= DETAILED_CREDIT_SINCE);
+  if (detailed) {
+    // Printed in their own places: `motive` and `settlement`.
+  } else if (credit) {
     if (print.reason) notes.push(`Motif : ${print.reason}`);
     if (print.followUp) notes.push(FOLLOW_UPS[print.followUp](print.corrected?.number ?? ''));
   } else if (byHand) {
@@ -121,6 +134,9 @@ export function billingView(print: BillingPrint, current: Firm) {
       label: credit ? 'Total de l’avoir TTC' : 'Net à payer TTC',
     },
     notes,
+    detailed,
+    motive: detailed && print.reason ? `Motif de l’avoir : ${print.reason}` : '',
+    settlement: detailed && print.followUp ? SETTLEMENTS[print.followUp](print.corrected?.number ?? '') : '',
     // The mentions of the screen « Facturation » (maquette), with the values of the firm: the terms of payment of an invoice
     // (none for a credit note), then the identity of the firm.
     terms: credit

@@ -101,7 +101,8 @@ describe('the PDF of a receipt', () => {
     expect(printed).toHaveBeenCalledTimes(2);
     for (const [html] of printed.mock.calls)
       for (const mention of ['10 rue de la Paix, 75002 Paris', '01 87 88 02 98', 'dossiers@cabinet.example', '732 829 007'])
-        expect(html.replace(/[\u00a0\u202f]/gu, ' ')).toContain(mention);
+        // The foot of the page is a CSS string: its « @ » is escaped.
+        expect(html.replace(/[\u00a0\u202f]/gu, ' ').replaceAll('\\40 ', '@')).toContain(mention);
     printed.mockRestore();
     // Run with the rights of the Developer, read again, in his own name (19/12/2026): nothing refused.
     expect(

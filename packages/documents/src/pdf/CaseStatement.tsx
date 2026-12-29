@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import type { CharteAssets } from './Charte';
-import { IssuerHead, NUMBERED_PAGES, PdfPage, Title, type FirmLine } from './parts';
+import { Band, CaseParties, FirmDocument, firmIdentity, Totals, type FirmLine } from './parts';
 
 /** What the account statement of a case prints, every value already written as the firm reads it. */
 export interface CaseStatementData {
@@ -14,29 +14,28 @@ export interface CaseStatementData {
   owed: { principal: string; interest: string; fees: string; showInterest: boolean; showFees: boolean; total: string };
 }
 
-const CSS = `${NUMBERED_PAGES}
-  .lines { margin: 0 0 2mm; }
-`;
-
 /**
- * Account statement of a case, joined to a message (question 240), at the charte of the cabinet's models (06/12/2026), its
- * texts unchanged: the logo and the firm, the title, the invoices, the payments received, the balance and its total, then
- * the legal line. Pages after the first are numbered.
+ * Account statement of a case, joined to a message (question 240), laid out as the cabinet's model (29/12/2026): its
+ * references, the parties, the invoices, the payments received, the balance and its total, then the legal line.
  */
 export function CaseStatement({ data, assets }: { data: CaseStatementData; assets: CharteAssets }): ReactElement {
   return (
-    <PdfPage title={`Relevé de compte ${data.case.reference}`} assets={assets} css={CSS}>
-      <IssuerHead firm={data.firm} assets={assets} />
-      <Title>Relevé de compte</Title>
-      <p>
-        Dossier <span className="ref">{data.case.reference}</span> · <strong>{data.debtor.name}</strong>, pour le compte de{' '}
-        <strong>{data.creditor.name}</strong>.
-        <br />
-        Arrêté au {data.today}.
-      </p>
-
+    <FirmDocument
+      title={`Relevé de compte ${data.case.reference}`}
+      identity={firmIdentity(data.firm)}
+      kind="Relevé de compte"
+      subtitle="Recouvrement amiable"
+      assets={assets}
+    >
+      <Band
+        items={[
+          ['Dossier', data.case.reference],
+          ['Arrêté au', data.today],
+        ]}
+      />
+      <CaseParties creditor={data.creditor.name} debtor={data.debtor.name} />
       <StatementTables data={data} />
-    </PdfPage>
+    </FirmDocument>
   );
 }
 
@@ -93,38 +92,22 @@ export function StatementTables({ data }: { data: Pick<CaseStatementData, 'invoi
       )}
 
       <h2>Solde</h2>
-      <table className="lines">
-        <tbody>
-          <tr>
-            <td>Principal restant dû</td>
-            <td className="num">{data.owed.principal}</td>
-          </tr>
-          {data.owed.showInterest ? (
-            <tr>
-              <td>Intérêts de retard</td>
-              <td className="num">{data.owed.interest}</td>
-            </tr>
-          ) : null}
-          {data.owed.showFees ? (
-            <tr>
-              <td>Indemnités forfaitaires pour frais de recouvrement</td>
-              <td className="num">{data.owed.fees}</td>
-            </tr>
-          ) : null}
-          <tr className="total">
-            <td colSpan={2}>
-              <div className="sum">
-                <span>Total restant dû au {data.today}</span>
-                <span>{data.owed.total}</span>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p className="small foot">
-        Les intérêts courent jusqu’au paiement complet. Paiement par chèque ou par virement uniquement. Un chèque revenu impayé ne compte pas dans les paiements
-        reçus.
-      </p>
+      <div className="together">
+        <Totals
+          wide
+          lines={[
+            ['Principal restant dû', data.owed.principal],
+            ...(data.owed.showInterest ? [['Intérêts de retard', data.owed.interest] as const] : []),
+            ...(data.owed.showFees ? [['Indemnités forfaitaires pour frais de recouvrement', data.owed.fees] as const] : []),
+          ]}
+          label={`Total restant dû au ${data.today}`}
+          total={data.owed.total}
+        />
+        <p className="small mention">
+          Les intérêts courent jusqu’au paiement complet. Paiement par chèque ou par virement uniquement. Un chèque revenu impayé ne compte pas dans les
+          paiements reçus.
+        </p>
+      </div>
     </>
   );
 }

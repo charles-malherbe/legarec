@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { StatementTables, type CaseStatementData } from './CaseStatement';
 import type { CharteAssets } from './Charte';
-import { IssuerHead, NUMBERED_PAGES, PdfPage, Title } from './parts';
+import { Band, CaseParties, FirmDocument, firmIdentity } from './parts';
 
 /** What the file of a case handed to its creditor prints, every value already written as the firm reads it. */
 export interface CreditorFileData extends CaseStatementData {
@@ -13,9 +13,8 @@ export interface CreditorFileData extends CaseStatementData {
   comments: { on: string; about: string; text: string }[];
 }
 
-const CSS = `${NUMBERED_PAGES}
-  .lines { margin: 0 0 2mm; }
-  .comment { margin: 0 0 3mm; }
+const CSS = `
+  .comment { margin: 0 0 3mm; break-inside: avoid; }
   .comment p { margin: 0.6mm 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 `;
 
@@ -25,20 +24,28 @@ const CSS = `${NUMBERED_PAGES}
  */
 export function CreditorFile({ data, assets }: { data: CreditorFileData; assets: CharteAssets }): ReactElement {
   return (
-    <PdfPage title={`Dossier ${data.case.reference}`} assets={assets} css={CSS}>
-      <IssuerHead firm={data.firm} assets={assets} />
-      <Title>Dossier {data.case.reference}</Title>
-      <p>
-        Débiteur : <strong>{data.debtor.name}</strong>.
-        <br />
-        Établi le {data.today} pour <strong>{data.creditor.name}</strong>.
-      </p>
+    <FirmDocument
+      title={`Dossier ${data.case.reference}`}
+      identity={firmIdentity(data.firm)}
+      kind="Dossier"
+      subtitle="Remis au créancier"
+      assets={assets}
+      css={CSS}
+    >
+      <Band
+        items={[
+          ['Dossier', data.case.reference],
+          ['Établi le', data.today],
+        ]}
+      />
+      <CaseParties creditor={data.creditor.name} debtor={data.debtor.name} />
       <StatementTables data={data} />
       {data.plan ? (
         <>
           <h2>Échéancier</h2>
           <p>
-            {data.plan.state} · {data.plan.total} en {data.plan.installments.length} mensualités, par {data.plan.method}.
+            {data.plan.state} · {data.plan.total} en {data.plan.installments.length} mensualité{data.plan.installments.length > 1 ? 's' : ''}, par{' '}
+            {data.plan.method}.
           </p>
           <table className="lines">
             <thead>
@@ -94,6 +101,6 @@ export function CreditorFile({ data, assets }: { data: CreditorFileData; assets:
           ))}
         </>
       ) : null}
-    </PdfPage>
+    </FirmDocument>
   );
 }

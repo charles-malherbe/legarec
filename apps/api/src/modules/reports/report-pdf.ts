@@ -9,7 +9,7 @@ import {
   type reportsData,
   type reportsPeriod,
 } from '@legarec/contracts';
-import { renderPage, Report, type ReportData, type ReportPart } from '@legarec/documents';
+import { firmIdentity, renderPage, Report, type FirmLine, type ReportData, type ReportPart } from '@legarec/documents';
 import { createElement } from 'react';
 import type { z } from 'zod';
 import type { Transaction } from '../../platform/database/database';
@@ -21,6 +21,7 @@ import { charteAssets } from '../../platform/pdf/charte';
 import { PLACEHOLDER, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import { reportCommentOutput } from '../../ai/prompts/report-comment';
+import { firmLine } from '../settings/firm-line';
 import { SettingValues } from '../settings/values';
 import { extrasOf, readReportExtras } from './report-extras';
 import { readTemplate } from './report-templates';
@@ -69,9 +70,6 @@ function startOf(period: Period, today: string): string {
   return `${today.slice(0, 4)}-${String(month).padStart(2, '0')}-01`;
 }
 const cents = (value: number) => formatCents(value, { decimals: 'always' });
-/** A share as the width of its bar, in whole percents. */
-const wholeWidth = (percent: number) => Math.min(100, Math.max(0, Math.round(percent)));
-const KICKERS: Record<Period, string> = { month: 'Rapport mensuel', quarter: 'Rapport trimestriel', year: 'Rapport annuel' };
 
 /** The comment of the period, once a colleague applied it: shown as proposed by the AI, with who checked it. */
 export interface ValidatedComment {
@@ -92,9 +90,6 @@ export function reportView(
   extras: ReportExtras = {},
 ): ReportData {
   const current = data.periods[period];
-  // The bars drawn in the page (11/12/2026): each amount against the largest one of the period, in whole percents.
-  const largest = Math.max(0, ...current.bars.flatMap((item) => [item.entrusted, item.recovered]));
-  const width = (value: number) => (largest > 0 ? Math.round((value / largest) * 100) : 0);
   const percent = (value: number) => `${value.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
   const rateOf = (recovered: number, entrusted: number) => (entrusted > 0 ? percent((recovered / entrusted) * 100) : '—');
   const entrusted = current.bars.reduce((sum, item) => sum + item.entrusted, 0);
@@ -103,7 +98,6 @@ export function reportView(
   // The parts of the template, in its order (17/12/2026); the standard report prints them all.
   const sections: ReportSection[] = template?.sections ?? STANDARD_SECTIONS;
   return {
-    kicker: KICKERS[period],
     title: `${template?.name ?? PERIOD_TITLES[period]} · ${current.text.replace(/\s*\(au [^)]*\)$/u, '')}`,
     parts: sections satisfies ReportPart[],
     span: `Du ${inWords(startOf(period, today))} au ${inWords(today)}`,
@@ -114,9 +108,7 @@ export function reportView(
       value: item.cents === undefined ? item.value : cents(item.cents),
       // « sur 1 108 » stays whole: a number is never cut at the end of a line.
       delta: item.delta.replace(/(\d) (?=\d)/gu, '$1\u00a0'),
-      tone: item.tone === 'good' || item.tone === 'bad' ? item.tone : '',
       change: item.change ? kpiChangeText(item.change) : null,
-      width: item.percent === undefined ? null : wholeWidth(item.percent),
     })),
     comment: comment && {
       paragraphs: comment.paragraphs,
@@ -127,15 +119,11 @@ export function reportView(
       entrusted: cents(item.entrusted),
       recovered: cents(item.recovered),
       rate: rateOf(item.recovered, item.entrusted),
-      entrustedWidth: width(item.entrusted),
-      recoveredWidth: width(item.recovered),
     })),
     // The sum of the period, once there are two lines to add.
     barsTotal: current.bars.length > 1 ? { entrusted: cents(entrusted), recovered: cents(recovered), rate: rateOf(recovered, entrusted) } : null,
     // Without a closed case every share is 0: the part says so, rather than print zeros.
-    outcomes: data.outcomes.some((item) => item.percent > 0)
-      ? data.outcomes.map((item) => ({ label: item.label, value: percent(item.percent), width: wholeWidth(item.percent) }))
-      : [],
+    outcomes: data.outcomes.some((item) => item.percent > 0) ? data.outcomes.map((item) => ({ label: item.label, value: percent(item.percent) })) : [],
     promisesKept: data.promisesKept === null ? null : percent(data.promisesKept),
     teamTitle: data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des gestionnaires',
     team: data.team.map((item) => {
@@ -166,7 +154,6 @@ export function reportView(
       label: item.label,
       amount: cents(item.amount),
       share: percent(item.percent),
-      width: wholeWidth(item.percent),
     })),
     agingAny: (extras.aging ?? []).some((item) => item.amount > 0),
     periodText: data.periods[period].text.replace(/\s*\(au [^)]*\)$/u, ''),
@@ -198,16 +185,13 @@ export function reportView(
   };
 }
 /**
- * What a report prints under its logo (19/12/2026): the name and the address of the firm, its legal form and its RCS, each
- * once typed in Paramètres › Cabinet, never a value between brackets.
+ * The firm at the foot of a report (29/12/2026): its name, its legal form, its RCS, its address and its contacts, each once
+ * typed in Paramètres › Cabinet, never a value between brackets: a report always leaves.
  */
-export function reportHead(settings: SettingValues): Pick<ReportData, 'sender' | 'identity'> {
-  const typed = (field: string) => {
-    const value = settings.text('firm', 'cabinet', field);
-    return PLACEHOLDER.test(value) ? '' : value;
-  };
-  const line = (fields: string[]) => fields.map(typed).filter(Boolean).join(' · ');
-  return { sender: line(['name', 'address']), identity: line(['legalForm', 'rcs']) };
+export function reportHead(settings: SettingValues): Pick<ReportData, 'identity'> {
+  const firm = firmLine(settings);
+  const typed = Object.fromEntries(Object.entries(firm).map(([field, value]) => [field, PLACEHOLDER.test(value) ? '' : value])) as unknown as FirmLine;
+  return { identity: firmIdentity(typed) };
 }
 
 /** The plans printed in the PDF; the Excel file has them all. */

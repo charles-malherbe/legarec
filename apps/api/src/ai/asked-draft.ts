@@ -12,8 +12,8 @@ import { costOf, type AiSetup } from './provider';
 import { maskNames } from './report-template.jobs';
 
 /** A short text asked for a case by a colleague, from what they typed: kept in a table of its own until the worker read it. */
-export interface AskedDraft<Asked extends { askedBy: string }> {
-  feature: 'CREDITOR_REQUEST_DRAFT' | 'EMAIL_SUBJECT';
+export interface AskedDraft<Asked extends { askedBy: string }, Found = undefined> {
+  feature: 'CREDITOR_REQUEST_DRAFT' | 'EMAIL_SUBJECT' | 'CASE_NOTE_DRAFT';
   /** Its switch in Paramètres › Assistant IA. */
   setting: string;
   model: 'fast' | 'advanced';
@@ -25,9 +25,11 @@ export interface AskedDraft<Asked extends { askedBy: string }> {
   caseOf: (tx: Transaction, id: string) => Promise<string | undefined>;
   read: (tx: Transaction, id: string) => Promise<Asked | null>;
   drop: (tx: Transaction, id: string) => Promise<unknown>;
-  input: (debt: Debt, asked: Asked) => string;
+  /** What else is read of the case, with the rights of whoever asked; null, there is nothing to ask about. */
+  asAuthor?: (tx: Transaction, caseId: string) => Promise<Found | null>;
+  input: (debt: Debt, asked: Asked, found: Found) => string;
   /** For the journal: counts only, never the text. */
-  summary: (debt: Debt, asked: Asked) => string;
+  summary: (debt: Debt, asked: Asked, found: Found) => string;
 }
 
 /**
@@ -35,7 +37,11 @@ export interface AskedDraft<Asked extends { askedBy: string }> {
  * creditor or of a colleague, a contact detail nor an access code. What was typed is removed once read, the proposal written
  * in the journal whatever happens. Nothing is sent: the colleague applies the proposal, changes it and sends it themselves.
  */
-export function askedDraftJob<Asked extends { askedBy: string }>(setup: () => AiSetup | null, vault: Vault, draft: AskedDraft<Asked>): JobDefinition {
+export function askedDraftJob<Asked extends { askedBy: string }, Found = undefined>(
+  setup: () => AiSetup | null,
+  vault: Vault,
+  draft: AskedDraft<Asked, Found>,
+): JobDefinition {
   return {
     from: ['STAFF'],
     // A single try: a second one would be billed again, and the first one might already be.
@@ -79,8 +85,11 @@ export function askedDraftJob<Asked extends { askedBy: string }>(setup: () => Ai
       // Closed or anonymized since: nothing leaves.
       if (!read.open) return giveUp('CASE_CLOSED');
       if (!state.settings.on) return giveUp('AI_FEATURE_OFF');
-      const user = withoutCodes(maskNames(minimize(draft.input(read.debt, asked), read.known), state.names), state.codes);
-      const summary = `${draft.summary(read.debt, asked)}, ${user.length} caractères envoyés`;
+      const more = draft.asAuthor ? await asAuthor((tx) => draft.asAuthor!(tx, caseId)) : undefined;
+      if (more === null) return giveUp('NOTHING_TO_READ');
+      const found = more as Found;
+      const user = withoutCodes(maskNames(minimize(draft.input(read.debt, asked, found), read.known), state.names), state.codes);
+      const summary = `${draft.summary(read.debt, asked, found)}, ${user.length} caractères envoyés`;
       const budgetMicro = state.settings.budgetMicro;
       // The draft in the journal and the note removed: one transaction, so the screen always finds one or the other.
       const record = (row: {

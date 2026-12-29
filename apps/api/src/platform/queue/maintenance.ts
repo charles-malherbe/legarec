@@ -77,6 +77,7 @@ const STEPS: readonly [kind: string, remove: (tx: Transaction) => Promise<number
   ['creditor-request-asks', (tx) => tx.$executeRaw`DELETE FROM creditor_request_asks WHERE created_at < now() - interval '1 day'`],
   // The text of a message whose subject was asked, likewise (22/12/2026).
   ['email-subject-asks', (tx) => tx.$executeRaw`DELETE FROM email_subject_asks WHERE created_at < now() - interval '1 day'`],
+  ['case-note-asks', (tx) => tx.$executeRaw`DELETE FROM case_note_asks WHERE created_at < now() - interval '1 day'`],
   // The registry of the RGPD: 10 years from the close of the request, counted as the accounting from the end of its year
   // (questions 115 and 175); one still open stays.
   [
