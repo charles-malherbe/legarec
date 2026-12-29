@@ -3159,7 +3159,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans [Mon compte › Kit modèles](/compte?onglet=kit-modeles), le bouton bleu « Fichier Word » télécharge un modèle modifiable : facture, devis, avoir, contrat, ou courrier au débiteur (relances, mise en demeure, échéancier, attestation de solde). Il reprend le texte en service, le logo et l’identité du cabinet ; ce qui reste à remplir est entre crochets, sur fond jaune. Un modèle masqué n’est pas proposé.',
+            text: 'Dans [Mon compte › Kit modèles](/compte?onglet=kit-modeles), le bouton bleu « Fichier Word » télécharge un modèle modifiable : facture, devis, avoir, contrat, ou courrier au débiteur (relances, mise en demeure, échéancier, attestation de solde). Il reprend le texte en service, le logo et l’identité du cabinet ; ce qui reste à remplir est entre crochets, sur fond jaune. Un modèle masqué n’est pas proposé. « Aperçu », à côté, montre le document dans une fenêtre, avec des valeurs d’exemple, sans rien télécharger.',
           },
           {
             kind: 'note',

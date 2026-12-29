@@ -1,11 +1,13 @@
 import { settingsSection, templateDetail, templatesData, type TemplateSummary } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Alerte, Bouton, Carte, EtatListe, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Carte, EtatListe, FenetreModale, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { api } from '../../app/api';
 import { useApi } from '../../app/data';
 
+/** Loaded when a preview opens: it brings the pages of the templates. */
+const TemplatePreview = lazy(async () => ({ default: (await import('../templates/TemplatePreview')).TemplatePreview }));
 /** What each template of the catalogue is for; one added by the firm says so. */
 const USES: Record<string, string> = {
   'fac-com': 'Prestation ou commission facturée à un client',
@@ -36,6 +38,7 @@ export function TemplateKit() {
   const toast = useToast();
   const { data, error, refetch } = useApi(templatesData, '/templates');
   const [writing, setWriting] = useState<string | null>(null);
+  const [shown, setShown] = useState<TemplateSummary | null>(null);
   const take = async (item: TemplateSummary) => {
     if (writing) return;
     setWriting(item.id);
@@ -97,6 +100,7 @@ export function TemplateKit() {
                       loading={writing === item.id}
                       onPress={() => void take(item)}
                     />
+                    <Bouton variant="secondary" size="sm" icon="eye" label="Aperçu" ariaLabel={`Aperçu : ${item.name}`} onPress={() => setShown(item)} />
                   </div>
                 </article>
               ))}
@@ -104,6 +108,18 @@ export function TemplateKit() {
           )}
         </Carte>
       ))}
+      <FenetreModale open={shown !== null} title={`Aperçu : ${shown?.name ?? ''}`} size="page" onClose={() => setShown(null)}>
+        {shown && (
+          <div className={layout.stack}>
+            <span className={layout.hint}>
+              Le document tel que Legarec l’imprime. Le fichier Word reprend ces textes, dans une mise en page plus simple à modifier.
+            </span>
+            <Suspense fallback={<EtatListe kind="loading" />}>
+              <TemplatePreview id={shown.id} kit />
+            </Suspense>
+          </div>
+        )}
+      </FenetreModale>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -29,6 +29,22 @@ describe('template kit (29/12/2026)', () => {
     const [blob, name] = vi.mocked(platform.saveFile).mock.calls[0]!;
     expect(name).toBe('modele-mise-en-demeure.docx');
     expect(blob.size).toBeGreaterThan(2_000);
+  });
+
+  it('shows a template in a window, in read only, before it is downloaded', async () => {
+    openAs('cl', '/compte?onglet=kit-modeles');
+    const words = await screen.findAllByRole('button', { name: /^Fichier Word : / });
+    expect(screen.getAllByRole('button', { name: /^Aperçu : / })).toHaveLength(words.length);
+    const opener = screen.getByRole('button', { name: 'Aperçu : Mise en demeure' });
+    await userEvent.click(opener);
+    const shown = await screen.findByRole('dialog', { name: 'Aperçu : Mise en demeure' });
+    expect(await within(shown).findByRole('region', { name: 'Aperçu en lecture seule' })).toBeVisible();
+    expect(await within(shown).findByText(/avec les valeurs d’exemple/)).toBeVisible();
+    expect(within(shown).queryByText(/^Masqu/)).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(opener).toHaveFocus();
+    expect(platform.saveFile).not.toHaveBeenCalled();
   });
 
   it('says so when the file cannot be written', async () => {
