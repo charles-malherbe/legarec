@@ -1,143 +1,104 @@
 import {
+  caseLabel,
   companyName,
   COMPOSE_CHANNELS,
-  composeChannelOf,
-  composedChannel,
-  composedTemplate,
   composeData,
   formatCents,
   formatDate,
   fullName,
-  LETTER_TEMPLATES,
   letterAmount,
+  LETTER_TEMPLATES,
   needsFirstLetter,
-  templatesData,
+  REMINDER_BATCH_MAX,
   sendingOutcome,
-  skippedText,
-  type SendingOutcome,
-  type LetterRecipient,
+  templatesData,
+  type ComposedChannel,
   type ComposedTemplate,
+  type LetterRecipient,
 } from '@legarec/contracts';
 import {
   Alerte,
+  Badge,
   Bouton,
+  BoutonLibre,
   Carte,
-  Case,
   Champ,
   ChampChoix,
   EtatListe,
   Faits,
-  Icone,
   Onglets,
   PageHeader,
   TexteIdentifiants,
   useConfirm,
   useToast,
-  type IconName,
-  BoutonLibre,
+  type AlerteProps,
 } from '@legarec/ui';
+import layout from '@legarec/ui/layout.module.css';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
 import { registerLine, sireneQuery } from '../cases/RegisterCard';
-import layout from '@legarec/ui/layout.module.css';
-import { LetterPreview, refusalText, useLetter } from './LetterPreview';
+import css from './Compose.module.css';
+import { ComposeChoices } from './ComposeChoices';
+import { ComposePreview } from './ComposePreview';
+import { advisedChannel, advisedModel, CHANNEL_CHOICES, channelsOf, isReminder, lacksFirstLetter, MODEL_ICONS, modelsOf, withSkipped } from './composition';
+import { refusalText, useLetter } from './LetterPreview';
 import { debtorName, RecipientPicker, useRecipients } from './RecipientPicker';
-import css from './Documents.module.css';
 
+type Data = z.infer<typeof composeData>;
+type Reason = Pick<AlerteProps, 'tone' | 'text' | 'actionLabel' | 'onAction'>;
+
+const AGES = [
+  { value: '31-60', label: '31 – 60 jours' },
+  { value: '0-30', label: '0 – 30 jours' },
+  { value: '60+', label: '+ 60 jours' },
+];
+const DELAYS = [8, 15, 30];
+const NO_FIRST_LETTER =
+  'Aucun premier courrier n’est enregistré pour ce dossier. Le premier courrier est toujours la relance amiable en lettre recommandée avec AR : rien ne part par e-mail ni par courrier simple avant lui, et chaque relance suivante rappelle sa référence et sa date.';
 /** « M. Julien Ferrand » → « M. Julien FERRAND »; « Service comptabilité » as written. */
 const contactName = (contact: string) => (/^\p{Lu}\S*(?: \p{Lu}\S*)+$/u.test(contact.trim()) ? fullName(contact) : contact);
 
-type Data = z.infer<typeof composeData>;
-
-const LOST = 'Le débiteur de ce dossier n’a pas été trouvé parmi vos dossiers en cours : choisissez-en un autre.';
-/** The labels of the list « Envoi », in the order of the mock-up; the API reads their codes. */
-const CHANNELS = composedChannel.options.map((id) => COMPOSE_CHANNELS[id]);
-/** Each sending channel, with its icon and the line that tells it apart. */
-const CHANNEL_CHOICES: { label: string; icon: IconName; hint: string }[] = [
-  { label: COMPOSE_CHANNELS.EMAIL_PDF, icon: 'mail', hint: 'Part tout de suite, le PDF en pièce jointe' },
-  { label: COMPOSE_CHANNELS.REGISTERED_LETTER, icon: 'lrar', hint: 'Preuve d’envoi et de réception, ne s’annule plus' },
-  { label: COMPOSE_CHANNELS.LETTER, icon: 'file', hint: 'Imprimé et posté le jour ouvré suivant' },
-  { label: COMPOSE_CHANNELS.DOWNLOAD, icon: 'download', hint: 'Rien ne part : le PDF est seulement généré' },
-];
-/** The icon of each model, in the cards of step 1. */
-const TEMPLATE_ICONS: Record<ComposedTemplate, IconName> = {
-  FRIENDLY: 'mail',
-  FIRM: 'alert',
-  FORMAL_NOTICE: 'gavel',
-  CLEARANCE: 'check-circle',
-};
-/** Arrow keys move the choice within a radio group, as a native one does. */
-const arrows = <T,>(event: KeyboardEvent<HTMLDivElement>, ids: readonly T[], current: T, pick: (next: T) => void) => {
-  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-  if (!step) return;
-  event.preventDefault();
-  const next = (ids.indexOf(current) + step + ids.length) % ids.length;
-  pick(ids[next]!);
-  event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus();
-};
-
-/** What a grouped sending left out, after what it did: « 2 non envoyés : … ». */
-export const withSkipped = (outcome: SendingOutcome, done: string) => {
-  const left = skippedText(outcome);
-  return left ? `${done} ${left}.` : done;
-};
-
+/**
+ * « Rédaction », written again on 28/12/2026 (request of the user): one sheet — to whom, which template of « Modèles de
+ * documents », how it leaves — beside the letter itself. Nobody is chosen for the user, and what stops a sending is said
+ * above its buttons.
+ */
 export function ComposePage() {
-  const [creditor, setCreditor] = useState('all');
-  const [age, setAge] = useState('31-60');
-  const { data, isPending, error, refetch } = useApi(composeData, `/documents/compose?creditor=${encodeURIComponent(creditor)}&age=${encodeURIComponent(age)}`);
-  // The form stays in place while the API recounts the selection.
+  const [filters, setFilters] = useState({ creditor: 'all', age: '31-60' });
+  const { data, isPending, error, refetch } = useApi(composeData, `/documents/compose?${new URLSearchParams(filters)}`);
+  // The sheet stays in place while the API recounts the selection.
   const [last, setLast] = useState(data);
   if (data && data !== last) setLast(data);
   const shown = data ?? last;
-  const header = <PageHeader title="Rédaction" description="Choisissez un modèle, puis un destinataire" />;
-  if (!shown)
-    return (
-      <>
-        {header}
-        <Carte padding="none">
-          <EtatListe kind={error ? 'error' : isPending ? 'loading' : 'empty'} onAction={() => void refetch()} />
-        </Carte>
-      </>
-    );
-  if (shown.recipients.length === 0)
-    return (
-      <>
-        {header}
-        <Carte padding="none">
-          <EtatListe kind="empty" title="Aucun dossier à traiter" text="Les courriers se rédigent depuis les dossiers qui vous sont attribués." />
-        </Carte>
-      </>
-    );
   return (
     <>
-      {header}
-      <Editor data={shown} filters={{ creditor, setCreditor, age, setAge, fresh: !!data, failed: !!error, retry: () => void refetch() }} />
+      <PageHeader title="Rédaction" description="Un débiteur, un modèle : l’aperçu montre ce qui part" />
+      {shown && shown.recipients.length > 0 ? (
+        <Sheet data={shown} filters={filters} onFilters={setFilters} count={{ fresh: !!data, failed: !!error, retry: () => void refetch() }} />
+      ) : (
+        <Carte padding="none">
+          {shown ? (
+            <EtatListe kind="empty" title="Aucun dossier à traiter" text="Les courriers se rédigent depuis les dossiers qui vous sont attribués." />
+          ) : (
+            <EtatListe kind={error ? 'error' : isPending ? 'loading' : 'empty'} onAction={() => void refetch()} />
+          )}
+        </Carte>
+      )}
     </>
   );
 }
 
-interface Filters {
-  creditor: string;
-  setCreditor: (value: string) => void;
-  age: string;
-  setAge: (value: string) => void;
-  /** False while the API recounts: no batch may leave on an old count. */
-  fresh: boolean;
-  failed: boolean;
-  retry: () => void;
-}
-
+/** Ctrl+Entrée (⌘ on a Mac) from any field; never over a window already open. */
 function useSendKey(send: () => void) {
   const latest = useRef(send);
   useEffect(() => {
     latest.current = send;
   });
   useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
+    const onKey = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.key !== 'Enter' || event.repeat || document.querySelector('[data-modal-open="true"]')) return;
       event.preventDefault();
       latest.current();
@@ -147,190 +108,187 @@ function useSendKey(send: () => void) {
   }, []);
 }
 
-function StepTitle({ number, label }: { number: number; label: string }) {
-  return (
-    <h2 className={css.stepTitle}>
-      <span aria-hidden className={css.stepNumber}>
-        {number}
-      </span>
-      {label}
-    </h2>
-  );
+interface SheetProps {
+  data: Data;
+  filters: { creditor: string; age: string };
+  onFilters: (filters: { creditor: string; age: string }) => void;
+  /** `fresh`: false while the API recounts, and no batch leaves on an old count. */
+  count: { fresh: boolean; failed: boolean; retry: () => void };
 }
 
-function Editor({ data, filters }: { data: Data; filters: Filters }) {
+function Sheet({ data, filters, onFilters, count }: SheetProps) {
   const change = useChange();
   const confirm = useConfirm();
-  const queryClient = useQueryClient();
-  const [comparing, setComparing] = useState(false);
   const toast = useToast();
-  const [template, setTemplate] = useState<ComposedTemplate>('FORMAL_NOTICE');
-  // A template hidden or removed in Paramètres › Modèles is no longer offered (05/12/2026); the formal notice always is.
-  const list = useApi(templatesData, '/templates').data?.items;
-  const offered = composedTemplate.options.filter(
-    (id) => id === 'FORMAL_NOTICE' || !list || list.some((item) => item.id === LETTER_TEMPLATES[id].slug && !item.hidden),
-  );
-  const [mode, setMode] = useState<'single' | 'batch'>('single');
-  /** « Nouveau courrier » of a case (26/12/2026): its debtor is the one chosen. Absent from the list, nobody is in its place. */
-  const [params] = useSearchParams();
-  const from = params.get('dossier');
+  const queryClient = useQueryClient();
+  const templates = useApi(templatesData, '/templates').data?.items;
+  const [grouped, setGrouped] = useState(false);
+  const batch = grouped ? data.batch : null;
+
+  // To whom. Undefined: the case the address names (« Rédiger un courrier » of a debtor), or nobody yet.
+  const from = useSearchParams()[0].get('dossier');
+  const [picked, setPicked] = useState<LetterRecipient | null>();
   const listed = data.recipients.find((item) => item.caseId === from);
   const sought = useRecipients(from && !listed ? { caseId: from } : null);
-  const [picked, setPicked] = useState<LetterRecipient | null>(null);
+  const named = from ? (listed ?? sought.data?.items[0] ?? null) : null;
+  const chosen = picked === undefined ? named : picked && (data.recipients.find((item) => item.caseId === picked.caseId) ?? picked);
+  const lost = picked === undefined && !!from && !named;
   const [index, setIndex] = useState(0);
-  const chosen = picked
-    ? (data.recipients.find((item) => item.caseId === picked.caseId) ?? picked)
-    : from
-      ? (listed ?? sought.data?.items[0] ?? null)
-      : data.recipients[0]!;
-  const lost = !chosen && mode === 'single';
-  const seeking = lost && sought.isFetching;
-  const reasons = useRef<HTMLDivElement>(null);
-  const [channel, setChannel] = useState(LETTER_TEMPLATES.FORMAL_NOTICE.channel);
-  const [delay, setDelay] = useState(8);
-  const [marked, setMarked] = useState(true);
-  const [done, setDone] = useState<string | null>(null);
-  const batch = mode === 'batch' && data.batch;
-  const creditorName = batch ? batch.creditors.find((item) => item.id === filters.creditor)?.name : undefined;
-  // In a batch, the examples belong to the selection; the API counts all of it.
+  // The examples belong to the selection; the API counts all of it.
+  const creditorName = batch?.creditors.find((item) => item.id === filters.creditor)?.name;
   const examples = creditorName ? data.recipients.filter((item) => item.creditor === creditorName) : data.recipients;
   const position = examples.length > 0 ? index % examples.length : 0;
-  const recipient = (batch ? examples[position] : chosen) ?? data.recipients[0]!;
-  const definition = LETTER_TEMPLATES[template];
-  const reminder = template === 'FRIENDLY' || template === 'FIRM' || template === 'FORMAL_NOTICE';
-  const notSettled = template === 'CLEARANCE' && (!!batch || !recipient.settled);
-  /**
-   * What waits for the first letter of the case, as the API judges it (question 83): the firm reminder and the formal
-   * notice, whatever the channel, and anything by e-mail or plain letter before it. The PDF alone waits less.
-   */
-  const waits = (target: string) => needsFirstLetter(template, composeChannelOf(target));
-  const missingFirstLetter = !batch && !recipient.firstLetter && waits(channel);
-  const fileMissing = !batch && !recipient.firstLetter && waits(COMPOSE_CHANNELS.DOWNLOAD);
-  /** In a batch, whoever has no first letter is left out of what waits for it: the API counts the same. */
-  const excludedFor = (target: string) => (batch && waits(target) ? batch.withoutFirstLetter : 0);
-  const excluded = excludedFor(channel);
-  const fileExcluded = excludedFor(COMPOSE_CHANNELS.DOWNLOAD);
-  const pick = (next: ComposedTemplate) => {
-    setTemplate(next);
-    setChannel(LETTER_TEMPLATES[next].channel);
-    setDone(null);
-  };
-  const move = (event: KeyboardEvent<HTMLDivElement>) => arrows(event, offered, template, pick);
-  const moveChannel = (event: KeyboardEvent<HTMLDivElement>) => arrows(event, CHANNELS, channel, setChannel);
-  const count = batch ? batch.debtors - excluded : 1;
-  const fileCount = batch ? batch.debtors - fileExcluded : 1;
-  const downloadOnly = channel === COMPOSE_CHANNELS.DOWNLOAD;
-  /** The letter itself, as the API writes it: what is on the right is what leaves (26/12/2026). */
-  const letter = useLetter(
-    lost || (batch && examples.length === 0) ? null : { template, caseId: recipient.caseId, channel: composeChannelOf(channel), delay, highlight: marked },
-  );
+  const recipient = batch ? (examples[position] ?? null) : chosen;
+
+  // Which template, and how it leaves: what the case asks for, until someone picks.
+  const models = modelsOf(templates, !!batch);
+  const [wanted, setWanted] = useState<ComposedTemplate>();
+  const [wantedChannel, setWantedChannel] = useState<ComposedChannel>();
+  const model = models.find((item) => item.id === wanted) ?? advisedModel(models, batch ? null : chosen);
+  const template = model?.id ?? 'FRIENDLY';
+  const advised = advisedChannel(template, batch ? null : chosen);
+  const channels = channelsOf(template);
+  const channel = wantedChannel && channels.includes(wantedChannel) ? wantedChannel : advised;
+  const [delay, setDelay] = useState(DELAYS[0]!);
+  const [marked, setMarked] = useState(true);
+  const [done, setDone] = useState<string | null>(null);
+  const [comparing, setComparing] = useState(false);
+
+  /** The letter itself, as the API writes it: what is shown is what leaves (26/12/2026). */
+  const letter = useLetter(recipient && model ? { template, caseId: recipient.caseId, channel, delay, highlight: marked } : null);
   const seen = letter.isPlaceholderData || letter.error ? undefined : letter.data;
-  /** A rule the case breaks, told by the API; an example of a batch stops nothing. */
-  const refusal = !batch && !missingFirstLetter && !notSettled ? (seen?.refusal ?? null) : null;
-  const amount = seen?.amount ?? letterAmount(template, recipient, true);
-  const blocked = lost || !!refusal || missingFirstLetter || notSettled || (!!batch && (!filters.fresh || count <= 0));
-  const stopped = lost || !!refusal || missingFirstLetter || notSettled || (!!batch && (filters.failed || (filters.fresh && count <= 0)));
-  const fileBlocked = lost || !!refusal || fileMissing || notSettled || (!!batch && (!filters.fresh || fileCount <= 0));
-  const AGES: Record<string, string> = { '31-60': '31 – 60 jours', '0-30': '0 – 30 jours', '60+': '+ 60 jours' };
-  const selection = batch
-    ? [
-        { k: 'Créancier', v: batch.creditors.find((item) => item.id === filters.creditor)?.name ?? 'Tous' },
-        { k: 'Ancienneté', v: AGES[filters.age] ?? filters.age },
-      ]
-    : [];
-  const options = [...(reminder ? [{ k: 'Délai', v: `${delay} jours` }] : [])];
-  const compose = (target: string) => ({
-    template,
-    caseIds: batch ? null : [recipient.caseId],
-    filters: batch ? { creditor: filters.creditor, age: filters.age } : null,
-    // The API refuses the batch if its own count differs from the one confirmed.
-    expected: batch ? batch.debtors - excludedFor(target) : 1,
-    channel: composeChannelOf(target),
-    delay,
-    // Read by nobody; a server not yet updated still asks for them.
-    options: { table: true, pay: true, indemnity: true },
-  });
+  const amount = recipient ? (seen?.amount ?? letterAmount(template, recipient, true)) : 0;
+
+  /** In a batch, whoever has no first letter is left out of what waits for it: the API counts the same. */
+  const excludedFor = (target: ComposedChannel) => (batch && needsFirstLetter(template, target) ? batch.withoutFirstLetter : 0);
+  const countFor = (target: ComposedChannel) => (batch ? batch.debtors - excludedFor(target) : 1);
+  /** What stops the letter by this channel; nothing: it may leave. */
+  const reasonsFor = (target: ComposedChannel): Reason[] => {
+    if (!model) return [{ tone: 'danger', text: 'Aucun modèle de courrier n’est proposé : ils sont tous masqués dans Paramètres › Modèles de documents.' }];
+    if (batch) {
+      if (count.failed)
+        return [{ tone: 'danger', text: 'La sélection n’a pas pu être recomptée : l’envoi est bloqué.', actionLabel: 'Réessayer', onAction: count.retry }];
+      if (!count.fresh) return [];
+      if (countFor(target) <= 0) return [{ tone: 'info', text: 'Aucun débiteur ne correspond à cette sélection.' }];
+      if (countFor(target) > REMINDER_BATCH_MAX)
+        return [{ tone: 'danger', text: `Un envoi groupé prend ${REMINDER_BATCH_MAX} débiteurs au plus : choisissez un créancier ou une autre ancienneté.` }];
+      return [];
+    }
+    if (!chosen) return [];
+    if (template === 'CLEARANCE' && !chosen.settled) return [{ tone: 'danger', text: 'Ce dossier n’est pas soldé : l’attestation ne peut pas être envoyée.' }];
+    if (lacksFirstLetter(chosen, template, target)) return [{ tone: 'danger', text: NO_FIRST_LETTER }];
+    // A rule of the case, told by the API with the letter; before the first letter, the line above says it better.
+    return seen?.refusal ? [{ tone: 'danger', text: refusalText(seen.refusal) }] : [];
+  };
+  const reasons = reasonsFor(channel);
+  const blockedFor = (target: ComposedChannel) => (!batch && !chosen) || (!!batch && !count.fresh) || reasonsFor(target).length > 0;
+  const blocked = blockedFor(channel);
+  const excluded = excludedFor(channel);
+  const downloadOnly = channel === 'DOWNLOAD';
+
   /**
-   * A registered letter to one debtor compares the address of the case with the Sirene register (question 342, answered on
-   * 07/12/2026), as on the case: read as soon as the letter is chosen, the SIRET alone leaving the browser. Information
-   * only: nothing stops the letter. A grouped sending has no such line.
+   * A registered letter to one debtor compares the address of the case with the Sirene register (question 342), read as soon
+   * as it is chosen, the SIRET alone leaving the browser. Information only: nothing stops the letter.
    */
-  const registered = channel.startsWith('Lettre recommandée');
-  const register = !batch && registered ? recipient.register : null;
+  const register = !batch && chosen && channel === 'REGISTERED_LETTER' ? chosen.register : null;
   useQuery({ ...sireneQuery(register?.siret ?? ''), enabled: register !== null });
-  const send = async () => {
+
+  const write = async (target: ComposedChannel) =>
+    change('/documents/compose', {
+      body: {
+        template,
+        caseIds: batch || !chosen ? null : [chosen.caseId],
+        filters: batch ? filters : null,
+        // The API refuses the batch if its own count differs from the one confirmed.
+        expected: countFor(target),
+        channel: target,
+        delay,
+        // Read by nobody; a server not yet updated still asks for them.
+        options: { table: true, pay: true, indemnity: true },
+      },
+      schema: sendingOutcome,
+    });
+  /** What is asked before anything is written: the letter, whom it goes to, how, and how much it claims. */
+  const ask = async (target: ComposedChannel) => {
+    if (!model || (!batch && !chosen)) return;
+    const total = countFor(target);
+    const only = target === 'DOWNLOAD';
+    const registered = target === 'REGISTERED_LETTER';
+    const name = chosen ? debtorName(chosen) : '';
     let compared: { k: string; v: string }[] = [];
-    if (register) {
+    if (register && registered && chosen) {
       setComparing(true);
       try {
-        compared = [await registerLine(queryClient, register.siret, recipient.address.join(', '))];
+        compared = [await registerLine(queryClient, register.siret, chosen.address.join(', '))];
       } finally {
         setComparing(false);
       }
     }
     confirm({
-      title: downloadOnly
-        ? `Générer ${batch ? `${count} documents` : 'ce document'} ?`
+      title: only
+        ? `Générer ${batch ? `${total} documents` : 'ce document'} ?`
         : batch
-          ? `Générer et envoyer ${count} documents ?`
-          : `Envoyer ce document à ${debtorName(recipient)} ?`,
-      body: `${channel.startsWith('Lettre recommandée') ? 'Une lettre recommandée ne peut plus être annulée une fois envoyée. Son coût reste à la charge du créancier.' : downloadOnly ? 'Rien n’est envoyé : le document est généré pour téléchargement.' : 'L’envoi part immédiatement.'} Chaque document est ajouté à l’historique du dossier et visible par le créancier.`,
-      confirmLabel: downloadOnly ? 'Générer' : batch ? `Envoyer les ${count} documents` : 'Envoyer',
-      tone: channel.startsWith('Lettre recommandée') ? 'danger' : 'primary',
+          ? `Générer et envoyer ${total} documents ?`
+          : `Envoyer ce document à ${name} ?`,
+      body: `${
+        registered
+          ? 'Une lettre recommandée ne peut plus être annulée une fois envoyée. Son coût reste à la charge du créancier.'
+          : only
+            ? 'Rien n’est envoyé : le document est généré pour téléchargement.'
+            : 'L’envoi part immédiatement.'
+      } Chaque document est ajouté à l’historique du dossier et visible par le créancier.`,
+      confirmLabel: only ? 'Générer' : batch ? `Envoyer les ${total} documents` : 'Envoyer',
+      tone: registered ? 'danger' : 'primary',
       details: [
-        { k: 'Modèle', v: definition.label },
-        { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : debtorName(recipient) },
+        { k: 'Modèle', v: model.name },
+        { k: 'Destinataire', v: batch ? `${total} débiteurs sélectionnés` : name },
         ...compared,
-        ...selection,
-        { k: 'Envoi', v: channel },
-        ...(excluded > 0 ? [{ k: 'Exclus', v: `${excluded} débiteurs sans premier courrier` }] : []),
-        ...options,
+        ...(batch
+          ? [
+              { k: 'Créancier', v: creditorName ?? 'Tous' },
+              { k: 'Ancienneté', v: AGES.find((item) => item.value === filters.age)?.label ?? filters.age },
+            ]
+          : []),
+        { k: 'Envoi', v: COMPOSE_CHANNELS[target] },
+        ...(excludedFor(target) > 0 ? [{ k: 'Exclus', v: `${excludedFor(target)} débiteurs sans premier courrier` }] : []),
+        ...(isReminder(template) ? [{ k: 'Délai', v: `${delay} jours` }] : []),
         ...(batch ? [] : [{ k: 'Montant', v: formatCents(amount) }]),
       ],
       onConfirm: async () => {
-        const outcome = await change('/documents/compose', { body: compose(channel), schema: sendingOutcome });
+        const outcome = await write(target);
         setDone(
           withSkipped(
             outcome,
-            downloadOnly
+            only
               ? `${batch ? `${outcome.queued} documents générés` : 'Document généré'}, sans envoi.`
               : batch
                 ? `${outcome.queued} documents générés et mis en file d’envoi.`
-                : `Document généré et envoyé à ${debtorName(recipient)}.`,
+                : `Document généré et envoyé à ${name}.`,
           ),
         );
+        // Sent: the sheet waits for the next debtor, so that the same letter never leaves twice by a second click.
+        if (!only && !batch) restart();
       },
     });
   };
-  const generate = () =>
-    confirm({
-      title: `Générer ${batch ? `${fileCount} documents` : 'ce document'} ?`,
-      body: 'Rien n’est envoyé : le document est généré pour téléchargement. Chaque document est ajouté à l’historique du dossier et visible par le créancier.',
-      confirmLabel: 'Générer',
-      details: [
-        { k: 'Modèle', v: definition.label },
-        { k: 'Destinataire', v: batch ? `${fileCount} débiteurs sélectionnés` : debtorName(recipient) },
-        ...selection,
-        ...(fileExcluded > 0 ? [{ k: 'Exclus', v: `${fileExcluded} débiteurs sans premier courrier` }] : []),
-      ],
-      onConfirm: async () => {
-        const outcome = await change('/documents/compose', { body: compose(COMPOSE_CHANNELS.DOWNLOAD), schema: sendingOutcome });
-        setDone(withSkipped(outcome, batch ? `${outcome.queued} documents générés, sans envoi.` : 'Document généré, sans envoi.'));
-      },
-    });
   const draft = async () => {
+    if (!chosen) return;
     try {
-      await change('/documents/compose/draft', { body: { template, caseId: recipient.caseId } });
+      await change('/documents/compose/draft', { body: { template, caseId: chosen.caseId } });
       toast({ message: 'Brouillon enregistré.' });
     } catch {
       toast({ message: 'Le brouillon n’a pas été enregistré. Réessayez.' });
     }
   };
-  /** Ctrl+Entrée (⌘ on a Mac) opens the confirmation from any field: nothing leaves without it. */
-  const press = () => {
-    if (!blocked && !comparing) void send();
+  const restart = () => {
+    setPicked(null);
+    setWanted(undefined);
+    setWantedChannel(undefined);
   };
-  useSendKey(press);
+  useSendKey(() => {
+    if (!blocked && !comparing) void ask(channel);
+  });
+
   return (
     <>
       {done && (
@@ -339,95 +297,48 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
             <Link to="/documents" className={layout.link}>
               Voir dans la bibliothèque
             </Link>
-            <Bouton variant="ghost" size="sm" label="Nouveau document" onPress={() => setDone(null)} />
+            <Bouton variant="ghost" size="sm" label="Fermer" onPress={() => setDone(null)} />
           </span>
         </Alerte>
       )}
       <div data-panes="wide" className={css.compose}>
-        <div className={layout.stack}>
-          <Carte>
-            <StepTitle number={1} label="Modèle" />
-            <div className={layout.stack}>
-              <div className={css.models}>
-                <div role="radiogroup" aria-label="Modèle" className={css.choices} onKeyDown={move}>
-                  {offered.map((id) => (
-                    <BoutonLibre
-                      key={id}
-                      role="radio"
-                      tabIndex={template === id ? 0 : -1}
-                      aria-checked={template === id}
-                      className={css.choice}
-                      onClick={() => pick(id)}
-                    >
-                      <span className={css.choiceHead}>
-                        <Icone icon={TEMPLATE_ICONS[id]} size={18} />
-                        <strong>{LETTER_TEMPLATES[id].label}</strong>
-                      </span>
-                      <span className={layout.hint}>{LETTER_TEMPLATES[id].hint}</span>
-                    </BoutonLibre>
-                  ))}
-                </div>
+        <div className={css.column}>
+          <Carte padding="none">
+            <section aria-labelledby="redaction-destinataire" className={css.part}>
+              <div className={css.partHead}>
+                <h2 id="redaction-destinataire">Destinataire</h2>
+                {data.batch && (
+                  <Onglets
+                    label="Mode d'envoi"
+                    items={[
+                      { label: 'Un débiteur', selected: !grouped },
+                      { label: 'Envoi groupé', selected: grouped },
+                    ].map((item, at) => ({
+                      ...item,
+                      pick: () => {
+                        setGrouped(at === 1);
+                        setDone(null);
+                      },
+                    }))}
+                  />
+                )}
               </div>
-            </div>
-          </Carte>
-          <Carte>
-            <div className={css.stepHead}>
-              <StepTitle number={2} label="Destinataire" />
-              {data.batch && (
-                <Onglets
-                  label="Mode d'envoi"
-                  items={[
-                    {
-                      label: 'Un débiteur',
-                      selected: mode === 'single',
-                      pick: () => {
-                        setMode('single');
-                        setDone(null);
-                      },
-                    },
-                    {
-                      label: 'Envoi groupé',
-                      selected: mode === 'batch',
-                      pick: () => {
-                        setMode('batch');
-                        setDone(null);
-                      },
-                    },
-                  ]}
-                />
-              )}
-            </div>
-            <div className={layout.stack}>
               {batch ? (
-                <>
-                  <div className={layout.form}>
-                    <ChampChoix
-                      label="Créancier"
-                      value={filters.creditor}
-                      options={[{ value: 'all', label: 'Tous' }, ...batch.creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))]}
-                      onChange={(value) => filters.setCreditor(value || 'all')}
-                    />
-                    <Champ
-                      label="Ancienneté"
-                      type="select"
-                      value={filters.age}
-                      options={[
-                        { value: '31-60', label: '31 – 60 jours' },
-                        { value: '0-30', label: '0 – 30 jours' },
-                        { value: '60+', label: '+ 60 jours' },
-                      ]}
-                      onChange={filters.setAge}
-                    />
-                  </div>
-                  <p className={layout.body}>
-                    <strong>{batch.debtors} débiteurs</strong> correspondent ({batch.invoices} factures · {formatCents(batch.amount)}). Les litiges et les
-                    promesses en cours sont exclus.
-                  </p>
-                </>
+                <Selection batch={batch} filters={filters} onFilters={onFilters} fresh={count.fresh} />
               ) : (
                 <>
-                  {lost && <Alerte tone={seeking ? 'info' : 'warning'} compact text={seeking ? 'Recherche du débiteur de ce dossier…' : LOST} />}
-                  <RecipientPicker
+                  {lost && (
+                    <Alerte
+                      tone={sought.isFetching ? 'info' : 'warning'}
+                      compact
+                      text={
+                        sought.isFetching
+                          ? 'Recherche du débiteur de ce dossier…'
+                          : 'Le débiteur de ce dossier n’a pas été trouvé parmi vos dossiers en cours : choisissez-en un autre.'
+                      }
+                    />
+                  )}
+                  <Whom
                     recent={data.recipients}
                     chosen={chosen}
                     onChoose={(item) => {
@@ -435,57 +346,46 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                       setDone(null);
                     }}
                   />
-                  <div hidden={lost} className={css.addressed}>
-                    <Faits
-                      label="Destinataire choisi"
-                      items={[
-                        ['Adressé à', [contactName(recipient.contact), ...recipient.address].filter(Boolean).join(', ') || 'Adresse non renseignée'],
-                        [
-                          'Premier courrier',
-                          <TexteIdentifiants
-                            key="premier"
-                            text={
-                              recipient.firstLetter ? `${recipient.firstLetter.reference} du ${formatDate(recipient.firstLetter.date)}` : 'Aucun enregistré'
-                            }
-                          />,
-                        ],
-                        ['Dernière relance', recipient.lastReminder ? formatDate(recipient.lastReminder) : 'Aucune'],
-                      ]}
-                    />
-                  </div>
                 </>
               )}
-            </div>
-          </Carte>
-          <Carte>
-            <StepTitle number={3} label="Options" />
-            <div className={layout.stack}>
-              <div role="radiogroup" aria-label="Envoi" className={css.channels} onKeyDown={moveChannel}>
-                {CHANNEL_CHOICES.map((item) => (
-                  <BoutonLibre
-                    key={item.label}
-                    role="radio"
-                    tabIndex={channel === item.label ? 0 : -1}
-                    aria-checked={channel === item.label}
-                    className={`${css.choice} ${css.channel}`}
-                    onClick={() => setChannel(item.label)}
-                  >
-                    <Icone icon={item.icon} size={18} />
-                    <span className={layout.text}>
-                      <strong>
-                        {item.label}
-                        {item.label === definition.channel && <span className={css.advised}> · conseillé</span>}
-                      </strong>
-                      <span className={layout.hint}>{item.hint}</span>
-                    </span>
-                  </BoutonLibre>
-                ))}
-              </div>
-              {reminder && (
+            </section>
+            <section aria-labelledby="redaction-modele" className={css.part}>
+              <h2 id="redaction-modele">Modèle</h2>
+              <ComposeChoices
+                label="Modèle"
+                value={model?.id}
+                items={models.map((item) => ({
+                  id: item.id,
+                  icon: MODEL_ICONS[item.id],
+                  label: item.name,
+                  hint: item.hint,
+                  mark: item.kind && <Badge label={item.kind} tone={item.kind === 'LRAR' ? 'danger' : 'warning'} />,
+                }))}
+                onPick={(id) => {
+                  setWanted(id);
+                  setWantedChannel(undefined);
+                  setDone(null);
+                }}
+              />
+            </section>
+            <section aria-labelledby="redaction-envoi" className={css.part}>
+              <h2 id="redaction-envoi">Envoi</h2>
+              <ComposeChoices
+                label="Envoi"
+                value={channel}
+                items={channels.map((id) => ({
+                  id,
+                  ...CHANNEL_CHOICES[id],
+                  label: COMPOSE_CHANNELS[id],
+                  mark: id === advised && <span className={css.advised}>conseillé</span>,
+                }))}
+                onPick={setWantedChannel}
+              />
+              {isReminder(template) && (
                 <div className={layout.between}>
                   <span className={layout.muted}>Délai de paiement accordé</span>
                   <span role="group" aria-label="Délai de paiement accordé" className={css.segment}>
-                    {[8, 15, 30].map((value) => (
+                    {DELAYS.map((value) => (
                       <BoutonLibre key={value} aria-pressed={delay === value} onClick={() => setDelay(value)}>
                         {value} j
                       </BoutonLibre>
@@ -493,143 +393,156 @@ function Editor({ data, filters }: { data: Data; filters: Filters }) {
                   </span>
                 </div>
               )}
-              {/* What the letter holds is its published template (26/12/2026): no switch says otherwise. */}
-              <p className={layout.hint}>
-                Le détail des factures, les moyens de paiement et l’indemnité de 40 € suivent le modèle publié et le mandat du créancier : l’aperçu montre ce
-                qui part.
-              </p>
-            </div>
+            </section>
           </Carte>
-          <Carte>
-            <StepTitle number={4} label="Vérifier et envoyer" />
-            <div className={layout.stack}>
-              <Faits
-                label="Récapitulatif"
-                items={[
-                  { k: 'Modèle', v: definition.label },
-                  { k: 'Destinataire', v: batch ? `${count} débiteurs sélectionnés` : lost ? 'À choisir' : debtorName(recipient) },
-                  ...selection,
-                  { k: 'Envoi', v: channel },
-                  ...options,
-                  ...(batch || lost ? [] : [{ k: 'Montant réclamé', v: formatCents(amount) }]),
-                ].map((line) => [line.k, line.v] as const)}
-              />
-              <div ref={reasons} />
-              {lost && !seeking && <Alerte tone="danger" compact text="Choisissez d’abord un débiteur." />}
-              {refusal && <Alerte tone="danger" compact text={refusalText(refusal)} />}
-              {batch && filters.failed && (
-                <Alerte
-                  tone="danger"
-                  compact
-                  text="La sélection n’a pas pu être recomptée : l’envoi est bloqué."
-                  actionLabel="Réessayer"
-                  onAction={filters.retry}
-                />
-              )}
-              {batch && !filters.fresh && !filters.failed && (
-                <p role="status" className={layout.hint}>
-                  Comptage des débiteurs en cours…
-                </p>
-              )}
-              {batch && filters.fresh && count <= 0 && <Alerte tone="info" compact text="Aucun débiteur ne correspond à cette sélection." />}
-              {excluded > 0 && (
-                <Alerte
-                  tone="warning"
-                  compact
-                  text={
-                    excluded > 1
-                      ? `${excluded} débiteurs n’ont aucun premier courrier enregistré : ils sont exclus de cet envoi.`
-                      : 'Un débiteur n’a aucun premier courrier enregistré : il est exclu de cet envoi.'
-                  }
-                />
-              )}
-              {notSettled && (
-                <Alerte
-                  tone="danger"
-                  compact
-                  text={
-                    batch
-                      ? 'L’attestation de solde ne s’envoie pas en groupe : choisissez un dossier soldé.'
-                      : 'Ce dossier n’est pas soldé : l’attestation ne peut pas être envoyée.'
-                  }
-                />
-              )}
-              {missingFirstLetter && (
-                <Alerte
-                  tone="danger"
-                  compact
-                  text="Aucun premier courrier n’est enregistré pour ce dossier. Le premier courrier est toujours la relance amiable en lettre recommandée avec AR : rien ne part par e-mail ni par courrier simple avant lui, et chaque relance suivante rappelle sa référence et sa date."
-                />
-              )}
-            </div>
-          </Carte>
-          {/* In sight whatever the step (26/12/2026): what leaves, to whom, and its buttons. */}
+          {/* In sight whatever the scroll: what leaves, what stops it, and the buttons. */}
           <div role="region" aria-label="Envoi du courrier" className={css.sendBar}>
-            <span className={layout.text}>
-              <strong>
-                {definition.label} · {batch ? `${count} débiteurs` : lost ? 'débiteur à choisir' : debtorName(recipient)}
-              </strong>
-              {stopped ? (
-                <Bouton variant="link" size="sm" label="Pourquoi l’envoi est bloqué" onPress={() => reasons.current?.scrollIntoView({ block: 'center' })} />
-              ) : (
+            {reasons.map((reason) => (
+              <Alerte key={reason.text} compact {...reason} />
+            ))}
+            {batch && excluded > 0 && reasons.length === 0 && (
+              <Alerte
+                tone="warning"
+                compact
+                text={
+                  excluded > 1
+                    ? `${excluded} débiteurs n’ont aucun premier courrier enregistré : ils sont exclus de cet envoi.`
+                    : 'Un débiteur n’a aucun premier courrier enregistré : il est exclu de cet envoi.'
+                }
+              />
+            )}
+            <div className={css.sendLine}>
+              <span className={layout.text}>
+                <strong>
+                  {model?.name ?? LETTER_TEMPLATES[template].label} ·{' '}
+                  {batch ? `${countFor(channel)} débiteurs` : chosen ? debtorName(chosen) : 'débiteur à choisir'}
+                </strong>
                 <span className={layout.hint}>
-                  {channel}
-                  {!batch && ` · ${formatCents(amount)}`}
+                  {COMPOSE_CHANNELS[channel]}
+                  {!batch && chosen && ` · ${formatCents(amount)}`}
                 </span>
-              )}
-            </span>
-            {!batch && !lost && <Bouton variant="link" size="sm" label="Enregistrer le brouillon" onPress={() => void draft()} />}
+              </span>
+              {!batch && chosen && <Bouton variant="link" size="sm" label="Enregistrer le brouillon" onPress={() => void draft()} />}
+            </div>
             <div className={css.actions}>
-              {!downloadOnly && <Bouton variant="secondary" label="Générer" disabled={fileBlocked} onPress={generate} />}
+              {!downloadOnly && <Bouton variant="secondary" label="Générer" disabled={blockedFor('DOWNLOAD')} onPress={() => void ask('DOWNLOAD')} />}
               <Bouton
-                label={downloadOnly ? 'Générer' : batch ? `Générer et envoyer (${count})` : 'Générer et envoyer'}
+                label={downloadOnly ? 'Générer' : batch ? `Générer et envoyer (${countFor(channel)})` : 'Générer et envoyer'}
                 disabled={blocked}
                 loading={comparing}
-                onPress={() => void send()}
+                onPress={() => void ask(channel)}
               />
             </div>
           </div>
         </div>
-        <section aria-label="Aperçu du document" className={css.preview}>
-          <div className={css.previewHead}>
-            <span className={layout.inline}>
-              <strong>Aperçu</strong>
-              {batch && examples.length > 0 && (
-                <>
-                  <Bouton
-                    variant="secondary"
-                    size="sm"
-                    icon="chevron-left"
-                    iconOnly
-                    label="Destinataire précédent"
-                    onPress={() => setIndex((position + examples.length - 1) % examples.length)}
-                  />
-                  <span className={layout.hint}>
-                    Exemple {position + 1} sur {examples.length}
-                  </span>
-                  <Bouton
-                    variant="secondary"
-                    size="sm"
-                    icon="chevron-right"
-                    iconOnly
-                    label="Destinataire suivant"
-                    onPress={() => setIndex((position + 1) % examples.length)}
-                  />
-                </>
-              )}
-            </span>
-            <Case label="Surligner les champs remplis automatiquement" checked={marked} onToggle={setMarked} />
-          </div>
-          <div className={css.paper}>
-            {examples.length === 0 || lost ? (
-              <Alerte tone="info" compact text={lost ? 'Choisissez un débiteur pour voir son courrier.' : 'Aucun exemple à afficher pour cette sélection.'} />
-            ) : (
-              <LetterPreview letter={letter} title={`Courrier « ${definition.label} » à ${debtorName(recipient)}`} />
-            )}
-          </div>
-          <p className={`${layout.hint} ${css.note}`}>Le code d’accès du débiteur et la signature du cabinet sont ajoutés à l’envoi seulement.</p>
-        </section>
+        <ComposePreview
+          model={model}
+          name={recipient && debtorName(recipient)}
+          letter={letter}
+          examples={batch ? { position, total: examples.length, onMove: (step) => setIndex((position + step + examples.length) % examples.length) } : null}
+          marked={marked}
+          onMark={setMarked}
+        />
       </div>
+    </>
+  );
+}
+
+/** The debtor chosen, in a few lines, and « Changer »; else whom to choose. The focus follows from one to the other. */
+function Whom({ recent, chosen, onChoose }: { recent: LetterRecipient[]; chosen: LetterRecipient | null; onChoose: (item: LetterRecipient) => void }) {
+  const [changing, setChanging] = useState(false);
+  const place = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  const open = changing || !chosen;
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    (place.current?.querySelector<HTMLElement>('input[type=search]') ?? place.current)?.focus();
+  }, [open]);
+  return (
+    <div ref={place} tabIndex={-1} className={css.whom}>
+      {open ? (
+        <RecipientPicker
+          recent={recent}
+          chosen={chosen}
+          onChoose={(item) => {
+            moved.current = true;
+            setChanging(false);
+            onChoose(item);
+          }}
+        />
+      ) : (
+        <>
+          <div className={css.chosen}>
+            <span className={layout.text}>
+              <strong>{debtorName(chosen)}</strong>
+              <span className={layout.hint}>
+                {companyName(chosen.creditor)} · <TexteIdentifiants text={caseLabel(chosen.register?.siret, chosen.reference)} />
+              </span>
+            </span>
+            <Bouton
+              variant="secondary"
+              size="sm"
+              label="Changer"
+              ariaLabel="Changer de débiteur"
+              onPress={() => {
+                moved.current = true;
+                setChanging(true);
+              }}
+            />
+          </div>
+          <Faits
+            label="Destinataire choisi"
+            items={[
+              ['Adressé à', [contactName(chosen.contact), ...chosen.address].filter(Boolean).join(', ') || 'Adresse non renseignée'],
+              [
+                'Premier courrier',
+                <TexteIdentifiants
+                  key="premier"
+                  text={chosen.firstLetter ? `${chosen.firstLetter.reference} du ${formatDate(chosen.firstLetter.date)}` : 'Aucun enregistré'}
+                />,
+              ],
+              ['Dernière relance', chosen.lastReminder ? formatDate(chosen.lastReminder) : 'Aucune'],
+            ]}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Whom a grouped sending goes to: a creditor or all, and how late their oldest invoice is. */
+function Selection({
+  batch,
+  filters,
+  onFilters,
+  fresh,
+}: {
+  batch: NonNullable<Data['batch']>;
+  filters: SheetProps['filters'];
+  onFilters: SheetProps['onFilters'];
+  fresh: boolean;
+}) {
+  return (
+    <>
+      <div className={layout.form}>
+        <ChampChoix
+          label="Créancier"
+          value={filters.creditor}
+          options={[{ value: 'all', label: 'Tous' }, ...batch.creditors.map((item) => ({ value: item.id, label: companyName(item.name) }))]}
+          onChange={(value) => onFilters({ ...filters, creditor: value || 'all' })}
+        />
+        <Champ label="Ancienneté" type="select" value={filters.age} options={AGES} onChange={(age) => onFilters({ ...filters, age })} />
+      </div>
+      <p className={layout.body}>
+        <strong>{batch.debtors} débiteurs</strong> correspondent ({batch.invoices} factures · {formatCents(batch.amount)}). Les litiges et les promesses en
+        cours sont exclus.
+      </p>
+      {!fresh && (
+        <p role="status" className={layout.hint}>
+          Comptage des débiteurs en cours…
+        </p>
+      )}
     </>
   );
 }
