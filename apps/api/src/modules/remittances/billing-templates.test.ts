@@ -117,6 +117,27 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
     expect(printed).not.toMatch(/Règlement|Paiement à 30 jours|Net à payer/u);
   });
 
+  it('prints a credit note issued since 30/12/2026 as the model of the cabinet: its reason first, its follow-up under « Règlement »', () => {
+    const printed = text(
+      render.invoice({
+        ...invoice,
+        kind: 'CREDIT_NOTE',
+        number: 'AV-2026-0004',
+        issuedOn: '2026-12-30',
+        coversUntil: null,
+        reason: 'Erreur de taux',
+        followUp: 'DEDUCTED',
+        corrected: { number: 'FA-2026-0012', issuedOn: '2026-11-15' },
+      }),
+    );
+    expect(printed).toMatch(
+      /^Avoir Prestation de services N° d’avoir AV-2026-0004 Date d’émission 30\/12\/2026 Facture d’origine n° FA-2026-0012 du 15\/11\/2026/u,
+    );
+    expect(printed).toMatch(/Motif de l’avoir : Erreur de taux Nature de l’opération : prestation de services .*Total de l’avoir TTC/u);
+    expect(printed).toMatch(/Total de l’avoir TTC 204\.00 € Règlement Le montant de cet avoir est déduit de la facture FA-2026-0012\./u);
+    expect(printed).not.toMatch(/IBAN|Paiement à 30 jours/u);
+  });
+
   it('prints a quote with its validity, its detail, its conditions and « Bon pour accord » after the box of the firm', () => {
     const printed = text(render.offer(offer));
     expect(printed).toMatch(/^Devis Proposition chiffrée N° de devis DE-2026-0004 Date d’émission 01\/12\/2026 Valable jusqu’au 31\/12\/2026/u);

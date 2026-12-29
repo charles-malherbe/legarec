@@ -65,6 +65,10 @@ describe('the RIB of the payment space', () => {
       ['phone', '01 23 45 67 89'],
       ['email', 'recouvrement@cabinet.example'],
       ['siren', '732829007'],
+      // Its bank, its legal form and its RCS (29/12/2026).
+      ['bankName', 'Banque Exemple'],
+      ['legalForm', 'SAS au capital de 10 000 €'],
+      ['rcs', 'RCS Paris 732 829 007'],
     ] as const) {
       await setting(`firm.cabinet.${key}`, value);
       expect(await rib(), key).toMatchObject({ status: 409, body: { code: 'NOT_READY' } });
@@ -81,8 +85,8 @@ describe('the RIB of the payment space', () => {
       { key: 'firm.cabinet.bic', value: 'agrifrpp' },
     ])!;
     // Its phone and its e-mail are those of the catalogue until changed; its address and its SIREN, still between brackets, stay out.
-    const firm = { name: 'LEGAREC', address: '', phone: '01 87 88 02 98', email: 'recouvrement@legarec.fr', siren: '' };
-    expect(ribView(values)).toEqual({ firm, holder: 'LEGAREC – compte dédié', iban: 'FR76 3000 6000 0112 3456 7890 189', bic: 'AGRIFRPP' });
+    const firm = { name: 'LEGAREC', address: '', phone: '01 87 88 02 98', email: 'recouvrement@legarec.fr', siren: '', legalForm: '', rcs: '' };
+    expect(ribView(values)).toEqual({ firm, holder: 'LEGAREC – compte dédié', bank: '', iban: 'FR76 3000 6000 0112 3456 7890 189', bic: 'AGRIFRPP' });
     expect(ribValues([{ key: 'firm.cabinet.name', value: 'LEGAREC' }])).toBeNull();
   });
 });

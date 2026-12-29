@@ -52,8 +52,8 @@ describe('credit notes', () => {
     // The very credit note that would be issued (27/12/2026): the invoice it corrects, its reason and its follow-up.
     const printed = await documentText();
     expect(printed).toMatch(/FA-2026-0116 du 02\/11\/2026/u);
-    expect(printed).toContain('Motif : Chèque revenu impayé après reversement (dossier LGR-2026-00188).');
-    expect(printed).toContain('Montant ajouté à votre prochain reversement.');
+    expect(printed).toContain('Motif de l’avoir : Chèque revenu impayé après reversement (dossier LGR-2026-00188).');
+    expect(printed).toContain('Le montant de cet avoir est ajouté à votre prochain reversement.');
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Fermer/u }));
     await userEvent.click(screen.getByRole('button', { name: 'Émettre l’avoir' }));
     const dialog = await inDialog();

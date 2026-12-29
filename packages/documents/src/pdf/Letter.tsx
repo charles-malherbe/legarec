@@ -2,6 +2,7 @@ import { formatCents } from '@legarec/contracts';
 import { withoutMarks } from '@legarec/contracts/templateRender';
 import { Fragment, type ReactElement } from 'react';
 import { Charte, type CharteAssets } from './Charte';
+import { cssText } from './parts';
 import { ADDRESS_LINE_HEIGHT, addressSize, ENVELOPE, kindSize, RECIPIENT_BOX } from './window';
 
 /** An invoice of the claim, as the table « Détail de la créance » prints it: every value already written. */
@@ -473,7 +474,6 @@ function identityLine(values: Readonly<Record<string, string>>): string {
     .filter(Boolean)
     .join(' · ');
 }
-const cssText = (text: string) => text.replace(/[^\p{L}\p{N} .,·-]/gu, (char) => `\\${char.codePointAt(0)!.toString(16)} `);
 
 /**
  * The first page of a letter, at the fixed places of the window envelope (`ENVELOPE`, 17/12/2026): in the sender window

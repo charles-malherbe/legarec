@@ -1,5 +1,5 @@
 import { formatCents, formatSiren, PAYMENT_STATUS_LABELS } from '@legarec/contracts';
-import { CaseStatement, renderPage, type CaseStatementData } from '@legarec/documents';
+import { CaseStatement, renderPage, type CaseStatementData, type FirmLine } from '@legarec/documents';
 import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
 import { dayOf } from '../../platform/format';
@@ -8,6 +8,7 @@ import { charteAssets } from '../../platform/pdf/charte';
 import type { PdfRenderer } from '../../platform/pdf/pdf';
 import type { Run } from '../../platform/queue/jobs';
 import { balanceOf, ledgerIn, owedOf, type Ledger } from '../payments/ledger';
+import { firmLine } from '../settings/firm-line';
 import { SettingValues } from '../settings/values';
 
 /** What writes the account statement of a case: the PDF engine and the folder `templates/pdf`. */
@@ -20,8 +21,8 @@ export interface StatementParts {
 /** The name of the attachment: nothing of a person, as every file name (rules of `CLAUDE.md`). */
 export const STATEMENT_FILE = 'releve-de-compte.pdf';
 const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
-/** And its e-mail, printed once typed, never required. */
-type Firm = Record<(typeof FIRM_FIELDS)[number], string> & { email?: string };
+/** And its e-mail, its legal form and its RCS, printed once typed, never required. */
+type Firm = Record<(typeof FIRM_FIELDS)[number], string> & Pick<FirmLine, 'email' | 'legalForm' | 'rcs'>;
 const METHODS: Record<string, string> = { TRANSFER: 'Virement', CHEQUE: 'Chèque' };
 const day = (value: string) => value.slice(0, 10).split('-').reverse().join('/');
 const money = (cents: number) => formatCents(cents, { decimals: 'always' });
@@ -84,10 +85,7 @@ export function caseStatements(parts: StatementParts) {
     });
     if (!read) return 'NOT_AVAILABLE';
     const settings = await asApplication((tx: Transaction) => SettingValues.read(tx));
-    const firm = {
-      ...(Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm),
-      email: settings.text('firm', 'cabinet', 'email'),
-    };
+    const firm = firmLine(settings);
     if (FIRM_FIELDS.some((field) => !firm[field].trim())) return 'FIRM_INCOMPLETE';
     return parts.pdf.render(renderPage(createElement(CaseStatement, { data: caseStatementView(read.ledger, read.facts, firm, today), assets })));
   };
