@@ -67,7 +67,7 @@ export function TemplateKit() {
     <Bouton
       variant="word"
       size="sm"
-      icon="file-word"
+      icon="download"
       label="Télécharger en Word"
       ariaLabel={`Télécharger en Word : ${item.name}`}
       loading={writing === item.id}
