@@ -2,7 +2,7 @@
   "name": "@legarec/desktop",
   "private": true,
   "type": "module",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "scripts": {
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json",
