@@ -8737,6 +8737,14 @@ export interface operations {
                             settled: boolean;
                             /** Format: date */
                             lastReminder: string | null;
+                            lastSending: {
+                                /** @enum {string} */
+                                channel: "EMAIL" | "LETTER" | "REGISTERED_LETTER";
+                                /** Format: date */
+                                on: string;
+                                /** Format: date */
+                                freeOn: string | null;
+                            } | null;
                             firstLetter: {
                                 reference: string;
                                 /** Format: date */
@@ -8755,6 +8763,18 @@ export interface operations {
                                 siret: string;
                             } | null;
                         }[];
+                        postage: {
+                            LETTER: {
+                                price: number;
+                                /** Format: date */
+                                on: string;
+                            } | null;
+                            REGISTERED_LETTER: {
+                                price: number;
+                                /** Format: date */
+                                on: string;
+                            } | null;
+                        };
                         batch: {
                             creditors: {
                                 id: string;
@@ -8845,6 +8865,14 @@ export interface operations {
                             settled: boolean;
                             /** Format: date */
                             lastReminder: string | null;
+                            lastSending: {
+                                /** @enum {string} */
+                                channel: "EMAIL" | "LETTER" | "REGISTERED_LETTER";
+                                /** Format: date */
+                                on: string;
+                                /** Format: date */
+                                freeOn: string | null;
+                            } | null;
                             firstLetter: {
                                 reference: string;
                                 /** Format: date */

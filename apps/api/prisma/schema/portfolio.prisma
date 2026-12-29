@@ -610,6 +610,15 @@ model PlannedReminder {
   @@map("planned_reminders")
 }
 
+/// What MySendingBox asks for the shortest letter, read by the worker once a day (29/12/2026).
+model LetterPrice {
+  channel    String   @id
+  priceCents Int      @map("price_cents")
+  readAt     DateTime @map("read_at") @db.Timestamptz(3)
+
+  @@map("letter_prices")
+}
+
 /// What leaves for a debtor (lot Q): an e-mail reminder, written with the request and sent by the worker.
 model Sending {
   id            String         @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid

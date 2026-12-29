@@ -973,6 +973,29 @@ describe('the reminder leaves by the provider', () => {
     expect(await rows('SELECT d.title, d.source FROM documents d JOIN sendings s ON s.document_id = d.id WHERE s.case_id = $1', [made.id])).toEqual([
       { title: 'Relance ferme (e-mail)', source: 'GENERATED' },
     ]);
+    // Held for a week after the last sending of the case, by e-mail or by post (29/12/2026); the page says until when.
+    const last = async () =>
+      ((await call('officerA', 'POST', '/documents/compose/recipients', { caseId: made.id })).body as { items: { lastSending: unknown }[] }).items[0]!
+        .lastSending;
+    const day = (days: number) => dayOf(new Date(Date.now() + days * 86_400_000));
+    expect(await last()).toEqual({ channel: 'EMAIL', on: day(0), freeOn: day(7) });
+    expect(await compose(made)).toMatchObject({ status: 409, body: { code: 'TOO_SOON' } });
+    expect(await compose(made, { channel: 'REGISTERED_LETTER' })).toMatchObject({ status: 409, body: { code: 'TOO_SOON' } });
+    // The PDF alone is sent to nobody.
+    expect((await compose(made, { channel: 'DOWNLOAD' })).status).toBe(200);
+    // Eight days after the last one, the next may leave.
+    const older = await placed(await eligible(test.s.officerA));
+    const [earlier] = await rows<{ id: string }>(
+      `INSERT INTO sendings (case_id, creditor_id, channel, template, level, contact_id, created_by, created_at)
+       SELECT c.id, c.creditor_id, 'EMAIL', 'FRIENDLY', 1, (SELECT id FROM case_contacts WHERE case_id = c.id AND is_primary), $2, now() - interval '8 days'
+       FROM cases c WHERE c.id = $1 RETURNING id`,
+      [older.id, test.s.officerA],
+    );
+    await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [earlier!.id]);
+    await rows("UPDATE sendings SET status = 'SENT', sent_at = now() - interval '8 days' WHERE id = $1", [earlier!.id]);
+    expect((await compose(older)).status).toBe(200);
+    await worker.run();
+    asked.splice(0);
     // The rules of an e-mail reminder, and an address for the letter.
     const individual = await placed(await eligible(test.s.officerA, { kind: 'INDIVIDUAL' }));
     expect((await compose(individual)).body).toEqual({ code: 'INDIVIDUAL' });

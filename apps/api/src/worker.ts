@@ -65,6 +65,7 @@ import { mailboxReadingJobs, readMailboxes, staffEmailJobs } from './modules/ema
 import { OvhMailServer, SimulatedMailServer } from './modules/emails/mail-server';
 import { SimulatedSmsApi } from './modules/sms/sms-api';
 import { readSms, readSmsReports, smsJobs, type SmsParts } from './modules/sms/sms.jobs';
+import { readLetterPrices } from './modules/reminders/letter-prices.jobs';
 import { queueScheduledReports, scheduledReportJobs } from './modules/reports/scheduled-reports.jobs';
 import { remittanceMailJobs } from './modules/remittances/remittance-mail.jobs';
 import { queueReportNotices, reportNoticeJobs } from './modules/partners/report-notices.jobs';
@@ -514,6 +515,11 @@ async function main() {
         if (done.defaulted + done.resumed + done.done + done.expired + done.queued > 0) logger.info({ ...done }, 'payment plans followed');
       },
       // A webhook may be lost: the letters on their way are asked again.
+      // What a letter costs, for « Rédaction »: asked once a day, tried again each hour until MySendingBox answers.
+      'letter-prices': async () => {
+        if (await readLetterPrices((work) => database.run({ kind: 'worker', job: 'letter-prices' }, work), { vault, mysendingbox, real: () => live().letters }))
+          logger.info('prices of the letters read');
+      },
       'letters-tracking': async () => void (await sweepLetters((work) => database.run({ kind: 'worker', job: 'letters-tracking' }, work), letterTracking)),
     },
     // What arrived in the mailboxes, every few minutes.
@@ -630,6 +636,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'reminders', name: 'letters-tracking', pattern: '20 */6 * * *', attempts: 1 }).catch(() =>
         logger.warn('tracking of the letters not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'reminders', name: 'letter-prices', pattern: '25 * * * *', attempts: 1 }).catch(() =>
+        logger.warn('reading of the prices of the letters not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'imap', name: 'imap-read', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('reading of the mailboxes not scheduled'),

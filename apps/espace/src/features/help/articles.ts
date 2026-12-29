@@ -1552,10 +1552,10 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Rédaction](/documents/rediger) : « Rédaction » dans la rubrique Documents du menu, « Rédiger un courrier » dans [Relances](/relances), « Nouveau courrier » dans [Courriers envoyés](/documents/courriers), ou « Créer › Courrier » en haut de l’écran. Depuis la fiche d’un débiteur (« Plus d’actions », ou « Nouveau courrier » dans l’onglet « Documents ») et depuis une relance de type courrier (« Rédiger »), son débiteur est déjà choisi.',
-              '« Destinataire » : cherchez le débiteur parmi tous vos dossiers ouverts, par son nom, son créancier, son SIRET, la référence du dossier ou un numéro de facture (six sont montrés à la fois). Personne n’est choisi d’avance. Une fois choisi, « Adressé à » montre le contact et l’adresse où part le courrier, son premier courrier et sa dernière relance ; « Changer » rend la liste.',
+              '« Destinataire » : cherchez le débiteur parmi tous vos dossiers ouverts, par son nom, son créancier, son SIRET, la référence du dossier ou un numéro de facture (six sont montrés à la fois). Personne n’est choisi d’avance. Une fois choisi, « Adressé à » montre le contact et l’adresse où part le courrier, son premier courrier et la date de son dernier envoi, par e-mail ou par courrier ; « Changer » rend la liste. Les montants de cette page sont arrondis à l’euro ; le courrier et la confirmation gardent les centimes.',
               '« Envoi groupé », en haut de la même carte, vise plusieurs débiteurs, par créancier et ancienneté (le Responsable du recouvrement, ou le Développeur, sur tous les dossiers). L’aperçu en montre des exemples.',
               '« Modèle » : les courriers de Paramètres › [Modèles de documents](/parametres/modeles), avec leur nom et leur type (Courrier ou LRAR) ; un modèle masqué n’y est pas. Celui que le dossier appelle est déjà choisi : la relance amiable tant qu’aucun premier courrier n’est parti, puis la relance ferme, l’attestation de solde quand tout est payé. La mise en demeure se choisit toujours à la main. Un envoi groupé propose les relances amiable et ferme.',
-              '« Envoi » : e-mail avec PDF joint, lettre recommandée avec AR, courrier simple ou téléchargement seul. Celui que le modèle prévoit porte la mention « conseillé ». Choisissez aussi le délai de paiement accordé, quand le modèle en demande un. Le détail des factures, les moyens de paiement et l’indemnité forfaitaire de 40 € par facture (professionnels seulement) sont toujours dans le courrier.',
+              '« Envoi » : e-mail avec PDF joint, lettre recommandée avec AR, courrier simple ou téléchargement seul. Celui que le modèle prévoit porte la mention « conseillé ». Un envoi payant porte son prix, « à partir de … » : celui que MySendingBox donne pour le courrier le plus court, relu chaque jour ; un courrier de plusieurs pages coûte plus cher. « payant » seul : MySendingBox n’a pas encore donné son prix. Choisissez aussi le délai de paiement accordé, quand le modèle en demande un. Le détail des factures, les moyens de paiement et l’indemnité forfaitaire de 40 € par facture (professionnels seulement) sont toujours dans le courrier.',
               'L’aperçu, à droite, montre le modèle avec des valeurs d’exemple, puis, dès qu’un débiteur est choisi, le courrier tel qu’il partira ; « Surligner les champs remplis automatiquement » aide à relire. Le code d’accès du débiteur et la signature du cabinet n’y figurent pas : ils sont ajoutés à l’envoi seulement.',
               'La barre du bas garde sous les yeux le modèle, le destinataire, l’envoi et le montant réclamé. Si l’envoi est bloqué, la raison y est écrite au-dessus des boutons.',
               '« Générer » pour télécharger le PDF sans envoyer, ou « Générer et envoyer » (lettre recommandée comprise). « Enregistrer le brouillon » garde votre travail. Après un envoi, la page attend le débiteur suivant. Au clavier, Ctrl + Entrée (⌘ + Entrée sur un Mac) ouvre la confirmation d’envoi.',
@@ -1564,6 +1564,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Un échéancier ne se propose plus depuis cette page : il se prépare dans l’onglet « Échéancier » du débiteur ou dans [Échéanciers](/echeanciers). Une fois en attente de signature, « Prévenir le débiteur » lui envoie l’e-mail où le lire et le signer.',
+          },
+          {
+            kind: 'note',
+            text: 'Une relance ne part pas de cette page moins de 7 jours après le dernier envoi au débiteur pour ce dossier, par e-mail ou par courrier : la barre du bas dit quand la prochaine peut partir. Un envoi groupé laisse ces débiteurs de côté. L’attestation de solde, le PDF seul (« Générer ») et les relances envoyées depuis la fiche du débiteur ne sont pas concernés.',
           },
           {
             kind: 'note',
@@ -1586,7 +1590,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   // Paiements
   {

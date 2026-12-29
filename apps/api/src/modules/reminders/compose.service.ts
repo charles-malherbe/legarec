@@ -31,7 +31,7 @@ import { balanceOf, claimableOf, Ledgers, owedOf } from '../payments/ledger';
 import { respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { isInsolvent } from '../insolvency/insolvency';
-import { LAST_PROMISE, promisedUntil, suspensionOf } from './contact-rules';
+import { heldUntil, LAST_PROMISE, lastSendingOf, promisedUntil, suspensionOf } from './contact-rules';
 import { LETTER_DELAYS, letterWriter } from './letters.jobs';
 import { SendingsService } from './sendings.service';
 
@@ -105,8 +105,19 @@ export class ComposeService {
     return {
       firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
       recipients: await this.offeredTo(ids.map((row) => row.id)),
+      postage: await this.postage(),
       batch: (await this.sendsBatches()) ? await this.batch(query) : null,
     };
+  }
+
+  /** The prices the worker read from MySendingBox, each with its day. */
+  private async postage(): Promise<ComposeData['postage']> {
+    const rows = await this.database.tx.letterPrice.findMany({ select: { channel: true, priceCents: true, readAt: true } });
+    const of = (channel: string) => {
+      const row = rows.find((item) => item.channel === channel);
+      return row ? { price: row.priceCents, on: dayOf(row.readAt) } : null;
+    };
+    return { LETTER: of('LETTER'), REGISTERED_LETTER: of('REGISTERED_LETTER') };
   }
 
   /** The debtors the words find, by the search of the cases, among those one acts on; or the one of a case (26/12/2026). */
@@ -164,7 +175,7 @@ export class ComposeService {
         firstLetterOn: true,
         creditor: { select: { name: true } },
         debtor: { select: { name: true, kind: true, anonymizedAt: true } },
-        sendings: { where: { status: 'SENT' }, orderBy: { sentAt: 'desc' }, take: 1, select: { sentAt: true } },
+        sendings: { select: { channel: true, template: true, status: true, sentAt: true, confirmedAt: true, createdAt: true } },
       },
     });
     const today = dayOf(this.clock.now());
@@ -182,7 +193,11 @@ export class ComposeService {
       const owed = owedOf(ledger);
       const street = streetLinesOf(item.debtorAddress) ?? [];
       const city = [item.debtorPostalCode, item.debtorCity].filter(Boolean).join(' ');
-      const sent = item.sendings[0]?.sentAt;
+      const sent = item.sendings
+        .filter((line) => line.status === 'SENT')
+        .flatMap((line) => line.sentAt ?? [])
+        .sort((a, b) => b.getTime() - a.getTime())[0];
+      const last = lastSendingOf(item.sendings);
       recipients.push({
         caseId: item.id,
         name: item.debtor.name,
@@ -193,6 +208,7 @@ export class ComposeService {
         isIndividual: item.debtor.kind === 'INDIVIDUAL',
         settled: balanceOf(whole) === 0,
         lastReminder: sent ? dayOf(sent) : null,
+        lastSending: last && { channel: last.channel, on: dayOf(last.at), freeOn: heldUntil(item.sendings, today) },
         firstLetter: item.firstLetterReference && item.firstLetterOn ? { reference: item.firstLetterReference, date: dayOf(item.firstLetterOn) } : null,
         interest: owed.interest,
         invoices: ledger.invoices

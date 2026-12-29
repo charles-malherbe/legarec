@@ -365,6 +365,11 @@ export const letterRecipient = z.object({
   settled: z.boolean(),
   /** The last reminder that left, whatever its channel; null when none did. */
   lastReminder: z.iso.date().nullable(),
+  /**
+   * The last sending of the case by e-mail or by post, one still on its way included (29/12/2026). `freeOn`: the day
+   * Rédaction may send a reminder again (`REMINDER_GAP_DAYS`); null when it may today.
+   */
+  lastSending: z.object({ channel: z.enum(['EMAIL', 'LETTER', 'REGISTERED_LETTER']), on: z.iso.date(), freeOn: z.iso.date().nullable() }).nullable(),
   firstLetter: z.object({ reference: z.string(), date: z.iso.date() }).nullable(),
   interest: cents,
   invoices: z.array(z.object({ number: z.string(), due: z.iso.date(), amount: cents })),
@@ -401,6 +406,14 @@ export type DocumentCases = z.infer<typeof documentCases>;
 export const composeData = z.object({
   firm: z.object({ name: z.string(), address: z.string(), phone: z.string(), siren: z.string() }),
   recipients: z.array(letterRecipient),
+  /**
+   * What MySendingBox asks for the shortest letter, in cents, and the day it said so (29/12/2026); null while it has not
+   * answered. A longer letter costs more.
+   */
+  postage: z.object({
+    LETTER: z.object({ price: cents, on: z.iso.date() }).nullable(),
+    REGISTERED_LETTER: z.object({ price: cents, on: z.iso.date() }).nullable(),
+  }),
   /** `withoutFirstLetter`: debtors left out of any reminder that must recall a first letter. */
   batch: z
     .object({
