@@ -95,3 +95,90 @@ describe('the page of www.legarec.fr', () => {
     expect(page).toContain('<a data-tel href="tel:+33187880298"');
   });
 });
+
+/** The guides (29/12/2026, search engines): plain pages in their own folder, without a script. */
+describe('the guides of www.legarec.fr', () => {
+  const read = (path: string) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8');
+  const guides = ['facture-impayee', 'mise-en-demeure', 'penalites-de-retard', 'courrier-de-recouvrement'];
+  const sitemap = read('apps/site/sitemap.xml');
+  const text = (html: string, tag: RegExp) => tag.exec(html)?.[1] ?? '';
+
+  it('lists every page in the sitemap, once, and nothing else', () => {
+    expect([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1])).toEqual(
+      ['', ...guides.map((guide) => `${guide}/`)].map((path) => `https://www.legarec.fr/${path}`),
+    );
+  });
+  it('gives each page a title, a description and a first heading of its own, short enough for a result', () => {
+    const pages = [page, ...guides.map((guide) => read(`apps/site/${guide}/index.html`))];
+    const titles = pages.map((html) => text(html, /<title>([^<]+)<\/title>/u));
+    const descriptions = pages.map((html) => text(html, /<meta name="description" content="([^"]+)"/u));
+    expect(new Set(titles).size).toBe(pages.length);
+    expect(new Set(descriptions).size).toBe(pages.length);
+    for (const title of titles) expect(title.length, title).toBeLessThanOrEqual(65);
+    for (const description of descriptions) {
+      expect(description.length, description).toBeGreaterThan(110);
+      expect(description.length, description).toBeLessThanOrEqual(160);
+    }
+  });
+  it.each(guides)('%s: its own address, no script, the telephone of the firm, links that exist, served by Caddy and by the home', (guide) => {
+    const html = read(`apps/site/${guide}/index.html`);
+    expect(html).toContain(`<link rel="canonical" href="https://www.legarec.fr/${guide}/">`);
+    expect(html.match(/<h1[ >]/gu)).toHaveLength(1);
+    expect(html).not.toMatch(/\son\w+="|<script (?!type="application\/ld\+json">)[^>]*>|<script>|carte bancaire|noindex/u);
+    for (const [, data] of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gsu)) expect(() => JSON.parse(data!) as unknown).not.toThrow();
+    for (const [, phone] of html.matchAll(/href="tel:([^"]+)"/gu)) expect(phone).toBe('+33187880298');
+    for (const [, path] of html.matchAll(/(?:href|src|srcset)="\/([^"]*)"/gu)) {
+      const [file, anchor] = path!.split('#');
+      expect(existsSync(new URL(`../apps/site/${!file || file.endsWith('/') ? `${file}index.html` : file}`, import.meta.url)), path).toBe(true);
+      if (anchor) expect(page, path).toContain(` id="${anchor}"`);
+    }
+    expect(read('infra/docker/caddy.Dockerfile')).toContain(`COPY apps/site/${guide} /srv/site/${guide}`);
+    expect(page).toContain(`href="/${guide}/"`);
+  });
+  it('keeps the page of a wrong address out of the search engines', () => {
+    expect(read('apps/site/404.html')).toContain('<meta name="robots" content="noindex">');
+  });
+});
+
+/** The guides (29/12/2026, search engines): plain pages in their own folder, without a script. */
+describe('the guides of www.legarec.fr', () => {
+  const read = (path: string) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8');
+  const guides = ['facture-impayee', 'mise-en-demeure', 'penalites-de-retard', 'courrier-de-recouvrement'];
+  const text = (html: string, tag: RegExp) => tag.exec(html)?.[1] ?? '';
+
+  it('lists every page in the sitemap, once, and nothing else', () => {
+    expect([...read('apps/site/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1])).toEqual(
+      ['', ...guides.map((guide) => `${guide}/`)].map((path) => `https://www.legarec.fr/${path}`),
+    );
+  });
+  it('gives each page a title and a description of its own, short enough for a result', () => {
+    const pages = [page, ...guides.map((guide) => read(`apps/site/${guide}/index.html`))];
+    const titles = pages.map((html) => text(html, /<title>([^<]+)<\/title>/u));
+    const descriptions = pages.map((html) => text(html, /<meta name="description" content="([^"]+)"/u).replaceAll('&#x27;', "'"));
+    expect(new Set(titles).size).toBe(pages.length);
+    expect(new Set(descriptions).size).toBe(pages.length);
+    for (const title of titles) expect(title.length, title).toBeLessThanOrEqual(65);
+    for (const description of descriptions) {
+      expect(description.length, description).toBeGreaterThan(110);
+      expect(description.length, description).toBeLessThanOrEqual(160);
+    }
+  });
+  it.each(guides)('%s: its own address, no script, the telephone of the firm, links that exist, copied in the image, named on the home', (guide) => {
+    const html = read(`apps/site/${guide}/index.html`);
+    expect(html).toContain(`<link rel="canonical" href="https://www.legarec.fr/${guide}/">`);
+    expect(html.match(/<h1[ >]/gu)).toHaveLength(1);
+    expect(html).not.toMatch(/\son\w+="|<script(?! type="application\/ld\+json">)|carte bancaire|noindex/u);
+    for (const [, data] of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gsu)) expect(() => JSON.parse(data!) as unknown).not.toThrow();
+    for (const [, phone] of html.matchAll(/href="tel:([^"]+)"/gu)) expect(phone).toBe('+33187880298');
+    for (const [, path] of html.matchAll(/(?:href|src|srcset)="\/([^"]*)"/gu)) {
+      const [file, anchor] = path!.split('#');
+      expect(existsSync(new URL(`../apps/site/${!file || file.endsWith('/') ? `${file}index.html` : file}`, import.meta.url)), path).toBe(true);
+      if (anchor) expect(page, path).toContain(` id="${anchor}"`);
+    }
+    expect(read('infra/docker/caddy.Dockerfile')).toContain(`COPY apps/site/${guide} /srv/site/${guide}`);
+    expect(page).toContain(`href="/${guide}/"`);
+  });
+  it('keeps the page of a wrong address out of the search engines', () => {
+    expect(read('apps/site/404.html')).toContain('<meta name="robots" content="noindex">');
+  });
+});

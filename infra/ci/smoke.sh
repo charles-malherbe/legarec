@@ -82,9 +82,15 @@ expect 405 https://media.legarec.fr/marque/x.svg --request POST
 ok redirections
 
 # The public website (26/12/2026): its files and nothing of its folder, its scripts allowed by their fingerprints
-for path in / /polices/roboto-latin-wght-normal.woff2 /partage.png /robots.txt /sitemap.xml; do expect 200 "https://www.legarec.fr$path"; done
+for path in / /polices/roboto-latin-wght-normal.woff2 /partage.png /robots.txt /sitemap.xml /guides.css /facture-impayee/ /mise-en-demeure/ /penalites-de-retard/ /courrier-de-recouvrement/; do expect 200 "https://www.legarec.fr$path"; done
 for path in /CLAUDE.md /docs/charte-graphique-legarec.pdf /polices/ /wp-login.php; do expect 404 "https://www.legarec.fr$path"; done
 expect 405 https://www.legarec.fr/ --request POST
+expect 301 https://www.legarec.fr/index.html
+# What the search engines may keep: the front pages, never the space of the team nor a page of a portal
+robots() { get --output /dev/null --write-out '%header{x-robots-tag}' "$1"; }
+[ "$(robots https://espace.legarec.fr/)" = noindex ] || fail 'espace: out of the search engines'
+[ "$(robots https://paiement.legarec.fr/une/route)" = noindex ] || fail 'paiement: its links out of the search engines'
+[ -z "$(robots https://paiement.legarec.fr/)" ] || fail 'paiement: its front page may be found'
 headers="$(get --head https://www.legarec.fr/ | tr -d '\r')"
 for header in "content-security-policy: default-src 'none'; script-src 'sha256-" 'strict-transport-security: max-age=31536000' 'x-content-type-options: nosniff' 'x-frame-options: DENY' 'cache-control: no-cache'; do
   [ "$(grep -ci "^$header" <<< "$headers")" = 1 ] || fail "website: $header, once"
