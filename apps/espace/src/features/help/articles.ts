@@ -335,7 +335,7 @@ export const ARTICLES: Article[] = [
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
     // « État des services » (13/12/2026), then its summary and its families (13/12/2026).
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   {
     slug: 'application-de-bureau',
@@ -391,6 +391,7 @@ export const ARTICLES: Article[] = [
               'Pour les e-mails, une seule notification compte ceux que vous n’avez pas encore vus, sans leur expéditeur. Rien ne s’affiche si vous êtes déjà sur la page [E-mails](/e-mails).',
               '« Plus tard » ne rappelle rien si vous vous êtes déconnecté ou si l’écran a été verrouillé entre-temps.',
               'Fermer la fenêtre ne quitte pas Legarec : l’icône reste dans la zone de notification, en bas à droite sur Windows, en haut sur Mac. Son menu porte « Recherche rapide », « Ne pas déranger », « Son des notifications », « Demander où enregistrer les fichiers », « Lancer au démarrage », « Rechercher une mise à jour… » et « Quitter Legarec ».',
+              'Legarec cherche ses mises à jour peu après son ouverture, chaque heure, et quand vous revenez à sa fenêtre. Après « Plus tard », la même version est proposée de nouveau au bout de six heures. Pour la chercher tout de suite : « Rechercher une mise à jour », en bas à droite de la fenêtre, à côté du numéro de version.',
               'Un clic droit sur l’icône de Legarec, dans la barre des tâches ou le Dock, mène à « Rechercher », « Nouveau débiteur », « Appels » et « Relances ».',
             ],
           },
