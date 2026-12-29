@@ -42,6 +42,14 @@ describe('the document of Facturation follows what is typed (28/12/2026)', () =>
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('says on the sheet the firm and the client a line each, as the page of the models prints them', async () => {
+    openAs('ad', '/facturation');
+    expect(await screen.findByText(/^\[?\p{L}.* · \[?.*RCS/iu)).toBeInTheDocument();
+    expect(screen.getByText(/^N° TVA : /u)).toBeInTheDocument();
+    expect(screen.getByText('14 rue des Tanneurs')).toBeInTheDocument();
+    expect(screen.getByText('69007 Lyon')).toBeInTheDocument();
+  });
+
   it('prints a quote as a quote and a contract as a contract', async () => {
     openAs('ad', '/facturation');
     await userEvent.click(await screen.findByRole('radio', { name: /^Devis/u }));
@@ -54,7 +62,7 @@ describe('the document of Facturation follows what is typed (28/12/2026)', () =>
     await userEvent.click(screen.getByRole('radio', { name: /^Contrat/u }));
     await screen.findByRole('button', { name: 'Émettre le contrat' });
     if (!screen.queryByRole('dialog')) await see();
-    await waitFor(() => expect(shown()).toContain('N° de contrat'), { timeout: 5_000 });
+    await waitFor(() => expect(shown()).toMatch(/Convention.+Référence.+Entre les soussignés/u), { timeout: 5_000 });
   });
 });
 

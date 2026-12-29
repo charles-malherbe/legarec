@@ -237,7 +237,7 @@ describe('a registered letter from a case (question 210)', () => {
     // A React page since the end of Handlebars (15/12/2026): its line breaks closed, its quotes escaped.
     expect(page).toContain('14 avenue des Tilleuls<br/>');
     expect(page).toContain('69003 Lyon');
-    expect(page.replace(/&#x27;/gu, "'")).toContain("article L111-8 du Code des procédures civiles d'exécution");
+    expect(text).toContain('article L. 111-8 du code des procédures civiles d’exécution, alinéas 2 et 3');
     expect(page).toContain('Créancier');
     expect(page).not.toContain('{{');
   });

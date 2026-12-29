@@ -35,7 +35,7 @@ const open = (path = '/compte', account = 'ad') => {
 };
 const column = async () => within(await screen.findByRole('navigation', { name: 'Sections du compte' }, { timeout: 5000 }));
 const sectionTitle = () =>
-  screen.getByRole('heading', { level: 2, name: /^(Profil|Activité|Sécurité et connexion|Coffre|Notifications|Préférences|Kit média)$/u });
+  screen.getByRole('heading', { level: 2, name: /^(Profil|Activité|Sécurité et connexion|Coffre|Notifications|Préférences|Kit média|Kit modèles)$/u });
 
 describe('« Mon compte » in the desktop application', () => {
   it('says who is signed in, and gathers the sections of the web application by what they are about', async () => {

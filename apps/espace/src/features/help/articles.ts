@@ -1434,7 +1434,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'qualifier-un-appel'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   {
     slug: 'envoyer-une-relance',
@@ -1580,7 +1580,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le créancier et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), avec le téléphone et l’e-mail du recouvrement, à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet), le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne (avec un QR code). Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’identité légale du cabinet, SIREN compris, est au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
+            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le créancier et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), avec le téléphone et l’e-mail du recouvrement, à droite le type de courrier, le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent le détail de la créance facture par facture, le paiement par virement ou par chèque, puis la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet) et, tout en bas, le texte de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne (avec un QR code). Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’identité légale du cabinet est au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
           },
           {
             kind: 'p',
@@ -1971,7 +1971,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. Une quantité a trois décimales au plus.',
+            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. Une quantité a trois décimales au plus. Depuis le 31/12/2026, ils reprennent les derniers modèles du cabinet : période ou échéance dans le bandeau, conditions en liste, identité du cabinet et numéro de page au pied de chaque page, « Convention » en tête d’un contrat de recouvrement. Un document émis avant se réimprime comme il est parti.',
           },
         ],
       },
@@ -3111,7 +3111,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['mon-compte', 'roles-et-permissions'],
-    updated: '27/12/2026',
+    updated: '29/12/2026',
   },
   {
     slug: 'mon-compte',
@@ -3138,6 +3138,7 @@ export const ARTICLES: Article[] = [
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
               'Coffre : vos [mots de passe, codes et notes importantes](/aide/coffre-personnel), visibles par vous seul.',
               'Kit média : logos, icône des portails et couleurs du cabinet, à télécharger ou à partager. Il était dans Paramètres jusqu’au 24/12/2026.',
+              'Kit modèles : les courriers, factures, contrats, relevés et rapports du cabinet en [fichiers Word](/aide/mon-compte#kit-modeles), à remplir à la main.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
             ],
@@ -3148,7 +3149,21 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dans l’application Windows ou Mac, Mon compte n’a pas d’onglets : une colonne à gauche rappelle qui est connecté, puis range les mêmes sections sous « Moi » (Profil, Activité), « Sécurité » (Sécurité et connexion, Coffre), « Réglages » (Notifications, Préférences) et « Cabinet » (Kit média). Un point orange à côté de « Sécurité et connexion » signale une double authentification à activer. À droite, sous le nom de la section, des boutons mènent à chacune de ses parties (« Mot de passe », « Double authentification », « Sessions actives »…). Ctrl + , ouvre les Préférences.',
+            text: 'Dans l’application Windows ou Mac, Mon compte n’a pas d’onglets : une colonne à gauche rappelle qui est connecté, puis range les mêmes sections sous « Moi » (Profil, Activité), « Sécurité » (Sécurité et connexion, Coffre), « Réglages » (Notifications, Préférences) et « Cabinet » (Kit média, Kit modèles). Un point orange à côté de « Sécurité et connexion » signale une double authentification à activer. À droite, sous le nom de la section, des boutons mènent à chacune de ses parties (« Mot de passe », « Double authentification », « Sessions actives »…). Ctrl + , ouvre les Préférences.',
+          },
+        ],
+      },
+      {
+        id: 'kit-modeles',
+        title: 'Télécharger un modèle Word',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans [Mon compte › Kit modèles](/compte?onglet=kit-modeles), le bouton bleu « Télécharger » donne un fichier modifiable, avec le logo et l’identité du cabinet : courriers au débiteur, factures et contrats, relevés et rapports, compte rendu de réunion et contrat de travail. « Aperçu » montre ce fichier sans le télécharger. Ce qui reste à remplir est entre crochets, sur fond jaune ; la place de la signature est laissée libre. Ces fichiers ne changent pas quand un texte est modifié dans Paramètres › Modèles de documents.',
+          },
+          {
+            kind: 'note',
+            text: 'Un document rempli dans Word n’est ni numéroté, ni enregistré, ni suivi par Legarec, et ses totaux ne se calculent pas. Pour une facture du cabinet, passez par [Facturation](/facturation) ; pour un courrier à un débiteur, par [Rédaction](/documents/rediger).',
           },
         ],
       },

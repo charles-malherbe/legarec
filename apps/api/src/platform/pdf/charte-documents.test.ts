@@ -155,7 +155,7 @@ describe('the other documents at the charte of the cabinet', () => {
       },
     });
     atCharte(html);
-    expect(html).toContain('<section class="certificate"><h2>Certificat de signature</h2>');
+    expect(html).toMatch(/<section class="certificate"><header class="doc-head">.+?<h1 class="kind">Certificat de signature<small>/u);
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     // The other means of payment, its values still missing, is left out.
     expect(text(html)).not.toContain('Par virement à l’ordre');

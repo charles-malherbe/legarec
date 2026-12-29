@@ -148,6 +148,25 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
     expect(printed).not.toMatch(/IBAN|Article/u);
   });
 
+  it('follows the models of 29/12/2026 since 31/12/2026: the band, the terms one by one, the firm at the foot of each page', () => {
+    const html = render.invoice({ ...invoice, issuedOn: '2026-12-31' });
+    const printed = text(html);
+    expect(html).toContain("content: 'Page ' counter(page) ' / ' counter(pages)");
+    expect(html).toContain('<li>Paiement à 30 jours, ou par déduction du reversement.</li>');
+    expect(printed).toMatch(/Date d’émission 31\/12\/2026 Période de la prestation jusqu’au/u);
+    expect(printed).toContain('Nature de l’opération : prestation de services');
+    expect(printed).not.toMatch(/IBAN|BIC|TVA d’après les débits/u);
+    const quote = text(render.offer({ ...offer, issuedOn: '2026-12-31' }));
+    expect(quote).toMatch(/^Devis Proposition chiffrée N° de devis DE-2026-0004 Date 31\/12\/2026 Valable jusqu’au/u);
+    const contract = text(
+      render.offer({ ...offer, kind: 'CONTRACT', templateId: 'convention', issuedOn: '2026-12-31', validUntil: null, lines: [], terms: [] }),
+    );
+    expect(contract).toMatch(/^Convention De recouvrement amiable de créances Référence .* Entre les soussignés : Le mandataire LEGAREC/u);
+    expect(contract).toContain('Il a été convenu ce qui suit.');
+    // One issued the day before reprints as it left.
+    expect(render.invoice({ ...invoice, issuedOn: '2026-12-30' })).not.toContain("content: 'Page '");
+  });
+
   it('prints a contract with its articles numbered by the page and the boxes of both parties', () => {
     const html = render.offer({
       ...offer,

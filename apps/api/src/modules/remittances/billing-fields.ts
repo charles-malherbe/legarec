@@ -62,6 +62,12 @@ export function lineView(line: PrintedLine) {
   };
 }
 
+/** An invoice, a credit note, a quote or a contract issued from this day follows the models of 29/12/2026; one issued before reprints as it left. */
+const MODELS_SINCE = '2026-12-31';
+/** The example of Paramètres › Modèles, dated in the past: always the layout of the day. A document being typed has its own day. */
+export const SAMPLE_ID = 'exemple';
+export const onModels = (print: { id: string; issuedOn: string }) => print.id === SAMPLE_ID || print.issuedOn >= MODELS_SINCE;
+
 /** The rate the lines were taxed at, as they add up (« 20 % »): never a rate typed here. */
 export const vatRate = (net: number, vat: number) => (net > 0 ? `${(Math.round((vat * 1000) / net) / 10).toLocaleString('fr-FR')} %` : '');
 
@@ -141,6 +147,7 @@ export function billingFields(view: InvoiceView | OfferView): BillingFields {
       conditions: offer ? view.conditions : view.terms,
       decisions: offer ? view.notes : [],
       identite: view.identity,
+      ...(view.onModels ? { modele: { forme: firm.legalForm ?? '', rcs: firm.rcs ?? '' } } : {}),
     },
   };
 }
@@ -190,7 +197,7 @@ export function samplePrint(
     const term = (id: string, code: string) => ({ id, label: id, value: values[code] ?? '' });
     return {
       offer: {
-        id: 'apercu',
+        id: SAMPLE_ID,
         kind: item.quote ? 'QUOTE' : 'CONTRACT',
         templateId: item.quote ? 'amiable' : 'convention',
         topic: isOwnTemplate(item.id) ? item.name : null,
@@ -222,7 +229,7 @@ export function samplePrint(
   const commission = item.id === 'fac-com';
   return {
     print: {
-      id: 'exemple',
+      id: SAMPLE_ID,
       kind: item.credit ? 'CREDIT_NOTE' : 'INVOICE',
       number: item.credit ? 'AV-2026-0012' : (values['document.numero'] ?? ''),
       issuedOn,

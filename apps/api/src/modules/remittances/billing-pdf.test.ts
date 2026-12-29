@@ -267,10 +267,11 @@ describe('printed from the templates of Paramètres › Modèles (13/12/2026)', 
     expect(await printed(credit)).toMatch(row('Honoraires de recouvrement', '1', '10\\.00\\s€', '20\\s%', '10\\.00\\s€'));
 
     // Its e-mail in its frame, kept at the issuance: the one of the day for a commission that kept no firm.
-    const EMAIL = '01 87 88 02 98 · administratif@legarec.fr<br/>SIREN 732 829 007';
-    for (const id of [invoice, quote, commission]) expect(await printed(id)).toContain(EMAIL);
+    // The phone comes first until 30/12/2026, the e-mail since (models of 29/12/2026): the day the test runs chooses.
+    const EMAIL = /01 87 88 02 98 · administratif@legarec\.fr|administratif@legarec\.fr · 01 87 88 02 98/u;
+    for (const id of [invoice, quote, commission]) expect(await printed(id)).toMatch(EMAIL);
     await setFirm('billingEmail', 'nouvelle@cabinet.example');
-    for (const id of [invoice, quote]) expect(await printed(id)).toContain(EMAIL);
+    for (const id of [invoice, quote]) expect(await printed(id)).toMatch(EMAIL);
     expect(await printed(commission)).toContain('nouvelle@cabinet.example');
 
     // Issued before the migration: the label, the columns and the mentions of its day.
