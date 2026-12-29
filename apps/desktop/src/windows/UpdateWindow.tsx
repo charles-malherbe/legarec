@@ -1,14 +1,20 @@
 import { Bouton, FenetreModale, Progression } from '@legarec/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { native, onNative } from '../native/bridge';
+import { onLookForUpdate } from './lookForUpdate';
 import css from './UpdateWindow.module.css';
 
 /** Looked for a little after the start, then as often: an application left open for days finds its updates too. */
 const FIRST_MS = 20_000;
-const EVERY_MS = 6 * 60 * 60_000;
+const EVERY_MS = 60 * 60_000;
+/** Looked for too when the window comes back to the front, unless that was done a moment ago. */
+const RETURN_MS = 15 * 60_000;
+/** « Plus tard »: the same version is not offered again before then, unless it is asked for. */
+const LATER_MS = 6 * 60 * 60_000;
 
 type Step =
   | { name: 'none' }
+  | { name: 'looking' }
   | { name: 'latest' }
   | { name: 'off' }
   | { name: 'found' | 'ready'; version: string }
@@ -16,6 +22,7 @@ type Step =
   | { name: 'failed'; version: string | null };
 
 const TITLES: Record<Exclude<Step['name'], 'none'>, string> = {
+  looking: 'Recherche d’une mise à jour…',
   latest: 'Legarec est à jour',
   off: 'Mises à jour automatiques indisponibles',
   found: 'Une mise à jour est disponible',
@@ -24,6 +31,7 @@ const TITLES: Record<Exclude<Step['name'], 'none'>, string> = {
   failed: 'La mise à jour n’a pas abouti',
 };
 const TEXTS = {
+  looking: 'Quelques secondes suffisent.',
   latest: 'Vous avez la dernière version.',
   off: 'Cette version ne se met pas à jour d’elle-même. Demandez la nouvelle version à votre cabinet.',
   found: 'L’installation prend moins d’une minute. Le travail en cours est conservé.',
@@ -35,22 +43,36 @@ const TEXTS = {
 export function UpdateWindow() {
   const [step, setStep] = useState<Step>({ name: 'none' });
   const shown = useRef(false);
+  const looked = useRef(0);
+  const later = useRef<{ version: string; until: number } | null>(null);
   useEffect(() => {
     shown.current = step.name !== 'none';
   }, [step]);
   const look = useCallback(async (asked: boolean) => {
+    looked.current = Date.now();
+    // Asked for, it is seen at work; closed meanwhile, only an update found opens the window again.
+    const answer = (next: Step) => setStep((now) => (now.name === 'looking' ? next : now));
+    if (asked) setStep((now) => (now.name === 'downloading' || now.name === 'ready' ? now : { name: 'looking' }));
     try {
       const found = await native.checkUpdate();
+      if (found && !asked && later.current?.version === found.version && Date.now() < later.current.until) return;
       if (found) setStep((now) => (now.name === 'downloading' || now.name === 'ready' ? now : { name: 'found', version: found.version }));
-      else if (asked) setStep({ name: 'latest' });
+      else if (asked) answer({ name: 'latest' });
     } catch (error) {
-      if (asked) setStep(error === 'OFF' ? { name: 'off' } : { name: 'failed', version: null });
+      // Without the network nothing was looked for: the next return to the window tries again.
+      looked.current = 0;
+      if (asked) answer(error === 'OFF' ? { name: 'off' } : { name: 'failed', version: null });
     }
   }, []);
   useEffect(() => {
+    // The window takes the focus as it opens: the first look stays the one of the start.
+    looked.current = Date.now();
     const first = setTimeout(() => void look(false), FIRST_MS);
     const next = setInterval(() => void look(false), EVERY_MS);
+    const back = () => void (Date.now() - looked.current >= RETURN_MS && look(false));
+    window.addEventListener('focus', back);
     const stops = [
+      onLookForUpdate(() => void look(true)),
       onNative<string>('do', (action) => void (action === 'update' && look(true))),
       // The API refuses this version, and says so at each answer: looked for once, not again while the window is open.
       onNative('outdated', () => void (shown.current || look(true))),
@@ -58,6 +80,7 @@ export function UpdateWindow() {
     return () => {
       clearTimeout(first);
       clearInterval(next);
+      window.removeEventListener('focus', back);
       for (const stop of stops) stop();
     };
   }, [look]);
@@ -78,8 +101,11 @@ export function UpdateWindow() {
     }
   };
   if (step.name === 'none') return null;
-  const close = () => setStep({ name: 'none' });
   const version = 'version' in step ? step.version : null;
+  const close = () => {
+    if (version) later.current = { version, until: Date.now() + LATER_MS };
+    setStep({ name: 'none' });
+  };
   return (
     <FenetreModale open size="form" title={TITLES[step.name]} description={version && `Version ${version} · signée par Legarec`} onClose={close}>
       <div className={css.root}>
@@ -92,7 +118,7 @@ export function UpdateWindow() {
           <p>{TEXTS[step.name]}</p>
         )}
         <div className={css.actions}>
-          {step.name === 'latest' || step.name === 'off' ? (
+          {step.name === 'looking' || step.name === 'latest' || step.name === 'off' ? (
             <Bouton label="Fermer" onPress={close} />
           ) : (
             <Bouton variant="secondary" label="Plus tard" onPress={close} />
