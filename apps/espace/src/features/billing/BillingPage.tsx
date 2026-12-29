@@ -44,6 +44,7 @@ import { listState, matches } from '../../shared/listState';
 import css from './Billing.module.css';
 import { draftOf, money, refusalOf } from './billingShared';
 import { DocumentSheet, type Copy } from './DocumentSheet';
+import { ModelSheet } from './ModelSheet';
 import { modelLabel, ownTemplates, TYPES } from './templates';
 import { type Focus, inFocus, invoiceFigures } from './billingFigures';
 import { PeriodBar } from './PeriodBar';
@@ -515,6 +516,15 @@ function Creator({
           draft={seed.draft}
           templates={ownTemplates(templates, 'CREDIT_NOTE')}
           onIssued={onIssued}
+        />
+      ) : data.clients.length === 0 && type !== 'QUOTE' ? (
+        // A quote may go to someone who is not a creditor yet; an invoice or a contract needs one.
+        <ModelSheet
+          key={type}
+          templateId={type === 'INVOICE' ? 'fac-com' : 'con-convention'}
+          name={type === 'INVOICE' ? 'Facture' : 'Contrat'}
+          title={type === 'INVOICE' ? 'Aucun client à facturer' : 'Aucun créancier pour ce contrat'}
+          text="Voici le modèle, avec des valeurs d’exemple. Il se remplit dès qu’un créancier est enregistré."
         />
       ) : (
         <DocumentSheet

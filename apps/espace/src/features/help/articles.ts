@@ -1966,7 +1966,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un avoir se remplit sur une feuille bleu pâle, pour ne pas le confondre avec une facture : choisissez la facture à corriger, les montants, le motif et la suite. Le PDF rappelle la facture d’origine et sa date, écrit le motif avant le détail et la suite sous « Règlement ». Un avoir émis avant le 30/12/2026 se réimprime comme il est parti. Si une information du cabinet manque, un message la nomme et ouvre [Paramètres › Cabinet](/parametres/cabinet).',
+            text: 'Un avoir se remplit sur une feuille bleu pâle, pour ne pas le confondre avec une facture : choisissez la facture à corriger, les montants, le motif et la suite. Le PDF rappelle la facture d’origine et sa date, écrit le motif avant le détail et la suite sous « Règlement ». Un avoir émis avant le 30/12/2026 se réimprime comme il est parti. Sans facture à corriger, la page montre quand même le modèle d’avoir, avec des valeurs d’exemple ; de même pour une facture ou un contrat tant qu’aucun créancier n’est enregistré. Si une information du cabinet manque, un message la nomme et ouvre [Paramètres › Cabinet](/parametres/cabinet).',
           },
           {
             kind: 'p',
@@ -1976,7 +1976,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   {
     slug: 'valider-les-reversements',
