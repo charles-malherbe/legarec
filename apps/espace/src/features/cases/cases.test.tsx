@@ -547,6 +547,42 @@ describe('case file', () => {
     expect(await screen.findByText('Note ajoutée : le créancier peut la lire.')).toBeVisible();
     expect(await screen.findByText('Note visible du créancier')).toBeVisible();
   });
+  it('proposes a summary of the conversation for the note, kept only once added (29/12/2026)', async () => {
+    const sent: unknown[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'POST' && request.url.endsWith('/notes'))
+        void request
+          .clone()
+          .json()
+          .then((body) => sent.push(body));
+    });
+    onTestFinished(() => void server.events.removeAllListeners());
+    openAs('cl', '/debiteurs/demo?onglet=historique');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une note' }));
+    const form = within(screen.getByRole('form', { name: 'Ajouter une note' }));
+    const suggestion = () => within(screen.getByRole('region', { name: 'Résumé de la conversation' }));
+    await userEvent.type(form.getByLabelText(/^Note/u), 'Mon texte');
+    await userEvent.click(form.getByRole('button', { name: 'Résumer la conversation avec l’IA' }));
+    expect(await form.findByText(/^Le débiteur reconnaît la créance/u)).toBeVisible();
+    expect(form.getByLabelText(/^Note/u)).toHaveValue('Mon texte');
+    await userEvent.click(suggestion().getByRole('button', { name: 'Appliquer' }));
+    expect((form.getByLabelText(/^Note/u) as HTMLTextAreaElement).value).toMatch(/^Le débiteur reconnaît la créance/u);
+    await userEvent.click(suggestion().getByRole('button', { name: 'Annuler' }));
+    expect(form.getByLabelText(/^Note/u)).toHaveValue('Mon texte');
+    await userEvent.click(suggestion().getByRole('button', { name: 'Appliquer' }));
+    expect(sent).toEqual([]);
+    await userEvent.click(form.getByRole('button', { name: 'Ajouter la note' }));
+    expect(await screen.findByText('Note ajoutée à l’historique.')).toBeVisible();
+    expect(sent).toMatchObject([{ visibleToCreditor: false, draft: { applied: true } }]);
+  });
+  it('says why the summary cannot be asked while the firm keeps it off (29/12/2026)', async () => {
+    assistant.notes = false;
+    onTestFinished(() => void (assistant.notes = true));
+    openAs('cl', '/debiteurs/demo?onglet=historique');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une note' }));
+    expect(screen.getByRole('button', { name: 'Résumer la conversation avec l’IA' })).toBeDisabled();
+    expect(screen.getByText(/« Notes de suivi » s’active dans Paramètres › Assistant IA/u)).toBeVisible();
+  });
   it('refuses a case of someone else, and does not find an unknown one (question 141)', async () => {
     const first = openAs('hb', '/debiteurs/demo');
     expect(await screen.findByText(/Ce dossier est suivi par un autre collaborateur/)).toBeVisible();

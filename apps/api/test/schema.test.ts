@@ -296,6 +296,10 @@ describe('rights of the roles inside', () => {
       'email_subject_asks DELETE (*)',
       'email_subject_asks INSERT (case_id, creditor_id, text)',
       'email_subject_asks SELECT (asked_by, case_id, created_at, id)',
+      // Who asked a summary of the conversation for a note (29/12/2026), likewise.
+      'case_note_asks DELETE (*)',
+      'case_note_asks INSERT (case_id, creditor_id)',
+      'case_note_asks SELECT (asked_by, case_id, created_at, id)',
       'sealed_letters SELECT (case_id, created_at, creditor_id, document_id, id)',
       // The proof of a signature (question 449), never the digest of a code.
       'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, signer_phone, user_agent)',
@@ -548,6 +552,8 @@ describe('rights of the roles inside', () => {
       'creditor_request_asks SELECT (asked_by, case_id, created_at, id, note, topic)',
       'email_subject_asks DELETE (*)',
       'email_subject_asks SELECT (asked_by, case_id, created_at, id, text)',
+      'case_note_asks DELETE (*)',
+      'case_note_asks SELECT (asked_by, case_id, created_at, id)',
       'report_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
       'template_previews UPDATE (failure, pdf, status)',
@@ -656,6 +662,8 @@ describe('rights of the roles inside', () => {
       'creditor_request_asks SELECT (created_at, id)',
       'email_subject_asks DELETE (*)',
       'email_subject_asks SELECT (created_at, id)',
+      'case_note_asks DELETE (*)',
+      'case_note_asks SELECT (created_at, id)',
       // Imports never confirmed, after 30 days; messages without a code, after 6 months.
       'limited_messages DELETE (*)',
       'limited_messages SELECT (created_at, id)',
