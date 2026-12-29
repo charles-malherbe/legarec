@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import { isPlaceholder } from './firm';
 
-/** Wording of the e-mail kit, approved by the firm for every document (24/11/2026). */
+/**
+ * The second and third paragraphs of the article L. 111-8 of the CPCE, word for word (29/12/2026, in place of the wording of the
+ * e-mail kit): the only place where the letters and the e-mails take it.
+ */
 export const L111_8 =
-  '« Les frais de recouvrement entrepris sans titre exécutoire restent à la charge du créancier, sauf s’ils concernent un acte dont l’accomplissement est prescrit par la loi au créancier. Toute clause contraire est réputée non écrite, sauf disposition législative contraire. Cependant, le créancier peut demander au juge de l’exécution de mettre à la charge du débiteur de mauvaise foi tout ou partie des frais directement causés par l’acte de recouvrement. »';
+  '« Les frais de recouvrement entrepris sans titre exécutoire restent à la charge du créancier, sauf s’ils concernent un acte dont l’accomplissement est prescrit par la loi au créancier. Toute stipulation contraire est réputée non écrite, sauf disposition législative contraire. Cependant, le créancier qui justifie du caractère nécessaire des démarches entreprises pour recouvrer sa créance peut demander au juge de l’exécution de laisser tout ou partie des frais ainsi exposés à la charge du débiteur de mauvaise foi. »';
 
 /**
  * What the legal notice of the portals says of the firm (26/12/2026), from Paramètres › Cabinet, where « Remplir depuis le

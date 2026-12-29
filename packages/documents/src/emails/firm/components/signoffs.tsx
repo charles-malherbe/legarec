@@ -1,4 +1,4 @@
-import { sirenText } from '@legarec/contracts';
+import { L111_8, sirenText } from '@legarec/contracts';
 import type { ReactNode } from 'react';
 import type { FirmConfig } from '../config';
 import { colors, font, margin } from '../theme';
@@ -129,11 +129,7 @@ export function MentionsRecouvrement() {
         textAlign: 'center',
       }}
     >
-      Rappel légal (article L111-8 du Code des procédures civiles d'exécution) : « Les frais de recouvrement entrepris sans titre
-      exécutoire restent à la charge du créancier, sauf s'ils concernent un acte dont l'accomplissement est prescrit par la loi au
-      créancier. Toute clause contraire est réputée non écrite, sauf disposition législative contraire. Cependant, le créancier peut
-      demander au juge de l'exécution de mettre à la charge du débiteur de mauvaise foi tout ou partie des frais directement causés
-      par l'acte de recouvrement. »
+      Rappel légal (article L111-8 du Code des procédures civiles d'exécution) : {L111_8}
     </p>
   );
 }

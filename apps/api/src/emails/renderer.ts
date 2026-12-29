@@ -5,6 +5,7 @@ import {
   creditorRequestEmail,
   emailSchemas,
   isSecurityEmail,
+  L111_8,
   planSignatureCodeEmail,
   planSignedEmail,
   reminderBeforeDueEmail,
@@ -33,6 +34,9 @@ import { fileURLToPath } from 'node:url';
 export type { RenderedEmail };
 /** From the sources, for the tests: a program gives its own folder, as it is found once built. */
 export const TEMPLATES_DIR = fileURLToPath(new URL('../../templates/emails/', import.meta.url));
+
+/** The quote of the article L. 111-8 in the kit, whose files are never rewritten: the words of the code take its place (29/12/2026). */
+const KIT_QUOTE = /« Les frais de recouvrement entrepris sans titre exécutoire[^»]*»/u;
 
 /** A header must stay on one line: no header can be injected through a subject. */
 const oneLine = (value: string) => value.replace(/[\r\n]+/gu, ' ').trim();
@@ -94,7 +98,11 @@ export class EmailRenderer {
     const read = (file: string) => readFileSync(join(dir, file), 'utf8');
     const engine = Handlebars.create();
     engine.registerPartial('layout', read('layout.hbs'));
-    for (const file of readdirSync(join(dir, 'partials'))) engine.registerPartial(basename(file, '.hbs'), read(join('partials', file)));
+    for (const file of readdirSync(join(dir, 'partials')))
+      engine.registerPartial(
+        basename(file, '.hbs'),
+        read(join('partials', file)).replace(KIT_QUOTE, () => L111_8),
+      );
     return { engine, subjects: JSON.parse(read('subjects.json')) as Record<string, string>, compiled: new Map() };
   }
 

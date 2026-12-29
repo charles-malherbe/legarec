@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { AUTOMATIC_EMAILS, emailConfig, emailSchemas, REPLY_ACCEPTED, type AutomaticEmail, type EmailConfig } from '@legarec/contracts';
+import { L111_8, AUTOMATIC_EMAILS, emailConfig, emailSchemas, REPLY_ACCEPTED, type AutomaticEmail, type EmailConfig } from '@legarec/contracts';
 import Handlebars from 'handlebars';
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -58,13 +58,17 @@ const count = (html: string, part: string) => html.split(part).length - 1;
 /**
  * The kit as Legarec sent it before lot 2 (15/12/2026): its files rendered by Handlebars, exactly as its README describes,
  * with the additions copied beside it. It stays the reference of what the 22 e-mails of the application and the additions say;
- * the reminders say what the firm wrote (17/12/2026).
+ * the reminders say what the firm wrote (17/12/2026), and the article L. 111-8 is quoted word for word (29/12/2026).
  */
 const reference = (() => {
   const engine = Handlebars.create();
   const read = (...path: string[]) => readFileSync(join(TEMPLATES_DIR, ...path), 'utf8');
   engine.registerPartial('layout', read('layout.hbs'));
-  for (const file of readdirSync(join(TEMPLATES_DIR, 'partials'))) engine.registerPartial(basename(file, '.hbs'), read('partials', file));
+  for (const file of readdirSync(join(TEMPLATES_DIR, 'partials')))
+    engine.registerPartial(
+      basename(file, '.hbs'),
+      read('partials', file).replace(/« Les frais de recouvrement[^»]*»/u, () => L111_8),
+    );
   return (name: string, data: object) => {
     const context = { ...(name in emailSchemas ? emailSchemas[name as AutomaticEmail].parse(data) : data), config };
     const subject = engine

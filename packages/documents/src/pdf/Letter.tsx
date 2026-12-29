@@ -1,4 +1,4 @@
-import { formatCents } from '@legarec/contracts';
+import { formatCents, L111_8 } from '@legarec/contracts';
 import { withoutMarks } from '@legarec/contracts/templateRender';
 import { Fragment, type ReactElement } from 'react';
 import { Charte, type CharteAssets } from './Charte';
@@ -145,16 +145,11 @@ function Payment({ data }: { data: LetterData }): ReactElement {
   );
 }
 
-/** The quote of the article L. 111-8 (validated words, question 468), at the foot of a letter that asks for a payment. */
+/** The quote of the article L. 111-8 (the words of the code, 29/12/2026), at the foot of a letter that asks for a payment. */
 function Law(): ReactElement {
   return (
     <div className="frame law">
-      <p>
-        Rappel légal (article L111-8 du Code des procédures civiles d&apos;exécution) : « Les frais de recouvrement entrepris sans titre exécutoire restent à la
-        charge du créancier, sauf s&apos;ils concernent un acte dont l&apos;accomplissement est prescrit par la loi au créancier. Toute clause contraire est
-        réputée non écrite, sauf disposition législative contraire. Cependant, le créancier peut demander au juge de l&apos;exécution de mettre à la charge du
-        débiteur de mauvaise foi tout ou partie des frais directement causés par l&apos;acte de recouvrement. »
-      </p>
+      <p>Rappel légal (article L111-8 du Code des procédures civiles d&apos;exécution) : {L111_8}</p>
     </div>
   );
 }
@@ -643,7 +638,7 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   /* A dense letter: tighter spaces, so that a claim of up to 10 invoices keeps on one page. */
   ${text.dense ? 'p { margin-bottom: 1.3mm; } .payment { margin: 1.6mm 0; } .payment p { margin-bottom: 0.6mm; } .mentions .claim caption { margin-bottom: 1mm; } .subject::after { margin: 2mm 0 3mm; } .mentions .frame { font-size: 6.8pt; padding: 2mm 3.2mm; } .mentions .claim .sums td { padding-top: 1mm; font-weight: 500; } .mentions .claim .sums .num { margin-left: 1.6mm; font-weight: 700; color: var(--navy); }' : ''}
   /* The smallest text: the legal reminder closer to the edge of its frame, for the signature above it. */
-  ${text.size < 8.5 ? '.subject::after { margin: 1.6mm 0 2.4mm; } .mentions .frame { padding: 1.2mm 3.2mm; line-height: 1.35; } .signature .who { font-size: 10pt; }' : ''}
+  ${text.size < 8.5 ? '.subject::after { margin: 1.6mm 0 2mm; } p { margin-bottom: 1.1mm; } .mentions .payment { margin: 1.1mm 0; } .mentions .frame { padding: 1.2mm 3.2mm; line-height: 1.35; } .signature .who { font-size: 10pt; }' : ''}
 `;
 
 /**
