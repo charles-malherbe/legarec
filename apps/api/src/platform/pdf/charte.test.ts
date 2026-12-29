@@ -132,7 +132,10 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     const letter = renderRecovery(facts(), assets).html;
     expect(email).not.toContain('Service recouvrement');
     expect(letter).toContain('Service recouvrement');
-    expect(letter.indexOf('Service recouvrement')).toBeLessThan(letter.indexOf('Détail de la créance'));
+    // The order of the models of 29/12/2026: the claim, the payment, the signature, then the law alone after it.
+    const places = ['Détail de la créance', 'Par virement', 'Service recouvrement', 'Rappel légal'].map((said) => letter.indexOf(said));
+    expect(places.every((place) => place > 0)).toBe(true);
+    expect([...places].sort((a, b) => a - b)).toEqual(places);
     // Without an image, the logo alone; with that of the Directeur signataire (question 308), under « Pour le cabinet … ».
     expect(letter).not.toContain('<img class="signed"');
     const image = 'data:image/png;base64,iVBORw0KGgo=';

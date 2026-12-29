@@ -1,6 +1,6 @@
 import { COMMERCIAL_SUBJECTS, formatCents, formatSiren } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
-import { lineView, vatRate, type PinnedTemplate, type PrintedLine } from './billing-fields';
+import { lineView, onModels, vatRate, type PinnedTemplate, type PrintedLine } from './billing-fields';
 
 /** What `app.commercial_print` reads of an issued quote or contract (question 300): amounts in cents, days as `2026-12-05`. */
 export interface CommercialPrint {
@@ -95,6 +95,7 @@ export function commercialView(print: CommercialPrint, current: Record<string, s
       string
     >,
     notes,
+    onModels: onModels(print),
     // The conditions of a quote; a contract has its own in its template.
     conditions: quote
       ? `Devis valable 30 jours, jusqu’au ${print.validUntil ? day(print.validUntil) : ''}. Bon pour accord : retour du devis daté et signé. Les frais de procédure réels sont refacturés sur justificatif.`

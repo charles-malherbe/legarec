@@ -141,6 +141,8 @@ const blocOf = (item: Stored, values: Record<string, string>): BillingBlocks => 
     conditions: quote ? 'Devis valable 30 jours. Bon pour accord : retour du devis daté et signé.' : 'Paiement à 30 jours, par virement ou par chèque.',
     decisions: [],
     identite: values['cabinet.nom'] ?? '',
+    // The layout of the documents issued from 31/12/2026, and of the examples.
+    modele: { forme: firmText('legalForm'), rcs: firmText('rcs') },
   };
 };
 /** As the API (15/12/2026): the zones filled with an example, laid out by the React components of `@legarec/documents`. */

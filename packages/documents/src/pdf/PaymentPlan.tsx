@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import type { CharteAssets } from './Charte';
-import { Band, CaseParties, FirmDocument, firmIdentity, Totals, type FirmLine } from './parts';
+import { Band, DocHead, CaseParties, FirmDocument, firmIdentity, Totals, type FirmLine } from './parts';
 
 /** What a payment plan prints, every value already written as the firm reads it. */
 export interface PaymentPlanData {
@@ -37,7 +37,8 @@ export interface SignedPlanData extends PaymentPlanData {
 }
 
 const SIGNED_CSS = `
-  .certificate { break-before: page; }
+  @page certificate { margin-top: 9mm; }
+  .certificate { page: certificate; break-before: page; }
   .sheet td:first-child { width: 58mm; }
   .hash { font-size: 7.6pt; overflow-wrap: anywhere; }
 `;
@@ -115,6 +116,7 @@ export function PaymentPlan({ data, assets }: { data: PaymentPlanData; assets: C
       kind="Échéancier de paiement"
       subtitle="Recouvrement amiable"
       assets={assets}
+      letterLike
     >
       <PlanBody
         data={data}
@@ -139,6 +141,7 @@ export function SignedPlan({ data, assets }: { data: SignedPlanData; assets: Cha
       subtitle="Signé par le débiteur"
       assets={assets}
       css={SIGNED_CSS}
+      letterLike
     >
       <PlanBody
         data={data}
@@ -150,7 +153,15 @@ export function SignedPlan({ data, assets }: { data: SignedPlanData; assets: Cha
         }
       />
       <section className="certificate">
-        <h2>Certificat de signature</h2>
+        <DocHead assets={assets} kind="Certificat de signature" subtitle="Échéancier signé en ligne" />
+        <Band
+          items={[
+            ['Dossier', data.case.reference],
+            ['Signé le', signature.signedAt],
+            ['Signataire', signature.signer],
+          ]}
+        />
+        <CaseParties creditor={data.creditor.name} debtor={data.debtor.name} />
         <p>
           Échéancier du dossier <span className="ref">{data.case.reference}</span>, pour le compte de <strong>{data.creditor.name}</strong>, signé
           électroniquement par son débiteur dans l’espace de paiement de {data.firm.name}.
