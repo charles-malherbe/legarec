@@ -446,7 +446,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Une fois connecté, cliquez sur vos initiales en haut à droite, puis sur « Clair », « Sombre » ou « Système ». L’écran de connexion garde le dernier choix fait sur cet ordinateur.',
+              'Sans rien choisir, l’application suit le thème de Windows ou de macOS : c’est le réglage « Système », celui de tout nouveau compte.',
+              'Pour en changer, cliquez une fois connecté sur vos initiales en haut à droite, puis sur « Clair », « Sombre » ou « Système ». L’écran de connexion garde le dernier choix fait sur cet ordinateur.',
               'Avec « Système », l’application suit Windows ou macOS, même quand il change pendant la journée. Les menus de l’application prennent le même thème.',
               'La taille du texte, le contraste et les repères se choisissent un par un dans [Mon compte › Préférences](/compte?onglet=preferences), sous « Réglages détaillés ».',
             ],
@@ -635,8 +636,9 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
+              'Sans rien régler, l’espace, l’espace créancier, l’espace de paiement et le site www.legarec.fr suivent le thème de votre appareil, clair ou sombre, et changent avec lui sans recharger la page.',
               'Sur les pages publiques, la lune en haut de l’écran règle le mode sombre.',
-              'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système ; tous les autres réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences).',
+              'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système ; « Système », le réglage de départ de chaque compte, suit l’appareil. Tous les autres réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences).',
               'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
             ],
           },
@@ -691,6 +693,7 @@ export const ARTICLES: Article[] = [
               'Un téléphone de France s’écrit « 01 87 88 02 98 », un numéro étranger avec son indicatif (« +32 2 123 45 67 ») ; un clic l’appelle par votre poste.',
               'Une adresse e-mail s’affiche en minuscules ; un clic ouvre votre messagerie.',
               'SIREN « 512 384 920 », SIRET « 512 384 920 00027 », IBAN par groupes de quatre, BIC en capitales sans espace.',
+              'Un numéro qui n’est pas un téléphone (RCS, SIREN, IBAN, référence) n’est jamais un lien : l’extension 3CX du navigateur ne le souligne plus et un clic n’appelle personne ; un iPhone ne le prend plus pour un numéro à appeler. Les vrais numéros de téléphone restent cliquables.',
               'Un montant s’écrit avec une espace fine entre les milliers et, par défaut, un point avant les centimes : « 13 547.25 € », ou « 48 200 € » quand il est rond. Le cabinet peut choisir la virgule (« 13 547,25 € ») dans [Paramètres › Cabinet](/parametres/cabinet), « Séparateur des centimes » : le choix vaut pour tous, dans les trois espaces, les PDF, les e-mails, les SMS et les courriers. Les pourcentages et les taux gardent la virgule (« 10,15 % »). Dans un champ, tapez le montant avec le point ou la virgule : « 1250.50 » et « 1 250,50 » sont lus pareil.',
               'Dans les listes (débiteurs, dépôts à valider, plans de paiement, contentieux, appels, fiche d’un créancier, « Mes dossiers » de l’espace créancier) et dans les statistiques (tableau de bord, rapports, chiffres clés), les montants sont arrondis à l’euro, sans centimes ; le montant exact se lit dans la fiche du dossier. Facturation, avoirs, reversements et comptabilité gardent leurs centimes : l’argent y est facturé, encaissé ou viré.',
             ],

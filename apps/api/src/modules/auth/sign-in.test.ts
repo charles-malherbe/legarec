@@ -45,7 +45,7 @@ describe('password', () => {
         activeDelegations: ['ADMINISTRATIVE'],
         directorName: 'Dora Test',
         twoFactorEnabled: false,
-        preferences: { theme: 'light', density: 'comfortable', display: STANDARD_DISPLAY, displayChosen: false, menuCollapsed: false, menuClosedGroups: [] },
+        preferences: { theme: 'system', density: 'comfortable', display: STANDARD_DISPLAY, displayChosen: false, menuCollapsed: false, menuClosedGroups: [] },
         unlockCode: false,
       },
     });
@@ -84,7 +84,7 @@ describe('password', () => {
       email: email.partnerA,
       creditor: { id: test.s.creditorA, name: 'Créancier ALPHA-MARK', initials: 'CA', siren: expect.stringMatching(/^900\s000\s001$/u) as string },
       officer: 'Remi Test',
-      preferences: { theme: 'light', display: STANDARD_DISPLAY, displayChosen: false },
+      preferences: { theme: 'system', display: STANDARD_DISPLAY, displayChosen: false },
     });
   });
 
