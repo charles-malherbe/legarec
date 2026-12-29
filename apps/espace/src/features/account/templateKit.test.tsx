@@ -17,14 +17,14 @@ describe('template kit (29/12/2026)', () => {
     expect(await screen.findByRole('tab', { name: 'Kit modèles', selected: true })).toBeVisible();
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
     expect(tabs[tabs.indexOf('Kit média') + 1]).toBe('Kit modèles');
-    const buttons = await screen.findAllByRole('button', { name: /^Docx : / });
-    const names = buttons.map((button) => button.getAttribute('aria-label')?.replace('Docx : ', ''));
+    const buttons = await screen.findAllByRole('button', { name: /^Télécharger en Word : / });
+    const names = buttons.map((button) => button.getAttribute('aria-label')?.replace('Télécharger en Word : ', ''));
     expect(names).toEqual(expect.arrayContaining(['Facture', 'Avoir', 'Relance amiable', 'Mise en demeure']));
     // An e-mail or an SMS is not a sheet of paper.
     expect(names.join()).not.toMatch(/SMS|e-mail/iu);
     for (const button of buttons) expect(button).toHaveAttribute('data-variant', 'word');
     expect(await axeViolations(within(document.body).getByRole('main'))).toEqual([]);
-    await userEvent.click(screen.getByRole('button', { name: 'Docx : Mise en demeure' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Télécharger en Word : Mise en demeure' }));
     expect(await screen.findByText('Fichier Word téléchargé.')).toBeVisible();
     const [blob, name] = vi.mocked(platform.saveFile).mock.calls[0]!;
     expect(name).toBe('modele-mise-en-demeure.docx');
@@ -33,7 +33,7 @@ describe('template kit (29/12/2026)', () => {
 
   it('shows a template in a window, in read only, before it is downloaded', async () => {
     openAs('cl', '/compte?onglet=kit-modeles');
-    const words = await screen.findAllByRole('button', { name: /^Docx : / });
+    const words = await screen.findAllByRole('button', { name: /^Télécharger en Word : / });
     expect(screen.getAllByRole('button', { name: /^Aperçu : / })).toHaveLength(words.length);
     const opener = screen.getByRole('button', { name: 'Aperçu : Mise en demeure' });
     await userEvent.click(opener);
@@ -42,7 +42,7 @@ describe('template kit (29/12/2026)', () => {
     expect(await within(shown).findByText(/avec les valeurs d’exemple/)).toBeVisible();
     expect(within(shown).queryByText(/^Masqu/)).toBeNull();
     // Downloaded from there too, once read.
-    expect(within(shown).getByRole('button', { name: 'Docx : Mise en demeure' })).toBeVisible();
+    expect(within(shown).getByRole('button', { name: 'Télécharger en Word : Mise en demeure' })).toBeVisible();
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(opener).toHaveFocus();
@@ -51,7 +51,7 @@ describe('template kit (29/12/2026)', () => {
 
   it('says so when the file cannot be written', async () => {
     openAs('cl', '/compte?onglet=kit-modeles');
-    const button = await screen.findByRole('button', { name: 'Docx : Facture' });
+    const button = await screen.findByRole('button', { name: 'Télécharger en Word : Facture' });
     server.use(http.get('*/templates/fac-com', () => HttpResponse.json({}, { status: 500 })));
     await userEvent.click(button);
     expect(await screen.findByText(/n’a pas pu être préparé/)).toBeVisible();
