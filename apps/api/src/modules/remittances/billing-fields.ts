@@ -136,6 +136,7 @@ export function billingFields(view: InvoiceView | OfferView): BillingFields {
       facture: !offer && !credit,
       avoir: credit,
       devis: offer && !contract,
+      ...(!offer && view.detailed ? { avoir_detaille: true, motif: view.motive, suite: view.settlement } : {}),
       notes: offer ? [] : view.notes,
       conditions: offer ? view.conditions : view.terms,
       decisions: offer ? view.notes : [],
@@ -221,7 +222,7 @@ export function samplePrint(
   const commission = item.id === 'fac-com';
   return {
     print: {
-      id: 'apercu',
+      id: 'exemple',
       kind: item.credit ? 'CREDIT_NOTE' : 'INVOICE',
       number: item.credit ? 'AV-2026-0012' : (values['document.numero'] ?? ''),
       issuedOn,

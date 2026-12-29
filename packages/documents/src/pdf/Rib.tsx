@@ -1,49 +1,51 @@
 import type { ReactElement } from 'react';
 import type { CharteAssets } from './Charte';
-import { IssuerHead, PdfPage, Title, type FirmLine } from './parts';
+import { FirmDocument, firmIdentity, type FirmLine } from './parts';
 
 /** What the RIB prints: the dedicated account of the firm (question 273), nothing of any case. */
 export interface RibData {
   /** Its address, its phone, its e-mail and its SIREN are printed once typed (26/12/2026). */
   firm: FirmLine;
   holder: string;
+  /** The name of the bank (29/12/2026), once typed. */
+  bank: string;
   iban: string;
   bic: string;
 }
 
 const CSS = `
-  @page {
-    size: A4;
-    margin: 16mm 16mm 20mm;
-  }
-  .account { margin: 4mm 0 6mm; }
-  .account tbody th { width: 55mm; font-weight: 500; font-size: 8.5pt; color: var(--slate); vertical-align: baseline; }
-  .account td { padding-top: 2.4mm; padding-bottom: 2.4mm; font-weight: 500; font-size: 12pt; letter-spacing: 0.3pt; color: var(--navy); vertical-align: baseline; }
+  .lines.sheet td + td { font-weight: 500; font-size: 11pt; color: var(--navy); }
+  .lines.sheet td { padding-top: 2mm; padding-bottom: 2mm; vertical-align: middle; }
 `;
 
 /**
- * RIB of the dedicated account of the firm (question 273), at the charte of the cabinet's models (06/12/2026), its texts
- * unchanged: the logo and the firm, the title, the account, then the reference to give, in a box.
+ * RIB of the dedicated account of the firm (question 273), laid out as the cabinet's model (29/12/2026): the account, then the
+ * reference to give, in a box.
  */
 export function Rib({ data, assets }: { data: RibData; assets: CharteAssets }): ReactElement {
+  const lines = [
+    ['Titulaire du compte', data.holder],
+    ['Banque', data.bank],
+    ['IBAN', data.iban],
+    ['BIC', data.bic],
+  ].filter(([, value]) => value);
   return (
-    <PdfPage title="Relevé d’identité bancaire" assets={assets} css={CSS}>
-      <IssuerHead firm={data.firm} assets={assets} />
-      <Title>Relevé d’identité bancaire</Title>
-      <table className="lines account">
+    <FirmDocument
+      title="Relevé d’identité bancaire"
+      identity={firmIdentity(data.firm)}
+      kind="RIB"
+      subtitle="Relevé d’identité bancaire"
+      assets={assets}
+      css={CSS}
+    >
+      <table className="lines sheet">
         <tbody>
-          <tr>
-            <th>Titulaire du compte</th>
-            <td>{data.holder}</td>
-          </tr>
-          <tr>
-            <th>IBAN</th>
-            <td>{data.iban}</td>
-          </tr>
-          <tr>
-            <th>BIC</th>
-            <td>{data.bic}</td>
-          </tr>
+          {lines.map(([label, value]) => (
+            <tr key={label}>
+              <td>{label}</td>
+              <td>{value}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
       <div className="box">
@@ -52,6 +54,6 @@ export function Rib({ data, assets }: { data: RibData; assets: CharteAssets }): 
           Sans elle, votre paiement ne peut pas être rattaché à votre dossier.
         </p>
       </div>
-    </PdfPage>
+    </FirmDocument>
   );
 }

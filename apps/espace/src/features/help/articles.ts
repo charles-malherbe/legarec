@@ -1856,7 +1856,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   // Facturation
   {
@@ -1962,7 +1962,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un avoir se remplit sur une feuille bleu pâle, pour ne pas le confondre avec une facture : choisissez la facture à corriger, les montants, le motif et la suite. Si une information du cabinet manque, un message la nomme et ouvre [Paramètres › Cabinet](/parametres/cabinet).',
+            text: 'Un avoir se remplit sur une feuille bleu pâle, pour ne pas le confondre avec une facture : choisissez la facture à corriger, les montants, le motif et la suite. Le PDF rappelle la facture d’origine et sa date, écrit le motif avant le détail et la suite sous « Règlement ». Un avoir émis avant le 30/12/2026 se réimprime comme il est parti. Si une information du cabinet manque, un message la nomme et ouvre [Paramètres › Cabinet](/parametres/cabinet).',
           },
           {
             kind: 'p',
@@ -2486,7 +2486,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['repondre-aux-e-mails', 'parametrer-un-scenario', 'assistant-ia'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   // Contentieux
   {
@@ -2622,7 +2622,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro. En tête de chacun : l’adresse, le téléphone, l’e-mail du recouvrement et le SIREN du cabinet.',
+            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, le dossier remis au créancier, les relevés et rapports mensuels des créanciers, les relevés de reversement, le RIB du compte dédié et le rapport d’activité suivent les modèles du cabinet : logo et nature du document en tête, bandeau des références, créancier et débiteur côte à côte, tableaux, total sur fond marine. Au pied de chaque page : le nom, la forme juridique, le RCS (ou le SIREN), l’adresse, le téléphone et l’e-mail du cabinet, saisis dans [Paramètres › Cabinet](/parametres/cabinet), et « Page 1 / 2 ». Un échéancier rappelle les deux moyens de paiement, virement et chèque, celui du plan en premier. Le RIB porte aussi la banque, une fois saisie.',
           },
         ],
       },
@@ -2795,7 +2795,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   // Rapports
   {
@@ -2845,7 +2845,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a quatre onglets (pas pour un Gestionnaire, qui n’a que le premier), tous construits dans le même ordre : titre et actions, onglets, période ou type de compte, filtres, chiffres clés (« Statistiques » les affiche, ils sont masqués à l’ouverture), puis le détail : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis ce qui part : le commentaire de la période, puis les modèles de rapport à côté des rapports programmés ; « [Performances](/rapports?onglet=performances) », avec « Performance des gestionnaires » sur la même période ; « Activité de l’équipe », avec d’abord les points d’attention, puis les gestionnaires et leur détail, et les appels passés ; « [Collaborateurs](/rapports?onglet=collaborateurs) », avec les comptes de l’équipe et des créanciers. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
               'Cliquez sur « Statistiques » pour lire les chiffres clés : sous « Recouvré », « Nouvelles créances confiées » et « Honoraires », l’évolution face à la période précédente arrêtée à la même date (« +12,4 % vs novembre »), absente quand il n’y avait rien avant ; sous « Taux de recouvrement », une barre. Puis « Créances confiées et montants recouvrés » et « Issue des dossiers clos » : les semaines et les mois à venir n’y figurent pas. La page s’ouvre sur l’année ; tant que moins de trois mois de l’année ont des montants, elle s’ouvre sur le mois en cours, semaine par semaine. « Performance des gestionnaires », dans l’onglet « Performances » (« Vos résultats » pour un Gestionnaire, sous les graphiques), donne les chiffres de la période choisie : voir plus bas.',
-              '« Exporter » (Excel) ou « Générer » (PDF) : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos en une barre et le total de l’équipe, avec l’évolution de chaque chiffre clé et les promesses tenues de chacun ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit. Dans la barre, « Modèle » choisit « Rapport standard » (toutes les parties, comme avant) ou l’un des modèles du cabinet : le PDF n’imprime alors que les parties du modèle, dans son ordre et sous son nom, et le classeur Excel a une feuille par partie choisie, avec les seules colonnes du modèle ; choisir un modèle prend aussi sa période par défaut, que les onglets changent encore. Voir plus bas « Les modèles de rapport ».',
+              '« Exporter » (Excel) ou « Générer » (PDF) : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF écrit en tableaux le confié, le recouvré et le taux de recouvrement de chaque période avec leur total, la répartition des dossiers clos et le total de l’équipe, avec l’évolution de chaque chiffre clé et les promesses tenues de chacun ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit. Dans la barre, « Modèle » choisit « Rapport standard » (toutes les parties, comme avant) ou l’un des modèles du cabinet : le PDF n’imprime alors que les parties du modèle, dans son ordre et sous son nom, et le classeur Excel a une feuille par partie choisie, avec les seules colonnes du modèle ; choisir un modèle prend aussi sa période par défaut, que les onglets changent encore. Voir plus bas « Les modèles de rapport ».',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
             ],
           },
@@ -2855,7 +2855,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF suit la charte des modèles du cabinet : logo LEGAREC en tête, titres et texte en Poppins, bandeau « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250.00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Dès la deuxième page, chaque page porte son numéro. L’écran, lui, garde sa police habituelle.',
+            text: 'Le PDF suit le modèle « Rapport d’activité » du cabinet : logo LEGAREC et « Document interne au cabinet » en tête, titres en Roboto et texte en Poppins, bandeau « Rapport », « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250.00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Les barres de l’écran y sont remplacées par leurs chiffres. Le cabinet et le numéro de page figurent au pied de chaque page.',
           },
         ],
       },

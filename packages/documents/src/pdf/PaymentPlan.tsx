@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import type { CharteAssets } from './Charte';
-import { IssuerHead, NUMBERED_PAGES, PdfPage, Title, type FirmLine } from './parts';
+import { Band, CaseParties, FirmDocument, firmIdentity, Totals, type FirmLine } from './parts';
 
 /** What a payment plan prints, every value already written as the firm reads it. */
 export interface PaymentPlanData {
@@ -8,8 +8,11 @@ export interface PaymentPlanData {
   creditor: { name: string };
   debtor: { name: string };
   case: { reference: string };
+  /** The day the plan was written. */
+  date: string;
   plan: { total: string; count: number; transfer: boolean };
   installments: { number: string; dueOn: string; amount: string }[];
+  /** Both means of payment (model of 29/12/2026), the one of the plan first; the other left out while a value is missing. */
   payment: { holder: string; iban: string; bic: string; chequePayee: string; chequeAddress: string };
 }
 
@@ -33,27 +36,44 @@ export interface SignedPlanData extends PaymentPlanData {
   signature: PlanSignatureFacts;
 }
 
-const CSS = `${NUMBERED_PAGES}
-  .lines { margin: 4mm 0; }
-`;
-const SIGNED_CSS = `${NUMBERED_PAGES}
-  .lines { margin: 4mm 0; }
+const SIGNED_CSS = `
   .certificate { break-before: page; }
-  .facts td:first-child { width: 42%; color: #5D7087; }
-  .hash { font-family: monospace; font-size: 7.5pt; word-break: break-all; }
+  .sheet td:first-child { width: 58mm; }
+  .hash { font-size: 7.6pt; overflow-wrap: anywhere; }
 `;
 
-/** The plan as it is proposed: the firm, the title, the installments and their total, the means of payment, then `foot`. */
-function PlanBody({ data, assets, foot }: { data: PaymentPlanData; assets: CharteAssets; foot: ReactNode }): ReactElement {
+/** The two means of payment: the one of the plan first. */
+function Means({ data }: { data: PaymentPlanData }): ReactElement {
+  const { payment, plan } = data;
+  const reference = <span className="ref">{data.case.reference}</span>;
+  const transfer = payment.holder && payment.iban && payment.bic && (
+    <p key="transfer">
+      <strong>Par virement</strong> à l’ordre de {payment.holder} : IBAN <span className="ref">{payment.iban}</span> · BIC {payment.bic}. Indiquez la référence{' '}
+      {reference} dans le libellé.
+    </p>
+  );
+  const cheque = payment.chequePayee && payment.chequeAddress && (
+    <p key="cheque">
+      <strong>Par chèque</strong> à l’ordre de {payment.chequePayee}, envoyé à {payment.chequeAddress}. Indiquez la référence {reference} au dos du chèque.
+    </p>
+  );
+  return <div className="box">{plan.transfer ? [transfer, cheque] : [cheque, transfer]}</div>;
+}
+
+/** The plan as it is proposed: its references, the parties, the installments and their total, the means of payment, then `mention`. */
+function PlanBody({ data, mention }: { data: PaymentPlanData; mention: ReactNode }): ReactElement {
   return (
     <>
-      <IssuerHead firm={data.firm} assets={assets} />
-      <Title>Échéancier de paiement</Title>
+      <Band
+        items={[
+          ['Dossier', data.case.reference],
+          ['Date', data.date],
+          ['Total', data.plan.total],
+        ]}
+      />
+      <CaseParties creditor={data.creditor.name} debtor={data.debtor.name} />
       <p>
-        Dossier <span className="ref">{data.case.reference}</span>, pour le compte de <strong>{data.creditor.name}</strong>.
-      </p>
-      <p>
-        Proposé à <strong>{data.debtor.name}</strong> : {data.plan.total} en {data.plan.count} mensualités.
+        Proposé à <strong>{data.debtor.name}</strong> : {data.plan.total} en {data.plan.count} mensualité{data.plan.count > 1 ? 's' : ''}.
       </p>
       <table className="lines">
         <thead>
@@ -71,58 +91,36 @@ function PlanBody({ data, assets, foot }: { data: PaymentPlanData; assets: Chart
               <td className="num">{row.amount}</td>
             </tr>
           ))}
-          <tr className="total">
-            <td colSpan={3}>
-              <div className="sum">
-                <span>Total</span>
-                <span>{data.plan.total}</span>
-              </div>
-            </td>
-          </tr>
         </tbody>
       </table>
+      <Totals label="Total" total={data.plan.total} />
       <h2>Moyen de paiement</h2>
-      <div className="box">
-        {data.plan.transfer ? (
-          <p>
-            Par virement à l’ordre de {data.payment.holder}
-            <br />
-            IBAN {data.payment.iban} · BIC {data.payment.bic}
-            <br />
-            Indiquez la référence <span className="ref">{data.case.reference}</span> dans le libellé.
-          </p>
-        ) : (
-          <p>
-            Par chèque à l’ordre de {data.payment.chequePayee}, envoyé à {data.payment.chequeAddress}.
-            <br />
-            Indiquez la référence <span className="ref">{data.case.reference}</span> au dos du chèque.
-          </p>
-        )}
+      <div className="together">
+        <Means data={data} />
+        <p className="small mention">{mention}</p>
       </div>
-      {foot}
     </>
   );
 }
 
 /**
- * Payment plan proposed to a debtor (question 76), at the charte of the cabinet's models (06/12/2026), its texts unchanged:
- * the logo and the firm, the title, the installments and their total, the means of payment in a box, then the legal line.
+ * Payment plan proposed to a debtor (question 76), laid out as the cabinet's model (29/12/2026): its
+ * references, the parties, the installments and their total, the means of payment in a box, then the legal line.
  */
 export function PaymentPlan({ data, assets }: { data: PaymentPlanData; assets: CharteAssets }): ReactElement {
   return (
-    <PdfPage title={`Échéancier ${data.case.reference}`} assets={assets} css={CSS}>
+    <FirmDocument
+      title={`Échéancier ${data.case.reference}`}
+      identity={firmIdentity(data.firm)}
+      kind="Échéancier de paiement"
+      subtitle="Recouvrement amiable"
+      assets={assets}
+    >
       <PlanBody
         data={data}
-        assets={assets}
-        foot={
-          <p className="small foot">
-            Cet échéancier prend effet lorsque vous le signez dans votre espace de paiement, avec un code reçu par SMS ou par e-mail : la date de votre
-            signature et l’empreinte de ce document sont conservées. Les relances sont suspendues tant que les mensualités sont réglées. Paiement par chèque ou
-            par virement uniquement.
-          </p>
-        }
+        mention="Cet échéancier prend effet lorsque vous le signez dans votre espace de paiement, avec un code reçu par SMS ou par e-mail : la date de votre signature et l’empreinte de ce document sont conservées. Les relances sont suspendues tant que les mensualités sont réglées. Paiement par chèque ou par virement uniquement."
       />
-    </PdfPage>
+    </FirmDocument>
   );
 }
 
@@ -134,24 +132,30 @@ export function PaymentPlan({ data, assets }: { data: PaymentPlanData; assets: C
 export function SignedPlan({ data, assets }: { data: SignedPlanData; assets: CharteAssets }): ReactElement {
   const { signature } = data;
   return (
-    <PdfPage title={`Échéancier signé ${data.case.reference}`} assets={assets} css={SIGNED_CSS}>
+    <FirmDocument
+      title={`Échéancier signé ${data.case.reference}`}
+      identity={firmIdentity(data.firm)}
+      kind="Échéancier de paiement"
+      subtitle="Signé par le débiteur"
+      assets={assets}
+      css={SIGNED_CSS}
+    >
       <PlanBody
         data={data}
-        assets={assets}
-        foot={
-          <p className="small foot">
+        mention={
+          <>
             Cet échéancier a été signé dans votre espace de paiement le {signature.signedAt}, avec un code reçu {signature.channelLabel} : le certificat de
             signature suit. Les relances sont suspendues tant que les mensualités sont réglées. Paiement par chèque ou par virement uniquement.
-          </p>
+          </>
         }
       />
       <section className="certificate">
-        <Title>Certificat de signature</Title>
+        <h2>Certificat de signature</h2>
         <p>
           Échéancier du dossier <span className="ref">{data.case.reference}</span>, pour le compte de <strong>{data.creditor.name}</strong>, signé
           électroniquement par son débiteur dans l’espace de paiement de {data.firm.name}.
         </p>
-        <table className="lines facts">
+        <table className="lines sheet">
           <tbody>
             <tr>
               <td>Signataire (nom saisi)</td>
@@ -207,6 +211,6 @@ export function SignedPlan({ data, assets }: { data: SignedPlanData; assets: Cha
           conservées et scellées par le cabinet, qui peut en vérifier l’intégrité à tout moment.
         </p>
       </section>
-    </PdfPage>
+    </FirmDocument>
   );
 }

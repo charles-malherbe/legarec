@@ -13,13 +13,14 @@ const pageSources = readdirSync(documents)
   .map((file) => ({ file, text: readFileSync(join(documents, file), 'utf8') }));
 
 describe('the charte of the documents (models of the cabinet, 06/12/2026)', () => {
-  it('embeds the logo of the media kit as it is, and Poppins 400, 500 and 700, its only fonts', () => {
+  it('embeds the logo of the media kit as it is, Poppins 400, 500 and 700, and Roboto Bold for the titles, its only fonts', () => {
     const brand = charteAssets(templates);
-    expect(Object.keys(brand)).toEqual(['logo', 'poppins400', 'poppins500', 'poppins700']);
+    expect(Object.keys(brand)).toEqual(['logo', 'poppins400', 'poppins500', 'poppins700', 'roboto700']);
     expect(readdirSync(join(templates, 'charte')).filter((file) => /\.woff2?$/u.test(file))).toEqual([
       'poppins-latin-400-normal.woff2',
       'poppins-latin-500-normal.woff2',
       'poppins-latin-700-normal.woff',
+      'roboto-latin-700-normal.woff',
     ]);
     const logo = readFileSync(fileURLToPath(new URL('../../../../../infra/media/marque/legarec-logo-horizontal-couleur.png', import.meta.url)));
     expect(brand.logo).toBe(`data:image/png;base64,${logo.toString('base64')}`);
@@ -27,6 +28,8 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     // The bold of the models, a WOFF (« wOFF »), under the licence of Poppins already joined.
     expect(brand.poppins700).toMatch(/^data:font\/woff;base64,d09GRg/u);
     expect(readFileSync(join(templates, 'charte', 'LICENSE-Poppins.txt'), 'utf8')).toContain('Poppins-Bold.ttf');
+    expect(brand.roboto700).toMatch(/^data:font\/woff;base64,d09GRg/u);
+    expect(readFileSync(join(templates, 'charte', 'LICENSE-Roboto.txt'), 'utf8')).toContain('Apache License');
   });
 
   it('runs nothing and fetches nothing, never offers a card and never writes a value of the firm', () => {
@@ -49,6 +52,7 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     const parts = pageSources.find((item) => item.file === 'parts.tsx')!.text;
     expect(parts).toContain('<Charte assets={assets} />');
     expect(parts).toMatch(/<img className="logo" src=\{assets\.logo\}/u);
+    expect(parts).toContain('<DocHead assets={assets} kind={kind} subtitle={subtitle} />');
     const pages = pageSources.filter((item) => item.file !== 'parts.tsx');
     expect(pages.map((item) => item.file)).toEqual([
       'BillingPage.tsx',
@@ -62,8 +66,8 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
       'Statement.tsx',
     ]);
     for (const { file, text } of pages) {
-      expect(text, file).toMatch(/<PdfPage |<Charte assets=\{assets\} \/>/u);
-      expect(text, file).toMatch(/<IssuerHead |<DocHead\s|<img className="logo[^"]*" src=\{assets\.logo\}/u);
+      expect(text, file).toMatch(/<FirmDocument\s|<PdfPage |<Charte assets=\{assets\} \/>/u);
+      expect(text, file).toMatch(/<FirmDocument\s|<DocHead\s|<img className="logo[^"]*" src=\{assets\.logo\}/u);
       expect(text, file).not.toMatch(/font-family:\s*(?:Arial|'Lora')/u);
     }
   });
