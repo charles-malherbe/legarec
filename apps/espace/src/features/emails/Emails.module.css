@@ -95,7 +95,11 @@
   margin: 0;
   padding: 0;
 }
-/* Before an unread message, as the mock-up: the accent, never the only sign (the name is bold, « non lu » is read). */
+/* One ground for all (29/12/2026): a grey line in two read as « already read ». The message open alone has its colour. */
+.messages > li:nth-child(n) {
+  background: var(--surface);
+}
+/* An unread message, as the mock-up: the accent, never the only sign (the name is bold, « non lu » is read). */
 .unreadDot {
   width: var(--sp-2);
   height: var(--sp-2);
@@ -118,6 +122,15 @@
   flex-shrink: 0;
   white-space: nowrap;
 }
+.time[data-unread] {
+  color: var(--marine-text);
+  font-weight: 600;
+}
+.time > .unreadDot {
+  display: inline-block;
+  margin: 0 var(--sp-1h) 0 0;
+  vertical-align: middle;
+}
 /* The subject whole, over several lines if need be: an amount or a reference it carries is never cut. */
 .itemSubject {
   font-size: var(--fs-sm);
@@ -130,7 +143,8 @@
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-1h);
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
   margin-top: var(--sp-0h);
 }
 /* A long creditor name wraps inside its badge rather than leave the list. */
