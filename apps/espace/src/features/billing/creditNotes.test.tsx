@@ -218,7 +218,20 @@ describe('credit notes', () => {
     );
     await userEvent.click(await screen.findByRole('radio', { name: /^Avoir\s*Corrige/u }));
     expect(await screen.findByText('Aucune facture à corriger')).toBeVisible();
+    // Its template all the same, with its example values (29/12/2026); nothing to issue from it.
+    expect(await screen.findByTitle('Avoir, modèle avec des valeurs d’exemple')).toHaveAttribute('srcdoc', expect.stringContaining('avoir'));
+    expect(screen.queryByRole('button', { name: 'Émettre l’avoir' })).toBeNull();
     expect(await screen.findByText('Aucun avoir')).toBeVisible();
+  });
+
+  it('shows the template of an invoice or a contract before any client is recorded (29/12/2026)', async () => {
+    const data = (await (await call('ad', '/billing')).json()) as object;
+    server.use(http.get('/api/billing', () => HttpResponse.json({ ...data, clients: [], documents: [], drafts: [] })));
+    openAs('ad', '/facturation');
+    expect(await screen.findByTitle('Facture, modèle avec des valeurs d’exemple')).toBeVisible();
+    expect(screen.getByText('Aucun client à facturer')).toBeVisible();
+    await userEvent.click(screen.getByRole('radio', { name: /^Contrat/u }));
+    expect(await screen.findByTitle('Contrat, modèle avec des valeurs d’exemple')).toBeVisible();
   });
 
   it('is closed to the Claims officer, and open to the Developer with the administrative delegation', async () => {
