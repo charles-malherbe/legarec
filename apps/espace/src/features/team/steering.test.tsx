@@ -458,16 +458,23 @@ describe('billing', () => {
       rcs: '',
       lateRate: '',
     };
+    let clients = [{ id: 'nova', name: 'Atelier Nova', legal: 'Atelier Nova SAS', siren: '', address: '', signer: '' }];
     server.use(
-      http.get('/api/billing', () => HttpResponse.json({ firm, clients: [], documents: [], nextNumbers: { INVOICE: 'FA-2026-0001' }, stats: [] })),
+      http.get('/api/billing', () => HttpResponse.json({ firm, clients, documents: [], nextNumbers: { INVOICE: 'FA-2026-0001' }, stats: [] })),
       http.post('/api/billing', () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 })),
     );
-    openAs('ad', '/facturation');
+    const first = openAs('ad', '/facturation');
     await userEvent.type(await screen.findByLabelText('Prix unitaire HT, ligne 1'), '450');
     await userEvent.click(await screen.findByRole('button', { name: 'Émettre la facture' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Émettre la facture' }));
     expect(await screen.findByText(/La facture a changé depuis l’affichage : rien n’a été fait/)).toBeVisible();
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    // Without any creditor, the template of the invoice, nothing to issue (29/12/2026).
+    first.unmount();
+    clients = [];
+    openAs('ad', '/facturation');
+    expect(await screen.findByText('Aucun client à facturer')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Émettre la facture' })).toBeNull();
     // A type whose next number is not given shows no provisional number; without any creditor, a quote goes to a prospect.
     await userEvent.click(screen.getByRole('radio', { name: /^Devis/ }));
     expect(screen.queryByText(/\(provisoire\)/)).toBeNull();
