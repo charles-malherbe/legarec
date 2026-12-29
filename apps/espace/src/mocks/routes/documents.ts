@@ -284,6 +284,8 @@ const r = (
   isIndividual,
   settled: false,
   lastReminder,
+  // Long enough ago in the demonstration: a reminder may leave.
+  lastSending: { channel: firstLetter ? 'EMAIL' : 'REGISTERED_LETTER', on: lastReminder, freeOn: null },
   firstLetter,
   interest,
   invoices: invoices.map(([number, due, euros]) => ({ number, due, amount: euros * 100 })),
@@ -744,6 +746,8 @@ export const documentHandlers = [
       return HttpResponse.json({
         firm: { name: 'LEGAREC', address: '[ADRESSE DU CABINET]', phone: '01 87 88 02 98', siren: '[SIREN]' },
         recipients: RECIPIENTS.filter((item) => allowed.includes(item.caseId)).map((item) => ({ ...item, register: registerOfCase(item.caseId) })),
+        // Prices of the demonstration: the API gives those MySendingBox answered.
+        postage: { LETTER: { price: 150, on: '2026-11-27' }, REGISTERED_LETTER: { price: 700, on: '2026-11-27' } },
         // A grouped sending: the manager's, and the Developer's for the Director (question 410), as the API.
         batch: handlesAsManager(session) ? { creditors: BATCH_CREDITORS, ...batchOf(params.get('creditor') ?? '', params.get('age') ?? '') } : null,
       });

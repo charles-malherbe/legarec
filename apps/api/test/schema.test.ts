@@ -296,6 +296,10 @@ describe('rights of the roles inside', () => {
       'email_subject_asks DELETE (*)',
       'email_subject_asks INSERT (case_id, creditor_id, text)',
       'email_subject_asks SELECT (asked_by, case_id, created_at, id)',
+      // Who asked a summary of the conversation for a note (29/12/2026), likewise.
+      'case_note_asks DELETE (*)',
+      'case_note_asks INSERT (case_id, creditor_id)',
+      'case_note_asks SELECT (asked_by, case_id, created_at, id)',
       'sealed_letters SELECT (case_id, created_at, creditor_id, document_id, id)',
       // The proof of a signature (question 449), never the digest of a code.
       'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, signer_phone, user_agent)',
@@ -344,6 +348,8 @@ describe('rights of the roles inside', () => {
       'case_contacts SELECT (case_id, created_at, created_by, creditor_id, email_check, email_check_score, email_checked_at, id, invalidated_at, is_primary, kind, label, replaced_by_id, source, status, value, value_normalized)',
       // What Hunter.io said of each month (13/12/2026): a number, read by the team.
       'email_check_months SELECT (exhausted_at, month, used)',
+      // What MySendingBox asks for a letter (29/12/2026): two amounts, read by the team.
+      'letter_prices SELECT (channel, price_cents, read_at)',
       'case_contacts UPDATE (invalidated_at, is_primary, replaced_by_id, status)',
       'case_invoices INSERT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
       'case_invoices SELECT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state, waived_cents)',
@@ -546,6 +552,8 @@ describe('rights of the roles inside', () => {
       'creditor_request_asks SELECT (asked_by, case_id, created_at, id, note, topic)',
       'email_subject_asks DELETE (*)',
       'email_subject_asks SELECT (asked_by, case_id, created_at, id, text)',
+      'case_note_asks DELETE (*)',
+      'case_note_asks SELECT (asked_by, case_id, created_at, id)',
       'report_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
       'template_previews UPDATE (failure, pdf, status)',
@@ -583,6 +591,10 @@ describe('rights of the roles inside', () => {
       'email_check_months INSERT (exhausted_at, month, used)',
       'email_check_months SELECT (exhausted_at, month, used)',
       'email_check_months UPDATE (exhausted_at, used)',
+      // What MySendingBox asks for a letter (29/12/2026).
+      'letter_prices INSERT (channel, price_cents, read_at)',
+      'letter_prices SELECT (channel, price_cents, read_at)',
+      'letter_prices UPDATE (price_cents, read_at)',
       'conversations INSERT (case_id, category, counterpart, counterpart_name, creditor_id, id, kind, last_message_at, mailbox_id, subject, unread)',
       'conversations SELECT (archived_at, case_id, category, counterpart, counterpart_name, creditor_id, id, kind, last_message_at, mailbox_id, read_at, subject, unread)',
       'conversations UPDATE (archived_at, last_message_at, unread)',
@@ -650,6 +662,8 @@ describe('rights of the roles inside', () => {
       'creditor_request_asks SELECT (created_at, id)',
       'email_subject_asks DELETE (*)',
       'email_subject_asks SELECT (created_at, id)',
+      'case_note_asks DELETE (*)',
+      'case_note_asks SELECT (created_at, id)',
       // Imports never confirmed, after 30 days; messages without a code, after 6 months.
       'limited_messages DELETE (*)',
       'limited_messages SELECT (created_at, id)',

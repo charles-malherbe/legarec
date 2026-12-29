@@ -230,7 +230,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             {tab === 'invoices' && <PaymentsCard data={data} />}
             {(tab === 'overview' || tab === 'history') && (
               <Carte title="Historique des actions" actionLabel={data.canAct && !noting ? 'Ajouter une note' : undefined} onAction={() => setNoting(true)}>
-                {noting && <CaseNote caseId={data.id} creditor={creditorName} onClose={() => setNoting(false)} />}
+                {noting && <CaseNote caseId={data.id} creditor={creditorName} ai={data.noteAi} onClose={() => setNoting(false)} />}
                 <Chronologie
                   items={(tab === 'overview'
                     ? data.history.slice(0, OVERVIEW_HISTORY)

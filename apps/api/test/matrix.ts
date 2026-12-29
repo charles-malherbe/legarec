@@ -908,6 +908,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ text: 'Rappeler après le 5.' }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // The assistant is off: the manager is told so; the Director does not act on the case.
+  'POST /staff/cases/:id/notes/ai-draft': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/notes/ai-draft`,
+    expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // A summary nobody asked.
+  'GET /staff/cases/:id/notes/ai-draft/:askId': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/notes/ai-draft/${randomUUID()}`,
+    expect: only({ developer: 404, director: 403, manager: 404, managerAlone: 404, officerA: 404, officerB: 404, liar: 404 }),
+  },
   // « Commentaires » (17/12/2026): read with the case, written on a case one acts on; the officers do not see a case of nobody.
   'GET /staff/cases/:id/comments': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/comments`,
@@ -2249,6 +2259,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/:id/hold': 204,
   'POST /staff/cases/:id/hold/lift': 409,
   'POST /staff/cases/:id/notes': 204,
+  'POST /staff/cases/:id/notes/ai-draft': 409,
   'POST /staff/cases/:id/payment-links': 409,
   'POST /staff/cases/:id/payments': 204,
   'POST /staff/cases/:id/portal-messages': 204,

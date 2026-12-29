@@ -8,8 +8,16 @@ import { PLACEHOLDER, type PdfRenderer } from '../../platform/pdf/pdf';
 
 /** What the RIB prints (question 273): the dedicated account of the firm, nothing of any case. */
 export const RIB_KEYS = { name: 'firm.cabinet.name', holder: 'firm.cabinet.holder', iban: 'firm.cabinet.iban', bic: 'firm.cabinet.bic' } as const;
-/** The mentions of the firm beside the logo (26/12/2026): printed once typed, never required, so that the account always leaves. */
-const MENTION_KEYS = { address: 'firm.cabinet.address', phone: 'firm.cabinet.phone', email: 'firm.cabinet.email', siren: 'firm.cabinet.siren' } as const;
+/** The mentions of the firm (26/12/2026), its bank, its legal form and its RCS (29/12/2026): printed once typed, never required, so that the account always leaves. */
+const MENTION_KEYS = {
+  address: 'firm.cabinet.address',
+  phone: 'firm.cabinet.phone',
+  email: 'firm.cabinet.email',
+  siren: 'firm.cabinet.siren',
+  bank: 'firm.cabinet.bankName',
+  legalForm: 'firm.cabinet.legalForm',
+  rcs: 'firm.cabinet.rcs',
+} as const;
 export type RibValues = Record<keyof typeof RIB_KEYS | keyof typeof MENTION_KEYS, string>;
 /** The name of the file, the same for everyone. */
 export const RIB_FILE_NAME = 'rib-legarec.pdf';
@@ -41,16 +49,27 @@ export function ribValues(rows: { key: string; value: unknown }[]): RibValues | 
   return { ...account, ...mentions };
 }
 
+/** The layout of the RIB: another one (29/12/2026: the model of the cabinet) writes every RIB again. */
+const LAYOUT = '2026-12-29';
 /** What names a RIB: written again when one of its values changes. */
 export const ribSha = (values: RibValues) =>
   createHash('sha256')
-    .update(JSON.stringify([values.name, values.holder, values.iban, values.bic, values.address, values.phone, values.email, values.siren]))
+    .update(JSON.stringify([LAYOUT, ...Object.keys({ ...RIB_KEYS, ...MENTION_KEYS }).map((key) => values[key as keyof RibValues])]))
     .digest('hex');
 
 /** What the RIB prints. */
 export const ribView = (values: RibValues): RibData => ({
-  firm: { name: values.name, address: values.address, phone: values.phone, email: values.email, siren: values.siren },
+  firm: {
+    name: values.name,
+    address: values.address,
+    phone: values.phone,
+    email: values.email,
+    siren: values.siren,
+    legalForm: values.legalForm,
+    rcs: values.rcs,
+  },
   holder: values.holder,
+  bank: values.bank,
   iban: ibanText(values.iban),
   bic: bicText(values.bic),
 });

@@ -10,6 +10,7 @@ import {
   LETTER_TEMPLATES,
   needsFirstLetter,
   REMINDER_BATCH_MAX,
+  REMINDER_GAP_DAYS,
   sendingOutcome,
   templatesData,
   type ComposedChannel,
@@ -43,7 +44,21 @@ import { registerLine, sireneQuery } from '../cases/RegisterCard';
 import css from './Compose.module.css';
 import { ComposeChoices } from './ComposeChoices';
 import { ComposePreview } from './ComposePreview';
-import { advisedChannel, advisedModel, CHANNEL_CHOICES, channelsOf, isReminder, lacksFirstLetter, MODEL_ICONS, modelsOf, withSkipped } from './composition';
+import {
+  advisedChannel,
+  advisedModel,
+  CHANNEL_CHOICES,
+  channelsOf,
+  heldText,
+  isReminder,
+  lacksFirstLetter,
+  lastSendingText,
+  MODEL_ICONS,
+  modelsOf,
+  priceLine,
+  priceMark,
+  withSkipped,
+} from './composition';
 import { refusalText, useLetter } from './LetterPreview';
 import { debtorName, RecipientPicker, useRecipients } from './RecipientPicker';
 
@@ -177,6 +192,8 @@ function Sheet({ data, filters, onFilters, count }: SheetProps) {
     if (!chosen) return [];
     if (template === 'CLEARANCE' && !chosen.settled) return [{ tone: 'danger', text: 'Ce dossier n’est pas soldé : l’attestation ne peut pas être envoyée.' }];
     if (lacksFirstLetter(chosen, template, target)) return [{ tone: 'danger', text: NO_FIRST_LETTER }];
+    const held = heldText(chosen, template, target);
+    if (held) return [{ tone: 'warning', text: held }];
     // A rule of the case, told by the API with the letter; before the first letter, the line above says it better.
     return seen?.refusal ? [{ tone: 'danger', text: refusalText(seen.refusal) }] : [];
   };
@@ -212,6 +229,7 @@ function Sheet({ data, filters, onFilters, count }: SheetProps) {
   const ask = async (target: ComposedChannel) => {
     if (!model || (!batch && !chosen)) return;
     const total = countFor(target);
+    const price = priceLine(target, data.postage, total);
     const only = target === 'DOWNLOAD';
     const registered = target === 'REGISTERED_LETTER';
     const name = chosen ? debtorName(chosen) : '';
@@ -250,6 +268,11 @@ function Sheet({ data, filters, onFilters, count }: SheetProps) {
             ]
           : []),
         { k: 'Envoi', v: COMPOSE_CHANNELS[target] },
+        ...(price ? [{ k: 'Prix de l’envoi', v: price }] : []),
+        ...(!only && chosen && !batch ? [{ k: 'Dernier envoi', v: lastSendingText(chosen) }] : []),
+        ...(!only && batch && isReminder(template)
+          ? [{ k: 'Laissés de côté', v: `Les débiteurs qui ont reçu un envoi depuis moins de ${REMINDER_GAP_DAYS} jours` }]
+          : []),
         ...(excludedFor(target) > 0 ? [{ k: 'Exclus', v: `${excludedFor(target)} débiteurs sans premier courrier` }] : []),
         ...(isReminder(template) ? [{ k: 'Délai', v: `${delay} jours` }] : []),
         ...(batch ? [] : [{ k: 'Montant', v: formatCents(amount) }]),
@@ -377,7 +400,12 @@ function Sheet({ data, filters, onFilters, count }: SheetProps) {
                   id,
                   ...CHANNEL_CHOICES[id],
                   label: COMPOSE_CHANNELS[id],
-                  mark: id === advised && <span className={css.advised}>conseillé</span>,
+                  mark: (
+                    <>
+                      {id === advised && <span className={css.advised}>conseillé</span>}
+                      {priceMark(id, data.postage) && <span className={css.price}>{priceMark(id, data.postage)}</span>}
+                    </>
+                  ),
                 }))}
                 onPick={setWantedChannel}
               />
@@ -419,7 +447,7 @@ function Sheet({ data, filters, onFilters, count }: SheetProps) {
                 </strong>
                 <span className={layout.hint}>
                   {COMPOSE_CHANNELS[channel]}
-                  {!batch && chosen && ` · ${formatCents(amount)}`}
+                  {!batch && chosen && ` · ${formatCents(amount, { decimals: 'never' })}`}
                 </span>
               </span>
               {!batch && chosen && <Bouton variant="link" size="sm" label="Enregistrer le brouillon" onPress={() => void draft()} />}
@@ -502,7 +530,7 @@ function Whom({ recent, chosen, onChoose }: { recent: LetterRecipient[]; chosen:
                   text={chosen.firstLetter ? `${chosen.firstLetter.reference} du ${formatDate(chosen.firstLetter.date)}` : 'Aucun enregistré'}
                 />,
               ],
-              ['Dernière relance', chosen.lastReminder ? formatDate(chosen.lastReminder) : 'Aucune'],
+              ['Dernier envoi', lastSendingText(chosen)],
             ]}
           />
         </>
@@ -535,8 +563,8 @@ function Selection({
         <Champ label="Ancienneté" type="select" value={filters.age} options={AGES} onChange={(age) => onFilters({ ...filters, age })} />
       </div>
       <p className={layout.body}>
-        <strong>{batch.debtors} débiteurs</strong> correspondent ({batch.invoices} factures · {formatCents(batch.amount)}). Les litiges et les promesses en
-        cours sont exclus.
+        <strong>{batch.debtors} débiteurs</strong> correspondent ({batch.invoices} factures · {formatCents(batch.amount, { decimals: 'never' })}). Les litiges
+        et les promesses en cours sont exclus.
       </p>
       {!fresh && (
         <p role="status" className={layout.hint}>

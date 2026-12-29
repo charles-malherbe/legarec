@@ -868,6 +868,7 @@ export const ARTICLES: Article[] = [
               'Contacts (22/12/2026) : l’interlocuteur principal et l’adresse postale, puis les adresses e-mail et les téléphones du débiteur, avec leur état, « Appeler » ou « Écrire », et « Modifier » pour vérifier un contact, le marquer invalide ou en faire celui par défaut. Quand le dossier ne dit pas à qui est une adresse, l’écran affiche le nom qu’elle laisse deviner (« p.nom@… ») : il est supposé, vérifiez-le avant de vous y fier. « Ajouter un contact » en saisit un. « Contacts proposés » montre ce que l’entreprise publie d’après Société Contacts, le premier e-mail et le premier téléphone étant « Suggéré par défaut » ; rien n’entre dans le dossier sans « Ajouter ». Cette lecture demande une clé dans Secrets et clés, ne concerne que les sociétés et se refait au plus une fois par mois. À l’ouverture de l’onglet, une recherche des e-mails et des téléphones part aussi seule avec le SIRET du débiteur : elle prend quelques minutes, compte dans votre abonnement Société Contacts et se fait au plus une fois par mois et par SIRET. Legarec la suit jusqu’au bout, même si elle dure plusieurs heures : vous pouvez quitter la page. Si elle n’aboutit pas, l’écran dit pourquoi (clé refusée, abonnement, quota atteint, service indisponible, réponse trop longue) et « Relancer la recherche » en lance une autre, comptée elle aussi.',
               'Documents : les catégories, puis la liste, et sous elle la zone pour déposer des fichiers.',
               '« Ajouter une note », dans l’historique : par défaut, la note reste dans l’équipe. Avec « Visible aussi du créancier », et après confirmation, le créancier la lit dans le détail du dossier de son espace (« Note du cabinet ») et dans son rapport mensuel, sans votre nom ; le code d’accès du débiteur y est masqué. Une note ne se modifie ni ne se retire.',
+              '« Résumer la conversation avec l’IA », sous la note, lit les derniers échanges du dossier (e-mails, SMS, messages de l’espace paiement, résultats et notes d’appel) et propose un texte de suivi. « Appliquer » le place dans « Note », où vous le relisez et le corrigez ; « Annuler » remet le vôtre. Rien n’entre dans l’historique sans « Ajouter la note ». Les noms et coordonnées connus et le code d’accès sont masqués avant l’envoi à l’IA ; les commentaires internes ne partent jamais. La fonction « Notes de suivi » s’active dans [Paramètres › Assistant IA](/parametres/ia).',
               'Score : pour une entreprise ou un entrepreneur individuel, le score BODACC en jauge, ce qui le fait et les annonces publiées ([détail](/aide/statuts-dossier#score-bodacc)).',
             ],
           },
@@ -1012,7 +1013,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   // Créanciers
   {
@@ -1552,10 +1553,10 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Rédaction](/documents/rediger) : « Rédaction » dans la rubrique Documents du menu, « Rédiger un courrier » dans [Relances](/relances), « Nouveau courrier » dans [Courriers envoyés](/documents/courriers), ou « Créer › Courrier » en haut de l’écran. Depuis la fiche d’un débiteur (« Plus d’actions », ou « Nouveau courrier » dans l’onglet « Documents ») et depuis une relance de type courrier (« Rédiger »), son débiteur est déjà choisi.',
-              '« Destinataire » : cherchez le débiteur parmi tous vos dossiers ouverts, par son nom, son créancier, son SIRET, la référence du dossier ou un numéro de facture (six sont montrés à la fois). Personne n’est choisi d’avance. Une fois choisi, « Adressé à » montre le contact et l’adresse où part le courrier, son premier courrier et sa dernière relance ; « Changer » rend la liste.',
+              '« Destinataire » : cherchez le débiteur parmi tous vos dossiers ouverts, par son nom, son créancier, son SIRET, la référence du dossier ou un numéro de facture (six sont montrés à la fois). Personne n’est choisi d’avance. Une fois choisi, « Adressé à » montre le contact et l’adresse où part le courrier, son premier courrier et la date de son dernier envoi, par e-mail ou par courrier ; « Changer » rend la liste. Les montants de cette page sont arrondis à l’euro ; le courrier et la confirmation gardent les centimes.',
               '« Envoi groupé », en haut de la même carte, vise plusieurs débiteurs, par créancier et ancienneté (le Responsable du recouvrement, ou le Développeur, sur tous les dossiers). L’aperçu en montre des exemples.',
               '« Modèle » : les courriers de Paramètres › [Modèles de documents](/parametres/modeles), avec leur nom et leur type (Courrier ou LRAR) ; un modèle masqué n’y est pas. Celui que le dossier appelle est déjà choisi : la relance amiable tant qu’aucun premier courrier n’est parti, puis la relance ferme, l’attestation de solde quand tout est payé. La mise en demeure se choisit toujours à la main. Un envoi groupé propose les relances amiable et ferme.',
-              '« Envoi » : e-mail avec PDF joint, lettre recommandée avec AR, courrier simple ou téléchargement seul. Celui que le modèle prévoit porte la mention « conseillé ». Choisissez aussi le délai de paiement accordé, quand le modèle en demande un. Le détail des factures, les moyens de paiement et l’indemnité forfaitaire de 40 € par facture (professionnels seulement) sont toujours dans le courrier.',
+              '« Envoi » : e-mail avec PDF joint, lettre recommandée avec AR, courrier simple ou téléchargement seul. Celui que le modèle prévoit porte la mention « conseillé ». Un envoi payant porte son prix, « à partir de … » : celui que MySendingBox donne pour le courrier le plus court, relu chaque jour ; un courrier de plusieurs pages coûte plus cher. « payant » seul : MySendingBox n’a pas encore donné son prix. Choisissez aussi le délai de paiement accordé, quand le modèle en demande un. Le détail des factures, les moyens de paiement et l’indemnité forfaitaire de 40 € par facture (professionnels seulement) sont toujours dans le courrier.',
               'L’aperçu, à droite, montre le modèle avec des valeurs d’exemple, puis, dès qu’un débiteur est choisi, le courrier tel qu’il partira ; « Surligner les champs remplis automatiquement » aide à relire. Le code d’accès du débiteur et la signature du cabinet n’y figurent pas : ils sont ajoutés à l’envoi seulement.',
               'La barre du bas garde sous les yeux le modèle, le destinataire, l’envoi et le montant réclamé. Si l’envoi est bloqué, la raison y est écrite au-dessus des boutons.',
               '« Générer » pour télécharger le PDF sans envoyer, ou « Générer et envoyer » (lettre recommandée comprise). « Enregistrer le brouillon » garde votre travail. Après un envoi, la page attend le débiteur suivant. Au clavier, Ctrl + Entrée (⌘ + Entrée sur un Mac) ouvre la confirmation d’envoi.',
@@ -1564,6 +1565,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'note',
             text: 'Un échéancier ne se propose plus depuis cette page : il se prépare dans l’onglet « Échéancier » du débiteur ou dans [Échéanciers](/echeanciers). Une fois en attente de signature, « Prévenir le débiteur » lui envoie l’e-mail où le lire et le signer.',
+          },
+          {
+            kind: 'note',
+            text: 'Une relance ne part pas de cette page moins de 7 jours après le dernier envoi au débiteur pour ce dossier, par e-mail ou par courrier : la barre du bas dit quand la prochaine peut partir. Un envoi groupé laisse ces débiteurs de côté. L’attestation de solde, le PDF seul (« Générer ») et les relances envoyées depuis la fiche du débiteur ne sont pas concernés.',
           },
           {
             kind: 'note',
@@ -1586,7 +1591,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   // Paiements
   {
@@ -1856,7 +1861,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   // Facturation
   {
@@ -1962,7 +1967,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un avoir se remplit sur une feuille bleu pâle, pour ne pas le confondre avec une facture : choisissez la facture à corriger, les montants, le motif et la suite. Si une information du cabinet manque, un message la nomme et ouvre [Paramètres › Cabinet](/parametres/cabinet).',
+            text: 'Un avoir se remplit sur une feuille bleu pâle, pour ne pas le confondre avec une facture : choisissez la facture à corriger, les montants, le motif et la suite. Le PDF rappelle la facture d’origine et sa date, écrit le motif avant le détail et la suite sous « Règlement ». Un avoir émis avant le 30/12/2026 se réimprime comme il est parti. Sans facture à corriger, la page montre quand même le modèle d’avoir, avec des valeurs d’exemple ; de même pour une facture ou un contrat tant qu’aucun créancier n’est enregistré. Si une information du cabinet manque, un message la nomme et ouvre [Paramètres › Cabinet](/parametres/cabinet).',
           },
           {
             kind: 'p',
@@ -1972,7 +1977,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-les-reversements'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   {
     slug: 'valider-les-reversements',
@@ -2486,7 +2491,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['repondre-aux-e-mails', 'parametrer-un-scenario', 'assistant-ia'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   // Contentieux
   {
@@ -2622,7 +2627,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro. En tête de chacun : l’adresse, le téléphone, l’e-mail du recouvrement et le SIREN du cabinet.',
+            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, le dossier remis au créancier, les relevés et rapports mensuels des créanciers, les relevés de reversement, le RIB du compte dédié et le rapport d’activité suivent les modèles du cabinet : logo et nature du document en tête, bandeau des références, créancier et débiteur côte à côte, tableaux, total sur fond marine. Au pied de chaque page : le nom, la forme juridique, le RCS (ou le SIREN), l’adresse, le téléphone et l’e-mail du cabinet, saisis dans [Paramètres › Cabinet](/parametres/cabinet), et « Page 1 / 2 ». Un échéancier rappelle les deux moyens de paiement, virement et chèque, celui du plan en premier. Le RIB porte aussi la banque, une fois saisie.',
           },
         ],
       },
@@ -2795,7 +2800,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   // Rapports
   {
@@ -2845,7 +2850,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a quatre onglets (pas pour un Gestionnaire, qui n’a que le premier), tous construits dans le même ordre : titre et actions, onglets, période ou type de compte, filtres, chiffres clés (« Statistiques » les affiche, ils sont masqués à l’ouverture), puis le détail : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis ce qui part : le commentaire de la période, puis les modèles de rapport à côté des rapports programmés ; « [Performances](/rapports?onglet=performances) », avec « Performance des gestionnaires » sur la même période ; « Activité de l’équipe », avec d’abord les points d’attention, puis les gestionnaires et leur détail, et les appels passés ; « [Collaborateurs](/rapports?onglet=collaborateurs) », avec les comptes de l’équipe et des créanciers. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
               'Cliquez sur « Statistiques » pour lire les chiffres clés : sous « Recouvré », « Nouvelles créances confiées » et « Honoraires », l’évolution face à la période précédente arrêtée à la même date (« +12,4 % vs novembre »), absente quand il n’y avait rien avant ; sous « Taux de recouvrement », une barre. Puis « Créances confiées et montants recouvrés » et « Issue des dossiers clos » : les semaines et les mois à venir n’y figurent pas. La page s’ouvre sur l’année ; tant que moins de trois mois de l’année ont des montants, elle s’ouvre sur le mois en cours, semaine par semaine. « Performance des gestionnaires », dans l’onglet « Performances » (« Vos résultats » pour un Gestionnaire, sous les graphiques), donne les chiffres de la période choisie : voir plus bas.',
-              '« Exporter » (Excel) ou « Générer » (PDF) : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos en une barre et le total de l’équipe, avec l’évolution de chaque chiffre clé et les promesses tenues de chacun ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit. Dans la barre, « Modèle » choisit « Rapport standard » (toutes les parties, comme avant) ou l’un des modèles du cabinet : le PDF n’imprime alors que les parties du modèle, dans son ordre et sous son nom, et le classeur Excel a une feuille par partie choisie, avec les seules colonnes du modèle ; choisir un modèle prend aussi sa période par défaut, que les onglets changent encore. Voir plus bas « Les modèles de rapport ».',
+              '« Exporter » (Excel) ou « Générer » (PDF) : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF écrit en tableaux le confié, le recouvré et le taux de recouvrement de chaque période avec leur total, la répartition des dossiers clos et le total de l’équipe, avec l’évolution de chaque chiffre clé et les promesses tenues de chacun ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit. Dans la barre, « Modèle » choisit « Rapport standard » (toutes les parties, comme avant) ou l’un des modèles du cabinet : le PDF n’imprime alors que les parties du modèle, dans son ordre et sous son nom, et le classeur Excel a une feuille par partie choisie, avec les seules colonnes du modèle ; choisir un modèle prend aussi sa période par défaut, que les onglets changent encore. Voir plus bas « Les modèles de rapport ».',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
             ],
           },
@@ -2855,7 +2860,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF suit la charte des modèles du cabinet : logo LEGAREC en tête, titres et texte en Poppins, bandeau « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250.00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Dès la deuxième page, chaque page porte son numéro. L’écran, lui, garde sa police habituelle.',
+            text: 'Le PDF suit le modèle « Rapport d’activité » du cabinet : logo LEGAREC et « Document interne au cabinet » en tête, titres en Roboto et texte en Poppins, bandeau « Rapport », « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250.00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Les barres de l’écran y sont remplacées par leurs chiffres. Le cabinet et le numéro de page figurent au pied de chaque page.',
           },
         ],
       },

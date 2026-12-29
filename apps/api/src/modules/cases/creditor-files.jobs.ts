@@ -1,5 +1,5 @@
 import { formatCents, PORTAL_PLAN_STATE_LABELS } from '@legarec/contracts';
-import { CreditorFile, renderPage, type CreditorFileData } from '@legarec/documents';
+import { CreditorFile, renderPage, type CreditorFileData, type FirmLine } from '@legarec/documents';
 import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
 import { dayOf } from '../../platform/format';
@@ -13,13 +13,14 @@ import { caseStatementView } from '../emails/case-statement';
 import { PLAN_STATES, PORTAL_PLAN_SELECT, portalPlan } from '../partners/portal-plan';
 import { shownName } from '../partners/portal.service';
 import { ledgerIn, type Ledger } from '../payments/ledger';
+import { firmLine } from '../settings/firm-line';
 import { SettingValues } from '../settings/values';
 import type { Vault } from '../vault/vault';
 import { commentsDigest } from './creditor-files';
 
 const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
-/** And its e-mail, printed once typed, never required. */
-type Firm = Record<(typeof FIRM_FIELDS)[number], string> & { email?: string };
+/** And its e-mail, its legal form and its RCS, printed once typed, never required. */
+type Firm = Record<(typeof FIRM_FIELDS)[number], string> & Pick<FirmLine, 'email' | 'legalForm' | 'rcs'>;
 /** Lines of the history printed at most, the latest kept. */
 const STEPS = 200;
 const INSTALLMENTS = { PAID: 'Payée', MISSED: 'Impayée', UPCOMING: 'À venir' } as const;
@@ -123,10 +124,7 @@ export const creditorFileJobs = (storage: Storage, pdf: Pick<PdfRenderer, 'rende
               facts.comments.length ? await codesOfSender(tx, vault, { caseId: asked.caseId, kind: 'EMAIL', value: '' }) : [],
             ] as const,
         );
-        const firm = {
-          ...(Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm),
-          email: settings.text('firm', 'cabinet', 'email'),
-        };
+        const firm = firmLine(settings);
         if (FIRM_FIELDS.some((field) => !firm[field].trim())) return void (await failed('FIRM_INCOMPLETE'));
         let bytes: Buffer;
         try {

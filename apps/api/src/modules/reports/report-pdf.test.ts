@@ -102,7 +102,6 @@ describe('the PDF of the reports', () => {
       '2026-12-05',
     );
     expect(view).toMatchObject({
-      kicker: 'Rapport mensuel',
       title: 'Rapport du mois · Novembre 2026',
       span: 'Du 1er décembre 2026 au 5 décembre 2026',
       scope: 'Matériaux Delta · vos dossiers',
@@ -111,15 +110,13 @@ describe('the PDF of the reports', () => {
       comment: null,
     });
     // Without its cents, a figure stays as the screen says it.
-    expect(view.kpis).toEqual([{ label: 'Recouvré', value: '12 400 €', delta: '+8 %', tone: 'good', change: '+12,4\u00a0% vs octobre', width: null }]);
+    expect(view.kpis).toEqual([{ label: 'Recouvré', value: '12 400 €', delta: '+8 %', change: '+12,4\u00a0% vs octobre' }]);
     const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
-    expect(view.bars).toEqual([
-      { label: 'Nov.', entrusted: euros(5_000_000), recovered: euros(1_240_000), rate: '24,8 %', entrustedWidth: 100, recoveredWidth: 25 },
-    ]);
+    expect(view.bars).toEqual([{ label: 'Nov.', entrusted: euros(5_000_000), recovered: euros(1_240_000), rate: '24,8 %' }]);
     // One line: no total, no total of the team (11/12/2026).
     expect(view.barsTotal).toBeNull();
     expect(view.teamTotal).toBeNull();
-    expect(view.outcomes).toEqual([{ label: 'Soldés', value: '62 %', width: 62 }]);
+    expect(view.outcomes).toEqual([{ label: 'Soldés', value: '62 %' }]);
     expect(view.promisesKept).toBeNull();
     expect(view.team).toEqual([
       {
@@ -134,7 +131,7 @@ describe('the PDF of the reports', () => {
       },
     ]);
   });
-  it('adds the totals of the period and of the team, and draws the bars against the largest amount (11/12/2026)', () => {
+  it('adds the totals of the period and of the team (11/12/2026)', () => {
     const none = { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 0 };
     const month = {
       text: 'T4 2026',
@@ -178,13 +175,9 @@ describe('the PDF of the reports', () => {
       '2026-12-05',
     );
     const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
-    expect(view.kpis[0]?.tone).toBe('bad');
-    expect(view.bars.map((item) => [item.rate, item.entrustedWidth, item.recoveredWidth])).toEqual([
-      ['25 %', 100, 25],
-      ['—', 0, 50],
-    ]);
+    expect(view.bars.map((item) => item.rate)).toEqual(['25 %', '—']);
     expect(view.barsTotal).toEqual({ entrusted: euros(400_000), recovered: euros(300_000), rate: '75 %' });
-    expect(view.outcomes).toEqual([{ label: 'Soldés', value: '33,3 %', width: 33 }]);
+    expect(view.outcomes).toEqual([{ label: 'Soldés', value: '33,3 %' }]);
     expect(view.promisesKept).toBe('50 %');
     // The sum of the lines of the period printed.
     expect(view.teamTotal).toEqual({ cases: '5', calls: '11', promises: '3', reminders: '7', recovered: euros(300_000) });
@@ -217,9 +210,8 @@ describe('the PDF of the reports', () => {
       .replace(/<[^>]+>/gu, ' ')
       .replace(/\s+/gu, ' ');
     expect(printed).toContain(
-      'Rapport annuel Rapport de l’année · 2026 Période Du 1er janvier 2026 au 6 décembre 2026 Périmètre Tous les créanciers · tous les dossiers Édité le 6 décembre 2026 12 400 € Recouvré 3 paiements Commentaire de la période Une année régulière.',
+      'Rapport d’activité Document interne au cabinet Rapport Rapport de l’année · 2026 Période Du 1er janvier 2026 au 6 décembre 2026 Périmètre Tous les créanciers · tous les dossiers Édité le 6 décembre 2026 12 400 € Recouvré 3 paiements Commentaire de la période Une année régulière.',
     );
-    expect(printed).toContain('LEGAREC · Cabinet de recouvrement · Document interne au cabinet');
     // A part without figures says so, rather than an empty table (11/12/2026).
     expect(printed).toContain('Aucune créance confiée ni aucun paiement sur la période.');
     expect(printed).toContain('Aucun dossier clos sur ce périmètre.');
