@@ -20,8 +20,7 @@ export interface Acknowledgment {
  * API reads the file for a signed-in account that reads its case, and notes each reading in the audit.
  */
 export const ACKNOWLEDGMENT_PARAM = 'accuse';
-export const acknowledgmentLink = (id: string) =>
-  new URL(`/documents/courriers?${new URLSearchParams({ [ACKNOWLEDGMENT_PARAM]: id })}`, portalOrigin()).href;
+export const acknowledgmentLink = (id: string) => new URL(`/documents/courriers?${new URLSearchParams({ [ACKNOWLEDGMENT_PARAM]: id })}`, portalOrigin()).href;
 
 type Shown = { kind: 'loading' } | { kind: 'ready'; file: Blob } | { kind: 'problem'; status: number | null };
 const PROBLEMS = {

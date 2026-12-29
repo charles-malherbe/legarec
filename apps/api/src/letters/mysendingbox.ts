@@ -6,7 +6,7 @@ import { ADDRESS_LINE_MAX } from './postal';
 /** What MySendingBox is asked through: `fetch` with a form, or a fake in the tests. No test ever reaches a provider. */
 export type FormClient = (
   url: string,
-  init: { method: string; headers: Record<string, string>; body?: FormData; signal: AbortSignal },
+  init: { method: string; headers: Record<string, string>; body?: FormData | string; signal: AbortSignal },
 ) => Promise<{ status: number; json(): Promise<unknown> }>;
 
 /** A postal address as MySendingBox reads it: one to three lines of street, of 45 characters at most (`streetLinesOf`). */
@@ -308,6 +308,30 @@ export class MySendingBoxClient {
     if (answer.status < 200 || answer.status >= 300) throw new Error('PROVIDER_FAILED');
     const body = (await answer.json().catch(() => null)) as { _id?: unknown; mode?: unknown } | null;
     return { ref: typeof body?._id === 'string' && REF.test(body._id) ? body._id : 'unknown', test: body?.mode !== 'live' };
+  }
+
+  /**
+   * What a letter of so many pages costs, in cents (`POST /letters/price`, 29/12/2026), at the volume of the account and
+   * printed as `send` asks. Null when the answer holds no amount. Nothing is created, whatever the key.
+   */
+  async price(key: string, postage: Letter['postage'], pages: number): Promise<number | null> {
+    let answer: Awaited<ReturnType<FormClient>>;
+    try {
+      answer = await this.http(`${ENDPOINT}/price`, {
+        method: 'POST',
+        headers: { authorization: `Basic ${Buffer.from(`${key}:`).toString('base64')}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ postage_type: postage, page_count: pages, channel: 'paper', color: 'bw', both_sides: false, postage_speed: 'D1' }),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    } catch {
+      throw new Error('PROVIDER_UNREACHABLE');
+    }
+    if (answer.status === 401 || answer.status === 403) throw new ProviderRefused('PROVIDER_KEY_REFUSED');
+    if (answer.status < 200 || answer.status >= 300) throw new Error('PROVIDER_FAILED');
+    const total = ((await answer.json().catch(() => null)) as { total?: unknown } | null)?.total;
+    const cents = typeof total === 'number' ? Math.round(total * 100) : 0;
+    // A letter costs a few euros: anything else is no price.
+    return cents > 0 && cents < 100_000 ? cents : null;
   }
 
   /**

@@ -54,6 +54,28 @@ it('confirms the very amount of the letter', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   expect((await inDialog()).getByText(/^48.200.€$/)).toBeVisible();
 });
+it('says what a paid sending costs and when the last one left, with amounts to the euro (29/12/2026)', async () => {
+  openAs('cl', '/documents/rediger?dossier=demo');
+  const facts = within(await screen.findByLabelText('Destinataire choisi'));
+  expect(facts.getByText('12/11/2026, e-mail')).toBeVisible();
+  expect(screen.getByRole('radio', { name: /^Lettre recommandée.*à partir de 7\.00.€/ })).toBeVisible();
+  expect(screen.getByRole('radio', { name: /^Courrier simple.*à partir de 1\.50.€/ })).toBeVisible();
+  expect(screen.getByRole('radio', { name: /^E-mail/ })).not.toHaveTextContent('à partir de');
+  await userEvent.click(screen.getByRole('radio', { name: /^Lettre recommandée/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
+  expect((await inDialog()).getByText(/^À partir de 7\.00.€ \(MySendingBox, prix du 27\/11\/2026\)$/)).toBeVisible();
+});
+it('holds a reminder after a recent sending, not its PDF, and never makes a price up (29/12/2026)', async () => {
+  const data = (await (await call('cl', '/documents/compose', undefined, 'GET')).json()) as { recipients: LetterRecipient[] };
+  const recipients = data.recipients.map((item) => ({ ...item, lastSending: { channel: 'LETTER', on: '2026-12-27', freeOn: '2027-01-03' } }));
+  server.use(http.get('/api/documents/compose', () => HttpResponse.json({ ...data, recipients, postage: { LETTER: null, REGISTERED_LETTER: null } })));
+  openAs('cl', '/documents/rediger?dossier=demo');
+  expect(await screen.findByText(/Dernier envoi le 27\/12\/2026 \(courrier simple\).*peut partir le 03\/01\/2027\./)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Générer' })).toBeEnabled();
+  expect(screen.getByRole('radio', { name: /^Lettre recommandée.*payant/ })).toBeVisible();
+  expect(await axeViolations(document.body)).toEqual([]);
+});
 it('finds the debtor by name, creditor, reference or invoice (19/12/2026)', async () => {
   openAs('cl', '/documents/rediger');
   const search = await screen.findByRole('searchbox', { name: 'Rechercher un débiteur' });

@@ -71,7 +71,7 @@ export function RecipientPicker({
                   <TexteIdentifiants text={caseLabel(item.register?.siret, item.reference)} />
                 </span>
               </span>
-              <strong className={layout.num}>{formatCents(letterTotals(item, false).principal)}</strong>
+              <strong className={layout.num}>{formatCents(letterTotals(item, false).principal, { decimals: 'never' })}</strong>
             </span>
           </BoutonLibre>
         ))}

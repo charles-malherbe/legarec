@@ -1,4 +1,4 @@
-import type { ContactChannel, contactHours, SendingRefusal } from '@legarec/contracts';
+import { REMINDER_GAP_DAYS, type ContactChannel, type contactHours, type SendingRefusal } from '@legarec/contracts';
 import { dayOf, startOfDay } from '../../platform/format';
 
 /**
@@ -87,4 +87,35 @@ export function suspensionOf(
   if (status === 'ON_HOLD') return 'CASE_ON_HOLD';
   if (activePlans > 0) return 'PLAN_RESPECTED';
   return promised === null ? null : 'PROMISE_PENDING';
+}
+
+/** A line of `sendings`, as the gap between two reminders of Rédaction reads it. */
+interface SentLine {
+  channel: string;
+  template: string;
+  status: string;
+  sentAt: Date | null;
+  confirmedAt: Date | null;
+  createdAt: Date;
+}
+/**
+ * The last thing that left for the debtor of a case, by e-mail or by post (29/12/2026). One still on its way, or whose fate
+ * is unknown, counts on the day it was asked; one that failed does not, unless the provider said it had left. The notice of
+ * a new message answers the debtor: it is none.
+ */
+export function lastSendingOf(lines: readonly SentLine[]): { channel: 'EMAIL' | 'LETTER' | 'REGISTERED_LETTER'; at: Date } | null {
+  let last: ReturnType<typeof lastSendingOf> = null;
+  for (const line of lines) {
+    if (line.template === 'PORTAL_NOTICE' || (line.status === 'FAILED' && !line.confirmedAt)) continue;
+    const at = line.sentAt ?? line.confirmedAt ?? line.createdAt;
+    if (!last || at > last.at) last = { channel: line.channel === 'EMAIL' || line.channel === 'LETTER' ? line.channel : 'REGISTERED_LETTER', at };
+  }
+  return last;
+}
+/** The day a reminder of Rédaction may leave again, `REMINDER_GAP_DAYS` days after the last sending whatever its channel; null when it may today. */
+export function heldUntil(lines: readonly SentLine[], today: string): string | null {
+  const last = lastSendingOf(lines);
+  if (!last) return null;
+  const free = iso(Date.parse(`${dayOf(last.at)}T12:00:00Z`) + REMINDER_GAP_DAYS * DAY_MS);
+  return free > today ? free : null;
 }

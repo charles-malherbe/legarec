@@ -344,6 +344,8 @@ describe('rights of the roles inside', () => {
       'case_contacts SELECT (case_id, created_at, created_by, creditor_id, email_check, email_check_score, email_checked_at, id, invalidated_at, is_primary, kind, label, replaced_by_id, source, status, value, value_normalized)',
       // What Hunter.io said of each month (13/12/2026): a number, read by the team.
       'email_check_months SELECT (exhausted_at, month, used)',
+      // What MySendingBox asks for a letter (29/12/2026): two amounts, read by the team.
+      'letter_prices SELECT (channel, price_cents, read_at)',
       'case_contacts UPDATE (invalidated_at, is_primary, replaced_by_id, status)',
       'case_invoices INSERT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
       'case_invoices SELECT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state, waived_cents)',
@@ -583,6 +585,10 @@ describe('rights of the roles inside', () => {
       'email_check_months INSERT (exhausted_at, month, used)',
       'email_check_months SELECT (exhausted_at, month, used)',
       'email_check_months UPDATE (exhausted_at, used)',
+      // What MySendingBox asks for a letter (29/12/2026).
+      'letter_prices INSERT (channel, price_cents, read_at)',
+      'letter_prices SELECT (channel, price_cents, read_at)',
+      'letter_prices UPDATE (price_cents, read_at)',
       'conversations INSERT (case_id, category, counterpart, counterpart_name, creditor_id, id, kind, last_message_at, mailbox_id, subject, unread)',
       'conversations SELECT (archived_at, case_id, category, counterpart, counterpart_name, creditor_id, id, kind, last_message_at, mailbox_id, read_at, subject, unread)',
       'conversations UPDATE (archived_at, last_message_at, unread)',
