@@ -44,6 +44,7 @@ import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { listState, matches } from '../../shared/listState';
 import { useBillingPdf, useSendDocument } from './billingPdf';
+import { ModelSheet } from './ModelSheet';
 import css from './Sheet.module.css';
 import { DocumentAlerts, DocumentButton, FIRM_LABELS, Parties, PartyLines, SheetHead, SheetSide, Totals, useDocument, useSheetKeys, Words } from './SheetParts';
 import type { Template } from './templates';
@@ -112,8 +113,13 @@ export function CreditNoteCreator({
   );
   if (!data) return shell(<EtatListe kind={error ? 'error' : isPending ? 'loading' : 'empty'} onAction={() => void refetch()} />);
   if (!data.invoices.length)
-    return shell(
-      <EtatListe kind="empty" title="Aucune facture à corriger" text="Seules les factures émises, pas encore annulées, peuvent recevoir un avoir." />,
+    return (
+      <ModelSheet
+        templateId="avoir"
+        name="Avoir"
+        title="Aucune facture à corriger"
+        text="Voici le modèle d’avoir, avec des valeurs d’exemple. Il se remplit dès qu’une facture émise, pas encore annulée, peut recevoir un avoir."
+      />
     );
   // The invoice asked for (by its button, or by a draft): never another one in its place.
   const asked = draft

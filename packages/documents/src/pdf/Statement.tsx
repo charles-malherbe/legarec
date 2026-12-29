@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import type { CharteAssets } from './Charte';
-import { IssuerHead, NUMBERED_PAGES, PdfPage, Title, type FirmLine } from './parts';
+import { Band, FirmDocument, firmIdentity, KeyFigures, Totals, type FirmLine } from './parts';
 
 /** « Relevé de reversement » (lot P): what the remittance itself holds; `credits` and `clawbacks` empty when nil. */
 export interface RemittanceData {
@@ -37,58 +37,58 @@ export interface StatementData {
   remittances: { on: string; count: string; collected: string; fee: string; net: string }[];
 }
 
-const CSS = `${NUMBERED_PAGES}
-  .figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 3mm 0 2mm; break-inside: avoid; }
-  .figures div { padding: 3mm 2.6mm; background: var(--panel); border: 0.26mm solid var(--line); border-radius: 2.5mm; text-align: center; }
-  .figures strong { display: block; font-size: 13pt; line-height: 1.25; color: var(--navy); white-space: nowrap; }
-  .figures .label { margin: 0.8mm 0 0; }
-  .lines { margin: 0 0 2mm; font-size: 8.5pt; }
-  .lines th, .lines td { padding-left: 1.8mm; padding-right: 1.8mm; }
-  .lines + .lines { margin-top: 4mm; }
+const CSS = `
   /* The reference of the creditor keeps the width of a usual one (« FAC-2026-1000 »): names wrap first. */
-  .lines td.ext { min-width: 28mm; }
+  .lines td.ext { min-width: 26mm; }
   /* The written report of the month (question 313): each part kept whole with its title. */
   .written { break-inside: avoid; }
   .written p { margin: 0 0 1.6mm; }
-  .note { margin: 0 0 3mm; padding-left: 3mm; border-left: 0.6mm solid var(--line); }
+  .note { margin: 0 0 3mm; break-inside: avoid; }
   .note p { margin: 0 0 1mm; }
 `;
 
 const titleOf = (data: StatementData) =>
   data.remittance ? `Relevé de reversement du ${data.remittance.on}` : data.report || `Relevé du ${data.period.from} au ${data.period.to}`;
 
+/** What the document is, its precision and its references: a remittance, a monthly report, or a period. */
+function headOf(data: StatementData): { kind: string; subtitle: string; band: (readonly [string, string])[] } {
+  const { remittance, period } = data;
+  const creditor = ['Créancier', data.creditor.legalName] as const;
+  const made = ['Établi le', data.today] as const;
+  if (remittance)
+    return {
+      kind: 'Relevé de reversement',
+      subtitle: 'Fonds recouvrés',
+      band: [
+        creditor,
+        ['Reversement du', remittance.on],
+        ['État', remittance.state],
+        ['Facture de commission', remittance.invoice && `n° ${remittance.invoice}`],
+        made,
+      ],
+    };
+  const span = ['Période', `du ${period.from} au ${period.to}`] as const;
+  if (!data.report) return { kind: 'Relevé', subtitle: 'Encaissements et reversements', band: [creditor, span, made] };
+  // « Rapport mensuel – novembre 2026 »: its kind, then its month.
+  const [kind = data.report, month = ''] = data.report.split(' – ');
+  return { kind, subtitle: `${month.charAt(0).toUpperCase()}${month.slice(1)}`, band: [creditor, span, made] };
+}
+
 /** The remittance first: its figures, its lines and its sum, then the period it belongs to. */
 function RemittancePart({ data, remittance }: { data: StatementData; remittance: RemittanceData }): ReactElement {
   return (
     <>
-      <Title>Relevé de reversement du {remittance.on}</Title>
-      <p>
-        Établi le {data.today} pour <strong>{data.creditor.legalName}</strong>. {remittance.state}.
-        {remittance.invoice ? (
-          <>
-            {' '}
-            Facture de commission n° <span className="ref">{remittance.invoice}</span>.
-          </>
-        ) : null}
-      </p>
-      <div className="figures">
-        <div>
-          <strong>{remittance.collected}</strong>
-          <span className="label">Encaissé ({remittance.payments} encaissements)</span>
-        </div>
-        <div>
-          <strong>{remittance.feeGross}</strong>
-          <span className="label">Commission TTC</span>
-        </div>
-        <div>
-          <strong>{remittance.net}</strong>
-          <span className="label">Net reversé</span>
-        </div>
-      </div>
+      <KeyFigures
+        items={[
+          [remittance.collected, `Encaissé (${remittance.payments} encaissement${remittance.payments === '1' ? '' : 's'})`],
+          [remittance.feeGross, 'Commission TTC'],
+          [remittance.net, 'Net reversé'],
+        ]}
+      />
 
       <h2>Détail du reversement</h2>
       {remittance.lines.length ? (
-        <table className="lines">
+        <table className="lines dense">
           <thead>
             <tr>
               <th>Date</th>
@@ -119,42 +119,19 @@ function RemittancePart({ data, remittance }: { data: StatementData; remittance:
       ) : (
         <p className="empty">Aucune ligne dans ce reversement.</p>
       )}
-      <table className="lines">
-        <tbody>
-          <tr>
-            <td>Encaissé</td>
-            <td className="num">{remittance.collected}</td>
-          </tr>
-          <tr>
-            <td>Commission HT</td>
-            <td className="num">− {remittance.feeNet}</td>
-          </tr>
-          <tr>
-            <td>TVA sur la commission</td>
-            <td className="num">− {remittance.feeVat}</td>
-          </tr>
-          {remittance.credits ? (
-            <tr>
-              <td>Avoirs rendus</td>
-              <td className="num">+ {remittance.credits}</td>
-            </tr>
-          ) : null}
-          {remittance.clawbacks ? (
-            <tr>
-              <td>Reprises (chèques impayés après un reversement)</td>
-              <td className="num">− {remittance.clawbacks}</td>
-            </tr>
-          ) : null}
-          <tr className="total">
-            <td colSpan={2}>
-              <div className="sum">
-                <span>Net reversé</span>
-                <span>{remittance.net}</span>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      {/* The amounts taken off follow an en dash: Poppins has no minus sign (U+2212). */}
+      <Totals
+        wide
+        lines={[
+          ['Encaissé', remittance.collected],
+          ['Commission HT', `–\u00a0${remittance.feeNet}`],
+          ['TVA sur la commission', `–\u00a0${remittance.feeVat}`],
+          ...(remittance.credits ? [['Avoirs rendus', `+\u00a0${remittance.credits}`] as const] : []),
+          ...(remittance.clawbacks ? [['Reprises (chèques impayés après un reversement)', `–\u00a0${remittance.clawbacks}`] as const] : []),
+        ]}
+        label="Net reversé"
+        total={remittance.net}
+      />
 
       <h2>
         Période du {data.period.from} au {data.period.to}
@@ -164,34 +141,16 @@ function RemittancePart({ data, remittance }: { data: StatementData; remittance:
 }
 
 /**
- * Statement of a creditor, its monthly report (« Rapport mensuel – novembre 2026 ») or the statement of a remittance, at
- * the charte of the cabinet's models (06/12/2026), its texts unchanged: the logo and the firm, the title, the key figures
- * (the value first), then the tables, in a smaller text to hold their columns, and the legal line. Pages after the first
- * are numbered, and the head of a table comes again on each page.
+ * Statement of a creditor, its monthly report (« Rapport mensuel – novembre 2026 ») or the statement of a remittance, laid out
+ * as the cabinet's models (29/12/2026): its references, the key figures (the value first), then the tables, in a smaller text
+ * to hold their columns, and the legal line. The head of a table comes again on each page.
  */
 export function Statement({ data, assets }: { data: StatementData; assets: CharteAssets }): ReactElement {
+  const head = headOf(data);
   return (
-    <PdfPage title={titleOf(data)} assets={assets} css={CSS}>
-      <IssuerHead firm={data.firm} assets={assets} />
-      {data.remittance ? (
-        <RemittancePart data={data} remittance={data.remittance} />
-      ) : data.report ? (
-        <>
-          <Title>{data.report}</Title>
-          <p>
-            Du {data.period.from} au {data.period.to}. Établi le {data.today} pour <strong>{data.creditor.legalName}</strong>.
-          </p>
-        </>
-      ) : (
-        <>
-          <Title>
-            Relevé du {data.period.from} au {data.period.to}
-          </Title>
-          <p>
-            Établi le {data.today} pour <strong>{data.creditor.legalName}</strong>.
-          </p>
-        </>
-      )}
+    <FirmDocument title={titleOf(data)} identity={firmIdentity(data.firm)} kind={head.kind} subtitle={head.subtitle} assets={assets} css={CSS}>
+      <Band items={head.band} />
+      {data.remittance && <RemittancePart data={data} remittance={data.remittance} />}
       {data.written ? (
         <>
           {data.written.parts.map((part, index) => (
@@ -205,24 +164,17 @@ export function Statement({ data, assets }: { data: StatementData; assets: Chart
           <p className="small">{data.written.note}</p>
         </>
       ) : null}
-      <div className="figures">
-        <div>
-          <strong>{data.totals.received}</strong>
-          <span className="label">Encaissé sur la période</span>
-        </div>
-        <div>
-          <strong>{data.totals.remitted}</strong>
-          <span className="label">Reversé sur la période</span>
-        </div>
-        <div>
-          <strong>{data.totals.cases}</strong>
-          <span className="label">Dossiers suivis</span>
-        </div>
-      </div>
+      <KeyFigures
+        items={[
+          [data.totals.received, 'Encaissé sur la période'],
+          [data.totals.remitted, 'Reversé sur la période'],
+          [data.totals.cases, 'Dossiers suivis'],
+        ]}
+      />
 
       <h2>Dossiers</h2>
       {data.cases.length ? (
-        <table className="lines">
+        <table className="lines dense">
           <thead>
             <tr>
               <th>Dossier</th>
@@ -271,7 +223,7 @@ export function Statement({ data, assets }: { data: StatementData; assets: Chart
 
       <h2>Encaissements</h2>
       {data.payments.length ? (
-        <table className="lines">
+        <table className="lines dense">
           <thead>
             <tr>
               <th>Date</th>
@@ -295,13 +247,9 @@ export function Statement({ data, assets }: { data: StatementData; assets: Chart
                 <td className="num">{item.amount}</td>
               </tr>
             ))}
-            <tr className="total">
-              <td colSpan={7}>
-                <div className="sum">
-                  <span>Total encaissé</span>
-                  <span>{data.totals.received}</span>
-                </div>
-              </td>
+            <tr className="sum">
+              <td colSpan={6}>Total encaissé</td>
+              <td className="num">{data.totals.received}</td>
             </tr>
           </tbody>
         </table>
@@ -337,10 +285,10 @@ export function Statement({ data, assets }: { data: StatementData; assets: Chart
         <p className="empty">Aucun reversement pendant la période.</p>
       )}
 
-      <p className="small foot">
+      <p className="small mention">
         Relevé établi par {data.firm.name} pour le compte de {data.creditor.legalName}. Les sommes encaissées sont reversées sur votre compte, commission
         retenue avec la TVA. Paiements des débiteurs par chèque ou par virement uniquement.
       </p>
-    </PdfPage>
+    </FirmDocument>
   );
 }

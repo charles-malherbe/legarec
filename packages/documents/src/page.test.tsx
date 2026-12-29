@@ -7,6 +7,7 @@ const assets = {
   poppins400: 'data:font/woff2;base64,AQ==',
   poppins500: 'data:font/woff2;base64,Ag==',
   poppins700: 'data:font/woff;base64,Aw==',
+  roboto700: 'data:font/woff;base64,BA==',
 };
 
 describe('the pages of the firm', () => {

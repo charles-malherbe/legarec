@@ -610,6 +610,15 @@ model PlannedReminder {
   @@map("planned_reminders")
 }
 
+/// What MySendingBox asks for the shortest letter, read by the worker once a day (29/12/2026).
+model LetterPrice {
+  channel    String   @id
+  priceCents Int      @map("price_cents")
+  readAt     DateTime @map("read_at") @db.Timestamptz(3)
+
+  @@map("letter_prices")
+}
+
 /// What leaves for a debtor (lot Q): an e-mail reminder, written with the request and sent by the worker.
 model Sending {
   id            String         @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
@@ -793,6 +802,7 @@ enum AiFeature {
   SMS_DRAFT
   CREDITOR_REQUEST_DRAFT
   EMAIL_SUBJECT
+  CASE_NOTE_DRAFT
 
   @@map("ai_feature")
 }
@@ -862,6 +872,19 @@ model CreditorRequestAsk {
   @@index([caseId], map: "creditor_request_asks_case")
   @@index([askedBy], map: "creditor_request_asks_asked_by")
   @@map("creditor_request_asks")
+}
+
+/// A summary of the conversation asked for a note (29/12/2026): who asked, for which case; removed once answered.
+model CaseNoteAsk {
+  id         String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  caseId     String   @map("case_id") @db.Uuid
+  creditorId String   @map("creditor_id") @db.Uuid
+  askedBy    String   @default(dbgenerated("app.user_id()")) @map("asked_by") @db.Uuid
+  createdAt  DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([caseId], map: "case_note_asks_case")
+  @@index([askedBy], map: "case_note_asks_asked_by")
+  @@map("case_note_asks")
 }
 
 /// The message whose subject a colleague asked to the assistant (22/12/2026): removed once the worker read it.

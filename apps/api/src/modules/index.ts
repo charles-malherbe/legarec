@@ -18,6 +18,7 @@ import { CallCampaigns } from './calls/campaigns';
 import { CasesController } from './cases/cases.controller';
 import { CaseCommentsController } from './cases/case-comments';
 import { CreditorFilesController } from './cases/creditor-files';
+import { CaseNoteDraftsController } from './cases/case-notes';
 import { CreditorRequestsController } from './cases/creditor-requests';
 import { DisputeLiftController } from './cases/dispute-lift';
 import { CaseHoldController } from './cases/hold';
@@ -173,6 +174,7 @@ export const controllers: Type[] = [
   CasesController,
   CaseCommentsController,
   CreditorFilesController,
+  CaseNoteDraftsController,
   CreditorRequestsController,
   DisputeLiftController,
   CaseHoldController,

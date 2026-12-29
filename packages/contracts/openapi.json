@@ -4466,7 +4466,8 @@
                               "CREDITOR_REPORT",
                               "REPORT_TEMPLATE",
                               "CREDITOR_REQUEST_DRAFT",
-                              "EMAIL_SUBJECT"
+                              "EMAIL_SUBJECT",
+                              "CASE_NOTE_DRAFT"
                             ]
                           },
                           "caseReference": {
@@ -5664,6 +5665,37 @@
                             "format": "date",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                           },
+                          "lastSending": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "EMAIL",
+                                  "LETTER",
+                                  "REGISTERED_LETTER"
+                                ]
+                              },
+                              "on": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "freeOn": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "channel",
+                              "on",
+                              "freeOn"
+                            ],
+                            "additionalProperties": false
+                          },
                           "firstLetter": {
                             "nullable": true,
                             "type": "object",
@@ -5748,6 +5780,7 @@
                           "isIndividual",
                           "settled",
                           "lastReminder",
+                          "lastSending",
                           "firstLetter",
                           "interest",
                           "invoices",
@@ -5755,6 +5788,58 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "postage": {
+                      "type": "object",
+                      "properties": {
+                        "LETTER": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "price": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "on": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "price",
+                            "on"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "REGISTERED_LETTER": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "price": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "on": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "price",
+                            "on"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "LETTER",
+                        "REGISTERED_LETTER"
+                      ],
+                      "additionalProperties": false
                     },
                     "batch": {
                       "nullable": true,
@@ -5813,6 +5898,7 @@
                   "required": [
                     "firm",
                     "recipients",
+                    "postage",
                     "batch"
                   ],
                   "additionalProperties": false
@@ -6068,6 +6154,37 @@
                             "format": "date",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                           },
+                          "lastSending": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "EMAIL",
+                                  "LETTER",
+                                  "REGISTERED_LETTER"
+                                ]
+                              },
+                              "on": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "freeOn": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "channel",
+                              "on",
+                              "freeOn"
+                            ],
+                            "additionalProperties": false
+                          },
                           "firstLetter": {
                             "nullable": true,
                             "type": "object",
@@ -6152,6 +6269,7 @@
                           "isIndividual",
                           "settled",
                           "lastReminder",
+                          "lastSending",
                           "firstLetter",
                           "interest",
                           "invoices",
@@ -23213,6 +23331,9 @@
                     },
                     "creditorRequestAi": {
                       "type": "boolean"
+                    },
+                    "noteAi": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -23272,7 +23393,8 @@
                     "creditorAccounts",
                     "creditorContact",
                     "creditorRequests",
-                    "creditorRequestAi"
+                    "creditorRequestAi",
+                    "noteAi"
                   ],
                   "additionalProperties": false
                 }
@@ -23891,6 +24013,119 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/notes/ai-draft": {
+      "post": {
+        "operationId": "CaseNoteDraftsController_ask",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AI_OFF, CASE_CLOSED, NO_CONVERSATION"
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/notes/ai-draft/{askId}": {
+      "get": {
+        "operationId": "CaseNoteDraftsController_draft",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "waiting": {
+                      "type": "boolean"
+                    },
+                    "last": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "SUGGESTED",
+                            "REFUSED_BY_GUARD",
+                            "FAILED",
+                            "OVER_BUDGET"
+                          ]
+                        },
+                        "text": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "waiting",
+                    "last"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND"
           }
         },
         "tags": [

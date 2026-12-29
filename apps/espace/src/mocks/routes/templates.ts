@@ -121,7 +121,7 @@ const detail = (item: Stored, session: Session): TemplateDetail => {
   };
 };
 /** The logo and the fonts are those of the browser here: the API embeds those of the charte. */
-const ASSETS: CharteAssets = { logo: '', poppins400: '', poppins500: '', poppins700: '' };
+const ASSETS: CharteAssets = { logo: '', poppins400: '', poppins500: '', poppins700: '', roboto700: '' };
 /** The fixed parts of an invoice, a quote or a contract of the example, as the API prints an issued document. */
 const blocOf = (item: Stored, values: Record<string, string>): BillingBlocks => {
   const quote = Boolean(item.quote);
@@ -136,7 +136,8 @@ const blocOf = (item: Stored, values: Record<string, string>): BillingBlocks => 
     facture: !quote && !contract && !item.credit,
     avoir: item.credit,
     devis: quote,
-    notes: item.credit ? ['Motif : Frais facturés deux fois'] : [],
+    notes: [],
+    ...(item.credit ? { avoir_detaille: true, motif: 'Motif de l’avoir : Frais facturés deux fois' } : {}),
     conditions: quote ? 'Devis valable 30 jours. Bon pour accord : retour du devis daté et signé.' : 'Paiement à 30 jours, par virement ou par chèque.',
     decisions: [],
     identite: values['cabinet.nom'] ?? '',
@@ -214,12 +215,26 @@ export interface TypedDocument {
   terms?: { id: string; value: string }[];
   corrected?: string;
   notes?: string[];
+  /** The reason and the follow-up of a credit note. */
+  motive?: string;
+  settlement?: string;
 }
 /**
  * « Créer depuis un modèle » (27/12/2026), as the API writes it: the version in service of its template, the firm of
  * Paramètres › Cabinet and what is typed.
  */
-export const billingPageFor = ({ kind, templateId, number, client, lines, terms = [], corrected, notes = [] }: TypedDocument): BillingPreview => {
+export const billingPageFor = ({
+  kind,
+  templateId,
+  number,
+  client,
+  lines,
+  terms = [],
+  corrected,
+  notes = [],
+  motive = '',
+  settlement = '',
+}: TypedDocument): BillingPreview => {
   const catalogue = { INVOICE: 'fac-com', QUOTE: 'dev-amiable', CONTRACT: 'con-convention', CREDIT_NOTE: 'avoir' }[kind];
   // As the API: a template the firm added is read by its code; any other id names a subject, never a template (« amiable »,
   // the subject of a quote, is also the code of the letter « Relance amiable », whose page said « Facture » on a quote).
@@ -278,6 +293,7 @@ export const billingPageFor = ({ kind, templateId, number, client, lines, terms 
       }),
       bloc: {
         ...blocOf(item, values),
+        ...(kind === 'CREDIT_NOTE' ? { motif: motive, suite: settlement } : {}),
         adresse: client.address.split(/,\s*(?=\d{5}\s)/u),
         notes,
         identite: `${firmText('name')}, ${firmText('legalForm')}. ${firmText('rcs')}`,

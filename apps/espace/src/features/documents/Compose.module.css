@@ -104,6 +104,11 @@
   font-size: var(--fs-sm);
   font-weight: 500;
 }
+.price {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
 .segment {
   display: inline-flex;
   gap: var(--sp-0h);

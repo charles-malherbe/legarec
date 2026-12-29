@@ -3,9 +3,13 @@ import {
   composeChannelOf,
   composedChannel,
   composedTemplate,
+  formatCents,
+  formatDate,
   LETTER_TEMPLATES,
   needsFirstLetter,
+  REMINDER_GAP_DAYS,
   skippedText,
+  type ComposeData,
   type ComposedChannel,
   type ComposedTemplate,
   type LetterRecipient,
@@ -34,6 +38,34 @@ export const CHANNEL_CHOICES: Record<ComposedChannel, { icon: IconName; hint: st
   REGISTERED_LETTER: { icon: 'lrar', hint: 'Preuve d’envoi et de réception, ne s’annule plus' },
   LETTER: { icon: 'file', hint: 'Imprimé et posté le jour ouvré suivant' },
   DOWNLOAD: { icon: 'download', hint: 'Rien ne part : le PDF est seulement généré' },
+};
+
+/** The price of a letter, by the last word of MySendingBox (29/12/2026); null for what leaves free of charge. */
+export const priceOf = (channel: ComposedChannel, postage: ComposeData['postage']) =>
+  channel === 'LETTER' || channel === 'REGISTERED_LETTER' ? { paid: postage[channel] } : null;
+/** « à partir de 7.02 € » beside a way of sending that is paid; never an amount made up. */
+export const priceMark = (channel: ComposedChannel, postage: ComposeData['postage']) => {
+  const price = priceOf(channel, postage);
+  if (!price) return null;
+  return price.paid ? `à partir de ${formatCents(price.paid.price, { decimals: 'always' })}` : 'payant';
+};
+/** The same for what is confirmed: how many letters, and of which day the price is. */
+export const priceLine = (channel: ComposedChannel, postage: ComposeData['postage'], count: number) => {
+  const price = priceOf(channel, postage);
+  if (!price) return null;
+  if (!price.paid) return 'Payant, prix MySendingBox non connu';
+  return `À partir de ${formatCents(price.paid.price * count, { decimals: 'always' })}${count > 1 ? ` pour ${count} courriers` : ''} (MySendingBox, prix du ${formatDate(price.paid.on)})`;
+};
+
+/** « 12/11/2026, lettre recommandée »: the last sending to the debtor, by e-mail or by post. */
+const LAST_CHANNELS = { EMAIL: 'e-mail', LETTER: 'courrier simple', REGISTERED_LETTER: 'lettre recommandée' } as const;
+export const lastSendingText = ({ lastSending }: Pick<LetterRecipient, 'lastSending'>) =>
+  lastSending ? `${formatDate(lastSending.on)}, ${LAST_CHANNELS[lastSending.channel]}` : 'Aucun';
+/** A reminder waits a week after the last sending, whatever its channel (29/12/2026); the PDF alone is sent to nobody. */
+export const heldText = (recipient: LetterRecipient, template: ComposedTemplate, channel: ComposedChannel): string | null => {
+  const last = recipient.lastSending;
+  if (!last?.freeOn || !isReminder(template) || channel === 'DOWNLOAD') return null;
+  return `Dernier envoi le ${formatDate(last.on)} (${LAST_CHANNELS[last.channel]}), il y a moins de ${REMINDER_GAP_DAYS} jours : la prochaine relance peut partir le ${formatDate(last.freeOn)}.`;
 };
 
 /**

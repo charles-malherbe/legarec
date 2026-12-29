@@ -27,7 +27,7 @@ let answer: () => Promise<{ status: number; json(): Promise<unknown> }> = () =>
 const letters: FormClient = (url, init) => {
   const fields: Record<string, string> = {};
   let file: Blob | null = null;
-  for (const [name, value] of init.body?.entries() ?? [])
+  for (const [name, value] of init.body instanceof FormData ? init.body.entries() : [])
     if (typeof value === 'string') fields[name] = value;
     else file = value;
   asked.push({ url, headers: init.headers, fields, file });
@@ -361,6 +361,8 @@ describe('Rédaction (question 210)', () => {
     const found = await made({ firstLetter: true });
     worker.letterPages.splice(0);
     expect((await compose('officerA', { caseIds: [found.id], delay: 15 })).status).toBe(200);
+    // One letter at a time per case, whatever its channel.
+    expect((await compose('officerA', { caseIds: [found.id], channel: 'REGISTERED_LETTER' })).body).toEqual({ code: 'REMINDER_PENDING' });
     await worker.run();
     expect(await lines(found.id)).toMatchObject([{ channel: 'LETTER', template: 'FRIENDLY', status: 'SENT', simulated: true, document: true }]);
     expect(await rows('SELECT title FROM documents WHERE case_id = $1', [found.id])).toEqual([{ title: 'Relance amiable (courrier simple)' }]);
@@ -371,10 +373,8 @@ describe('Rédaction (question 210)', () => {
     expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [found.id])).toEqual([
       { detail: 'Courrier · relance amiable' },
     ]);
-    // One letter at a time per case, whatever its channel.
-    expect((await compose('officerA', { caseIds: [found.id], channel: 'REGISTERED_LETTER' })).status).toBe(200);
-    expect((await compose('officerA', { caseIds: [found.id] })).body).toEqual({ code: 'REMINDER_PENDING' });
-    await worker.run();
+    // Then a week before the next one (29/12/2026).
+    expect((await compose('officerA', { caseIds: [found.id], channel: 'REGISTERED_LETTER' })).body).toEqual({ code: 'TOO_SOON' });
   });
 
   it('keeps the PDF alone in the case, sent to nobody', async () => {

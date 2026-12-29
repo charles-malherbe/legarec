@@ -422,6 +422,8 @@ export const caseDetail = caseListItem.extend({
   creditorRequests: z.array(creditorRequestItem),
   /** « Rédiger avec l'IA » in « Demander au créancier » may be asked: the assistant in service and « Demandes au créancier » on. */
   creditorRequestAi: z.boolean(),
+  /** « Résumer la conversation avec l'IA » in « Ajouter une note » (29/12/2026): the assistant in service and « Notes de suivi » on. */
+  noteAi: z.boolean(),
 });
 export type CaseDetail = z.infer<typeof caseDetail>;
 /** No code when none of the keys opens it any more. */
@@ -633,6 +635,8 @@ export const invoiceStateChange = z.object({ state: invoiceState });
 export const caseNote = z.object({
   text: z.string().trim().min(1, { error: 'Écrivez la note.' }).max(5000),
   visibleToCreditor: z.boolean().default(false),
+  /** The summary of the assistant shown for this note (29/12/2026), and whether it was applied: its journal says what became of it. */
+  draft: z.object({ id: z.string().min(1).max(ID_MAX), applied: z.boolean() }).optional(),
 });
 /** The kind of a note in the history, and its title: for the team, then as the creditor reads one written for it. */
 export const CASE_NOTE_KIND = 'CASE_NOTE';

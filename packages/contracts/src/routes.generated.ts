@@ -4280,6 +4280,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/notes/ai-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CaseNoteDraftsController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/notes/ai-draft/{askId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CaseNoteDraftsController_draft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/{id}/creditor-requests": {
         parameters: {
             query?: never;
@@ -8263,7 +8295,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT" | "REPORT_TEMPLATE" | "CREDITOR_REQUEST_DRAFT" | "EMAIL_SUBJECT";
+                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT" | "REPORT_TEMPLATE" | "CREDITOR_REQUEST_DRAFT" | "EMAIL_SUBJECT" | "CASE_NOTE_DRAFT";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -8737,6 +8769,14 @@ export interface operations {
                             settled: boolean;
                             /** Format: date */
                             lastReminder: string | null;
+                            lastSending: {
+                                /** @enum {string} */
+                                channel: "EMAIL" | "LETTER" | "REGISTERED_LETTER";
+                                /** Format: date */
+                                on: string;
+                                /** Format: date */
+                                freeOn: string | null;
+                            } | null;
                             firstLetter: {
                                 reference: string;
                                 /** Format: date */
@@ -8755,6 +8795,18 @@ export interface operations {
                                 siret: string;
                             } | null;
                         }[];
+                        postage: {
+                            LETTER: {
+                                price: number;
+                                /** Format: date */
+                                on: string;
+                            } | null;
+                            REGISTERED_LETTER: {
+                                price: number;
+                                /** Format: date */
+                                on: string;
+                            } | null;
+                        };
                         batch: {
                             creditors: {
                                 id: string;
@@ -8845,6 +8897,14 @@ export interface operations {
                             settled: boolean;
                             /** Format: date */
                             lastReminder: string | null;
+                            lastSending: {
+                                /** @enum {string} */
+                                channel: "EMAIL" | "LETTER" | "REGISTERED_LETTER";
+                                /** Format: date */
+                                on: string;
+                                /** Format: date */
+                                freeOn: string | null;
+                            } | null;
                             firstLetter: {
                                 reference: string;
                                 /** Format: date */
@@ -15011,6 +15071,7 @@ export interface operations {
                             } | null;
                         }[];
                         creditorRequestAi: boolean;
+                        noteAi: boolean;
                     };
                 };
             };
@@ -15349,6 +15410,67 @@ export interface operations {
                         documentId: string | null;
                     };
                 };
+            };
+        };
+    };
+    CaseNoteDraftsController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+            /** @description AI_OFF, CASE_CLOSED, NO_CONVERSATION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CaseNoteDraftsController_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        waiting: boolean;
+                        last: {
+                            /** @enum {string} */
+                            outcome: "SUGGESTED" | "REFUSED_BY_GUARD" | "FAILED" | "OVER_BUDGET";
+                            text: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

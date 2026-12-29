@@ -52,8 +52,8 @@ describe('credit notes', () => {
     // The very credit note that would be issued (27/12/2026): the invoice it corrects, its reason and its follow-up.
     const printed = await documentText();
     expect(printed).toMatch(/FA-2026-0116 du 02\/11\/2026/u);
-    expect(printed).toContain('Motif : Chèque revenu impayé après reversement (dossier LGR-2026-00188).');
-    expect(printed).toContain('Montant ajouté à votre prochain reversement.');
+    expect(printed).toContain('Motif de l’avoir : Chèque revenu impayé après reversement (dossier LGR-2026-00188).');
+    expect(printed).toContain('Le montant de cet avoir est ajouté à votre prochain reversement.');
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Fermer/u }));
     await userEvent.click(screen.getByRole('button', { name: 'Émettre l’avoir' }));
     const dialog = await inDialog();
@@ -218,7 +218,20 @@ describe('credit notes', () => {
     );
     await userEvent.click(await screen.findByRole('radio', { name: /^Avoir\s*Corrige/u }));
     expect(await screen.findByText('Aucune facture à corriger')).toBeVisible();
+    // Its template all the same, with its example values (29/12/2026); nothing to issue from it.
+    expect(await screen.findByTitle('Avoir, modèle avec des valeurs d’exemple')).toHaveAttribute('srcdoc', expect.stringContaining('avoir'));
+    expect(screen.queryByRole('button', { name: 'Émettre l’avoir' })).toBeNull();
     expect(await screen.findByText('Aucun avoir')).toBeVisible();
+  });
+
+  it('shows the template of an invoice or a contract before any client is recorded (29/12/2026)', async () => {
+    const data = (await (await call('ad', '/billing')).json()) as object;
+    server.use(http.get('/api/billing', () => HttpResponse.json({ ...data, clients: [], documents: [], drafts: [] })));
+    openAs('ad', '/facturation');
+    expect(await screen.findByTitle('Facture, modèle avec des valeurs d’exemple')).toBeVisible();
+    expect(screen.getByText('Aucun client à facturer')).toBeVisible();
+    await userEvent.click(screen.getByRole('radio', { name: /^Contrat/u }));
+    expect(await screen.findByTitle('Contrat, modèle avec des valeurs d’exemple')).toBeVisible();
   });
 
   it('is closed to the Claims officer, and open to the Developer with the administrative delegation', async () => {

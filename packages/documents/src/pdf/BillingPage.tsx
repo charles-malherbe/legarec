@@ -17,7 +17,11 @@ export interface BillingBlocks {
   facture: boolean;
   avoir: boolean;
   devis: boolean;
-  /** The due day and the settlement of an invoice, the reason and the follow-up of a credit note. */
+  /** A credit note issued since 30/12/2026, as the cabinet's model: its reason before its lines, its follow-up after its total. */
+  avoir_detaille?: boolean;
+  motif?: string;
+  suite?: string;
+  /** The due day and the settlement of an invoice, the reason and the follow-up of a credit note issued before. */
   notes: readonly string[];
   /** The terms of payment of an invoice, or those of a quote. */
   conditions: string;
@@ -66,11 +70,11 @@ const CSS = `${NUMBERED_PAGES}
   .sign .slot p { margin: 0 0 1mm; }
 `;
 
-/** What the document is, under its kind, as the models of the cabinet (17/12/2026); none for a credit note. */
-const SUBTITLES: Record<BillingFamily, (bloc: BillingBlocks) => string> = {
-  INVOICE: (bloc) => (bloc.avoir ? '' : 'Prestation de services'),
-  QUOTE: () => 'Proposition chiffrée',
-  CONTRACT: () => 'Recouvrement amiable de créances',
+/** What the document is, under its kind, as the models of the cabinet (17/12/2026; a credit note, 29/12/2026). */
+const SUBTITLES: Record<BillingFamily, string> = {
+  INVOICE: 'Prestation de services',
+  QUOTE: 'Proposition chiffrée',
+  CONTRACT: 'Recouvrement amiable de créances',
 };
 
 /**
@@ -86,7 +90,7 @@ function BillingHead({ data, assets }: { data: BillingData; assets: CharteAssets
   const identity = bloc.identite.startsWith(v('cabinet.nom')) ? bloc.identite.slice(v('cabinet.nom').length).replace(/^[\s,]+/u, '') : bloc.identite;
   return (
     <>
-      <DocHead assets={assets} kind={bloc.titre} subtitle={SUBTITLES[data.family](bloc)} />
+      <DocHead assets={assets} kind={bloc.titre} subtitle={bloc.avoir && !bloc.avoir_detaille ? '' : SUBTITLES[data.family]} />
       <table className="meta">
         <tbody>
           <tr>
@@ -100,7 +104,7 @@ function BillingHead({ data, assets }: { data: BillingData; assets: CharteAssets
             </td>
             {v('document.facture_corrigee') && (
               <td>
-                <span className="label">Facture corrigée</span>
+                <span className="label">{bloc.avoir_detaille ? 'Facture d’origine' : 'Facture corrigée'}</span>
                 <span className="value">n° {v('document.facture_corrigee')}</span>
               </td>
             )}
@@ -269,6 +273,12 @@ function BillingMentions({ bloc }: { bloc: BillingBlocks }): ReactElement {
           </div>
         </>
       )}
+      {bloc.suite && (
+        <>
+          <h2>Règlement</h2>
+          <p>{bloc.suite}</p>
+        </>
+      )}
       {bloc.avoir && bloc.notes.length > 0 && (
         <div className="box">
           {bloc.notes.map((note, index) => (
@@ -364,6 +374,12 @@ function Content({ data }: { data: BillingData }): ReactElement {
       {values['document.periode'] && zones.commission && zones.commission.length > 0 && (
         <div className="box">
           <Paragraphs paragraphs={zones.commission} />
+        </div>
+      )}
+      {data.bloc.avoir_detaille && (
+        <div className="box">
+          {data.bloc.motif && <p>{data.bloc.motif}</p>}
+          <p>Nature de l’opération : prestation de services</p>
         </div>
       )}
       <Paragraphs paragraphs={(credit ? zones.introduction_avoir : zones.introduction) ?? []} />

@@ -3,20 +3,22 @@ import { Bouton, Case, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useChange } from '../../app/data';
+import { NoteAssistant, type NoteDraft } from './NoteAssistant';
 
 /**
  * « Ajouter une note » of the history, noted in the audit without its text: kept in the team, or read by the creditor too
  * (21/12/2026), in its space and its monthly report. That one is confirmed: a line of the history is never taken back.
  */
-export function CaseNote({ caseId, creditor, onClose }: { caseId: string; creditor: string; onClose: () => void }) {
+export function CaseNote({ caseId, creditor, ai, onClose }: { caseId: string; creditor: string; ai: boolean; onClose: () => void }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
   const [text, setText] = useState('');
   const [visibleToCreditor, setVisible] = useState(false);
+  const [draft, setDraft] = useState<NoteDraft | null>(null);
   const [error, setError] = useState<string | undefined>();
   const submit = async () => {
-    const parsed = caseNote.safeParse({ text, visibleToCreditor });
+    const parsed = caseNote.safeParse({ text, visibleToCreditor, ...(draft ? { draft } : {}) });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message);
     setError(undefined);
     const save = async () => {
@@ -55,6 +57,7 @@ export function CaseNote({ caseId, creditor, onClose }: { caseId: string; credit
         error={error}
         onChange={setText}
       />
+      <NoteAssistant caseId={caseId} on={ai} text={text} onText={setText} onDraft={setDraft} />
       <Case
         label="Visible aussi du créancier"
         description="Affichée dans son espace et dans son rapport mensuel, avec la date et la référence du dossier, sans votre nom."
