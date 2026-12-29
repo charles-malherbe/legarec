@@ -12,7 +12,7 @@ const GROUPS: { title: string; ids: AccountSectionId[] }[] = [
   { title: 'Moi', ids: ['profil', 'activite'] },
   { title: 'Sécurité', ids: ['securite', 'coffre'] },
   { title: 'Réglages', ids: ['notifications', 'preferences'] },
-  { title: 'Cabinet', ids: ['kit'] },
+  { title: 'Cabinet', ids: ['kit', 'modeles'] },
 ];
 const ICONS: Record<AccountSectionId, IconName> = {
   profil: 'user',
@@ -22,6 +22,7 @@ const ICONS: Record<AccountSectionId, IconName> = {
   notifications: 'bell',
   preferences: 'sliders',
   kit: 'image',
+  modeles: 'file-word',
 };
 /** Under the name of the section, what is found there. */
 const ABOUT: Record<AccountSectionId, string> = {
@@ -32,6 +33,7 @@ const ABOUT: Record<AccountSectionId, string> = {
   notifications: 'Comment vous êtes prévenu, dans Legarec, par e-mail et sur cet ordinateur.',
   preferences: 'Thème, taille du texte et densité des tableaux.',
   kit: 'Logos, couleurs et textes de présentation du cabinet.',
+  modeles: 'Factures, devis, contrats et courriers en fichiers Word, à remplir à la main.',
 };
 const LABELS = Object.fromEntries(ACCOUNT_SECTIONS) as Record<AccountSectionId, string>;
 

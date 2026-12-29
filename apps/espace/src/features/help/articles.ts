@@ -3111,7 +3111,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['mon-compte', 'roles-et-permissions'],
-    updated: '27/12/2026',
+    updated: '29/12/2026',
   },
   {
     slug: 'mon-compte',
@@ -3138,6 +3138,7 @@ export const ARTICLES: Article[] = [
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
               'Coffre : vos [mots de passe, codes et notes importantes](/aide/coffre-personnel), visibles par vous seul.',
               'Kit média : logos, icône des portails et couleurs du cabinet, à télécharger ou à partager. Il était dans Paramètres jusqu’au 24/12/2026.',
+              'Kit modèles : les courriers, factures, contrats, relevés et rapports du cabinet en [fichiers Word](/aide/mon-compte#kit-modeles), à remplir à la main.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
             ],
@@ -3148,7 +3149,21 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dans l’application Windows ou Mac, Mon compte n’a pas d’onglets : une colonne à gauche rappelle qui est connecté, puis range les mêmes sections sous « Moi » (Profil, Activité), « Sécurité » (Sécurité et connexion, Coffre), « Réglages » (Notifications, Préférences) et « Cabinet » (Kit média). Un point orange à côté de « Sécurité et connexion » signale une double authentification à activer. À droite, sous le nom de la section, des boutons mènent à chacune de ses parties (« Mot de passe », « Double authentification », « Sessions actives »…). Ctrl + , ouvre les Préférences.',
+            text: 'Dans l’application Windows ou Mac, Mon compte n’a pas d’onglets : une colonne à gauche rappelle qui est connecté, puis range les mêmes sections sous « Moi » (Profil, Activité), « Sécurité » (Sécurité et connexion, Coffre), « Réglages » (Notifications, Préférences) et « Cabinet » (Kit média, Kit modèles). Un point orange à côté de « Sécurité et connexion » signale une double authentification à activer. À droite, sous le nom de la section, des boutons mènent à chacune de ses parties (« Mot de passe », « Double authentification », « Sessions actives »…). Ctrl + , ouvre les Préférences.',
+          },
+        ],
+      },
+      {
+        id: 'kit-modeles',
+        title: 'Télécharger un modèle Word',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans [Mon compte › Kit modèles](/compte?onglet=kit-modeles), le bouton bleu « Télécharger » donne un fichier modifiable, avec le logo et l’identité du cabinet : courriers au débiteur, factures et contrats, relevés et rapports, compte rendu de réunion et contrat de travail. « Aperçu » montre ce fichier sans le télécharger. Ce qui reste à remplir est entre crochets, sur fond jaune ; la place de la signature est laissée libre. Ces fichiers ne changent pas quand un texte est modifié dans Paramètres › Modèles de documents.',
+          },
+          {
+            kind: 'note',
+            text: 'Un document rempli dans Word n’est ni numéroté, ni enregistré, ni suivi par Legarec, et ses totaux ne se calculent pas. Pour une facture du cabinet, passez par [Facturation](/facturation) ; pour un courrier à un débiteur, par [Rédaction](/documents/rediger).',
           },
         ],
       },

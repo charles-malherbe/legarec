@@ -91,6 +91,15 @@
   --c-bg: var(--marine);
   --c-bd: var(--marine);
 }
+/* A Word file to download (29/12/2026): the blue of Microsoft Word, in both themes. */
+.root[data-variant='word'] {
+  --c-bg: var(--word);
+  --c-bd: var(--word);
+}
+:global(:root[data-contrast='high']) .root[data-variant='word'] {
+  --c-bg: var(--marine);
+  --c-bd: var(--marine);
+}
 .root[data-variant='dark'] {
   --c-bg: var(--surface-dark-2);
   --c-fg: var(--on-dark);
