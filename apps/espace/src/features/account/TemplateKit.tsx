@@ -100,8 +100,8 @@ export function TemplateKit() {
       variant="word"
       size="sm"
       icon="download"
-      label="Télécharger en Word"
-      ariaLabel={`Télécharger en Word : ${item.name}`}
+      label="Télécharger"
+      ariaLabel={`Télécharger : ${item.name}`}
       loading={writing === item.id}
       onPress={() => void take(item)}
     />
