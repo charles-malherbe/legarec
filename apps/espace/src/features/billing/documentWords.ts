@@ -29,6 +29,8 @@ const take = (node: Element | null | undefined) => {
 };
 function party(node: Element | undefined): string[] {
   take(node?.querySelector('h3'));
+  // One line each: those of the models of 29/12/2026 are blocks, without a line break between them.
+  node?.querySelectorAll('div').forEach((line) => line.append('\n'));
   return [...take(node?.querySelector('.name')), ...lines(node)];
 }
 
@@ -50,7 +52,7 @@ export function wordsOf(html: string): DocumentWords {
     after: [],
     signatures: [...body.querySelectorAll('.sign .slot')].map((slot) => [...slot.querySelectorAll('p')].flatMap(lines)),
   };
-  body.querySelectorAll('.doc-head, .meta, .parties, .sign, .totals').forEach((node) => node.remove());
+  body.querySelectorAll('.doc-head, .meta, .parties, .between, .sign, .totals').forEach((node) => node.remove());
   const table = body.querySelector('table.lines');
   let article = 0;
   for (const node of body.querySelectorAll('h2, h3, p, li')) {

@@ -194,7 +194,7 @@ function ModelHead({ data, model, assets }: { data: BillingData; model: { forme:
         ]}
       />
       {contract && (
-        <p>
+        <p className="between">
           <b>Entre les soussignés :</b>
         </p>
       )}
@@ -221,7 +221,7 @@ function ModelHead({ data, model, assets }: { data: BillingData; model: { forme:
           ])}
         </div>
       </div>
-      {contract && <p>Il a été convenu ce qui suit.</p>}
+      {contract && <p className="between">Il a été convenu ce qui suit.</p>}
     </>
   );
 }

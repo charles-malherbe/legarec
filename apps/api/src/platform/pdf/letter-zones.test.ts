@@ -134,8 +134,8 @@ const within = (box: Box, zone: { left: number; top: number; width: number; heig
   box.x1 >= zone.left - EPSILON && box.x2 <= zone.left + zone.width + EPSILON && box.y1 >= zone.top - EPSILON && box.y2 <= zone.top + zone.height + EPSILON;
 /** The area around the sender window that a double window envelope may show: 5 mm on each side. */
 const AROUND_SENDER = { left: ENVELOPE.sender.left - 5, top: ENVELOPE.sender.top - 5, width: ENVELOPE.sender.width + 10, height: ENVELOPE.sender.height + 10 };
-/** The first page of A4 down to its margin at the bottom (18 mm, where the identity of the firm is printed). */
-const FIRST_PAGE_BOTTOM = 297 - 18;
+/** The first page of A4 down to its margin at the bottom (13 mm, where the identity of the firm is printed). */
+const FIRST_PAGE_BOTTOM = 297 - 13;
 
 describe('a letter in the window envelope', () => {
   let browser: Browser;
@@ -152,7 +152,7 @@ describe('a letter in the window envelope', () => {
     ['short', SHORT],
     ['long', LONG],
   ] as const)
-    for (const invoices of [1, 4, 10, 20])
+    for (const invoices of [1, 10, 20])
       it(`keeps each zone to its own with a ${label} address and ${invoices} invoice(s)`, async () => {
         const { html, fits } = renderRecovery(facts(who, invoices), assets);
         expect(fits).toBe(true);

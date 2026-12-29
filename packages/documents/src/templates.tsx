@@ -50,7 +50,7 @@ export interface RecoveryFacts {
   qr?: string;
   access?: { siren: string; code: string } | null;
   signature?: string;
-  /** A letter: the name of its template (« Mise en demeure »), printed by none since the models of 29/12/2026. */
+  /** A letter: its kind in the top right corner (« Mise en demeure »), the name of its template. */
   title?: string;
   /** A letter: the plan it proposes, or what a settled case has received (19/12/2026). */
   plan?: LetterPlan;
@@ -89,6 +89,7 @@ export function renderRecovery(
           ...(facts.qr ? { qr: facts.qr } : {}),
           ...(facts.access ? { access: facts.access } : {}),
           ...(facts.signature ? { signature: facts.signature } : {}),
+          ...(facts.title ? { kind: facts.title } : {}),
           ...(facts.plan ? { plan: facts.plan } : {}),
           ...(facts.settlement ? { settlement: facts.settlement } : {}),
         }}
