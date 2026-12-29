@@ -983,16 +983,17 @@ describe('the reminder leaves by the provider', () => {
     expect(await compose(made, { channel: 'REGISTERED_LETTER' })).toMatchObject({ status: 409, body: { code: 'TOO_SOON' } });
     // The PDF alone is sent to nobody.
     expect((await compose(made, { channel: 'DOWNLOAD' })).status).toBe(200);
-    // Eight days after the last one, the next may leave.
+    // More than a week after the last one, the next may leave. The clock of these tests is a working day of this week: a
+    // fortnight is more than a week before it, whatever today is.
     const older = await placed(await eligible(test.s.officerA));
     const [earlier] = await rows<{ id: string }>(
       `INSERT INTO sendings (case_id, creditor_id, channel, template, level, contact_id, created_by, created_at)
-       SELECT c.id, c.creditor_id, 'EMAIL', 'FRIENDLY', 1, (SELECT id FROM case_contacts WHERE case_id = c.id AND is_primary), $2, now() - interval '8 days'
+       SELECT c.id, c.creditor_id, 'EMAIL', 'FRIENDLY', 1, (SELECT id FROM case_contacts WHERE case_id = c.id AND is_primary), $2, now() - interval '15 days'
        FROM cases c WHERE c.id = $1 RETURNING id`,
       [older.id, test.s.officerA],
     );
     await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [earlier!.id]);
-    await rows("UPDATE sendings SET status = 'SENT', sent_at = now() - interval '8 days' WHERE id = $1", [earlier!.id]);
+    await rows("UPDATE sendings SET status = 'SENT', sent_at = now() - interval '15 days' WHERE id = $1", [earlier!.id]);
     expect((await compose(older)).status).toBe(200);
     await worker.run();
     asked.splice(0);
