@@ -155,7 +155,9 @@ describe('the other documents at the charte of the cabinet', () => {
       },
     });
     atCharte(html);
-    expect(html).toContain('<section class="certificate"><h2>Certificat de signature</h2>');
+    // Its own page, under the head of every document (29/12/2026).
+    expect(html).toMatch(/<section class="certificate"><header class="doc-head"><img class="logo" [^>]+><h1 class="kind">Certificat de signature<small>/u);
+    expect(text(html)).toContain('Certificat de signature Échéancier signé en ligne Dossier LGR-2026-00001 Signé le 05/12/2026 à 10:12 Signataire Jean Rivaud');
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     // The other means of payment, its values still missing, is left out.
     expect(text(html)).not.toContain('Par virement à l’ordre');

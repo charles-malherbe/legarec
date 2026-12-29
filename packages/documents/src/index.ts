@@ -7,7 +7,7 @@ export { Receipt, type ReceiptData } from './pdf/Receipt';
 export { Report, type ReportData, type ReportPart } from './pdf/Report';
 export { Rib, type RibData } from './pdf/Rib';
 export { Statement, type RemittanceData, type StatementData } from './pdf/Statement';
-export { firmIdentity, type FirmLine } from './pdf/parts';
+export { DocHead, firmIdentity, PdfPage, type FirmLine } from './pdf/parts';
 export { BillingPage, type BillingBlocks, type BillingData, type BillingFamily, type BillingLine } from './pdf/BillingPage';
 export {
   addressFits,

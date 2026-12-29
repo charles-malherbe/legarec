@@ -1,6 +1,7 @@
 import { TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
-import { ENVELOPE, renderRecovery, type RecoveryFacts } from '@legarec/documents';
+import { DocHead, ENVELOPE, PdfPage, renderPage, renderRecovery, type RecoveryFacts } from '@legarec/documents';
 import { chromium, type Browser } from 'playwright';
+import { createElement } from 'react';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { qrCodeSvg, transferQrSvg } from '../../letters/transferQr';
 import { PDF_TEMPLATES_DIR } from '../../modules/templates/engine';
@@ -260,6 +261,18 @@ describe('a letter in the window envelope', () => {
       expect(top('Service recouvrement')).toBeLessThan(top('Rappel légal'));
       expect(await pagesOf(html)).toBe(1);
     });
+
+  it('keeps the logo of a document at its place, whatever its title (29/12/2026)', async () => {
+    for (const kind of ['RIB', 'Échéancier de paiement', 'Convention de recouvrement amiable']) {
+      const head = createElement(DocHead, { assets, kind, subtitle: 'Recouvrement amiable' });
+      const boxes = await measure(browser, renderPage(createElement(PdfPage, { title: kind, assets, css: '', children: head })));
+      const logo = boxes.find((box) => box.what.startsWith('<img'))!;
+      expect(
+        [logo.x1, logo.y1, logo.x2].map((value) => Math.round(value * 10) / 10),
+        kind,
+      ).toEqual([0, 0, 50]);
+    }
+  });
 
   it('refuses an address that would not hold in the window even at 7.5 pt', () => {
     const tooLong = { ...LONG, name: `${LONG.name} ${LONG.name} ${LONG.name} ${LONG.name}`, contact: `${LONG.contact} ${LONG.contact}` };
