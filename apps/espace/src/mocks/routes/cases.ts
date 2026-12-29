@@ -326,9 +326,13 @@ export const resetCases = () => {
 };
 /** « Demandes » (07/12/2026): the requests of each case, as the API keeps them; the creditor answers in its own space. */
 /** The assistant of the demonstration: a test switches it off. */
-export const assistant = { creditorRequests: true };
+export const assistant = { creditorRequests: true, notes: true };
 /** The cases whose number was searched by SIRET (22/12/2026). */
 const contactSearches = new Set<string>();
+/** The summary of the demonstration for a note (29/12/2026). */
+const NOTE_SUMMARY =
+  'Le débiteur reconnaît la créance et demande un paiement en plusieurs fois. Le cabinet lui a proposé un échéancier, à signer dans son espace. À relancer sans réponse de sa part.';
+const noteDrafts = new Map<string, string>();
 const requestDrafts = new Map<string, { caseId: string; text: string }>();
 const REQUEST_DRAFTS = {
   MISSING_ATTACHMENT:
@@ -869,6 +873,7 @@ export const restoreCheckedEmail = (caseId: string, contactId: string, session: 
 const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoices: CaseInvoice[] }, session: Session): CaseDetail => ({
   ...toItem(item, session),
   creditorRequestAi: assistant.creditorRequests,
+  noteAi: assistant.notes,
   path: pathOf(item, session),
   creditorRef: body.externalReference || '—',
   disputeHeld: item.status === 'DISPUTE',
@@ -1371,6 +1376,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     creditorContact: creditorFacts.contactOf(item.creditorId),
     creditorRequests: requestsOf(item.id),
     creditorRequestAi: assistant.creditorRequests,
+    noteAi: assistant.notes,
   };
 }
 
@@ -1855,6 +1861,27 @@ export const caseHandlers = [
       log(item.id, session, visibleToCreditor ? CASE_NOTE_TITLES.creditor : CASE_NOTE_TITLES.team, text);
       return done();
     }),
+  ),
+  // « Résumer la conversation avec l'IA » (29/12/2026): nothing leaves, a summary of the demonstration at once.
+  http.post(
+    '/api/cases/:id/notes/ai-draft',
+    acting((item) => {
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (!assistant.notes) return HttpResponse.json({ code: 'AI_OFF' }, { status: 409 });
+      const id = crypto.randomUUID();
+      noteDrafts.set(id, item.id);
+      return HttpResponse.json({ id });
+    }),
+  ),
+  http.get(
+    '/api/cases/:id/notes/ai-draft/:askId',
+    acting((item, _session, { params }) =>
+      noteDrafts.get(String(params.askId)) === item.id
+        ? HttpResponse.json({ waiting: false, last: { outcome: 'SUGGESTED', text: NOTE_SUMMARY } } satisfies ReturnType<
+            (typeof creditorRequestSuggestion)['parse']
+          >)
+        : HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 }),
+    ),
   ),
   http.put(
     '/api/cases/:id/invoices/:invoiceId/state',

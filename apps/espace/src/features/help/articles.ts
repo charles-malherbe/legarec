@@ -868,6 +868,7 @@ export const ARTICLES: Article[] = [
               'Contacts (22/12/2026) : l’interlocuteur principal et l’adresse postale, puis les adresses e-mail et les téléphones du débiteur, avec leur état, « Appeler » ou « Écrire », et « Modifier » pour vérifier un contact, le marquer invalide ou en faire celui par défaut. Quand le dossier ne dit pas à qui est une adresse, l’écran affiche le nom qu’elle laisse deviner (« p.nom@… ») : il est supposé, vérifiez-le avant de vous y fier. « Ajouter un contact » en saisit un. « Contacts proposés » montre ce que l’entreprise publie d’après Société Contacts, le premier e-mail et le premier téléphone étant « Suggéré par défaut » ; rien n’entre dans le dossier sans « Ajouter ». Cette lecture demande une clé dans Secrets et clés, ne concerne que les sociétés et se refait au plus une fois par mois. À l’ouverture de l’onglet, une recherche des e-mails et des téléphones part aussi seule avec le SIRET du débiteur : elle prend quelques minutes, compte dans votre abonnement Société Contacts et se fait au plus une fois par mois et par SIRET. Legarec la suit jusqu’au bout, même si elle dure plusieurs heures : vous pouvez quitter la page. Si elle n’aboutit pas, l’écran dit pourquoi (clé refusée, abonnement, quota atteint, service indisponible, réponse trop longue) et « Relancer la recherche » en lance une autre, comptée elle aussi.',
               'Documents : les catégories, puis la liste, et sous elle la zone pour déposer des fichiers.',
               '« Ajouter une note », dans l’historique : par défaut, la note reste dans l’équipe. Avec « Visible aussi du créancier », et après confirmation, le créancier la lit dans le détail du dossier de son espace (« Note du cabinet ») et dans son rapport mensuel, sans votre nom ; le code d’accès du débiteur y est masqué. Une note ne se modifie ni ne se retire.',
+              '« Résumer la conversation avec l’IA », sous la note, lit les derniers échanges du dossier (e-mails, SMS, messages de l’espace paiement, résultats et notes d’appel) et propose un texte de suivi. « Appliquer » le place dans « Note », où vous le relisez et le corrigez ; « Annuler » remet le vôtre. Rien n’entre dans l’historique sans « Ajouter la note ». Les noms et coordonnées connus et le code d’accès sont masqués avant l’envoi à l’IA ; les commentaires internes ne partent jamais. La fonction « Notes de suivi » s’active dans [Paramètres › Assistant IA](/parametres/ia).',
               'Score : pour une entreprise ou un entrepreneur individuel, le score BODACC en jauge, ce qui le fait et les annonces publiées ([détail](/aide/statuts-dossier#score-bodacc)).',
             ],
           },
@@ -1012,7 +1013,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '28/12/2026',
+    updated: '29/12/2026',
   },
   // Créanciers
   {

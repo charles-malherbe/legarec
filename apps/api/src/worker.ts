@@ -19,6 +19,7 @@ import { emailAiJobs, sweepIncomingEmails } from './ai/email.jobs';
 import { importColumnsJobs } from './ai/import-columns.jobs';
 import { reportCommentJobs } from './ai/report-comment.jobs';
 import { creditorRequestAiJobs } from './ai/creditor-request.jobs';
+import { caseNoteAiJobs } from './ai/case-note.jobs';
 import { emailSubjectAiJobs } from './ai/email-subject.jobs';
 import { reportTemplateJobs } from './ai/report-template.jobs';
 import { creditorReportJobs } from './ai/creditor-report.jobs';
@@ -409,6 +410,7 @@ const handlers: JobHandlers = {
     ...reportCommentJobs(ai, vault),
     ...creditorRequestAiJobs(ai, vault),
     ...emailSubjectAiJobs(ai, vault),
+    ...caseNoteAiJobs(ai, vault),
     ...reportTemplateJobs(ai, vault),
     ...creditorReportJobs(ai, vault),
   },

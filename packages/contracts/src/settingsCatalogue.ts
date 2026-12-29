@@ -335,6 +335,13 @@ const firmCatalogue = (): SettingGroup[] => [
                 'Message proposé dans « Demander au créancier » à partir de votre note et du dossier (montants, numéros de facture), sans nom ni coordonnée, à relire avant l’envoi',
                 false,
               ),
+              // 29/12/2026: off until the firm chooses it; the last messages and notes of calls, masked, leave.
+              sw(
+                'ia13',
+                'Notes de suivi',
+                'Résumé des derniers échanges avec le débiteur (e-mails, SMS, espace paiement, notes d’appel) proposé dans « Ajouter une note », sans nom ni coordonnée, à relire avant d’enregistrer',
+                false,
+              ),
               // Not in the mockup (06/12/2026): only the names of the columns and the shape of their values leave.
               sw(
                 'ia7',
