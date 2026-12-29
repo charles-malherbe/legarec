@@ -72,6 +72,10 @@ const facts = (who: typeof SHORT, invoices: number): RecoveryFacts => ({
   title: 'Mise en demeure',
 });
 
+/** A blank image of 300 × 100 pixels. */
+const PNG_3_BY_1 =
+  'iVBORw0KGgoAAAANSUhEUgAAASwAAABkCAAAAAAZalIcAAAAnUlEQVR42u3QMQEAAAwCIPuX1gr79kAEUs6iQJYsWbJkyVIgS5YsWbJkKZAlS5YsWbIUyJIlS5YsWQpkyZIlS5YsBbJkyZIlS5YCWbJkyZIlS4EsWbJkyZKlQJYsWbJkyVIgS5YsWbJkKZAlS5YsWbIUyJIlS5YsWQpkyZIlS5YsBbJkyZIlS5YCWbJkyZIlS4EsWbJkyZKlQJasbwMtw8Gd7V+EwwAAAABJRU5ErkJggg==';
+
 interface Box {
   what: string;
   inWindow: boolean;
@@ -242,6 +246,18 @@ describe('a letter in the window envelope', () => {
       expect(html).toContain('Détail des règlements reçus');
       // Neither an account, a QR code, a claim nor the legal reminder of a collection.
       for (const said of ['Par virement', 'FR76', 'aria-label="QR code', 'Détail de la créance', 'L111-8']) expect(html, said).not.toContain(said);
+      expect(await pagesOf(html)).toBe(1);
+    });
+
+  // The image of the signature as the firm puts it, wide enough to take its whole height (29/12/2026).
+  const signature = `data:image/png;base64,${PNG_3_BY_1}`;
+  for (const id of ['amiable', 'ferme', 'demeure'])
+    it(`signs « ${id} » after the payment and before the legal reminder, 10 invoices on one page`, async () => {
+      const { html } = renderRecovery({ ...facts(SHORT, 10), zones: zonesOf(id), signature }, assets);
+      const boxes = await measure(browser, html);
+      const top = (said: string) => boxes.find((box) => box.what.startsWith(said))!.y1;
+      expect(top('Pour le cabinet')).toBeGreaterThan(top('Par chèque'));
+      expect(top('Service recouvrement')).toBeLessThan(top('Rappel légal'));
       expect(await pagesOf(html)).toBe(1);
     });
 

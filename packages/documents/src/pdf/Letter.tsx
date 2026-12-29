@@ -166,8 +166,9 @@ function Law(): ReactElement {
  * coordonnée une seule fois). Virement et chèque seulement. BIC et banque seulement s'ils sont saisis dans Paramètres › Cabinet.
  * Le QR code de virement (07/12/2026) : compte dédié, montant demandé, référence du dossier, jamais le code d'accès. Le code
  * d'accès seulement pour un établissement connu du registre (question 112) : la copie gardée au dossier n'en a jamais (118).
+ * La signature vient après le paiement et avant le rappel légal, comme dans les modèles du cabinet (29/12/2026).
  */
-function RecoveryMentions({ data, dense }: { data: LetterData; dense: boolean }): ReactElement {
+function RecoveryMentions({ data, dense, sign }: { data: LetterData; dense: boolean; sign: ReactElement }): ReactElement {
   const v = (code: string) => data.values[code] ?? '';
   return (
     <div className="mentions">
@@ -224,6 +225,7 @@ function RecoveryMentions({ data, dense }: { data: LetterData; dense: boolean })
         )}
       </table>
       <Payment data={data} />
+      {sign}
       <Law />
     </div>
   );
@@ -385,36 +387,32 @@ function Settlement({ settlement }: { settlement: LetterSettlement }): ReactElem
 const OPENING = 2;
 
 /**
- * The words of the firm between the header and the mentions. A dense letter (17/12/2026, as the compact layout of the
- * models) puts the signature beside the last paragraph, the closing formula, instead of under it.
+ * The words of the firm between the header and the foot of the letter. The signature closes every letter (29/12/2026): after
+ * the claim and its payment, after the plan, beside how to accept it, after the payments of a certificate; only the legal
+ * reminder comes under it.
  */
 function Body({ data, dense }: { data: LetterData; dense: boolean }): ReactElement {
   const { plan, settlement } = data;
   const sign = <Signature firm={data.values['cabinet.nom'] ?? ''} image={data.signature} />;
   const tables = plan ? <Installments data={data} plan={plan} /> : settlement ? <Settlement settlement={settlement} /> : null;
   const opening = tables ? data.paragraphs.slice(0, OPENING) : [];
-  const rest = data.paragraphs.slice(opening.length);
-  const beside = dense && rest.length > 1;
   return (
     <>
       <Paragraphs paragraphs={opening} />
       {tables}
-      <Paragraphs paragraphs={beside ? rest.slice(0, -1) : rest} />
-      {beside ? (
-        <div className="closing">
-          <Paragraphs paragraphs={rest.slice(-1)} />
-          {sign}
-        </div>
-      ) : (
-        sign
-      )}
+      <Paragraphs paragraphs={data.paragraphs.slice(opening.length)} />
       {plan ? (
         <div className="mentions">
-          <Acceptance data={data} plan={plan} />
+          <div className="closing">
+            <Acceptance data={data} plan={plan} />
+            {sign}
+          </div>
           <Law />
         </div>
-      ) : settlement ? null : (
-        <RecoveryMentions data={data} dense={dense} />
+      ) : settlement ? (
+        sign
+      ) : (
+        <RecoveryMentions data={data} dense={dense} sign={sign} />
       )}
     </>
   );
@@ -596,18 +594,13 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   .subject { margin: 0; font-weight: 700; font-size: 12.5pt; line-height: 1.25; color: var(--navy); text-align: left; break-after: avoid; }
   .subject span { font-weight: 500; color: var(--slate); }
   .subject::after { content: ''; display: block; width: 9mm; height: 0.8mm; margin: 2.6mm 0 4mm; border-radius: 0.4mm; background: var(--gold); }
-  /* A dense letter: the signature beside the closing formula. */
-  .closing { display: flex; gap: 6mm; align-items: flex-start; margin-bottom: 2mm; break-inside: avoid; }
-  .closing > p { flex: 1; margin: 0; }
-  .closing .signature { flex: none; width: 82mm; margin: 0; }
-  .closing .signature .who { margin-top: 2.4mm; }
-  /* The mentions, opened by the signature: the claim, the payment, the law. */
-  .signature { margin: 1mm 0 3mm 92mm; break-inside: avoid; }
-  .signature p { margin: 0; text-align: left; }
+  /* The signature closes the letter: only the legal reminder comes under it. */
+  .signature { margin: ${text.dense ? '0 0 1.2mm' : '1mm 0 3mm'} 92mm; break-inside: avoid; }
+  .signature p { margin: 0; text-align: left;${text.dense ? ' line-height: 1.25;' : ''} }
   .signature .for { font-size: 8.6pt; color: var(--slate); }
   .signature .who { margin-top: 5mm; font-weight: 700; font-size: 11pt; color: var(--navy); }
   /* The image of the signature of the Directeur signataire (question 308), when the firm put one: then the service under it. */
-  .signature .signed { display: block; max-width: 45mm; max-height: 12mm; margin-top: 0.8mm; }
+  .signature .signed { display: block; max-width: 45mm; max-height: ${text.size < 8.5 ? 8 : text.dense ? 10 : 12}mm; margin-top: ${text.dense ? 0.4 : 0.8}mm; }
   .signature .signed + .who { margin-top: 0.4mm; }
   .mentions { font-size: 0.9em; line-height: 1.45; }
   .mentions .claim caption { font-size: 9pt; }
@@ -636,7 +629,10 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   .claim-sums { font-size: 0.86em; color: var(--muted); text-align: left; }
   .section { margin: 2mm 0 1mm; font-size: 9.5pt; }
   .section::after { display: none; }
-  .acceptance { display: flex; gap: 4mm; align-items: flex-start; margin: 1.6mm 0; padding-top: 2mm; border-top: 0.26mm dashed var(--slate); break-inside: avoid; }
+  /* A plan is signed beside how to accept it, so that it keeps on one page. */
+  .closing { display: flex; gap: 6mm; align-items: flex-start; margin: 1.6mm 0; padding-top: 2mm; border-top: 0.26mm dashed var(--slate); break-inside: avoid; }
+  .closing .signature { flex: none; width: 50mm; margin: 0; }
+  .acceptance { display: flex; flex: 1; gap: 4mm; align-items: flex-start; }
   .acceptance > div:last-child { flex: 1; }
   .acceptance .heading { margin-bottom: 1mm; font-weight: 700; color: var(--navy); }
   .acceptance p { margin: 0; text-align: left; }
@@ -646,13 +642,15 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   .mentions .frame { font-size: 7.4pt; text-align: justify; }
   /* A dense letter: tighter spaces, so that a claim of up to 10 invoices keeps on one page. */
   ${text.dense ? 'p { margin-bottom: 1.3mm; } .payment { margin: 1.6mm 0; } .payment p { margin-bottom: 0.6mm; } .mentions .claim caption { margin-bottom: 1mm; } .subject::after { margin: 2mm 0 3mm; } .mentions .frame { font-size: 6.8pt; padding: 2mm 3.2mm; } .mentions .claim .sums td { padding-top: 1mm; font-weight: 500; } .mentions .claim .sums .num { margin-left: 1.6mm; font-weight: 700; color: var(--navy); }' : ''}
+  /* The smallest text: the legal reminder closer to the edge of its frame, for the signature above it. */
+  ${text.size < 8.5 ? '.subject::after { margin: 1.6mm 0 2.4mm; } .mentions .frame { padding: 1.2mm 3.2mm; line-height: 1.35; } .signature .who { font-size: 10pt; }' : ''}
 `;
 
 /**
  * A letter of Paramètres › Modèles as it leaves (formerly `letter.hbs` and the blocks `letter/*.hbs`, 15/12/2026), at the
  * charte of the models of the cabinet (17/12/2026): the first page at the places of the window envelope, the subject, the
- * words of the firm, the signature, then the mentions. The style is written here, never taken from data; the reference of
- * the case printed in it keeps letters, digits and dashes only.
+ * words of the firm, then the mentions, signed between the payment and the law. The style is written here, never taken from
+ * data; the reference of the case printed in it keeps letters, digits and dashes only.
  */
 export function Letter({ data, assets }: { data: LetterData; assets: CharteAssets }): ReactElement {
   const reference = data.reference.replace(/[^\w-]/gu, '');

@@ -132,7 +132,9 @@ describe('the charte of the documents (models of the cabinet, 06/12/2026)', () =
     const letter = renderRecovery(facts(), assets).html;
     expect(email).not.toContain('Service recouvrement');
     expect(letter).toContain('Service recouvrement');
-    expect(letter.indexOf('Service recouvrement')).toBeLessThan(letter.indexOf('Détail de la créance'));
+    // Signed after the claim and its payment, before the legal reminder (29/12/2026).
+    expect(letter.indexOf('Service recouvrement')).toBeGreaterThan(letter.indexOf('Par chèque'));
+    expect(letter.indexOf('Service recouvrement')).toBeLessThan(letter.indexOf('Rappel légal'));
     // Without an image, the logo alone; with that of the Directeur signataire (question 308), under « Pour le cabinet … ».
     expect(letter).not.toContain('<img class="signed"');
     const image = 'data:image/png;base64,iVBORw0KGgo=';
