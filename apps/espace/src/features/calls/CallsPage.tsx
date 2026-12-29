@@ -65,7 +65,7 @@ export function CallsPage() {
     );
   };
   const panel = choosing && <CampaignPanel current={data?.campaignId ?? null} onChoose={choose} onClose={() => setChoosing(false)} />;
-  const change = { label: 'Changer de campagne', expanded: choosing, onPress: () => setChoosing(!choosing) };
+  const change = { label: 'Changer de campagne', icon: 'transfer' as const, expanded: choosing, onPress: () => setChoosing(!choosing) };
   if (isPending)
     return (
       <>
@@ -415,8 +415,8 @@ function Workspace({
         actions={[
           campaignAction,
           data.pbxUrl
-            ? { label: 'Ouvrir 3CX', onPress: () => openExternal(data.pbxUrl!) }
-            : { label: 'Ouvrir 3CX', disabled: true, title: 'Adresse du standard à saisir dans Paramètres techniques › Secrets et clés' },
+            ? { label: 'Ouvrir 3CX', icon: 'external', onPress: () => openExternal(data.pbxUrl!) }
+            : { label: 'Ouvrir 3CX', icon: 'external', disabled: true, title: 'Adresse du standard à saisir dans Paramètres techniques › Secrets et clés' },
         ]}
       />
       {sections}

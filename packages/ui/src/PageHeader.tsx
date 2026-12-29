@@ -1,7 +1,6 @@
-import { use, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Bouton, type BoutonProps } from './Bouton';
-import { AffichageCompact } from './compact';
 import { useEcranApplication } from './EcranApplication';
 import { Indicateur, type IndicateurProps } from './Indicateur';
 import { LigneChiffres } from './LigneChiffres';
@@ -37,20 +36,24 @@ export interface PageHeaderProps {
  */
 export function useStatistiques() {
   const [shown, setShown] = useState(false);
-  // In the desktop application, its icon alone wherever it stands (request of the user, 28/12/2026): the name stays for
-  // screen readers, in the tooltip and with « Icônes avec libellé ».
-  const compact = use(AffichageCompact);
+  // Its icon alone wherever it stands (requests of the user, 28 and 29/12/2026): the name stays for screen readers, in the
+  // tooltip and with « Icônes avec libellé ».
   const action: PageAction = {
     label: 'Statistiques',
     icon: 'chart',
     small: true,
-    iconOnly: compact || undefined,
+    iconOnly: true,
     expanded: shown,
     onPress: () => setShown(!shown),
   };
   return { shown, action };
 }
 
+/**
+ * What the buttons at the top of a page show (request of the user, 29/12/2026). The main one: its words, always. Those met
+ * on every page (figures, export, import, refresh): `iconOnly`, their icon alone. Any other: its words with an icon, which
+ * is left alone on a phone. The name of each stays for screen readers, in its tooltip and with « Icônes avec libellé ».
+ */
 /**
  * The head of a page, the same everywhere (24/12/2026): the title and, at the right end of its line, the buttons; under
  * them, on the whole width, the subtitle and the state of a service. On a phone, one under the other.
@@ -72,9 +75,16 @@ export function PageHeader({ title, description, stats = [], actions = [], statu
     <div className={css.actions}>
       {all.map(({ primary, items, small, ...action }) =>
         items ? (
-          <MenuActions key={action.label} label={action.label} items={items} loading={action.loading} />
+          <MenuActions key={action.label} label={action.label} icon={action.iconOnly ? action.icon : undefined} items={items} loading={action.loading} />
         ) : (
-          <Bouton key={action.label} {...action} iconOnly={action.iconOnly ?? (small && !!screen?.bar)} variant={primary ? 'primary' : 'secondary'} />
+          <Bouton
+            key={action.label}
+            {...action}
+            iconOnly={action.iconOnly ?? (small && !!screen?.bar)}
+            phoneIcon={!primary}
+            labelled
+            variant={primary ? 'primary' : 'secondary'}
+          />
         ),
       )}
     </div>

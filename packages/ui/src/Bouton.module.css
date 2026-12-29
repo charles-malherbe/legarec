@@ -114,6 +114,15 @@
   padding: 0;
   min-width: var(--b-h);
 }
+/* What it opened is still open (« Statistiques »): an icon alone has no word to say it. */
+.root[data-icon-only][aria-expanded='true'] {
+  --c-bg: var(--surface-3);
+}
+/* « Icônes avec libellé »: the button makes room for its label. */
+:global(:root[data-icon-labels='true']) .root[data-icon-only]:has([data-icon-label]) {
+  width: auto;
+  padding: 0 var(--b-px);
+}
 .spinner {
   box-sizing: border-box;
   width: 14px;
@@ -197,6 +206,19 @@
 @media (max-width: 767px) {
   .kbd {
     display: none;
+  }
+  /* At the top of a page, the label leaves its place to the others and stays for screen readers. */
+  :global(:root:not([data-icon-labels='true'])) .root[data-phone-icon] {
+    padding-inline: 0;
+    min-width: var(--target);
+  }
+  :global(:root:not([data-icon-labels='true'])) .root[data-phone-icon] > .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .root:not([data-icon-only]):not([data-variant='link']) {
     flex-wrap: wrap;

@@ -71,7 +71,7 @@ export function TransactionalEmailPage() {
         <PageHeader
           title="E-mail transactionnel"
           description="Message envoyé automatiquement"
-          actions={[{ label: 'Retour aux e-mails transactionnels', href: LIST }]}
+          actions={[{ label: 'Retour aux e-mails transactionnels', icon: 'arrow-left', href: LIST }]}
         />
         <div className={layout.card}>
           {error instanceof ApiError && error.status === 404 ? (
@@ -185,7 +185,7 @@ function Email({ item }: { item: TransactionalEmailDetail }) {
         description={`E-mail transactionnel · ${TRANSACTIONAL_EMAIL_GROUP_LABELS[item.group]} · ${item.to}`}
         status={status}
         actions={[
-          { label: 'Retour aux e-mails transactionnels', href: LIST },
+          { label: 'Retour aux e-mails transactionnels', icon: 'arrow-left', href: LIST },
           ...(item.editable ? [{ label: 'Télécharger le modèle', primary: true, onPress: download }] : []),
         ]}
       />

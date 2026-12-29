@@ -148,6 +148,8 @@ export function PlansPage() {
         actions={[
           {
             label: 'Exporter',
+            icon: 'download',
+            iconOnly: true,
             loading: exporting,
             onPress: () => void exportFile(`/payment-plans/export?${new URLSearchParams(chosen)}`, { query }),
           },

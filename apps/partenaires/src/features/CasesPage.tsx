@@ -147,6 +147,7 @@ export function CasesPage() {
         actions={[
           {
             label: 'Exporter (CSV)',
+            icon: 'download',
             disabled: items.length === 0,
             onPress: () => saveFile(new Blob(['\uFEFF', toCsv(items)], { type: 'text/csv;charset=utf-8' }), 'dossiers.csv'),
           },

@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -105,10 +106,28 @@ describe('« Statistiques » (27/12/2026)', () => {
       expect(button.querySelector('span:not([data-icon-label])')).toBeNull();
     }
   });
-  it('keeps its word in a browser', () => {
-    render(<PageHeader title="Débiteurs" description="248 débiteurs" stats={stats} />);
-    expect(screen.getByRole('button', { name: 'Statistiques' })).toHaveTextContent('Statistiques');
-    expect(screen.getByRole('button', { name: 'Statistiques' })).not.toHaveAttribute('data-icon-only');
+  it('shows words or an icon alone at the top of a page of the web application (29/12/2026)', () => {
+    render(
+      <MemoryRouter>
+        <PageHeader
+          title="Débiteurs"
+          description="248 débiteurs"
+          stats={stats}
+          actions={[
+            { label: 'Exporter', icon: 'download', iconOnly: true, items: [{ label: 'Fichier CSV' }] },
+            { label: 'Changer de campagne', icon: 'transfer' },
+            { label: 'Nouveau', primary: true },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    // The buttons met on every page: an icon, whose name stays for screen readers and in the tooltip.
+    expect(screen.getByRole('button', { name: 'Statistiques' })).toHaveAttribute('data-icon-only');
+    expect(screen.getByRole('button', { name: 'Exporter' })).toHaveAttribute('title', 'Exporter');
+    expect(screen.getByRole('button', { name: 'Exporter' }).querySelector('span:not([data-icon-label])')).toBeNull();
+    // The others keep their words; on a phone the main one alone does.
+    expect(screen.getByRole('button', { name: 'Changer de campagne' })).toHaveAttribute('data-phone-icon');
+    expect(screen.getByRole('button', { name: 'Nouveau' })).not.toHaveAttribute('data-phone-icon');
   });
 
   it('has no such button on a page without figures', () => {

@@ -344,10 +344,11 @@ h3.strong {
     column-gap: var(--sp-3);
   }
   .recordActions {
+    justify-content: flex-start;
     margin-top: var(--sp-4);
   }
   /* They fill their line, as on the other pages (23/12/2026). */
-  .recordActions > *,
+  .recordActions > :not([data-icon-only], [data-phone-icon]),
   .recordActions > span > * {
     flex: 1 1 auto;
   }

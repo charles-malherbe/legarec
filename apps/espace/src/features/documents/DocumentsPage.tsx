@@ -210,7 +210,9 @@ export function DocumentsPage() {
           : []),
         {
           label: 'Importer',
-          ...(compact && { icon: 'upload' as const, small: true, expanded: importOpen }),
+          icon: 'upload',
+          iconOnly: true,
+          ...(compact && { expanded: importOpen }),
           onPress: () => (compact ? setImporting(importOpen ? 'away' : 'open') : document.querySelector<HTMLElement>('#import-documents button')?.click()),
         },
         { label: 'Nouveau', primary: true, kbd: 'N', href: '/documents/rediger', soon: soonAt('/documents/rediger') },

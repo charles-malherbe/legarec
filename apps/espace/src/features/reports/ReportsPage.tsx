@@ -190,6 +190,8 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
       actions={[
         {
           label: 'Exporter',
+          icon: 'download',
+          iconOnly: true,
           loading: exporting,
           onPress: () => void exportFile(`/reports/export?creditor=${scope.id}&period=${period}${withTemplate}`),
         },

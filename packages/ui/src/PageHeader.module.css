@@ -91,9 +91,10 @@
     flex-basis: 100%;
   }
   .actions {
+    justify-content: flex-start;
     margin-top: var(--sp-4);
   }
-  .actions > :is(a, button) {
+  .actions > :is(a, button):not([data-icon-only], [data-phone-icon], [aria-label]) {
     flex: 1 1 auto;
   }
 }

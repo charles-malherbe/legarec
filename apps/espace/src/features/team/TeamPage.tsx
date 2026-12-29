@@ -120,7 +120,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
       description={span ?? ''}
       sections={sections}
       actions={[
-        { label: 'Exporter', loading: exporting, onPress: () => void exportFile(`/team/export?period=${period}`) },
+        { label: 'Exporter', icon: 'download', iconOnly: true, loading: exporting, onPress: () => void exportFile(`/team/export?period=${period}`) },
         { label: 'Objectifs de l’équipe', primary: true, kbd: 'N', href: '/parametres/regles' },
       ]}
       figures={{

@@ -107,9 +107,11 @@ export function CasesPage() {
         stats={portfolioFigures(s)}
         actions={[
           // The Director imports a file for a creditor (30/11/2026).
-          ...(directs(user.role) ? [{ label: 'Importer', href: '/debiteurs/import' }] : []),
+          ...(directs(user.role) ? [{ label: 'Importer', icon: 'upload' as const, iconOnly: true, href: '/debiteurs/import' }] : []),
           {
             label: 'Exporter',
+            icon: 'download',
+            iconOnly: true,
             loading: exporting,
             // One button for the two files of the same list (22/12/2026).
             items: [
