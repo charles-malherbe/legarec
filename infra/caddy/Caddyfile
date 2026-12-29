@@ -143,7 +143,7 @@ www.legarec.fr {
 	import security
 	import access_log
 	header {
-		Content-Security-Policy "default-src 'none'; script-src 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo=' 'sha256-OCbS4VeRBZieiZT3xwapPu8Sfy9QDAJBZSog/iVpOIE='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https://api.legarec.fr; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo=' 'sha256-OCbS4VeRBZieiZT3xwapPu8Sfy9QDAJBZSog/iVpOIE='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https://api.legarec.fr; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		X-Frame-Options "DENY"
@@ -171,8 +171,15 @@ www.legarec.fr {
 	header @typefaces Cache-Control "public, max-age=2592000"
 	@missing not file {path} {path}/index.html
 	header @missing Cache-Control "no-store"
-	header @missing Content-Type "text/plain; charset=utf-8"
-	respond @missing "Page introuvable. Le site du cabinet est à l’adresse https://www.legarec.fr" 404
+	# One address for each page: the home and the guides without the name of their file (29/12/2026, search engines).
+	@named path_regexp named ^(/|/.*/)index\.html$
+	redir @named {re.named.1} 301
+	handle @missing {
+		rewrite * /404.html
+		file_server {
+			status 404
+		}
+	}
 	file_server
 }
 
@@ -190,15 +197,23 @@ legarec.fr {
 }
 
 espace.legarec.fr {
+	# The space of the team is for nobody else: out of the search engines (29/12/2026).
+	header >X-Robots-Tag "noindex"
 	import portal espace strict-origin-when-cross-origin "https://data.geopf.fr https://geo.api.gouv.fr https://recherche-entreprises.api.gouv.fr https://data-api.ecb.europa.eu https://calendrier.api.gouv.fr" "blob:"
 }
 
 partenaires.legarec.fr {
+	# Only the sign-in page may be found by a search engine (29/12/2026).
+	@inside not path /
+	header @inside >X-Robots-Tag "noindex"
 	import portal partenaires strict-origin-when-cross-origin "https://api.legarec.fr https://calendrier.api.gouv.fr" "'none'"
 }
 
 # The path may carry the link of a letter or of a text message: it never leaves with a click.
 paiement.legarec.fr {
+	# Only the front page may be found by a search engine, never the link of a letter (29/12/2026).
+	@inside not path /
+	header @inside >X-Robots-Tag "noindex"
 	import portal paiement no-referrer "https://api.legarec.fr https://calendrier.api.gouv.fr" "'none'"
 }
 

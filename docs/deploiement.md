@@ -79,6 +79,12 @@ Servi par Caddy, depuis la copie d'`apps/site` gardée dans son image : une nouv
 
 - [ ] `https://legarec.fr` mène à `https://www.legarec.fr`. Retour en arrière : remettre les anciennes adresses A et AAAA.
 
+**Référencement** (29/12/2026), à faire une fois avec le compte Google du cabinet :
+
+- [ ] [Google Search Console](https://search.google.com/search-console) : ajouter la propriété « Domaine » `legarec.fr`, créer chez OVH l'enregistrement TXT donné par Google **sans toucher aux TXT existants** (SPF, DKIM), puis envoyer `https://www.legarec.fr/sitemap.xml` et demander l'indexation de l'accueil et des quatre guides.
+- [ ] [Fiche d'établissement Google](https://business.google.com) : même nom, adresse et téléphone que le site, vrais horaires, lien vers `https://www.legarec.fr`.
+- [ ] [Bing Webmaster Tools](https://www.bing.com/webmasters) : importer le site depuis Search Console.
+
 Après un changement des scripts de la page, `scripts/site.test.ts` donne leurs nouvelles empreintes, à recopier dans `infra/caddy/Caddyfile` : sans elles, le navigateur les bloque.
 
 ### OVHcloud Object Storage (région Paris `eu-west-par`)
