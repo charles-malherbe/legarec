@@ -38,24 +38,8 @@ export const manifest = (name: string, short: string) =>
  * screen and /site.webmanifest. The apps do not copy public/ (simulations only), so the files are emitted here under fixed names.
  */
 export function siteIcons(name: string, short = 'Legarec'): Plugin {
-  const files = (): Record<string, string | Uint8Array> => ({
-    ...Object.fromEntries(ICONS.map((file) => [file, readFileSync(new URL(file, MARQUE))])),
-    'site.webmanifest': manifest(name, short),
-  });
   return {
-    name: 'legarec-site-icons',
-    configureServer(server) {
-      server.middlewares.use((request, response, next) => {
-        const path = (request.url ?? '').split('?')[0] ?? '';
-        const file = files()[path.slice(1)];
-        if (file === undefined) return next();
-        response.setHeader('content-type', TYPES[path.split('.').pop() ?? ''] ?? 'application/octet-stream');
-        response.end(file);
-      });
-    },
-    generateBundle() {
-      for (const [fileName, source] of Object.entries(files())) this.emitFile({ type: 'asset', fileName, source });
-    },
+    ...atTheRoot('legarec-site-icons', () => ({ ...iconFiles(ICONS), 'site.webmanifest': manifest(name, short) })),
     // The links of the kit. No SVG: browsers would prefer it. The ICO is the emblem of the logo on night blue (19/12/2026,
     // `scripts/icones-embleme.mjs`), drawn for 16, 32 and 48 px (`FAVICON_SIZES`).
     transformIndexHtml: () => [
@@ -68,5 +52,29 @@ export function siteIcons(name: string, short = 'Legarec'): Plugin {
       { tag: 'link', attrs: { rel: 'manifest', href: `/site.webmanifest${VERSION}` }, injectTo: 'head' },
       { tag: 'meta', attrs: { name: 'theme-color', content: NAVY }, injectTo: 'head' },
     ],
+  };
+}
+
+/** The adaptive icon alone, for the desktop application: the media kit shows it from the root, as each portal serves it. */
+export const mediaKitIcon = (): Plugin => atTheRoot('legarec-media-kit-icon', () => iconFiles(['icon-maskable-512.png']));
+
+const iconFiles = (names: readonly (typeof ICONS)[number][]) => Object.fromEntries(names.map((file) => [file, readFileSync(new URL(file, MARQUE))]));
+
+/** Files under fixed names at the root: served in development, emitted in the build. */
+function atTheRoot(name: string, files: () => Record<string, string | Uint8Array>): Plugin {
+  return {
+    name,
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const path = (request.url ?? '').split('?')[0] ?? '';
+        const file = files()[path.slice(1)];
+        if (file === undefined) return next();
+        response.setHeader('content-type', TYPES[path.split('.').pop() ?? ''] ?? 'application/octet-stream');
+        response.end(file);
+      });
+    },
+    generateBundle() {
+      for (const [fileName, source] of Object.entries(files())) this.emitFile({ type: 'asset', fileName, source });
+    },
   };
 }
