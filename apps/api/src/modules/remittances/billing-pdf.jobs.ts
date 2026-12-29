@@ -8,7 +8,7 @@ import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import type { Storage } from '../../platform/storage/storage';
 import { SettingValues } from '../settings/values';
 import { TemplateEngine } from '../templates/engine';
-import { billingFields, familyOf, lineView, printedZones, vatRate, type PinnedTemplate, type PrintedLine } from './billing-fields';
+import { billingFields, familyOf, lineView, onModels, printedZones, SAMPLE_ID, vatRate, type PinnedTemplate, type PrintedLine } from './billing-fields';
 import { frozenBillingPdf } from './billing-freeze';
 import { commercialFileName, commercialView, readCommercialPrint, type CommercialPrint } from './commercial-pdf';
 
@@ -73,8 +73,6 @@ const SETTLEMENTS = {
 } as const;
 /** A credit note issued from this day follows the cabinet's model of 29/12/2026; one issued before reprints as it left. */
 const DETAILED_CREDIT_SINCE = '2026-12-30';
-/** The example of Paramètres › Modèles, dated in the past: always the layout of the day. A credit note being typed has its own day. */
-export const SAMPLE_ID = 'exemple';
 
 /**
  * What an invoice or a credit note prints, before `billingFields` names it as the templates do: a credit note prints the firm
@@ -134,6 +132,7 @@ export function billingView(print: BillingPrint, current: Firm) {
       label: credit ? 'Total de l’avoir TTC' : 'Net à payer TTC',
     },
     notes,
+    onModels: onModels(print),
     detailed,
     motive: detailed && print.reason ? `Motif de l’avoir : ${print.reason}` : '',
     settlement: detailed && print.followUp ? SETTLEMENTS[print.followUp](print.corrected?.number ?? '') : '',
