@@ -3009,6 +3009,30 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'codes-2fa',
+        title: 'Garder les codes de double authentification d’un site',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Sur le site concerné, activez la double authentification et choisissez « Application d’authentification ».',
+              'À côté du QR code, le site propose une clé en lettres et chiffres (« Impossible de scanner ? », « Saisir la clé »). Copiez-la.',
+              'Dans le coffre, ajoutez ou modifiez l’élément « Site ou logiciel », puis collez-la dans « Clé de double authentification (2FA) ». Une adresse qui commence par otpauth:// convient aussi.',
+              'Recopiez sur le site le code qui s’affiche dessous, puis cliquez sur « Enregistrer ».',
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              'Ensuite, « Code 2FA » dans la liste copie le code du moment ; « Voir » l’affiche avec le temps qui lui reste. Il change le plus souvent toutes les 30 secondes.',
+              'Un code refusé vient souvent d’une horloge décalée : vérifiez l’heure de l’ordinateur.',
+              'N’y mettez pas la double authentification de Legarec : il faut déjà être connecté pour ouvrir le coffre. Gardez aussi les codes de secours du site hors du coffre.',
+              'Dans l’application Android, ouvrez l’élément puis touchez « Voir le mot de passe et le code 2FA ». Les applications installées affichent ces codes à partir de leur prochaine version.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'retrouver',
         title: 'Retrouver un élément',
         blocks: [
@@ -3017,7 +3041,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans la liste, « Identifiant » et « Mot de passe » (ou « Numéro » et « Code ») copient la valeur sans l’afficher. Les onglets trient par sorte, et la recherche regarde le nom, l’adresse et l’identifiant, jamais le texte des notes.',
               '« Voir » ouvre l’élément sous sa ligne : « Afficher » montre le mot de passe, masqué de nouveau après 30 secondes. Il se referme seul au bout de 5 minutes. « Modifier » et « Supprimer » s’y trouvent.',
-              'Si votre dernière preuve d’identité date de plus de 10 minutes, Legarec redemande votre mot de passe ou votre double authentification avant d’ouvrir un élément ou de copier son mot de passe.',
+              'Si votre dernière preuve d’identité date de plus de 10 minutes, Legarec redemande votre mot de passe ou votre double authentification avant d’ouvrir un élément ou de copier son mot de passe ou son code 2FA.',
               'Un mot de passe copié reste dans le presse-papiers de l’ordinateur : sur un poste partagé, copiez ensuite un autre texte.',
               'Dans l’application Android : Menu › Mon compte › Coffre, touchez l’élément, puis « Voir le mot de passe ». Il se masque aussi dès que vous changez d’application.',
             ],
@@ -3032,7 +3056,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Vous seul : aucun collègue, Directeur ou Développeur compris, ne voit votre coffre dans Legarec. Il ne se partage pas.',
-              'Tout y est chiffré : nom, adresse, identifiant, mot de passe et note. Le journal d’audit note qu’un élément a été ajouté, ouvert, modifié ou supprimé, jamais lequel.',
+              'Tout y est chiffré : nom, adresse, identifiant, mot de passe, clé de double authentification et note. Le journal d’audit note qu’un élément a été ajouté, ouvert, modifié ou supprimé, jamais lequel.',
               'Le coffre est effacé quand votre compte est supprimé. Personne ne pourra le récupérer : transmettez avant votre départ les accès utiles au cabinet.',
               'Il contient 300 éléments au plus. N’y rangez pas les informations d’un débiteur : leur place est dans son dossier.',
             ],
@@ -3041,7 +3065,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification'],
-    updated: '26/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'double-authentification',

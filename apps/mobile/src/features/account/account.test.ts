@@ -44,6 +44,7 @@ describe('vault', () => {
     name: 'Impôts',
     site: 'https://www.impots.gouv.fr/accueil',
     login: 'cabinet',
+    twoFactor: false,
     updatedOn: '2026-12-24T09:00:00.000Z',
   };
   it('finds an entry by its name, its address or its login, without the accents', () => {
@@ -67,6 +68,12 @@ describe('vault', () => {
       note: 'Un texte',
     });
     expect(Object.keys(checkedEntry({ ...EMPTY, kind: 'NOTE', name: 'Alarme' }).errors ?? {})).toEqual(['note']);
+  });
+  it('keeps the key of the codes for a site only, and refuses the code itself', () => {
+    const site = { ...EMPTY, name: 'Greffe', password: 'secret', totp: 'gezd gnbv gy3t qojq' };
+    expect(checkedEntry(site).body).toMatchObject({ totp: 'gezd gnbv gy3t qojq' });
+    expect(checkedEntry({ ...site, kind: 'CODE' }).body).toMatchObject({ totp: '' });
+    expect(Object.keys(checkedEntry({ ...site, totp: '123 456' }).errors ?? {})).toEqual(['totp']);
   });
   it('asks once more for a password whose answer was lost, and only then', async () => {
     const lost = vi.fn().mockRejectedValueOnce(new ApiError(409, null)).mockResolvedValue('secret');

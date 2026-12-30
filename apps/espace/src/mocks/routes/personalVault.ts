@@ -1,4 +1,4 @@
-import { VAULT_ENTRIES_MAX, vaultEntryBody, type Session, type VaultEntryBody, type VaultKind } from '@legarec/contracts';
+import { readTotp, totpText, VAULT_ENTRIES_MAX, vaultEntryBody, type Session, type VaultEntryBody, type VaultKind } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
 import { done, guarded, notFound } from '../http';
@@ -26,6 +26,7 @@ const seed = (): Kept[] => [
     login: '7788990011',
     password: 'exemple-fictif-2',
     note: 'Compte du cabinet, facturé au trimestre.',
+    totp: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
     updatedOn: '2026-12-03T09:00:00.000Z',
   },
   {
@@ -61,6 +62,11 @@ const own = (session: Session) => {
 const find = (session: Session, { params }: Info) => own(session).find((item) => item.id === params.id);
 const invalid = (fields: string[]) => HttpResponse.json({ code: 'INVALID', fields }, { status: 422 });
 const read = async (request: Request) => vaultEntryBody.safeParse(await request.json());
+/** Kept as the API does: the key alone, for a site only. */
+const sealed = (item: Kept) => {
+  const key = item.kind === 'LOGIN' ? readTotp(item.totp ?? '') : null;
+  return Object.assign(item, { totp: key ? totpText(key) : '' });
+};
 
 export const personalVaultHandlers = [
   http.get(
@@ -68,7 +74,7 @@ export const personalVaultHandlers = [
     guarded(staff, (_info, session) =>
       HttpResponse.json({
         items: own(session)
-          .map(({ id, kind, name, site, login, updatedOn }) => ({ id, kind, name, site, login, updatedOn }))
+          .map(({ id, kind, name, site, login, totp, updatedOn }) => ({ id, kind, name, site, login, twoFactor: !!totp, updatedOn }))
           .sort((one, other) => one.name.localeCompare(other.name, 'fr')),
       }),
     ),
@@ -79,7 +85,7 @@ export const personalVaultHandlers = [
       const parsed = await read(request);
       if (!parsed.success) return invalid(parsed.error.issues.map((issue) => String(issue.path[0])));
       if (own(session).length >= VAULT_ENTRIES_MAX) return HttpResponse.json({ code: 'VAULT_FULL' }, { status: 409 });
-      own(session).push({ kind: 'LOGIN', ...parsed.data, id: `v${next++}`, updatedOn: new Date().toISOString() });
+      own(session).push(sealed({ kind: 'LOGIN', ...parsed.data, id: `v${next++}`, updatedOn: new Date().toISOString() }));
       audit(session, 'Élément ajouté à son coffre personnel');
       return done();
     }),
@@ -91,7 +97,7 @@ export const personalVaultHandlers = [
       if (!parsed.success) return invalid(parsed.error.issues.map((issue) => String(issue.path[0])));
       const item = find(session, info);
       if (!item) return notFound();
-      Object.assign(item, parsed.data, { updatedOn: new Date().toISOString() });
+      sealed(Object.assign(item, parsed.data, { updatedOn: new Date().toISOString() }));
       audit(session, 'Élément modifié dans son coffre personnel');
       return done();
     }),
@@ -102,7 +108,7 @@ export const personalVaultHandlers = [
       const item = find(session, info);
       if (!item) return notFound();
       audit(session, 'Élément ouvert dans son coffre personnel');
-      return HttpResponse.json({ password: item.password, note: item.note });
+      return HttpResponse.json({ password: item.password, note: item.note, totp: item.totp ?? '' });
     }),
   ),
   http.delete(

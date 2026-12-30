@@ -133,6 +133,36 @@ describe('Mon compte › Coffre', () => {
     expect(await navigator.clipboard.readText()).toBe('code-fictif-3');
   });
 
+  it('gives the code of the moment for a site that asks one, from the list or in the open line', async () => {
+    const user = userEvent.setup();
+    const { container } = await open();
+    expect(screen.queryByRole('button', { name: 'Copier : Code 2FA de Annonces légales' })).toBeNull();
+    await user.click(await screen.findByRole('button', { name: 'Copier : Code 2FA de Registre des sociétés' }));
+    expect(await screen.findByText('Code copié.')).toBeVisible();
+    expect(await navigator.clipboard.readText()).toMatch(/^\d{6}$/u);
+    await see('Registre des sociétés');
+    await waitFor(() => expect((screen.getByLabelText('Code de double authentification') as HTMLInputElement).value).toMatch(/^\d{3} \d{3}$/u));
+    expect(container.innerHTML).not.toContain('GEZD');
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('takes the key a site gives, shows the code to copy there, and refuses the code itself', async () => {
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: 'Ajouter au coffre' }));
+    await userEvent.type(screen.getByLabelText(/^Nom/), 'Greffe');
+    await userEvent.type(screen.getByLabelText(/^Mot de passe/), 'exemple-fictif-9');
+    const key = screen.getByLabelText(/^Clé de double authentification/);
+    await userEvent.type(key, '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(screen.getByText(/Cette clé n’est pas valide/)).toBeVisible();
+    expect(screen.queryByLabelText('Code à recopier sur le site')).toBeNull();
+    await userEvent.clear(key);
+    await userEvent.type(key, 'gezd gnbv gy3t qojq');
+    await waitFor(() => expect((screen.getByLabelText('Code à recopier sur le site') as HTMLInputElement).value).toMatch(/^\d{3} \d{3}$/u));
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByRole('button', { name: 'Copier : Code 2FA de Greffe' })).toBeVisible();
+  });
+
   it('opens the line when the browser refuses the copy', async () => {
     const user = userEvent.setup();
     await open();

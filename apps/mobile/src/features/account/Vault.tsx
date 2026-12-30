@@ -21,6 +21,7 @@ import { useInFront } from '../../lib/useInFront';
 import { Sheet, useConfirm, useToast } from '../../ui/feedback';
 import { Button, Card, Chips, css, Empty, Failure, Field, Icon, Loading, Notice, Problem, Row, SearchField, Txt } from '../../ui/kit';
 import { notProved } from './password';
+import { TotpCode } from './TotpCode';
 import { checkedEntry, EMPTY, foundIn, GONE, HIDDEN_AFTER_MS, hostOf, opened, vaultFailure, type Typed } from './entries';
 
 const LIST = '/account/vault';
@@ -142,7 +143,9 @@ function Access({ entry, onClose, onEdit }: { entry: VaultEntry; onClose: () => 
       title: `Supprimer « ${entry.name} » du coffre ?`,
       body:
         entry.kind === 'LOGIN'
-          ? 'L’identifiant, le mot de passe et la note sont effacés définitivement. Votre compte sur le site ne change pas.'
+          ? entry.twoFactor
+            ? 'L’identifiant, le mot de passe, la clé de double authentification et la note sont effacés définitivement. Le site continuera à demander un code : désactivez-y d’abord la double authentification, ou gardez la clé ailleurs.'
+            : 'L’identifiant, le mot de passe et la note sont effacés définitivement. Votre compte sur le site ne change pas.'
           : 'Tout ce que contient cet élément est effacé définitivement.',
       confirmLabel: 'Supprimer',
       onConfirm: async () => {
@@ -202,13 +205,16 @@ function Access({ entry, onClose, onEdit }: { entry: VaultEntry; onClose: () => 
         ) : (
           <Button
             icon="key"
-            label={entry.kind === 'NOTE' ? 'Voir la note' : code ? 'Voir le code' : 'Voir le mot de passe'}
+            label={
+              entry.kind === 'NOTE' ? 'Voir la note' : code ? 'Voir le code' : entry.twoFactor ? 'Voir le mot de passe et le code 2FA' : 'Voir le mot de passe'
+            }
             busy={busy === 'see'}
             disabled={busy !== null}
             onPress={() => void reveal('see', setSecret)}
           />
         )}
       </View>
+      {!!secret?.totp && <TotpCode typed={secret.totp} label="Code de double authentification" onCopy={(now) => void copy(now, 'Code copié.', true)} />}
       {!!secret?.note && (
         <View style={css.field}>
           <Txt kind="label" color="text-2">
@@ -321,7 +327,34 @@ function AccessForm({ id, initial, onClose }: { id: string | null; initial: Type
           />
         </>
       )}
-      {kind === 'LOGIN' && <Button look="secondary" icon="refresh" label="Générer un mot de passe" onPress={() => set('password')(generatePassword())} />}
+      {kind === 'LOGIN' && (
+        <>
+          <Button look="secondary" icon="refresh" label="Générer un mot de passe" onPress={() => set('password')(generatePassword())} />
+          <Field
+            label="Clé de double authentification, 2FA (facultatif)"
+            help="Sur le site, ajoutez une application d’authentification, puis collez ici la clé affichée à côté du QR code."
+            secret
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="off"
+            importantForAutofill="no"
+            value={value.totp ?? ''}
+            error={errors.totp}
+            onChangeText={set('totp')}
+          />
+          {/* Asked by the site before it turns its double authentication on. */}
+          <TotpCode
+            typed={value.totp ?? ''}
+            label="Code à recopier sur le site"
+            onCopy={(now) =>
+              void setStringAsync(now, { android: { isSensitive: true } }).then(
+                () => toast({ message: 'Code copié.' }),
+                () => setRefusal('Copie impossible : recopiez le code à la main.'),
+              )
+            }
+          />
+        </>
+      )}
       <Field label={kind === 'NOTE' ? 'Note' : 'Note (facultatif)'} multiline value={value.note} error={errors.note} onChangeText={set('note')} />
     </Sheet>
   );

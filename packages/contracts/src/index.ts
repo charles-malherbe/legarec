@@ -38,6 +38,7 @@ export * from './maintenance';
 export * from './serviceSettings';
 export * from './account';
 export * from './personalVault';
+export * from './totp';
 export * from './activity';
 export * from './portal';
 export * from './debtor';

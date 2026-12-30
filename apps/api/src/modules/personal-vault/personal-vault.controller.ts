@@ -1,4 +1,13 @@
-import { REQUEST_BODIES, VAULT_ENTRIES_MAX, vaultEntries, vaultSecret, type VaultEntryBody, type VaultSecretValue } from '@legarec/contracts';
+import {
+  readTotp,
+  REQUEST_BODIES,
+  totpText,
+  VAULT_ENTRIES_MAX,
+  vaultEntries,
+  vaultSecret,
+  type VaultEntryBody,
+  type VaultSecretValue,
+} from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
@@ -17,7 +26,7 @@ import { Vault } from '../vault/vault';
 const bodies = REQUEST_BODIES.staff;
 const TABLE = 'personal_vault_entries';
 /** The lines written before the kinds (26/12/2026) name none: they are sign-ins. */
-type Details = Pick<VaultEntryBody, 'name' | 'site' | 'login' | 'kind'>;
+type Details = Pick<VaultEntryBody, 'name' | 'site' | 'login' | 'kind'> & { twoFactor?: boolean };
 const me = () => (currentActor() as StaffActor).userId;
 const french = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
 
@@ -41,8 +50,8 @@ export class PersonalVaultController {
   async list(): Promise<z.infer<typeof vaultEntries>> {
     const found = await this.database.tx.$queryRaw<{ id: string; details_cipher: Uint8Array; updated_at: Date }[]>`SELECT * FROM app.my_vault()`;
     const items = found.map(({ id, details_cipher: cipher, updated_at: updatedAt }) => {
-      const { kind = 'LOGIN', name, site, login } = this.details(id, cipher);
-      return { id, kind, name, site, login, updatedOn: updatedAt.toISOString() };
+      const { kind = 'LOGIN', name, site, login, twoFactor = false } = this.details(id, cipher);
+      return { id, kind, name, site, login, twoFactor, updatedOn: updatedAt.toISOString() };
     });
     return { items: items.sort((one, other) => french.compare(one.name, other.name)) };
   }
@@ -64,9 +73,11 @@ export class PersonalVaultController {
   @ApiNoContentResponse()
   async change(@Param('id') id: string, @Body({ schema: bodies['PUT /account/vault/:id'] }) body: VaultEntryBody): Promise<void> {
     const kind = body.kind ?? (await this.kindOf(id));
+    // An application installed before the codes sends none: what is kept stays.
+    const totp = body.totp ?? (await this.secretOf(id))?.totp;
     const { count } = await this.database.tx.personalVaultEntry.updateMany({
       where: { id, userId: me() },
-      data: { ...this.seal(id, { ...body, kind }), updatedAt: new Date() },
+      data: { ...this.seal(id, { ...body, kind, totp }), updatedAt: new Date() },
     });
     if (!count) throw notFound();
     await this.log('VAULT_ENTRY_CHANGED', id);
@@ -78,10 +89,10 @@ export class PersonalVaultController {
   @HttpCode(200)
   @ApiOkResponse({ standardSchema: vaultSecret })
   async reveal(@Param('id') id: string): Promise<VaultSecretValue> {
-    const [found] = await this.database.tx.$queryRaw<{ cipher: Uint8Array | null }[]>`SELECT app.my_vault_secret(${id}::uuid) AS cipher`;
-    if (!found?.cipher) throw notFound();
+    const secret = await this.secretOf(id);
+    if (!secret) throw notFound();
     await this.log('VAULT_ENTRY_REVEALED', id);
-    return JSON.parse(this.vault.openFor({ table: TABLE, id, column: 'secret_cipher' }, found.cipher)) as VaultSecretValue;
+    return secret;
   }
 
   @Delete(':id')
@@ -99,13 +110,21 @@ export class PersonalVaultController {
     return found && this.details(id, found.cipher).kind;
   }
 
+  private async secretOf(id: string): Promise<VaultSecretValue | null> {
+    const [found] = await this.database.tx.$queryRaw<{ cipher: Uint8Array | null }[]>`SELECT app.my_vault_secret(${id}::uuid) AS cipher`;
+    if (!found?.cipher) return null;
+    // The lines written before the codes (30/12/2026) hold none.
+    return { totp: '', ...(JSON.parse(this.vault.openFor({ table: TABLE, id, column: 'secret_cipher' }, found.cipher)) as Omit<VaultSecretValue, 'totp'>) };
+  }
+
   private details(id: string, cipher: Uint8Array) {
     return JSON.parse(this.vault.openFor({ table: TABLE, id, column: 'details_cipher' }, cipher)) as Details;
   }
 
-  private seal(id: string, { kind = 'LOGIN', name, site, login, password, note }: VaultEntryBody) {
-    const details: Details = { kind, name, site, login };
-    const secret: VaultSecretValue = { password, note };
+  private seal(id: string, { kind = 'LOGIN', name, site, login, password, note, totp: typed = '' }: VaultEntryBody) {
+    const key = kind === 'LOGIN' ? readTotp(typed) : null;
+    const details: Details = { kind, name, site, login, twoFactor: key !== null };
+    const secret: VaultSecretValue = { password, note, totp: key ? totpText(key) : '' };
     return {
       detailsCipher: new Uint8Array(this.vault.sealFor({ table: TABLE, id, column: 'details_cipher' }, JSON.stringify(details))),
       secretCipher: new Uint8Array(this.vault.sealFor({ table: TABLE, id, column: 'secret_cipher' }, JSON.stringify(secret))),
