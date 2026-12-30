@@ -14,3 +14,8 @@
     align-items: start;
   }
 }
+/* « Afficher », above the history: as wide as its longest choice, never glued to the first action. */
+.filter {
+  max-width: 320px;
+  margin-bottom: var(--sp-4);
+}

@@ -240,19 +240,21 @@ function CaseView({ data }: { data: CaseDetail }) {
               <Carte title="Historique des actions" actionLabel={data.canAct && !noting ? 'Ajouter une note' : undefined} onAction={() => setNoting(true)}>
                 {noting && <CaseNote caseId={data.id} creditor={creditorName} ai={data.noteAi} onClose={() => setNoting(false)} />}
                 {tab === 'history' && topics.length > 1 && (
-                  <Champ
-                    label="Afficher"
-                    type="select"
-                    value={chosen}
-                    options={[
-                      { value: 'ALL', label: `Toutes les actions (${data.history.length})` },
-                      ...topics.map((item) => ({ value: item.value, label: `${HISTORY_TOPICS[item.value]} (${item.count})` })),
-                    ]}
-                    onChange={(next) => {
-                      setTopic(topics.find((item) => item.value === next)?.value ?? 'ALL');
-                      setHistoryPage(1);
-                    }}
-                  />
+                  <div className={css.filter}>
+                    <Champ
+                      label="Afficher"
+                      type="select"
+                      value={chosen}
+                      options={[
+                        { value: 'ALL', label: `Toutes les actions (${data.history.length})` },
+                        ...topics.map((item) => ({ value: item.value, label: `${HISTORY_TOPICS[item.value]} (${item.count})` })),
+                      ]}
+                      onChange={(next) => {
+                        setTopic(topics.find((item) => item.value === next)?.value ?? 'ALL');
+                        setHistoryPage(1);
+                      }}
+                    />
+                  </div>
                 )}
                 <Chronologie
                   items={(tab === 'overview'
