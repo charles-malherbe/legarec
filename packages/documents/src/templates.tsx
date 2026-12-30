@@ -45,9 +45,8 @@ export interface RecoveryFacts {
   mode: string;
   address: readonly string[];
   invoices: readonly ClaimInvoice[];
-  /** A letter: the reference printed on each page after the first, the QR code, the access code, the signature. */
+  /** A letter: the reference printed on each page after the first, the access code, the signature. */
   reference?: string;
-  qr?: string;
   access?: { siren: string; code: string } | null;
   space?: LetterSpace;
   signature?: string;
@@ -87,7 +86,6 @@ export function renderRecovery(
         data={{
           ...data,
           reference: facts.reference ?? '',
-          ...(facts.qr ? { qr: facts.qr } : {}),
           ...(facts.access ? { access: facts.access } : {}),
           ...(facts.space ? { space: facts.space } : {}),
           ...(facts.signature ? { signature: facts.signature } : {}),

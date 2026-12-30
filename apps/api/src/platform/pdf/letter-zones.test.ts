@@ -2,7 +2,7 @@ import { TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { ENVELOPE, renderRecovery, type RecoveryFacts } from '@legarec/documents';
 import { chromium, type Browser } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { qrCodeSvg, transferQrSvg } from '../../letters/transferQr';
+import { qrCodeSvg } from '../../letters/qrCode';
 import { PDF_TEMPLATES_DIR } from '../../modules/templates/engine';
 import { charteAssets } from './charte';
 import { PdfRenderer } from './pdf';
@@ -53,8 +53,8 @@ const LONG = {
 /** The formal notice of the catalogue, with the words of the cabinet's model (17/12/2026). */
 const demeure = TEMPLATE_CATALOGUE.find((item) => item.id === 'demeure')!;
 const zones = Object.fromEntries(demeure.zones.map((zone) => [zone.name, zone.text]));
-/** The transfer QR code of the letter, as it leaves when the BIC of the dedicated account is typed (07/12/2026). */
-const qr = await transferQrSvg({ holder: 'LEGAREC', iban: 'FR7630006000011234567890189', bic: 'AGRIFRPP', cents: 4_972_840, reference: 'LGR-2026-04812' });
+/** The only QR code of the letter: the personal link of the case (30/12/2026). */
+const qr = await qrCodeSvg('https://paiement.legarec.fr/k7m2x9q4tbcd');
 const facts = (who: typeof SHORT, invoices: number): RecoveryFacts => ({
   kind: 'LETTER',
   zones,
@@ -68,7 +68,8 @@ const facts = (who: typeof SHORT, invoices: number): RecoveryFacts => ({
     montant: '4 820.00 €',
   })),
   reference: 'LGR-2026-04812',
-  qr,
+  space: { qr, identifier: 'SIREN 552 100 554', filled: true },
+  access: { siren: '552 100 554', code: 'KXPM' },
   title: 'Mise en demeure',
 });
 
@@ -208,7 +209,8 @@ describe('a letter in the window envelope', () => {
           zones: zonesOf('echeancier'),
           mode: 'Courrier simple',
           title: 'Proposition d’échéancier',
-          plan: { total: '49 728.40 €', installments, qr: signQr },
+          plan: { total: '49 728.40 €', installments },
+          space: { qr: signQr, identifier: 'SIREN 552 100 554', filled: true },
         },
         assets,
       );

@@ -1,4 +1,4 @@
-import { PAYMENT_METHOD_LABELS, contactHours, smsIdentifier, formatCents, reminderAmount, sirenGroups, type Zones } from '@legarec/contracts';
+import { PAYMENT_METHOD_LABELS, contactHours, smsIdentifier, formatCents, reminderAmount, sirenGroups, type Zones, sirenText } from '@legarec/contracts';
 import { ACCESS_CODE_FIELD, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import type { ClaimInvoice, LetterPlan, LetterSettlement } from '@legarec/documents';
 import { randomUUID } from 'node:crypto';
@@ -7,7 +7,7 @@ import { sameEstablishment, type CompanyRegister } from '../../letters/companies
 import { signatureImage } from '../../letters/layout';
 import type { MySendingBoxClient, PostalAddress } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
-import { qrCodeSvg, transferQrSvg } from '../../letters/transferQr';
+import { qrCodeSvg } from '../../letters/qrCode';
 import { Audit } from '../../platform/audit/audit';
 import { Keyring } from '../../platform/crypto/keyring';
 import { databaseCode } from '../../platform/database/codes';
@@ -110,13 +110,8 @@ type Facts =
       to: PostalAddress;
       siret: string;
       reference: string;
-      /** What the personal link of the letter fills in. */
-      identifier: 'SIREN' | 'REFERENCE';
-      /**
-       * What the letter asks to be paid by transfer, the amount of its transfer QR code: its total, or the first installment
-       * of the plan it proposes (question 345).
-       */
-      amountCents: number;
+      /** What the debtor signs in with, as it is written: « SIREN 552 100 554 », or the reference of the case of a person. */
+      identifier: string;
       /** The whole of what it asks for, or certifies as paid. */
       total: number;
       /** The merge fields as written (`creance.total`), the case as it stands. */
@@ -273,9 +268,7 @@ async function factsOf(
       : {}),
     siret: found.debtorSiret ?? '',
     reference: found.reference,
-    identifier: found.debtor.kind === 'INDIVIDUAL' ? 'REFERENCE' : 'SIREN',
-    // The proposal of a plan announces its installments: its QR code asks the first one, never the whole plan (question 345).
-    amountCents: plan ? plan.installments[0]!.amountCents : total,
+    identifier: found.debtor.kind === 'INDIVIDUAL' || !found.debtor.siren ? found.reference : `SIREN ${sirenText(found.debtor.siren)}`,
     total: clearance ? paid : (plan?.totalCents ?? total),
     zones: servedZones(item, published),
     invoices: named.map((invoice) => ({
@@ -415,7 +408,7 @@ export type Written =
       to: PostalAddress;
       from: PostalAddress;
       firm: (field: string) => string;
-      /** What the letter asks for: its total, never the first installment of the QR code alone. */
+      /** What the letter asks for: its total, or that of the plan it proposes. */
       total: number;
     };
 
@@ -473,26 +466,18 @@ export function letterWriter({
       'cabinet.rcs': typed(firmText('rcs')),
       'paiement.iban': firmText('iban'),
     };
-    // The transfer QR code (07/12/2026): the dedicated account, what the letter asks, and the reference of the case as the
-    // label, never the access code; none while the BIC is between brackets.
-    const qr = await transferQrSvg({
-      holder: firmText('holder'),
-      iban: firmText('iban'),
-      bic: firmText('bic'),
-      cents: facts.amountCents,
-      reference: facts.reference,
-    });
-    // The personal link of the case (30/12/2026): the space of the debtor, their identifier filled in, never the code.
+    // The personal link of the case (30/12/2026): the space of the debtor, their identifier filled in, never the code. In
+    // the proposal of a plan, the page where it is signed. No other QR code: none for the transfer.
     const home = portal.replace(/\/+$/u, '');
-    const token = LETTERS[template].category === 'RECEIPT' || !linkFor ? null : await linkFor(asApplication, caseId);
+    const receipt = LETTERS[template].category === 'RECEIPT';
+    const token = receipt || !linkFor ? null : await linkFor(asApplication, caseId);
+    const link = token ? `${home}/${token}` : home;
     const space = {
-      label: portalLabel(token ? `${home}/${token}` : home),
-      qr: await qrCodeSvg(token ? `${home}/${token}` : home),
+      qr: await qrCodeSvg(!facts.plan ? link : token ? `${link}/echeancier` : `${home}/espace/echeancier`),
+      identifier: facts.identifier,
       // A preview reads as the letter that leaves, its QR code apart.
-      filled: token || preview ? facts.identifier : null,
+      filled: token !== null || !!preview,
     };
-    // « Signer en ligne » of a plan (19/12/2026): the page of the plan in the debtor's space, by the same link.
-    const plan = facts.plan && { ...facts.plan, qr: await qrCodeSvg(token ? `${home}/${token}/echeancier` : `${home}/espace/echeancier`) };
     // The image of the signature of the Directeur signataire (questions 308 and 378), or none; on the screen too (30/12/2026).
     // A file that cannot be read makes a letter wait, but does not hide its preview.
     const signature = await signatureImage(asApplication, storage).catch((error: unknown) => {
@@ -500,7 +485,7 @@ export function letterWriter({
       throw error;
     });
     // Asked after the case was read, outside its transaction: the register is a service of the State.
-    const access = accessFor && LETTERS[template].level > 0 ? await accessFor(facts.to, facts.siret) : null;
+    const access = accessFor && !receipt ? await accessFor(facts.to, facts.siret) : null;
     const letter = (code: Access | null) =>
       engine.document(
         {
@@ -512,12 +497,11 @@ export function letterWriter({
           address: [...facts.to.lines, `${facts.to.postalCode} ${facts.to.city}`],
           invoices: facts.invoices,
           reference: facts.reference,
-          ...(qr ? { qr } : {}),
           ...(signature ? { signature } : {}),
           access: code,
-          ...(LETTERS[template].level > 0 ? { space: { ...space, withheld: !!access && !code } } : {}),
+          ...(!receipt ? { space: { ...space, withheld: !!access && !code } } : {}),
           title: LETTERS[template].title,
-          ...(plan ? { plan } : {}),
+          ...(facts.plan ? { plan: facts.plan } : {}),
           ...(facts.settlement ? { settlement: facts.settlement } : {}),
         },
         preview?.highlight,
