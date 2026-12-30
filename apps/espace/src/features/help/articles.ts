@@ -618,7 +618,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'qualifier-un-appel'],
-    updated: '29/12/2026',
+    updated: '30/12/2026',
   },
   // Affichage
   {
@@ -690,7 +690,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Une personne s’écrit prénom puis NOM : « Marie DUBREUIL », quelle que soit la façon dont elle a été saisie.',
-              'Une société s’affiche sous son nom usuel plutôt que sa raison sociale, jamais tout en majuscules (les formes juridiques comme SAS ou SARL restent en capitales, comme les sigles : un mot de 2 à 5 lettres sans voyelle, « LG » ou « GHD », s’écrit en capitales même saisi « Lg » ; « Bd », « St » ou « Mr » restent des abréviations).',
+              'Une société s’affiche sous le nom saisi par le cabinet plutôt que la raison sociale du répertoire Sirene, qui ne remplace jamais un nom déjà saisi. Les e-mails, les SMS, la relance amiable et la relance ferme portent aussi ce nom ; la mise en demeure, l’échéancier et la facturation gardent la raison sociale du créancier. Les noms ne sont jamais tout en majuscules (les formes juridiques comme SAS ou SARL restent en capitales, comme les sigles : un mot de 2 à 5 lettres sans voyelle, « LG » ou « GHD », s’écrit en capitales même saisi « Lg » ; « Bd », « St » ou « Mr » restent des abréviations).',
               'Un téléphone de France s’écrit « 01 87 88 02 98 », un numéro étranger avec son indicatif (« +32 2 123 45 67 ») ; un clic l’appelle par votre poste.',
               'Une adresse e-mail s’affiche en minuscules ; un clic ouvre votre messagerie.',
               'SIREN « 512 384 920 », SIRET « 512 384 920 00027 », IBAN par groupes de quatre, BIC en capitales sans espace.',

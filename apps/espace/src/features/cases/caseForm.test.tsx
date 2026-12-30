@@ -267,6 +267,17 @@ describe('the public registers', () => {
     expect(screen.getByLabelText(/^Ville/)).toHaveValue('Amiens');
   });
 
+  it('keep the name typed before the register is read (30/12/2026)', async () => {
+    openAs('cl', '/debiteurs/nouveau?creancier=md');
+    await screen.findByText('Honoraires amiable');
+    await userEvent.type(screen.getByLabelText(/^Raison sociale(?! confirmée)/), 'Bâtiplus Amiens');
+    await type('SIRET', '512 384 920 00009');
+    await press('Chercher dans le répertoire Sirene');
+    await press('Reprendre les informations de Batiplus');
+    expect(screen.getByLabelText(/^Raison sociale(?! confirmée)/)).toHaveValue('Bâtiplus Amiens');
+    expect(screen.getByLabelText(/^Ville/)).toHaveValue('Amiens');
+  });
+
   it('say when the number is unknown, and leave the typing by hand', async () => {
     openAs('cl', '/debiteurs/nouveau?creancier=md');
     await screen.findByText('Honoraires amiable');

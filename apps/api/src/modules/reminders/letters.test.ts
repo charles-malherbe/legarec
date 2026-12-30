@@ -645,6 +645,18 @@ describe('Rédaction (question 210)', () => {
     expect(((await preview('officerA', found.id)).body as { html: string }).html).not.toContain('class="signed"');
   });
 
+  it('names the creditor as it is shown, and by its legal name in the formal notice (30/12/2026)', async () => {
+    const found = await made({ firstLetter: true });
+    await rows("UPDATE creditors SET name = 'Atelier Nord', legal_name = 'ATN GROUPE 59' WHERE id = (SELECT creditor_id FROM cases WHERE id = $1)", [found.id]);
+    const page = async (template: string) => ((await preview('officerA', found.id, { template })).body as { html: string }).html;
+    for (const template of ['FRIENDLY', 'FIRM']) {
+      const html = await page(template);
+      expect(html).toContain('Atelier Nord');
+      expect(html).not.toContain('ATN GROUPE 59');
+    }
+    expect(await page('FORMAL_NOTICE')).toContain('ATN GROUPE 59');
+  });
+
   it('tells why a letter cannot be written, and shows none to whoever does not act on the case (26/12/2026)', async () => {
     const found = await made();
     expect((await preview('officerA', found.id, { template: 'FIRM' })).body).toEqual({ html: null, refusal: 'NO_FIRST_LETTER', amount: null });

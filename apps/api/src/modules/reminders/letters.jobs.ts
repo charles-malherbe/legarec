@@ -130,6 +130,9 @@ export type Access = { siren: string; code: string };
 /** Whether this letter may carry the code (question 112), asked once its address is known, outside any transaction. */
 export type AccessFor = (to: PostalAddress, siret: string) => Promise<Access | null>;
 
+/** The two reminders that only ask to be paid. */
+const AMICABLE: ReadonlySet<LetterTemplate> = new Set(['FRIENDLY', 'FIRM']);
+
 /** What the letter says, read with the rights of the colleague who asked: as the case stands when it leaves. */
 async function factsOf(
   database: Database,
@@ -279,7 +282,8 @@ async function factsOf(
       'creance.anciennete': `${Math.max(0, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${oldest}T12:00:00Z`)) / 86_400_000))} jours`,
       // Their numbers in a sentence; the invoices themselves are printed by the letter.
       'creance.factures': named.map((invoice) => invoice.number).join(', '),
-      'creancier.nom': found.creditor.legalName ?? found.creditor.name,
+      // The name shown everywhere (30/12/2026); the legal one where the document engages: the formal notice, a plan, a certificate.
+      'creancier.nom': (AMICABLE.has(template) ? null : found.creditor.legalName) ?? found.creditor.name,
       'creancier.adresse': creditorAddress,
       'creancier.siren': sirenGroups(found.creditor.siren ?? ''),
       'date.jour': long(today),
