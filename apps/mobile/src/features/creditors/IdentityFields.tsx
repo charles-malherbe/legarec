@@ -1,4 +1,4 @@
-import { fullName, type CreditorFile } from '@legarec/contracts';
+import { fullName, type CreditorFile, nameKept } from '@legarec/contracts';
 import { View } from 'react-native';
 import { Select, Toggle } from '../../ui/forms';
 import { Button, Field, Problem, Txt } from '../../ui/kit';
@@ -59,7 +59,7 @@ export function IdentityFields(props: {
           onChange({
             ...value,
             legalName: record.name,
-            name: value.name || record.name,
+            name: nameKept(value.name, record.name, value.legalName),
             vatNumber: record.vatNumber,
             sector: record.sector || value.sector,
             address: record.line,

@@ -38,7 +38,7 @@ async function smsValues(
       firstLetterOn: true,
       contactName: true,
       officer: { select: { firstName: true, lastName: true } },
-      creditor: { select: { name: true, legalName: true } },
+      creditor: { select: { name: true } },
       debtor: { select: { name: true, siren: true } },
     },
   });
@@ -54,7 +54,8 @@ async function smsValues(
     'debiteur.raison_sociale': found.debtor.name,
     'debiteur.identifiant': smsIdentifier(found.debtor.siren, found.reference),
     'debiteur.contact': found.contactName ?? '',
-    'creancier.nom': found.creditor.legalName ?? found.creditor.name,
+    // The name shown everywhere (30/12/2026), as the e-mails.
+    'creancier.nom': found.creditor.name,
     'creance.principal': money(owed.principal),
     'creance.interets': money(owed.interest),
     'creance.indemnites': money(owed.fees),
