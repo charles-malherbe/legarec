@@ -764,7 +764,7 @@ describe('rights of the roles inside', () => {
       'scheduled_reports UPDATE (last_run_on)',
       'audit_log DELETE (*)',
       'audit_log INSERT (*)',
-      'audit_log SELECT (actor_id, id, occurred_at)',
+      'audit_log SELECT (action, actor_id, entity_id, id, occurred_at)',
       'auth_tokens DELETE (*)',
       'auth_tokens INSERT (expires_at, purpose, token_hash, user_id)',
       'auth_tokens SELECT (expires_at, id, opened_at, purpose, session_id, token_hash, used_at, user_id)',

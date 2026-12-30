@@ -168,7 +168,7 @@ describe('history of a case: who writes', () => {
   });
 
   it('notes the consultations of the Director only, and only on the cases of someone else', async () => {
-    const viewed = async () => (await rows<{ n: number }>("SELECT count(*)::int AS n FROM case_events WHERE kind = 'CASE_VIEWED'"))[0]!.n;
+    const viewed = async () => (await rows<{ n: number }>("SELECT count(*)::int AS n FROM audit_log WHERE action = 'CASE_VIEWED'"))[0]!.n;
     const look = (name: Name, id: string) => as(name, (tx) => tx.$executeRaw`SELECT app.note_consultation(${id}::uuid)`);
     const before = await viewed();
     for (const [name, id] of [
@@ -239,7 +239,7 @@ describe('the Developer and the cases (19/12/2026, « développeur > directeur �
     ]);
     // Acting on it, he is no reader to note (as for the manager); his actions are noted instead.
     await as('developer', (tx) => tx.$executeRaw`SELECT app.note_consultation(${s.cases.ofB}::uuid)`);
-    expect(await rows("SELECT 1 FROM case_events WHERE case_id = $1 AND kind = 'CASE_VIEWED' AND actor_id = $2", [s.cases.ofB, s.developer])).toEqual([]);
+    expect(await rows("SELECT 1 FROM audit_log WHERE entity_id = $1 AND action = 'CASE_VIEWED' AND actor_id = $2", [s.cases.ofB, s.developer])).toEqual([]);
   });
 });
 

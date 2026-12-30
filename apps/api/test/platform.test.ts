@@ -203,7 +203,7 @@ describe('transaction of the request', () => {
 
 describe('history and audit', () => {
   it('note that the Director read a case of someone else, and only then', async () => {
-    const viewed = (id: string) => rows<{ actor_label: string }>("SELECT actor_label FROM case_events WHERE case_id = $1 AND kind = 'CASE_VIEWED'", [id]);
+    const viewed = (id: string) => rows<{ actor_label: string }>("SELECT actor_label FROM audit_log WHERE entity_id = $1 AND action = 'CASE_VIEWED'", [id]);
     await test.call('GET', `/staff/sample/cases/${test.s.cases.ofA}`, { as: 'director' });
     await test.call('GET', `/staff/sample/cases/${test.s.cases.ofDirector}`, { as: 'director' });
     await test.call('GET', `/staff/sample/cases/${test.s.cases.ofA}`, { as: 'officerA' });

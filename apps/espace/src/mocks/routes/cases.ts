@@ -62,6 +62,7 @@ import {
   directs,
   CASE_KEY,
   phoneE164,
+  type HistoryTopic,
 } from '@legarec/contracts';
 import { http, HttpResponse } from 'msw';
 import { audit } from '../audit';
@@ -635,6 +636,21 @@ const FIRM: Record<CaseFilter, number> = { all: 248, overdue: 86, reminder: 72, 
 // The Developer acts in his own name since 19/12/2026: nobody acts for the Director but his delegate, the manager.
 const forDirector = (_session: Session): string | null => null;
 /** A line of the history of a case; whatever the delegated Developer does is noted for the Director (question 410). */
+/** The API knows the kind of a line; here its title says it. */
+const topicOf = (title: string): HistoryTopic =>
+  /relance|courrier|plafond|avis de nouveau/iu.test(title)
+    ? 'REMINDERS'
+    : /appel/iu.test(title)
+      ? 'CALLS'
+      : /e-mail|SMS|lien de paiement|espace débiteur/iu.test(title)
+        ? 'MESSAGES'
+        : /paiement|échéancier|chèque|quittance/iu.test(title)
+          ? 'PAYMENTS'
+          : /^document/iu.test(title)
+            ? 'DOCUMENTS'
+            : /^(note|commentaire)/iu.test(title)
+              ? 'NOTES'
+              : 'CASE';
 const log = (
   id: string,
   session: Session,
@@ -646,6 +662,7 @@ const log = (
   const entry = (extra[id] ??= { history: [], exchanges: [] });
   entry.history.unshift({
     id: `${id}-${entry.history.length}`,
+    topic: topicOf(title),
     title,
     detail,
     date: new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'Europe/Paris' }).format(new Date()),
@@ -1139,6 +1156,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       // The debtor signed in to the payment space (question 349): once a day at most, for the team only.
       {
         id: 'h0',
+        topic: 'CASE',
         title: 'Espace consulté le 20/11/2026 à 09:42',
         detail: 'Le débiteur s’est connecté à l’espace de paiement avec son code d’accès.',
         date: '20 nov. 2026',
@@ -1148,6 +1166,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       },
       {
         id: 'h1',
+        topic: 'CALLS',
         title: 'Appel sans réponse',
         detail: 'Message laissé à J. Ferrand, rappel demandé.',
         date: '19 nov. 2026',
@@ -1157,6 +1176,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       },
       {
         id: 'h2',
+        topic: 'REMINDERS',
         title: 'Relance n°2 envoyée par e-mail',
         detail: 'Modèle « Relance ferme » · distribué le 13 nov.',
         date: '12 nov. 2026',
@@ -1166,6 +1186,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       },
       {
         id: 'h3',
+        topic: 'CALLS',
         title: 'Promesse de paiement non tenue',
         detail: 'Paiement de 18 600 € annoncé pour le 31 oct.',
         date: '3 nov. 2026',
@@ -1175,6 +1196,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       },
       {
         id: 'h4',
+        topic: 'REMINDERS',
         title: 'Relance n°1 envoyée par e-mail',
         detail: 'Modèle « Rappel amiable »',
         date: '21 sept. 2026',
@@ -1184,6 +1206,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
       },
       {
         id: 'h5',
+        topic: 'CASE',
         title: 'Dossier ouvert',
         detail: 'Créé automatiquement depuis la comptabilité',
         date: '15 sept. 2026',
@@ -1796,10 +1819,6 @@ export const caseHandlers = [
       if (!item) return notFound();
       // As the API: a case of someone else is refused, and told to exist to the team alone (question 141).
       if (!canReadCase(session, ownership(item))) return forbidden();
-      // As `app.note_consultation`: a case read without acting on it (the Director on someone else's, the Developer on a
-      // Director's, 19/12/2026); a case one acts on: nothing to note.
-      if (!canActOnCase(session, ownership(item)) && !extra[item.id]?.history.some((entry) => entry.title === 'Dossier consulté'))
-        log(item.id, session, 'Dossier consulté', 'Consultation par le Directeur', 'neutral');
       noteRecentCase(session.userId, item.id);
       return HttpResponse.json(detailOf(item, session));
     }),

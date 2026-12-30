@@ -70,12 +70,27 @@ describe('case access', () => {
     expect((await call('dev', '/cases/demo')).status).toBe(200);
     expect((await call('dev', '/cases/demo/portal-messages', { text: 'Bonjour' })).status).toBe(204);
   });
-  it('shows the Director a read-only file and records the consultation', async () => {
-    openAs('ad', '/debiteurs/demo');
+  it('shows the Director a read-only file, whose history says nothing of the reading (30/12/2026)', async () => {
+    openAs('ad', '/debiteurs/demo?onglet=historique');
     expect(await screen.findByText('Lecture seule')).toBeVisible();
     for (const name of ['Enregistrer un paiement', 'Envoyer une relance', 'Appeler', /code d’accès/, /RGPD/])
       expect(screen.queryByRole('button', { name })).toBeNull();
-    expect(await screen.findByText('Dossier consulté')).toBeVisible();
+    expect(await screen.findByText('Dossier ouvert')).toBeVisible();
+    expect(screen.queryByText('Dossier consulté')).toBeNull();
+  });
+  it('filters the history by what an action is about (30/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo?onglet=historique');
+    const filter = await screen.findByLabelText('Afficher');
+    expect(screen.getByText('Dossier ouvert')).toBeVisible();
+    expect(
+      within(filter)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Toutes les actions (6)', 'Relances et courriers (2)', 'Appels (2)', 'Vie du dossier (2)']);
+    await userEvent.selectOptions(filter, 'REMINDERS');
+    expect(screen.getByText('Relance n°2 envoyée par e-mail')).toBeVisible();
+    expect(screen.queryByText('Dossier ouvert')).toBeNull();
+    expect(screen.queryByText('Appel sans réponse')).toBeNull();
   });
 });
 
@@ -137,9 +152,7 @@ describe('the rest of the Developer, in his own name (19/12/2026)', () => {
   const detail = async (id: string) => (await (await call('dev', `/cases/${id}`)).json()) as Detail;
   const details = { siret: '', address: '3 quai Perrache', postalCode: '69002', city: 'Lyon', contactName: '', contactTitle: '' };
 
-  it('opens a case he acts on without noting a consultation, and notes what he does there in his own name', async () => {
-    // He acts on the cases he reads: nothing to note, as the API (`app.note_consultation`).
-    expect((await detail('helio')).history.some((entry) => entry.title === 'Dossier consulté')).toBe(false);
+  it('opens a case he acts on, and notes what he does there in his own name', async () => {
     expect((await detail('demo')).correctable).not.toBeNull();
     expect((await detail('demo')).exchanges.find((item) => item.id === 'x2')).toMatchObject({ recording: true });
     expect((await call('dev', '/cases/helio/notes', { text: 'Rappeler lundi.' })).status).toBe(204);

@@ -298,8 +298,30 @@ export type CaseExchangeList = z.infer<typeof caseExchangeList>;
 /** The channel of a line, as the filter « Canal » names it. */
 export const exchangeKindOf = (channel: z.infer<typeof exchangeChannel>): z.infer<typeof caseExchangeChannel> =>
   channel === 'LETTER' || channel === 'REGISTERED_LETTER' ? channel : channel.startsWith('SMS') ? 'SMS' : 'EMAIL';
+/** What a line of the history is about, as its filter names it (30/12/2026). */
+export const HISTORY_TOPICS = {
+  REMINDERS: 'Relances et courriers',
+  CALLS: 'Appels',
+  MESSAGES: 'E-mails et SMS',
+  PAYMENTS: 'Paiements et échéanciers',
+  DOCUMENTS: 'Documents',
+  NOTES: 'Notes et commentaires',
+  CASE: 'Vie du dossier',
+} as const;
+export type HistoryTopic = keyof typeof HISTORY_TOPICS;
+const TOPIC_OF_KIND: readonly (readonly [RegExp, HistoryTopic])[] = [
+  [/^(REMINDER|LETTER|CAP)_/u, 'REMINDERS'],
+  [/^CALL_/u, 'CALLS'],
+  [/^(EMAIL|SMS|PAYMENT_LINK|PORTAL)_/u, 'MESSAGES'],
+  [/^(PAYMENT|PLAN)_/u, 'PAYMENTS'],
+  [/^DOCUMENT_/u, 'DOCUMENTS'],
+  [/^(CASE_NOTE|CASE_COMMENT)$/u, 'NOTES'],
+];
+/** The topic of a line by its kind; a kind not named here is of the life of the case. */
+export const historyTopicOf = (kind: string): HistoryTopic => TOPIC_OF_KIND.find(([pattern]) => pattern.test(kind))?.[1] ?? 'CASE';
 export const historyEntry = z.object({
   id: z.string(),
+  topic: z.enum(Object.keys(HISTORY_TOPICS) as [HistoryTopic, ...HistoryTopic[]]),
   title: z.string(),
   detail: z.string(),
   date: z.string(),
