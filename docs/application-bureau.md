@@ -99,6 +99,7 @@ La licence actuelle (4 extensions) ne donne pas l'API de 3CX : les deux applicat
 ## E-mails (26/12/2026)
 - **Liens `mailto:`** : `core/src/letters.rs` lit la première adresse, l'objet et le texte (longueurs du formulaire) ; copies et fichiers demandés par le lien sont ignorés. `windows::write` ouvre le formulaire dans E-mails : le contenu passe par `take_page` puis l'état de l'historique, jamais par une adresse. Rien ne part sans « Envoyer » et sa confirmation. Un message en cours n'est jamais remplacé.
 - Legarec est **proposé** pour les adresses e-mail, jamais imposé : `installer.nsh` l'inscrit dans « Applications par défaut » de Windows (utilisateur courant), `tauri.macos.conf.json` parmi les logiciels de courrier du Mac. Ne pas ajouter `mailto` aux schémas de `tauri.conf.json` : l'installateur Windows le prendrait d'office.
+- **Liste par jour** (29/12/2026) : `PaneRow` (`MessageList.tsx`) ne sert que la fenêtre ; le jour vient de l'heure donnée par l'API (`time`), et l'objet, sur une ligne, se lit en entier dans le message.
 - **Nouveaux e-mails** : le compteur `unreadEmails` de `/shell` qui augmente donne une notification, sans expéditeur ni objet (elle se voit sur l'écran verrouillé de l'ordinateur). Elle compte tous ceux arrivés et pas encore vus (`Unread`, dans `core`) ; rien si la page E-mails est devant (`reads_emails`), dont la liste est relue.
 - « Écrire un e-mail » : icône de la barre des tâches ou du Dock, menu Fichier du Mac ; clic droit sur une adresse ; adresse tapée dans la recherche rapide.
 
