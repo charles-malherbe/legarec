@@ -3670,6 +3670,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
+            text: 'La clé Société Contacts se vérifie avec « Tester », dans Secrets et clés (30/12/2026). Le service dit s’il l’accepte, sans rien décompter de l’abonnement : « Clé acceptée », « Clé refusée » (à renouveler avec celle de votre compte), « Abonnement terminé », « Quota atteint » ou « Test sans réponse » (à refaire plus tard). Renouveler la clé efface le résultat précédent.',
+          },
+          {
+            kind: 'note',
             text: 'Les clés des services sont saisies dans Secrets et clés et chiffrées côté serveur. Elles ne s’affichent jamais en clair. Une révocation en production peut demander l’accord du Directeur ; une fois révoquée, la clé est supprimée de la liste (le journal d’audit garde la trace). Les clés internes (codes d’accès, empreintes, mots de passe des boîtes) se renouvellent sans valeur à saisir : ce qu’elles protègent est rechiffré dans la foulée, sans interruption.',
           },
           {

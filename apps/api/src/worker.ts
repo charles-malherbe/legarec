@@ -61,6 +61,7 @@ import { bodaccJobs, queueBodaccRead } from './modules/insolvency/bodacc.jobs';
 import { MySendingBoxClient, ProofDownloader, SimulatedLetterList } from './letters/mysendingbox';
 import { PdfRenderer } from './platform/pdf/pdf';
 import { storageKeys } from './modules/vault/storage-keys';
+import { secretTestJobs } from './modules/vault/secret-tests.jobs';
 import { Vault } from './modules/vault/vault';
 import { censusMailboxes, mailboxJobs, resealMailboxPasswords, type MailboxParts } from './modules/mailboxes/mailboxes.jobs';
 import { SimulatedMailApi } from './modules/mailboxes/ovh';
@@ -409,6 +410,7 @@ const handlers: JobHandlers = {
     ...bodaccDebtorJobs(bodaccDebtors),
     ...companyRecordJobs(companyRecords),
     ...companyContactJobs(companyContacts),
+    ...secretTestJobs(companyContacts),
     // « Importer depuis Resend » (30/12/2026): the e-mails the account sent, read in the name of who asked. Once each.
     ...emailImportJobs({
       vault,

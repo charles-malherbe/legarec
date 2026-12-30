@@ -2560,6 +2560,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/secrets/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SecretsController_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/service-accounts": {
         parameters: {
             query?: never;
@@ -11647,6 +11663,11 @@ export interface operations {
                             rotated: string;
                             /** @enum {string} */
                             status: "VALID" | "EXPIRING" | "REVOKE_PENDING" | "REVOKED";
+                            test: {
+                                /** @enum {string} */
+                                outcome: "RUNNING" | "ACCEPTED" | "REFUSED" | "SUBSCRIPTION" | "QUOTA" | "UNKNOWN";
+                                at: string;
+                            } | null;
                         }[];
                     };
                 };
@@ -11714,6 +11735,30 @@ export interface operations {
         requestBody?: never;
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SecretsController_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CHANGED */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

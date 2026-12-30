@@ -1,6 +1,16 @@
-import { INTERNAL_SECRETS, REQUEST_BODIES, secretsData, secretValueIssue, SERVICE_SECRETS, type InternalSecret, type SecretItem } from '@legarec/contracts';
+import {
+  canTestSecret,
+  INTERNAL_SECRETS,
+  REQUEST_BODIES,
+  secretsData,
+  secretTestOutcome,
+  secretValueIssue,
+  SERVICE_SECRETS,
+  type InternalSecret,
+  type SecretItem,
+} from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
-import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiConflictResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { Staff, StaffOrDelegate } from '../../platform/access/access';
@@ -11,6 +21,7 @@ import { Database } from '../../platform/database/database';
 import { conflict, invalid, notFound } from '../../platform/errors/api-error';
 import { ago, capitalized } from '../../platform/format';
 import { Commits } from '../../platform/http/transaction.interceptor';
+import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import { InternalKeys } from './internal-keys';
 import { Vault } from './vault';
@@ -22,6 +33,8 @@ const DAYS = { DAYS_30: 30, DAYS_90: 90, MANUAL: null } as const;
 /** Told that long before its end. */
 const WARNING_DAYS = 15;
 const DAY_MS = 86_400_000;
+/** A test the worker has not answered by then: nothing is known of the key, and it can be asked again. */
+const TEST_MS = 2 * 60_000;
 
 /** Keys of the services: written, renewed, revoked, never read again. */
 @ApiTags('vault')
@@ -34,6 +47,7 @@ export class SecretsController {
     @Inject(InternalKeys) private readonly keys: InternalKeys,
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(CONFIG) private readonly config: Config,
+    @Inject(RateLimits) private readonly limits: RateLimits,
   ) {}
 
   @Get()
@@ -43,13 +57,13 @@ export class SecretsController {
     // A revoked key leaves the list: the journal keeps its trace, and its name is offered again as « Non saisie ».
     const found = await this.database.tx.vaultSecret.findMany({
       where: { status: { not: 'REVOKED' } },
-      select: { id: true, name: true, kind: true, status: true, rotation: true, rotatedAt: true, lastUsedAt: true },
+      select: { id: true, name: true, kind: true, status: true, rotation: true, rotatedAt: true, lastUsedAt: true, testAskedAt: true, testOutcome: true },
       orderBy: [{ createdAt: 'asc' }],
     });
     const now = new Date();
     const environment = this.config.NODE_ENV === 'production' ? 'Production' : 'Développement';
     return {
-      items: found.map(({ id, name, kind, status, rotation, rotatedAt, lastUsedAt }): SecretItem => {
+      items: found.map(({ id, name, kind, status, rotation, rotatedAt, lastUsedAt, testAskedAt, testOutcome }): SecretItem => {
         const days = DAYS[rotation];
         const ending = status === 'VALID' && days !== null && rotatedAt.getTime() + (days - WARNING_DAYS) * DAY_MS <= now.getTime();
         return {
@@ -62,6 +76,10 @@ export class SecretsController {
           used: lastUsedAt ? ago(lastUsedAt, now) : 'jamais',
           rotated: capitalized(ago(rotatedAt, now)),
           status: ending ? 'EXPIRING' : status,
+          test: testAskedAt && {
+            outcome: testOutcome ? secretTestOutcome.parse(testOutcome) : now.getTime() - testAskedAt.getTime() > TEST_MS ? 'UNKNOWN' : 'RUNNING',
+            at: ago(testAskedAt, now),
+          },
         };
       }),
     };
@@ -124,6 +142,22 @@ export class SecretsController {
     const { name } = await this.service(id);
     await this.database.tx.$executeRaw`SELECT app.keep_secret(${id}::uuid)`;
     await this.audit.log({ action: 'SECRET_KEPT', entity: { type: 'secret', id }, params: { secret: name } });
+  }
+
+  /** « Tester » (30/12/2026): the worker asks the provider whether it accepts this key. Nothing is counted, nothing is shown of it. */
+  @Post(':id/test')
+  @StaffOrDelegate('TECHNICAL', 'DIRECTOR')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  @ApiConflictResponse({ description: 'CHANGED' })
+  async test(@Param('id') id: string): Promise<void> {
+    const { name } = await this.service(id);
+    if (!canTestSecret(name)) throw notFound();
+    await this.limits.take({ name: 'secret-test', max: 6, seconds: 60 }, id);
+    await this.database.tx.$executeRaw`SELECT app.ask_secret_test(${id}::uuid)`;
+    await this.outbox.add({ queue: 'checks', name: 'secret-test', payload: { secret: id } });
+    await this.audit.log({ action: 'SECRET_TESTED', entity: { type: 'secret', id }, params: { secret: name } });
   }
 
   /** Internal keys are never revoked. */

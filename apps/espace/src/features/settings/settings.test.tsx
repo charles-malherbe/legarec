@@ -213,6 +213,14 @@ describe('settings', () => {
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Renouveler la clé' }));
     expect(await screen.findByText('TCX_API_CLIENT_SECRET renouvelé.')).toBeVisible();
   });
+  it('tests the key of Société Contacts, and no other', async () => {
+    expect((await call('dev', '/secrets', { name: 'SOCIETE_CONTACTS_API_KEY', value: 'cle-fictive', rotation: 'MANUAL' })).status).toBe(204);
+    openAs('dev', '/parametres/techniques/secrets');
+    await userEvent.click(await screen.findByRole('button', { name: 'Tester : SOCIETE_CONTACTS_API_KEY' }));
+    expect(await screen.findByText('Clé acceptée')).toBeVisible();
+    expect(screen.getByText('testée à l’instant')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: /^Tester : / })).toHaveLength(1);
+  });
   it('deletes a key once the Director revokes it', async () => {
     openAs('ad', '/parametres/techniques/secrets');
     await userEvent.click(await screen.findByRole('button', { name: 'Révoquer : TCX_API_CLIENT_SECRET' }));

@@ -13609,6 +13609,31 @@
                               "REVOKE_PENDING",
                               "REVOKED"
                             ]
+                          },
+                          "test": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "outcome": {
+                                "type": "string",
+                                "enum": [
+                                  "RUNNING",
+                                  "ACCEPTED",
+                                  "REFUSED",
+                                  "SUBSCRIPTION",
+                                  "QUOTA",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "at": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "outcome",
+                              "at"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -13619,7 +13644,8 @@
                           "environment",
                           "used",
                           "rotated",
-                          "status"
+                          "status",
+                          "test"
                         ],
                         "additionalProperties": false
                       }
@@ -13729,6 +13755,32 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR"
+          ]
+        }
+      }
+    },
+    "/staff/secrets/{id}/test": {
+      "post": {
+        "operationId": "SecretsController_test",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "CHANGED"
+          }
+        },
+        "tags": [
+          "vault"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "TECHNICAL"
           ]
         }
       }

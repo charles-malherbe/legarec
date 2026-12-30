@@ -18,6 +18,7 @@ import {
   type AiJournalEntry,
   type GdprRequest,
   type Mailbox,
+  canTestSecret,
   type SecretItem,
   API_KEY_DAYS,
   type ApiKeyItem,
@@ -121,6 +122,7 @@ const seedSecrets = (): SecretItem[] =>
     used,
     rotated,
     status,
+    test: null,
   }));
 let secrets = seedSecrets();
 /**
@@ -528,6 +530,7 @@ export const settingsHandlers = [
           used: 'jamais',
           rotated: 'Aujourd’hui',
           status: 'VALID',
+          test: null,
         },
       ];
       return done();
@@ -540,6 +543,14 @@ export const settingsHandlers = [
       if (params.action === 'keep' && !directs(session.role)) return forbidden();
       // Internal keys are drawn here: renewed without a value, never revoked.
       if (!item || (item.internal && params.action !== 'rotate')) return notFound();
+      if (params.action === 'test') {
+        if (!canTestSecret(item.name)) return notFound();
+        if (item.status === 'REVOKE_PENDING') return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+        // Answered at once here: the API asks its provider in the worker.
+        secrets = secrets.map((entry) => (entry === item ? { ...entry, test: { outcome: 'ACCEPTED' as const, at: 'à l’instant' } } : entry));
+        audit(session, `Clé testée : ${item.name}`, 'TECHNICAL');
+        return done();
+      }
       if (params.action === 'rotate') {
         const { value } = (await request.json()) as { value?: string };
         if (Boolean(value) === item.internal || (value && secretValueIssue(item.name, value)))
@@ -548,7 +559,7 @@ export const settingsHandlers = [
       const director = directs(session.role);
       // Revoking in production needs the Director: the Developer only asks for it.
       const next = {
-        rotate: { status: 'VALID' as const, rotated: 'Aujourd’hui' },
+        rotate: { status: 'VALID' as const, rotated: 'Aujourd’hui', test: null },
         revoke: { status: director ? ('REVOKED' as const) : ('REVOKE_PENDING' as const) },
         keep: director ? { status: 'VALID' as const } : null,
       }[String(params.action)];

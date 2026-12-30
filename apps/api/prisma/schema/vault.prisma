@@ -34,6 +34,9 @@ model VaultSecret {
   requestedBy String?        @map("requested_by") @db.Uuid
   decidedBy   String?        @map("decided_by") @db.Uuid
   lastUsedAt  DateTime?      @map("last_used_at") @db.Timestamptz(3)
+  /// « Tester » (30/12/2026): when it was last asked, and what the provider said; null while the worker asks.
+  testAskedAt DateTime?      @map("test_asked_at") @db.Timestamptz(3)
+  testOutcome String?        @map("test_outcome")
 
   @@map("vault_secrets")
 }
