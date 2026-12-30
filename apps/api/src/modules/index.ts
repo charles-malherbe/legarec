@@ -19,6 +19,7 @@ import { CasesController } from './cases/cases.controller';
 import { CaseCommentsController } from './cases/case-comments';
 import { CreditorFilesController } from './cases/creditor-files';
 import { CaseNoteDraftsController } from './cases/case-notes';
+import { NoteFiles } from './cases/note-files';
 import { CreditorRequestsController } from './cases/creditor-requests';
 import { DisputeLiftController } from './cases/dispute-lift';
 import { CaseHoldController } from './cases/hold';
@@ -222,6 +223,7 @@ export const providers: Provider[] = [
   CreditorAgreements,
   FirmSignatures,
   CasesService,
+  NoteFiles,
   CaseExchangesService,
   ContactsService,
   PaymentLinks,

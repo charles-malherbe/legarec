@@ -124,6 +124,8 @@ describe('what a route receives', () => {
       'POST /staff/cases/exchanges',
       'POST /staff/cases/exchanges/export',
       'POST /staff/cases/export',
+      // The notes of a file before their import (30/12/2026): a reading, its lines in the body.
+      'POST /staff/cases/notes/preview',
       'POST /staff/cases/reminders/preview',
       'POST /staff/cases/search',
       // The credit note likewise.

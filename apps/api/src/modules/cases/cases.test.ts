@@ -1,4 +1,4 @@
-import { caseCheckResult, caseChoices, caseDetail, caseList, isValidSiren, isValidSiret, type CaseInvoice, type NewCase } from '@legarec/contracts';
+import { caseCheckResult, caseChoices, caseDetail, caseList, isValidSiren, isValidSiret, notePlan, type CaseInvoice, type NewCase } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -474,6 +474,51 @@ describe('who reads what', () => {
     expect(choices.mayAssign).toBe(true);
     expect(choices.officers.map((officer) => officer.name)).not.toContain('Devon Test');
     expect(caseChoices.parse((await call('managerAlone', 'GET', '/choices')).body).mayAssign).toBe(false);
+  });
+});
+
+describe('notes from a file (30/12/2026)', () => {
+  const preview = async (lines: unknown) => notePlan.parse((await call('director', 'POST', '/notes/preview', { lines })).body);
+  it('finds the case by its invoice, shows each note, writes it for the creditor on its day, and never twice', async () => {
+    const [one, two] = [await open('manager'), await open('manager')];
+    const [first, second] = [`NOTE-${randomUUID().slice(0, 8)}`, `NOTE-${randomUUID().slice(0, 8)}`];
+    await rows('UPDATE case_invoices SET number = $2 WHERE case_id = $1', [one.id, first]);
+    await rows('UPDATE case_invoices SET number = $2 WHERE case_id = $1', [two.id, second]);
+    const lines = [
+      { line: 2, invoice: ` ${first.toLowerCase()} `, on: '2026-02-03', text: 'Règlement promis, code d’accès ABCD' },
+      { line: 3, invoice: 'NOTE-ABSENTE', on: '2026-02-03', text: 'Autre' },
+      { line: 4, invoice: first, on: '2999-01-01', text: 'À venir' },
+      { line: 5, invoice: first, on: '2026-02-30', text: 'Jour inconnu' },
+      { line: 6, invoice: second, on: '2026-02-04', text: 'Litige levé' },
+      { line: 7, invoice: second, on: '2026-02-04', text: 'Litige levé' },
+      { line: 8, invoice: second, on: '2026-02-04', text: '' },
+    ];
+    const plan = await preview(lines);
+    expect(plan.notes.map(({ line, caseId, text }) => [line, caseId, text])).toEqual([
+      [2, one.id, 'Règlement promis, code d’accès ••••'],
+      [6, two.id, 'Litige levé'],
+    ]);
+    expect(plan.already).toBe(1);
+    expect(plan.problems.map(({ line, reason }) => [line, reason])).toEqual([
+      [3, 'INVOICE_UNKNOWN'],
+      [4, 'DAY_INVALID'],
+      [5, 'DAY_INVALID'],
+      [8, 'TEXT_MISSING'],
+    ]);
+    const notes = () =>
+      rows<{ detail: string; day: string; visible: boolean }>(
+        "SELECT detail, to_char(occurred_at AT TIME ZONE 'Europe/Paris', 'YYYY-MM-DD HH24:MI') AS day, visible_to_creditor AS visible FROM case_events WHERE kind = 'CASE_NOTE' AND case_id = ANY ($1::uuid[]) ORDER BY occurred_at",
+        [[one.id, two.id]],
+      );
+    // Another number than the one confirmed: nothing is written.
+    expect(await call('director', 'POST', '/notes/import', { lines, expected: 3 })).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
+    expect(await notes()).toEqual([]);
+    expect(await call('director', 'POST', '/notes/import', { lines, expected: 2 })).toMatchObject({ status: 200, body: { imported: 2 } });
+    expect(await notes()).toEqual([
+      { detail: 'Règlement promis, code d’accès ••••', day: '2026-02-03 12:00', visible: true },
+      { detail: 'Litige levé', day: '2026-02-04 12:00', visible: true },
+    ]);
+    expect(await preview(lines)).toMatchObject({ notes: [], already: 3 });
   });
 });
 

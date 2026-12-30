@@ -1,4 +1,6 @@
 import {
+  notePlan,
+  notesImported,
   accessCodeResponse,
   caseCheckResult,
   caseChoices,
@@ -26,6 +28,7 @@ import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { SendingsService } from '../reminders/sendings.service';
 import { CaseExchangesService } from './case-exchanges.service';
+import { NoteFiles } from './note-files';
 import { CasesService, type StaffActor } from './cases.service';
 import { ContactsService } from './contacts.service';
 
@@ -47,6 +50,7 @@ const Opens = () => Staff('DIRECTOR', 'COLLECTION_MANAGER');
 export class CasesController {
   constructor(
     @Inject(CasesService) private readonly cases: CasesService,
+    @Inject(NoteFiles) private readonly noteFiles: NoteFiles,
     @Inject(CaseExchangesService) private readonly exchanges: CaseExchangesService,
     @Inject(ContactsService) private readonly contacts: ContactsService,
     @Inject(AccessCodes) private readonly codes: AccessCodes,
@@ -129,6 +133,24 @@ export class CasesController {
   @ApiNoContentResponse()
   assign(@Body({ schema: bodies['POST /cases/assign'] }) { ids, officerId }: In<'POST /cases/assign'>) {
     return this.cases.assign(ids, officerId);
+  }
+
+  /** The notes of a file (30/12/2026): a reading, the numbers and the words in the body; nothing is written. */
+  @Post('notes/preview')
+  @Staff('DIRECTOR')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: notePlan })
+  previewNotes(@Body({ schema: bodies['POST /cases/notes/preview'] }) { lines }: In<'POST /cases/notes/preview'>) {
+    return this.noteFiles.preview(lines);
+  }
+
+  @Post('notes/import')
+  @Staff('DIRECTOR')
+  @Commits()
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: notesImported })
+  importNotes(@Body({ schema: bodies['POST /cases/notes/import'] }) { lines, expected }: In<'POST /cases/notes/import'>) {
+    return this.noteFiles.write(lines, expected);
   }
 
   /** Before the confirmation of a grouped reminder: what each case would receive now, or why nothing (question 220). */

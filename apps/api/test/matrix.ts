@@ -819,6 +819,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ creditorId: lastCreditor, number: '' }),
     expect: { ...opens(200), liar: 404 },
   },
+  // Notes from a file: a reading, then nothing done when the summary confirmed is not the one of now. The liar passes the
+  // guard: the policies show them their own cases alone, and `app.import_case_note` refuses them.
+  'POST /staff/cases/notes/preview': {
+    body: () => ({ lines: [{ line: 2, invoice: 'ABSENTE-0', on: '2026-02-03', text: 'Note' }] }),
+    expect: only({ director: 200, developer: 200, liar: 200 }),
+  },
+  'POST /staff/cases/notes/import': {
+    body: () => ({ lines: [{ line: 2, invoice: 'ABSENTE-0', on: '2026-02-03', text: 'Note' }], expected: 1 }),
+    expect: only({ director: 409, developer: 409, liar: 409 }),
+  },
   'POST /staff/cases/assign': {
     path: async (test) => {
       assigned = { ids: [(await newCase(test)).id], officerId: test.s.director };
@@ -2243,6 +2253,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
  * as the manager does; on these routes he gets what the manager gets.
  */
 const DEVELOPER_ACTS: Record<string, number> = {
+  'POST /staff/cases/notes/import': 409,
+  'POST /staff/cases/notes/preview': 200,
   'DELETE /staff/calls/:id/qualification': 204,
   'DELETE /staff/emails/drafts/:id': 204,
   'DELETE /staff/reminders/:id': 204,
