@@ -1,6 +1,6 @@
 [package]
 name = "legarec-mail"
-version = "1.0.16"
+version = "1.0.17"
 description = "The personal mailbox of a colleague, read and sent from their computer: tested on any computer"
 edition.workspace = true
 rust-version.workspace = true
