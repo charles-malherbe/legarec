@@ -72,7 +72,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/avant-fin.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/avant-fin.mjs\"",
+            "timeout": 10800
           }
         ]
       }
