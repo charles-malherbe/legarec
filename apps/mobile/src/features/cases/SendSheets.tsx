@@ -223,7 +223,7 @@ export function PaymentLinkSheet({ data, onClose }: SheetProps) {
     { k: 'Canal', v: LINK_CHANNELS.find((item) => item.value === channel)!.label },
     { k: 'Destinataire', v: written(channel, recipient) },
     { k: 'Montant dû', v: exact(data.amount) },
-    { k: 'Contenu', v: 'Adresse de l’espace de paiement et identification (sans le code de paiement)' },
+    { k: 'Contenu', v: 'Adresse de l’espace de paiement et identification (sans le code d’accès)' },
   ];
   const post = async (capOverride?: string) => {
     setRefusal(null);
@@ -240,7 +240,7 @@ export function PaymentLinkSheet({ data, onClose }: SheetProps) {
   const send = () =>
     confirm({
       title: 'Envoyer le lien de paiement ?',
-      body: `Le ${channel === 'EMAIL' ? 'message part de votre boîte OVH' : 'SMS part'} immédiatement ; l’envoi est ajouté à l’historique du dossier. Le code de paiement n’y figure jamais.`,
+      body: `Le ${channel === 'EMAIL' ? 'message part de votre boîte OVH' : 'SMS part'} immédiatement ; l’envoi est ajouté à l’historique du dossier. Le code d’accès n’y figure jamais.`,
       confirmLabel: 'Envoyer le lien',
       details,
       onConfirm: () => post(),

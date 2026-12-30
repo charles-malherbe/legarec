@@ -379,6 +379,7 @@ const handlers: JobHandlers = {
       production: config.NODE_ENV === 'production',
       real: () => live().letters,
       portal: config.DEBTOR_PORTAL_URL,
+      linkHash: new AuthKeys(config).debtorLink,
       // The access code only to an establishment of the company known at that address (question 112).
       companies: companyRegister((url, init) => fetch(url, { ...init, redirect: 'error' })),
     }),

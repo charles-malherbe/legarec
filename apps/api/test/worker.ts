@@ -383,6 +383,7 @@ export function startMailWorker(
         production,
         real: () => realLetters,
         portal: test.config.DEBTOR_PORTAL_URL,
+        linkHash: new AuthKeys(test.config).debtorLink,
         ...(companies ? { companies } : {}),
         ...(now ? { now } : {}),
       }),

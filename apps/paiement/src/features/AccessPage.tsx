@@ -42,9 +42,11 @@ const nextOf = (state: unknown) => {
   return typeof next === 'string' && PAGES.has(next) ? next : '/espace';
 };
 
-export function AccessPage() {
+/** `page`: where the link of a letter leads once signed in; otherwise the page that was asked for. */
+export function AccessPage({ page }: { page?: string }) {
   const { token } = useParams();
-  const next = nextOf(useLocation().state);
+  const asked = nextOf(useLocation().state);
+  const next = page ?? asked;
   const session = useSession();
   const link = useQuery({
     queryKey: ['link', token],

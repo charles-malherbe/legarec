@@ -1471,7 +1471,7 @@ export const ARTICLES: Article[] = [
               'Ouvrez le dossier et cliquez sur « Envoyer une relance ».',
               'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance part vers un mobile du dossier avec le texte du modèle « Relance SMS J+21 » en service dans [Paramètres › Modèles](/parametres/modeles), suivi de « STOP : répondez STOP » ; une mise en demeure ne part pas par SMS, ni vers un numéro qui a répondu STOP. Elle rejoint la conversation du numéro dans [SMS](/sms).',
               'Choisissez le modèle. Par e-mail : « Niveau 1 : relance de paiement », « Niveau 2 : deuxième rappel » ou « Niveau 3 : dernier avis avant procédure ». Par courrier recommandé ou SMS : Rappel amiable, Relance ferme ou Mise en demeure.',
-              'Par e-mail, l’objet que lira le débiteur est affiché ; « Aperçu de l’e-mail » montre le message entier, avec ses factures et ses montants. Le code de paiement y est masqué : il n’est écrit que dans l’e-mail envoyé. Dans [Rédaction](/documents/rediger), l’envoi « E-mail avec PDF joint » montre l’e-mail et le courrier joint, chacun sous son onglet.',
+              'Par e-mail, l’objet que lira le débiteur est affiché ; « Aperçu de l’e-mail » montre le message entier, avec ses factures et ses montants. Le code d’accès y est masqué : il n’est écrit que dans l’e-mail envoyé. Dans [Rédaction](/documents/rediger), l’envoi « E-mail avec PDF joint » montre l’e-mail et le courrier joint, chacun sous son onglet.',
               'Vérifiez le destinataire : un e-mail ne part qu’à une adresse du dossier.',
               'Cliquez sur « Envoyer la relance » et confirmez le récapitulatif (débiteur, canal, modèle, objet de l’e-mail, destinataire, montant, premier courrier).',
             ],
@@ -1595,11 +1595,11 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le créancier et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), avec le téléphone et l’e-mail du recouvrement, à droite le type de courrier, le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent le détail de la créance facture par facture, le paiement par virement ou par chèque, puis la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet) et, tout en bas, le texte de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne (avec un QR code). Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’identité légale du cabinet est au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
+            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le créancier et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), avec le téléphone et l’e-mail du recouvrement, à droite le type de courrier, le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent le détail de la créance facture par facture, le paiement par virement ou par chèque, puis la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet) et, tout en bas, le texte de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne : le QR code « Signer en ligne », propre à chaque courrier, ouvre l’espace de paiement avec l’identifiant du débiteur déjà rempli (jusqu’à 30 jours après la date limite) ; il ne reste qu’à saisir le code d’accès, jamais contenu dans le QR code. Ce code est écrit sur le courrier comme sur une relance, pour une entreprise dont l’adresse est celle d’un établissement connu ; sinon, le débiteur le demande au cabinet. Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’identité légale du cabinet est au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
           },
           {
             kind: 'p',
-            text: 'Dans l’encadré du paiement, un QR code de virement reprend le titulaire, l’IBAN et le BIC du compte dédié, le montant que demande le courrier (pour une proposition d’échéancier, la première mensualité) et la référence du dossier : l’application de la banque du débiteur remplit le virement en le scannant. Il ne porte rien d’autre, ni le code d’accès ni le nom du débiteur. Il n’apparaît qu’une fois le titulaire, l’IBAN et le BIC saisis dans Paramètres › Cabinet ; sans lui, le virement reste écrit en toutes lettres.',
+            text: 'Sur les relances et la mise en demeure, le QR code de l’encadré du paiement ouvre l’espace de paiement avec l’identifiant du débiteur déjà rempli (jusqu’à 30 jours après la date limite) : il ne reste qu’à saisir le code d’accès, écrit en gras sur le courrier, et jamais contenu dans le QR code. Un courrier n’a jamais deux QR codes : la proposition d’échéancier n’a que « Signer en ligne ». Le virement est écrit en toutes lettres (IBAN, BIC, référence) ; son QR code reste dans l’espace de paiement, onglet « Virement ».',
           },
           { kind: 'note', text: SOON },
         ],
@@ -1825,7 +1825,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'releve-de-reversement', 'comptabilite'],
-    updated: '21/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'lien-de-paiement',
@@ -1860,7 +1860,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'L’adresse de l’espace de paiement et la manière de s’identifier : son SIREN pour une entreprise, la référence du dossier pour un particulier, avec son code de paiement. Le message ne contient jamais le code, ni lien personnel, ni montant.',
+            text: 'L’adresse de l’espace de paiement et la manière de s’identifier : son SIREN pour une entreprise, la référence du dossier pour un particulier, avec son code d’accès. Le message ne contient jamais le code, ni lien personnel, ni montant.',
           },
         ],
       },
@@ -2767,7 +2767,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un modèle de courrier ne porte que son texte : la page, le logo du kit média, l’en-tête, la signature « Service recouvrement » et les mentions sont ajoutés par l’application. L’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; les mentions écrivent le détail de la créance, le paiement par virement ou par chèque (avec le QR code de virement dans un courrier) et le rappel légal. Dans un e-mail, l’en-tête et les mentions restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
+            text: 'Un modèle de courrier ne porte que son texte : la page, le logo du kit média, l’en-tête, la signature « Service recouvrement » et les mentions sont ajoutés par l’application. L’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; les mentions écrivent le détail de la créance, le paiement par virement ou par chèque (avec le QR code du dossier en ligne dans un courrier) et le rappel légal. Dans un e-mail, l’en-tête et les mentions restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
           },
           {
             kind: 'p',
@@ -2795,7 +2795,7 @@ export const ARTICLES: Article[] = [
               'Chaque e-mail se modifie comme un courrier, sauf les e-mails de sécurité (mot de passe, invitations, vérification d’adresse, double authentification, nouvel appareil, code de signature), marqués « Sécurité : texte du kit » : ils gardent le texte du kit d’e-mails validé.',
               '« Pas encore envoyé » marque un e-mail du kit que Legarec n’envoie pas encore.',
               'Depuis le 17/12/2026, les e-mails ont la présentation et les textes des modèles React Email fournis par le cabinet. « Rappel avant échéance », marqué « Modèle du cabinet », vient de ces modèles : il se voit avec sa démonstration, mais aucune règle ne l’envoie encore et il ne se télécharge ni ne s’importe.',
-              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr. Elles suivent les modèles du cabinet du 30/12/2026 (objets « Relance de paiement : facture 92225 en attente de règlement », avec les numéros des factures jusqu’à cinq, « Deuxième rappel : dossier en voie de contentieux », « Dernier avis avant procédure judiciaire »). Chaque facture y a son détail : montant initial, déjà réglé, pénalités de retard (niveau 3), indemnité forfaitaire (niveaux 2 et 3) et total ; le total à régler est la somme des factures. S’y ajoute le bloc « Votre espace de paiement » : le bouton « Accéder à mon dossier et régler » vers paiement.legarec.fr, le SIREN et le code de paiement. Pas de bouton « Payer » : règlement par virement ou par chèque.',
+              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr. Elles suivent les modèles du cabinet du 30/12/2026 (objets « Relance de paiement : facture 92225 en attente de règlement », avec les numéros des factures jusqu’à cinq, « Deuxième rappel : dossier en voie de contentieux », « Dernier avis avant procédure judiciaire »). Chaque facture y a son détail : montant initial, déjà réglé, pénalités de retard (niveau 3), indemnité forfaitaire (niveaux 2 et 3) et total ; le total à régler est la somme des factures. S’y ajoute le bloc « Votre espace de paiement » : le bouton « Accéder à mon dossier et régler » vers paiement.legarec.fr, le SIREN et le code d’accès. Pas de bouton « Payer » : règlement par virement ou par chèque.',
             ],
           },
           {

@@ -109,7 +109,7 @@ export function callRecapTexts(facts: {
     paragraphs: [
       'Madame, Monsieur,',
       `Suite à notre échange téléphonique du ${FR_DATE(facts.day)} au sujet de votre dossier n° ${facts.reference} (${facts.creditor}), voici ce que nous avons noté : ${noted[sheet.outcome] ?? 'nous avons échangé au sujet de votre dossier'}.`,
-      `Pour régler votre dossier, rendez-vous sur ${facts.portalUrl} et identifiez-vous avec ${identifier} et votre code de paiement. Vous y trouverez le montant dû, nos coordonnées bancaires pour un virement et l’adresse d’envoi d’un chèque.`,
+      `Pour régler votre dossier, rendez-vous sur ${facts.portalUrl} et identifiez-vous avec ${identifier} et votre code d’accès. Vous y trouverez le montant dû, nos coordonnées bancaires pour un virement et l’adresse d’envoi d’un chèque.`,
       'Si ce récapitulatif ne correspond pas à notre échange, répondez simplement à ce message.',
     ],
   };

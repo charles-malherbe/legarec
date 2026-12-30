@@ -1,13 +1,13 @@
 import { contactHours, smsIdentifier, formatCents, reminderAmount, sirenGroups, type Zones } from '@legarec/contracts';
 import { ACCESS_CODE_FIELD, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import type { ClaimInvoice, LetterPlan, LetterSettlement } from '@legarec/documents';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { ProviderRefused } from '../../emails/resend';
 import { sameEstablishment, type CompanyRegister } from '../../letters/companies';
 import { signatureImage } from '../../letters/layout';
 import type { MySendingBoxClient, PostalAddress } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
-import { qrCodeSvg, transferQrSvg } from '../../letters/transferQr';
+import { qrCodeSvg } from '../../letters/qrCode';
 import { Audit } from '../../platform/audit/audit';
 import { Keyring } from '../../platform/crypto/keyring';
 import { databaseCode } from '../../platform/database/codes';
@@ -47,8 +47,13 @@ interface Parts {
    * `test_` key is read, and MySendingBox posts nothing.
    */
   real: () => boolean;
-  /** Where the address of the debtor's portal is read: never a personal link (question 112). */
+  /** Where the address of the debtor's portal is read. */
   portal: string;
+  /**
+   * The fingerprint of the link of a letter (`AuthKeys.debtorLink`): the QR code of a letter that asks for a payment opens the page of access
+   * with the identifier filled in, never the code (30/12/2026). The link itself is only in the letter.
+   */
+  linkHash: (token: string) => Buffer;
   /**
    * The register of companies (question 112): a letter carries the access code only to an establishment it knows at that
    * address. Without it (the tests, by default), never.
@@ -83,6 +88,8 @@ export type LetterTemplate = keyof typeof LETTERS;
 /** Days the debtor is given to pay from the day of the letter (« date limite »), unless Rédaction gave 15 or 30. */
 const DEADLINE_DAYS = 8;
 export const LETTER_DELAYS: readonly number[] = [8, 15, 30];
+/** Days the link of a letter still works after the date it gives to answer. */
+const LINK_DAYS = 30;
 export const delayOf = (value: unknown) => (typeof value === 'number' && LETTER_DELAYS.includes(value) ? value : DEADLINE_DAYS);
 const METHODS = { TRANSFER: 'Virement', CHEQUE: 'Chèque' } as const;
 const portalLabel = (url: string) => url.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
@@ -108,11 +115,6 @@ type Facts =
       to: PostalAddress;
       siret: string;
       reference: string;
-      /**
-       * What the letter asks to be paid by transfer, the amount of its transfer QR code: its total, or the first installment
-       * of the plan it proposes (question 345).
-       */
-      amountCents: number;
       /** The whole of what it asks for, or certifies as paid. */
       total: number;
       /** The merge fields as written (`creance.total`), the case as it stands. */
@@ -250,8 +252,6 @@ async function factsOf(
       : {}),
     siret: found.debtorSiret ?? '',
     reference: found.reference,
-    // The proposal of a plan announces its installments: its QR code asks the first one, never the whole plan (question 345).
-    amountCents: plan ? plan.installments[0]!.amountCents : total,
     total: clearance ? paid : (plan?.totalCents ?? total),
     zones: servedZones(item, published),
     invoices: named.map((invoice) => ({
@@ -378,6 +378,8 @@ export type LetterPreparer = (
   today: string,
   delay: number,
   accessFor?: AccessFor,
+  /** The link of this letter (its QR code), kept by who stores it; without it, the address of the space, the same for everyone. */
+  link?: string,
 ) => Promise<Prepared>;
 
 /** The page of a letter, before Chromium: what the PDF prints, and what the preview of Rédaction shows (26/12/2026). */
@@ -391,7 +393,7 @@ export type Written =
       to: PostalAddress;
       from: PostalAddress;
       firm: (field: string) => string;
-      /** What the letter asks for: its total, never the first installment of the QR code alone. */
+      /** What the letter asks for. */
       total: number;
     };
 
@@ -419,6 +421,7 @@ export function letterWriter({
     accessFor?: AccessFor,
     /** For the screen alone: the values of the case marked, and the code that no preview carries left blank. */
     preview?: { highlight: boolean },
+    link?: string,
   ): Promise<Written> => {
     const settings = await asApplication((tx) => SettingValues.read(tx));
     const facts = await asAuthor((tx) => factsOf(database, tx, caseId, template, today, portal, delay));
@@ -447,17 +450,14 @@ export function letterWriter({
       'cabinet.rcs': typed(firmText('rcs')),
       'paiement.iban': firmText('iban'),
     };
-    // The transfer QR code (07/12/2026): the dedicated account, what the letter asks, and the reference of the case as the
-    // label, never the access code; none while the BIC is between brackets.
-    const qr = await transferQrSvg({
-      holder: firmText('holder'),
-      iban: firmText('iban'),
-      bic: firmText('bic'),
-      cents: facts.amountCents,
-      reference: facts.reference,
-    });
-    // « Signer en ligne » of a plan (19/12/2026): the page of the plan in the debtor's space, the same for everyone.
-    const plan = facts.plan && { ...facts.plan, qr: await qrCodeSvg(`${portal.replace(/\/+$/u, '')}/espace/echeancier`) };
+    // « Signer en ligne » of a plan (19/12/2026): the page of the plan in the debtor's space, by the link of this letter
+    // (30/12/2026), which names nobody and carries no code; the same address for everyone in a preview or a draft.
+    const space = portal.replace(/\/+$/u, '');
+    const prefilled = link ? { prefilled: true } : {};
+    const plan = facts.plan && { ...facts.plan, qr: await qrCodeSvg(`${space}/${link ?? 'espace'}/echeancier`), ...prefilled };
+    // The reminders and the formal notice open the space of the debtor the same way, in place of the transfer QR code; one QR code a
+    // letter, never two (30/12/2026).
+    const online = LETTERS[template].level > 0 ? { qr: await qrCodeSvg(link ? `${space}/${link}` : space), ...prefilled } : undefined;
     // The image of the signature of the Directeur signataire (questions 308 and 378), or none; on the screen too (30/12/2026).
     // A file that cannot be read makes a letter wait, but does not hide its preview.
     const signature = await signatureImage(asApplication, storage).catch((error: unknown) => {
@@ -465,7 +465,7 @@ export function letterWriter({
       throw error;
     });
     // Asked after the case was read, outside its transaction: the register is a service of the State.
-    const access = accessFor && LETTERS[template].level > 0 ? await accessFor(facts.to, facts.siret) : null;
+    const access = accessFor && (LETTERS[template].level > 0 || template === 'PAYMENT_PLAN') ? await accessFor(facts.to, facts.siret) : null;
     const letter = (code: Access | null) =>
       engine.document(
         {
@@ -477,11 +477,11 @@ export function letterWriter({
           address: [...facts.to.lines, `${facts.to.postalCode} ${facts.to.city}`],
           invoices: facts.invoices,
           reference: facts.reference,
-          ...(qr ? { qr } : {}),
           ...(signature ? { signature } : {}),
           access: code,
           title: LETTERS[template].title,
           ...(plan ? { plan } : {}),
+          ...(online ? { online } : {}),
           ...(facts.settlement ? { settlement: facts.settlement } : {}),
         },
         preview?.highlight,
@@ -507,8 +507,8 @@ export function letterWriter({
 /** The same letter as a PDF. */
 export function letterPreparer({ pdf, templates, ...parts }: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal' | 'storage'>): LetterPreparer {
   const write = letterWriter({ ...parts, engine: new TemplateEngine(templates) });
-  return async (asAuthor, asApplication, caseId, template, mode, today, delay, accessFor) => {
-    const written = await write(asAuthor, asApplication, caseId, template, mode, today, delay, accessFor);
+  return async (asAuthor, asApplication, caseId, template, mode, today, delay, accessFor, link) => {
+    const written = await write(asAuthor, asApplication, caseId, template, mode, today, delay, accessFor, undefined, link);
     if (written.refusal !== undefined) return written;
     const { html, original, to, from, firm } = written;
     const { title, category } = LETTERS[template];
@@ -542,6 +542,17 @@ async function accessCodeOf(tx: Transaction, vault: Vault, caseId: string): Prom
   }
 }
 
+/** The link of a letter that asks for a payment, drawn before it is written; none for a certificate, whose case is closed, nor a document. */
+const drawLink = (template: string) => (template !== 'CLEARANCE' && template in LETTERS ? randomBytes(8).toString('base64url') : undefined);
+
+/** Keeps the fingerprint of a link with the letter that carries it, until 30 days after the date it gives to answer. */
+async function keepLink(tx: Transaction, hash: Buffer, caseId: string, creditorId: string, today: string, delay: number) {
+  const { debtorId } = await tx.case.findFirstOrThrow({ where: { id: caseId }, select: { debtorId: true } });
+  // Written as granted: Prisma would name `uses` too, which the worker may not set.
+  await tx.$executeRaw`INSERT INTO debtor_links (debtor_id, case_id, creditor_id, token_hash, channel, expires_at)
+    VALUES (${debtorId}::uuid, ${caseId}::uuid, ${creditorId}::uuid, ${hash}, 'LETTER', ${new Date(`${plusDays(today, delay + LINK_DAYS)}T23:59:59Z`)})`;
+}
+
 export function letterJobs({
   database,
   vault,
@@ -553,6 +564,7 @@ export function letterJobs({
   production,
   real,
   portal,
+  linkHash,
   companies,
   now = () => new Date(),
 }: Parts) {
@@ -587,7 +599,8 @@ export function letterJobs({
     registered: boolean,
     today: string,
     bytes: Buffer,
-    original?: Buffer,
+    original: Buffer | undefined,
+    link: { token: string; delay: number } | undefined,
   ): Promise<boolean> => {
     const file = await storage.put(bytes);
     const { title, category } = LETTERS[template];
@@ -612,6 +625,7 @@ export function letterJobs({
         });
         const { count } = await tx.sending.updateMany({ where: { id: sending, status: 'QUEUED' }, data: { status: 'UNCERTAIN', documentId: document.id } });
         if (count !== 1) throw new GiveUp('ALREADY_TAKEN');
+        if (link) await keepLink(tx, linkHash(link.token), caseId, creditorId, today, link.delay);
         // The original that carries the code, with the copy it belongs to: encrypted, opened by the Director alone (question 118).
         if (original) {
           const sealed = randomUUID();
@@ -664,6 +678,8 @@ export function letterJobs({
       if (held?.addressCheckSince) return fail(asApplication, sending, caseId, 'ADDRESS_TO_CHECK');
       const today = dayOf(moment);
       const registered = line.channel === 'REGISTERED_LETTER';
+      const delay = delayOf(payload.delay);
+      const token = drawLink(template);
       const prepared =
         template === 'DOCUMENT'
           ? await documentOf(asAuthor, asApplication, storage, caseId, payload.document, today)
@@ -674,9 +690,10 @@ export function letterJobs({
               template,
               registered ? 'Lettre recommandée avec accusé de réception' : 'Lettre simple',
               today,
-              delayOf(payload.delay),
+              delay,
               // A letter that posts nothing never carries the code: it would only sit in the test account.
               live ? accessFor(asAuthor, caseId) : undefined,
+              token,
             );
       if (prepared.refusal !== undefined) return fail(asApplication, sending, caseId, prepared.refusal);
       const { bytes, to, from } = prepared;
@@ -696,7 +713,10 @@ export function letterJobs({
           tx.sending.updateMany({ where: { id: sending, status: 'QUEUED' }, data: { status: 'UNCERTAIN', documentId } }),
         );
         if (count !== 1) return;
-      } else if (!(await keep(asApplication, sending, caseId, line.creditorId, template, registered, today, bytes, original))) return;
+      } else if (
+        !(await keep(asApplication, sending, caseId, line.creditorId, template, registered, today, bytes, original, token ? { token, delay } : undefined))
+      )
+        return;
       const sent = async (change: { simulated?: boolean; providerRef?: string }, first: boolean) => {
         const { count } = await asApplication(async (tx) => {
           const changed = await tx.sending.updateMany({ where: { id: sending, status: 'UNCERTAIN' }, data: { status: 'SENT', sentAt: new Date(), ...change } });
@@ -758,7 +778,10 @@ export function letterJobs({
       if (typeof template !== 'string' || !(template in LETTERS)) throw new GiveUp('NOT_AVAILABLE');
       const asApplication = await authorize(mayActOn(caseId));
       const today = dayOf(now());
-      const prepared = await prepare(asAuthor, asApplication, caseId, template as LetterTemplate, 'Courrier', today, delayOf(payload.delay));
+      const delay = delayOf(payload.delay);
+      // Downloaded, a letter may be posted by hand: it has its link; a draft has none.
+      const token = draft ? undefined : drawLink(template);
+      const prepared = await prepare(asAuthor, asApplication, caseId, template as LetterTemplate, 'Courrier', today, delay, undefined, token);
       if (prepared.refusal !== undefined) throw new GiveUp(prepared.refusal);
       const { title, category } = LETTERS[template as LetterTemplate];
       const stored = await storage.put(prepared.bytes);
@@ -783,6 +806,7 @@ export function letterJobs({
             },
             select: { id: true },
           });
+          if (token) await keepLink(tx, linkHash(token), caseId, found.creditorId, today, delay);
           const [event, detail] = draft ? ['Brouillon de courrier enregistré', `${title} · non envoyé`] : ['Courrier généré', `${title} · sans envoi`];
           await tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, 'DOCUMENT_ADDED', ${event}, ${detail}, 'info'::event_tone, false) WHERE app.case_writable(${caseId}::uuid)`;
         });

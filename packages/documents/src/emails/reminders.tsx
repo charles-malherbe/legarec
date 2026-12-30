@@ -42,10 +42,10 @@ function Portal({ data, config, color }: { data: Reminder; config: EmailConfig; 
     <>
       <Eyebrow mt={0}>VOTRE ESPACE DE PAIEMENT</Eyebrow>
       {code ? (
-        <P>Consultez votre dossier et réglez-le par virement ou par chèque sur {portal}, en vous identifiant avec votre SIREN et votre code de paiement :</P>
+        <P>Consultez votre dossier et réglez-le par virement ou par chèque sur {portal}, en vous identifiant avec votre SIREN et votre code d’accès :</P>
       ) : (
         <P>
-          Consultez votre dossier et réglez-le par virement ou par chèque sur {portal}, en vous identifiant avec votre SIREN. Votre code de paiement vous est
+          Consultez votre dossier et réglez-le par virement ou par chèque sur {portal}, en vous identifiant avec votre SIREN. Votre code d’accès vous est
           communiqué sur simple demande au{' '}
           <A href={`tel:${config.phone_href}`} variant="phone">
             {config.phone}
@@ -56,7 +56,7 @@ function Portal({ data, config, color }: { data: Reminder; config: EmailConfig; 
       <DetailsTable
         rows={[
           { label: 'SIREN', value: sirenText(data.debtor.siren) },
-          { label: 'Code de paiement', value: code, show: Boolean(code) },
+          { label: 'Code d’accès', value: code, show: Boolean(code) },
         ]}
       />
       <Button href={config.portal_url} color={color}>

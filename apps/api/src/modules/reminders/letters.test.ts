@@ -1,4 +1,4 @@
-import { ADDRESS_CHECK_REQUEST, caseDetail, firmGroups, isValidSiret, publicHolidays, sirenGroups, type DocumentHistory } from '@legarec/contracts';
+import { ADDRESS_CHECK_REQUEST, caseDetail, firmGroups, isValidSiret, publicHolidays, type DocumentHistory } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -8,7 +8,7 @@ import type { TrackingClient } from '../../letters/laposte';
 import type { FormClient, ProofClient } from '../../letters/mysendingbox';
 import { letterNamed, trackOf } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
-import { qrCodeSvg } from '../../letters/transferQr';
+import { qrCodeSvg } from '../../letters/qrCode';
 import { sweepLetters } from './letter-events.jobs';
 import { Clock } from '../../platform/clock';
 import { dayOf } from '../../platform/format';
@@ -115,15 +115,6 @@ const storeKey = async (name: string, value: string) => {
   await rows('INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, $2, $3)', [id, name, new Vault(test.config).seal(id, value)]);
 };
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
-/**
- * The transfer QR code of a letter on a case (07/12/2026), as a banking app reads it: the holder, the IBAN and the BIC of
- * Paramètres › Cabinet, `amount` (« EUR18600.00 ») and the reference of the case as the label.
- */
-const transferQrOf = async (caseId: string, amount: string) => {
-  const [found] = await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [caseId]);
-  const text = ['BCD', '002', '1', 'SCT', 'BDFEFRPP', 'Valeur du cabinet', 'FR7630001007941234567890185', amount, '', '', found!.reference].join('\n');
-  return `<div class="qr" role="img" aria-label="QR code de virement">${await qrCodeSvg(text)}</div>`;
-};
 /**
  * Half past ten in Paris on a working day of this week: an e-mail leaves only within the hours of contact, whatever the
  * hour the tests run at.
@@ -242,18 +233,19 @@ describe('a registered letter from a case (question 210)', () => {
     expect(page).not.toContain('{{');
   });
 
-  it('carries the transfer QR code of what it asks, and none once the BIC is between brackets again (07/12/2026)', async () => {
+  it('carries the QR code of the space of the debtor, their identifier filled in, in place of the transfer one (30/12/2026)', async () => {
     await setFirm('address', '12 rue de la Paix, 75002 Paris');
     const found = await made();
     worker.letterPages.splice(0);
     expect((await letter(found.id)).status).toBe(204);
     await worker.run();
-    // The friendly reminder asks the principal, 18 600.00 €: the QR code asks the same, to the dedicated account.
     const page = worker.letterPages.splice(0).at(-1)!;
-    expect(page).toContain(await transferQrOf(found.id, 'EUR18600.00'));
-    expect(page).toContain('Ou scannez le code ci-contre');
+    expect(page).toContain('aria-label="QR code : ouvrir votre dossier en ligne"');
+    expect(page).toContain('votre identifiant est déjà rempli');
+    expect(page).not.toContain('QR code de virement');
+    expect(await rows('SELECT channel FROM debtor_links WHERE case_id = $1', [found.id])).toEqual([{ channel: 'LETTER' }]);
     // A BIC between brackets refuses the request (FIRM_INCOMPLETE); put back between them after it, the letter leaves
-    // without the BIC, and without the QR code.
+    // without the BIC.
     const other = await made();
     expect((await letter(other.id)).status).toBe(204);
     await setFirm('bic', '[BIC]');
@@ -262,8 +254,7 @@ describe('a registered letter from a case (question 210)', () => {
       const without = worker.letterPages.splice(0).at(-1)!;
       expect(await lines(other.id)).toMatchObject([{ status: 'SENT' }]);
       expect(without).toContain('<b>Par virement</b> sur le compte dédié');
-      expect(without).not.toContain('<svg');
-      expect(without).not.toContain('scannez');
+      expect(without).not.toContain(', BIC ');
     } finally {
       await setFirm('bic', 'BDFEFRPP');
     }
@@ -573,8 +564,16 @@ describe('Rédaction (question 210)', () => {
     expect(page).toContain('3 / 3');
     expect(page).toContain('aria-label="QR code : signer l’échéancier en ligne"');
     expect(page).toContain('18 600.00');
-    // Its transfer QR code asks the first installment it announces, never the whole plan (question 345).
-    expect(worker.letterPages.at(-1)).toContain(await transferQrOf(found.id, 'EUR6200.00'));
+    // Its link fills in the identifier, for 30 days after the date it gives, without the code (30/12/2026).
+    expect(page).toContain('votre identifiant est déjà rempli');
+    const links = await rows<{ channel: string; days: number }>(
+      "SELECT channel, (expires_at AT TIME ZONE 'UTC')::date - (now() AT TIME ZONE 'Europe/Paris')::date AS days FROM debtor_links WHERE case_id = $1",
+      [found.id],
+    );
+    expect(links).toEqual([{ channel: 'LETTER', days: 38 }]);
+    expect(worker.letterPages.at(-1)).not.toContain(await qrCodeSvg(`${test.config.DEBTOR_PORTAL_URL.replace(/\/+$/u, '')}/espace/echeancier`));
+    // One QR code a letter, never two: that of the signature alone (30/12/2026).
+    expect(page.match(/aria-label="QR code/gu)).toHaveLength(1);
     expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [found.id])).toEqual([
       { detail: 'Courrier · proposition d’échéancier' },
     ]);
@@ -602,6 +601,8 @@ describe('Rédaction (question 210)', () => {
   const preview = (as: string, caseId: string, body: Record<string, unknown> = {}) =>
     call(as, 'POST', '/documents/compose/preview', { template: 'FRIENDLY', caseId, channel: 'LETTER', delay: 15, highlight: false, ...body });
 
+  /** A letter without what its own link changes (30/12/2026): its QR code and how to scan it; the preview has the address for everyone. */
+  const shared = (html: string) => html.replace(/<svg viewBox[\s\S]*?<\/svg>/u, '').replace(/<p><b>En ligne<\/b>[\s\S]*?<\/p>/u, '');
   it('shows the very letter that leaves, and keeps nothing (26/12/2026)', async () => {
     const found = await made({ firstLetter: true });
     const seen = await preview('officerA', found.id);
@@ -613,8 +614,8 @@ describe('Rédaction (question 210)', () => {
     worker.letterPages.splice(0);
     expect((await compose('officerA', { caseIds: [found.id], delay: 15 })).status).toBe(200);
     await worker.run();
-    // The same page as the PDF, to the character: no signature was filed by the firm in these tests.
-    expect(html).toBe(worker.letterPages.splice(0).at(-1));
+    // The same page as the PDF, to the character but for its link: no signature was filed by the firm in these tests.
+    expect(shared(html)).toBe(shared(worker.letterPages.splice(0).at(-1)!));
     // The values of the case marked, when asked.
     expect(((await preview('officerA', found.id, { highlight: true })).body as { html: string }).html).toContain(
       '<mark class="champ" title="{{debiteur.raison_sociale}}">',
@@ -640,7 +641,7 @@ describe('Rédaction (question 210)', () => {
     worker.letterPages.splice(0);
     expect((await compose('officerA', { caseIds: [found.id], delay: 15 })).status).toBe(200);
     await worker.run();
-    expect(html).toBe(worker.letterPages.splice(0).at(-1));
+    expect(shared(html)).toBe(shared(worker.letterPages.splice(0).at(-1)!));
     expect((await test.call('DELETE', '/staff/firm-signature/image', { as: 'director', headers: headers() })).status).toBe(204);
     expect(((await preview('officerA', found.id)).body as { html: string }).html).not.toContain('class="signed"');
   });
@@ -1581,7 +1582,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     // Two letters written: the copy, then the original that leaves.
     expect(pages).toHaveLength(2);
     expect(readable(pages[0]!)).not.toContain(found.code);
-    expect(readable(pages[1]!)).toContain(`SIREN ${sirenGroups(found.siret.slice(0, 9))} · Code de paiement ${found.code}`);
+    expect(readable(pages[1]!)).toContain(`<p class="access-code">Code d’accès : ${found.code}</p>`);
     expect(document.contains_access_code).toBe(false);
     const [kept] = await rows<{ storage_key: string }>('SELECT storage_key FROM documents WHERE id = $1', [document.id]);
     expect(posted.equals(await storageFor(test.config).read(kept!.storage_key))).toBe(false);
@@ -1608,6 +1609,58 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     // It goes with what the case holds about the debtor.
     await rows('SELECT app.forget_case($1)', [found.id]);
     expect(await rows('SELECT 1 FROM sealed_letters WHERE case_id = $1', [found.id])).toEqual([]);
+  });
+
+  it('writes it in a formal notice, whose QR code opens the space with the identifier filled in (30/12/2026)', async () => {
+    const found = await known({});
+    await rows("UPDATE cases SET first_letter_reference = 'LR-2026-9001', first_letter_on = now()::date - 40 WHERE id = $1", [found.id]);
+    answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: `ltr_live_${randomUUID()}`, mode: 'live' }) });
+    worker.letterPages.splice(0);
+    expect((await letter(found.id, 'FORMAL_NOTICE')).status).toBe(204);
+    await worker.run();
+    const pages = worker.letterPages.splice(0).map((page) => readable(page).replace(/\s+/gu, ' '));
+    expect(pages).toHaveLength(2);
+    expect(pages[0]).not.toContain(found.code);
+    expect(pages[1]).toContain(`<p class="access-code">Code d’accès : ${found.code}</p>`);
+    for (const page of pages) {
+      expect(page).toContain('votre identifiant est déjà rempli');
+      expect(page).toContain('aria-label="QR code : ouvrir votre dossier en ligne"');
+      expect(page).not.toContain('QR code de virement');
+    }
+    expect(await rows('SELECT channel FROM debtor_links WHERE case_id = $1', [found.id])).toEqual([{ channel: 'LETTER' }]);
+  });
+
+  it('writes it on the proposal of a plan too, never in the QR code that fills the identifier in (30/12/2026)', async () => {
+    const found = await known({});
+    const plan = randomUUID();
+    await test.database.admin.query(`BEGIN; SET LOCAL session_replication_role = replica;
+      INSERT INTO payment_plans (id, case_id, creditor_id, total_cents, months, method, first_due_on, status, threshold_months, owned_by_director, requested_by)
+        SELECT '${plan}', id, creditor_id, 1860000, 1, 'TRANSFER', now()::date + 30, 'WAITING_DEBTOR', 6, false, '${test.s.officerA}' FROM cases WHERE id = '${found.id}';
+      INSERT INTO installments (case_id, creditor_id, plan_id, number, due_on, amount_cents)
+        SELECT id, creditor_id, '${plan}', 1, now()::date + 30, 1860000 FROM cases WHERE id = '${found.id}';
+      COMMIT;`);
+    answer = () => Promise.resolve({ status: 200, json: () => Promise.resolve({ _id: `ltr_live_${randomUUID()}`, mode: 'live' }) });
+    worker.letterPages.splice(0);
+    expect(
+      (
+        await call('officerA', 'POST', '/documents/compose', {
+          template: 'PAYMENT_PLAN',
+          filters: null,
+          expected: 1,
+          caseIds: [found.id],
+          channel: 'LETTER',
+          delay: 8,
+          months: 4,
+          options: { table: true, pay: true, indemnity: true },
+        })
+      ).status,
+    ).toBe(200);
+    await worker.run();
+    const pages = worker.letterPages.splice(0).map((page) => readable(page).replace(/\s+/gu, ' '));
+    expect(pages).toHaveLength(2);
+    expect(pages[0]).not.toContain(found.code);
+    expect(pages[1]).toContain(`<p class="access-code">Code d’accès : ${found.code}</p>`);
+    expect(await rows('SELECT channel FROM debtor_links WHERE case_id = $1', [found.id])).toEqual([{ channel: 'LETTER' }]);
   });
 
   it('never carries it while the firm keeps « Test »: the letter posts nothing', async () => {

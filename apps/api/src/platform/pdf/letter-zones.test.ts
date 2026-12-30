@@ -2,7 +2,7 @@ import { TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { ENVELOPE, renderRecovery, type RecoveryFacts } from '@legarec/documents';
 import { chromium, type Browser } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { qrCodeSvg, transferQrSvg } from '../../letters/transferQr';
+import { qrCodeSvg } from '../../letters/qrCode';
 import { PDF_TEMPLATES_DIR } from '../../modules/templates/engine';
 import { charteAssets } from './charte';
 import { PdfRenderer } from './pdf';
@@ -53,8 +53,6 @@ const LONG = {
 /** The formal notice of the catalogue, with the words of the cabinet's model (17/12/2026). */
 const demeure = TEMPLATE_CATALOGUE.find((item) => item.id === 'demeure')!;
 const zones = Object.fromEntries(demeure.zones.map((zone) => [zone.name, zone.text]));
-/** The transfer QR code of the letter, as it leaves when the BIC of the dedicated account is typed (07/12/2026). */
-const qr = await transferQrSvg({ holder: 'LEGAREC', iban: 'FR7630006000011234567890189', bic: 'AGRIFRPP', cents: 4_972_840, reference: 'LGR-2026-04812' });
 const facts = (who: typeof SHORT, invoices: number): RecoveryFacts => ({
   kind: 'LETTER',
   zones,
@@ -68,7 +66,6 @@ const facts = (who: typeof SHORT, invoices: number): RecoveryFacts => ({
     montant: '4 820.00 €',
   })),
   reference: 'LGR-2026-04812',
-  qr,
   title: 'Mise en demeure',
 });
 
@@ -154,7 +151,10 @@ describe('a letter in the window envelope', () => {
   ] as const)
     for (const invoices of [1, 10, 20])
       it(`keeps each zone to its own with a ${label} address and ${invoices} invoice(s)`, async () => {
-        const { html, fits } = renderRecovery(facts(who, invoices), assets);
+        // As it leaves: the QR code of the space in place of the transfer one, and the access code (30/12/2026).
+        const online = { qr: await qrCodeSvg('https://paiement.legarec.fr/AbCdEf12345'), prefilled: true };
+        const { html, fits } = renderRecovery({ ...facts(who, invoices), online, access: { siren: '512 384 920', code: 'KXPM' } }, assets);
+        expect(html).toContain('Code d’accès : KXPM');
         expect(fits).toBe(true);
         const boxes = await measure(browser, html);
         const window = boxes.filter((box) => box.inWindow);
@@ -205,12 +205,15 @@ describe('a letter in the window envelope', () => {
           zones: zonesOf('echeancier'),
           mode: 'Courrier simple',
           title: 'Proposition d’échéancier',
-          plan: { total: '49 728.40 €', installments, qr: signQr },
+          values: { ...values, 'debiteur.raison_sociale': SHORT.name, 'debiteur.contact': '', 'debiteur.identifiant': 'SIREN 512 384 920' },
+          access: { siren: '512 384 920', code: 'KXPM' },
+          plan: { total: '49 728.40 €', installments, qr: signQr, prefilled: true },
         },
         assets,
       );
       expect(missing).toEqual([]);
       expect(html).toContain('Signer en ligne');
+      expect(html.match(/aria-label="QR code/gu)).toHaveLength(1);
       expect(html).toContain(`${count} / ${count}`);
       // The claim stays told sum by sum (article R. 124-4), without the table of its invoices.
       expect(html).toContain('principal 48 200.00 €, intérêts 1 128.40 €, indemnités forfaitaires et accessoires 400.00 €');

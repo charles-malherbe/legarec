@@ -74,6 +74,14 @@ it('pre-fills the identifier from an opaque link, never the code', async () => {
   expect(boxes('SIREN')).toBe('732829320');
   expect(boxes('Code d’accès')).toBe('');
 });
+it('opens the plan from the link of a letter, once the code alone is typed (30/12/2026)', async () => {
+  open('/demo/echeancier');
+  await first('SIREN');
+  expect(boxes('SIREN')).toBe('732829320');
+  await userEvent.type(await first('Code d’accès'), 'KXPM');
+  await userEvent.click(screen.getByRole('button', { name: 'Accéder à mon dossier' }));
+  expect(await screen.findByRole('heading', { level: 2, name: /Échéancier proposé|Mes mensualités/u })).toBeVisible();
+});
 it('takes only digits in the SIREN boxes and only letters in the code boxes', async () => {
   open();
   await userEvent.type(await first('SIREN'), '7a3 2-8');

@@ -6,7 +6,7 @@ import { TemplateEmail } from './emails/template-email';
 import { renderPage } from './page';
 import { BillingPage, type BillingBlocks, type BillingFamily, type BillingLine } from './pdf/BillingPage';
 import type { CharteAssets } from './pdf/Charte';
-import { addressFits, Letter, type ClaimInvoice, type LetterPlan, type LetterSettlement } from './pdf/Letter';
+import { addressFits, Letter, type ClaimInvoice, type LetterOnline, type LetterPlan, type LetterSettlement } from './pdf/Letter';
 
 /**
  * The templates of Paramètres › Modèles as they leave (15/12/2026, end of Handlebars): their zones filled by `fill`, then
@@ -45,9 +45,8 @@ export interface RecoveryFacts {
   mode: string;
   address: readonly string[];
   invoices: readonly ClaimInvoice[];
-  /** A letter: the reference printed on each page after the first, the QR code, the access code, the signature. */
+  /** A letter: the reference printed on each page after the first, the access code, the signature. */
   reference?: string;
-  qr?: string;
   access?: { siren: string; code: string } | null;
   signature?: string;
   /** A letter: its kind in the top right corner (« Mise en demeure »), the name of its template. */
@@ -55,6 +54,8 @@ export interface RecoveryFacts {
   /** A letter: the plan it proposes, or what a settled case has received (19/12/2026). */
   plan?: LetterPlan;
   settlement?: LetterSettlement;
+  /** A reminder or a formal notice: the QR code of the debtor's space (30/12/2026). */
+  online?: LetterOnline;
 }
 
 /**
@@ -86,11 +87,11 @@ export function renderRecovery(
         data={{
           ...data,
           reference: facts.reference ?? '',
-          ...(facts.qr ? { qr: facts.qr } : {}),
           ...(facts.access ? { access: facts.access } : {}),
           ...(facts.signature ? { signature: facts.signature } : {}),
           ...(facts.title ? { kind: facts.title } : {}),
           ...(facts.plan ? { plan: facts.plan } : {}),
+          ...(facts.online ? { online: facts.online } : {}),
           ...(facts.settlement ? { settlement: facts.settlement } : {}),
         }}
         assets={assets}

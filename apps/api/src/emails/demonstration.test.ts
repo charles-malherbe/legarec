@@ -97,7 +97,7 @@ describe('« E-mails transactionnels » of Paramètres › Modèles (13/12/2026)
     expect(text.trim().length).toBeGreaterThan(50);
     expect(text).not.toMatch(/\{\{|undefined|<\/?[a-z]/u);
     // No access code here (only the reminders 1 to 3 carry one, in their body), no address of an example, no « Payer ».
-    expect(`${subject}\n${html}`).not.toMatch(/access_code|Code de paiement|exemple\.fr|>\s*Payer\s*</u);
+    expect(`${subject}\n${html}`).not.toMatch(/access_code|Code d’accès|exemple\.fr|>\s*Payer\s*</u);
     for (const identity of new Set(identities(SAMPLES))) expect(`${subject}\n${html}`).not.toContain(identity);
     // The demonstration's links lead to the portals, never with a token of a real link.
     for (const [, link] of html.matchAll(/href="(https?:[^"]*)"/gu))

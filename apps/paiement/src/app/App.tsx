@@ -61,6 +61,8 @@ export function App() {
                   <Route path="/" element={<AccessPage />} />
                   {/* The link of a letter, an e-mail or an SMS; anything longer is not a link and finds no page. */}
                   <Route path="/:token" element={<AccessPage />} />
+                  {/* « Signer en ligne » of a letter that proposes a plan: the identifier filled in, then the plan (30/12/2026). */}
+                  <Route path="/:token/echeancier" element={<AccessPage page="/espace/echeancier" />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </LimiteErreurs>

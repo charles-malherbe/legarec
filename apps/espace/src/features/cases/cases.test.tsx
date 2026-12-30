@@ -1095,7 +1095,7 @@ it('sends a payment link from the case file by e-mail or SMS, after a confirmati
   await userEvent.click(screen.getByRole('button', { name: 'Envoyer le lien' }));
   const dialog = within(await screen.findByRole('alertdialog'));
   expect(dialog.getByText('SMS')).toBeVisible();
-  expect(dialog.getByText(/sans le code de paiement/)).toBeVisible();
+  expect(dialog.getByText(/sans le code d’accès/)).toBeVisible();
   await userEvent.click(dialog.getByRole('button', { name: 'Envoyer le lien' }));
   expect(await screen.findByText('Lien de paiement envoyé.')).toBeVisible();
   expect((await call('ad', '/cases/demo/payment-links', { channel: 'EMAIL', recipient: 'compta@batiplus.example' })).status).toBe(403);

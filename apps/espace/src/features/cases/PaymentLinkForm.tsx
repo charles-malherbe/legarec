@@ -59,7 +59,7 @@ export function PaymentLinkForm({ data, onClose }: { data: CaseDetail; onClose: 
     { k: 'Canal', v: label },
     { k: 'Destinataire', v: channel === 'EMAIL' ? emailText(recipient) : phoneText(recipient) },
     { k: 'Montant dû', v: euros(data.amount) },
-    { k: 'Contenu', v: 'Adresse de l’espace de paiement et identification (sans le code de paiement)' },
+    { k: 'Contenu', v: 'Adresse de l’espace de paiement et identification (sans le code d’accès)' },
   ];
   const post = async (capOverride?: string) => {
     setRefusal(null);
@@ -82,7 +82,7 @@ export function PaymentLinkForm({ data, onClose }: { data: CaseDetail; onClose: 
   const send = () =>
     confirm({
       title: 'Envoyer le lien de paiement ?',
-      body: `Le ${channel === 'EMAIL' ? 'message part de votre boîte OVH' : 'SMS part'} immédiatement ; l’envoi est ajouté à l’historique du dossier. Le code de paiement n’y figure jamais.`,
+      body: `Le ${channel === 'EMAIL' ? 'message part de votre boîte OVH' : 'SMS part'} immédiatement ; l’envoi est ajouté à l’historique du dossier. Le code d’accès n’y figure jamais.`,
       confirmLabel: 'Envoyer le lien',
       details: details(),
       onConfirm: () => post(),

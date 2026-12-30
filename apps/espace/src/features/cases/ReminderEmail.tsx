@@ -50,7 +50,7 @@ export function ReminderEmailView({ email, name }: { email: Query; name: string 
         <dd>{data.subject}</dd>
       </dl>
       <iframe title={`E-mail de relance à ${name}`} sandbox="" className={templates.mail} srcDoc={framedEmail(data.html)} />
-      <p className={layout.hint}>Le code de paiement du débiteur est masqué ici ; il n’est écrit que dans l’e-mail envoyé.</p>
+      <p className={layout.hint}>Le code d’accès du débiteur est masqué ici ; il n’est écrit que dans l’e-mail envoyé.</p>
     </div>
   );
 }

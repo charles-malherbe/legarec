@@ -522,12 +522,12 @@ export function paymentLinkTexts(facts: { reference: string; portalUrl: string; 
 } {
   const label = portalLabel(facts.portalUrl);
   return {
-    sms: `Legarec : pour régler votre dossier ${facts.reference}, rendez-vous sur ${label} avec ${identifierOf(facts.individual)} et votre code de paiement.`,
+    sms: `Legarec : pour régler votre dossier ${facts.reference}, rendez-vous sur ${label} avec ${identifierOf(facts.individual)} et votre code d'accès.`,
     subject: `Dossier ${facts.reference} : votre lien de paiement`,
     paragraphs: [
       'Madame, Monsieur,',
-      `Pour régler votre dossier n° ${facts.reference}, rendez-vous sur ${facts.portalUrl} et identifiez-vous avec ${identifierOf(facts.individual)} et votre code de paiement. Vous y trouverez le montant dû, nos coordonnées bancaires pour un virement et l’adresse d’envoi d’un chèque.`,
-      'Votre code de paiement figure sur notre premier courrier ; il vous est aussi communiqué sur simple demande, par téléphone ou en répondant à ce message.',
+      `Pour régler votre dossier n° ${facts.reference}, rendez-vous sur ${facts.portalUrl} et identifiez-vous avec ${identifierOf(facts.individual)} et votre code d’accès. Vous y trouverez le montant dû, nos coordonnées bancaires pour un virement et l’adresse d’envoi d’un chèque.`,
+      'Votre code d’accès figure sur notre premier courrier ; il vous est aussi communiqué sur simple demande, par téléphone ou en répondant à ce message.',
     ],
   };
 }

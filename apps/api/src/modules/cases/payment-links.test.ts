@@ -81,7 +81,7 @@ describe('a payment link from the case', () => {
     const sent = worker.mailServer.sent.at(-1)!;
     expect(sent.address).toBe('alba@legarec.fr');
     expect(sent.mail).toMatchObject({ to: mine.email, subject: `Dossier ${mine.reference} : votre lien de paiement` });
-    expect(sent.mail.html).toContain('votre SIREN et votre code de paiement');
+    expect(sent.mail.html).toContain('votre SIREN et votre code d’accès');
     expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'PAYMENT_LINK_SENT'", [mine.id])).toEqual([
       { title: 'Lien de paiement envoyé', detail: 'E-mail' },
     ]);
@@ -95,7 +95,7 @@ describe('a payment link from the case', () => {
     await worker.run();
     const sms = worker.smsApi.sent.at(-1)!;
     expect(sms.text).toBe(
-      `Legarec : pour régler votre dossier ${mine.reference}, rendez-vous sur localhost:5175 avec la référence de votre dossier et votre code de paiement.`,
+      `Legarec : pour régler votre dossier ${mine.reference}, rendez-vous sur localhost:5175 avec la référence de votre dossier et votre code d'accès.`,
     );
     expect(sms.text.length).toBeLessThanOrEqual(160);
     expect((await send('officerA', mine.id, { channel: 'SMS', recipient: '0472184590' })).status).toBe(422);

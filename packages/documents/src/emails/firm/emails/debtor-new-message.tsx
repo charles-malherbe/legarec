@@ -47,7 +47,7 @@ export default function DebtorNewMessage(props: DebtorNewMessageProps) {
           <A href={config.portal_url} variant="bold">
             {config.portal_label}
           </A>
-          , avec votre SIREN et votre code de paiement.
+          , avec votre SIREN et votre code d'accès.
         </P>
       </Block>
       <Block top={8} bottom={8}>

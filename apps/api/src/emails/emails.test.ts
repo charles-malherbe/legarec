@@ -129,7 +129,8 @@ describe('kit', () => {
     const kitted = reference(name, SAMPLES[name]);
     expect(subject).toBe(kitted.subject);
     expect(preheaderOf(html)).toBe(preheaderOf(kitted.html));
-    expect(visibleText(html)).toBe(visibleText(kitted.html));
+    // « Code d'accès », as the page of access asks for it (30/12/2026); the kit still says « code de paiement ».
+    expect(visibleText(html)).toBe(visibleText(kitted.html).replaceAll('code de paiement', "code d'accès"));
     expect(html).toMatch(MSO_HEAD);
     // The text part says it too, without the hidden preheader.
     expect(text).toContain(`${config.firm_name} | SIREN`);
@@ -171,7 +172,7 @@ describe('kit', () => {
     if (name === 'reminder-1') expect(subject).toBe('Relance de paiement : factures F-1 et F-2 en attente de règlement');
     // Legarec's block of the debtor space, after the means of payment: the portal, the SIREN, the code.
     expect(visibleText(html)).toMatch(
-      /Moyens de paiement[\s\S]*VOTRE ESPACE DE PAIEMENT Consultez votre dossier et réglez-le par virement ou par chèque sur paiement\.legarec\.fr, en vous identifiant avec votre SIREN et votre code de paiement : SIREN \S+ \S+ \S+ Code de paiement KXPM Accéder à mon dossier/u,
+      /Moyens de paiement[\s\S]*VOTRE ESPACE DE PAIEMENT Consultez votre dossier et réglez-le par virement ou par chèque sur paiement\.legarec\.fr, en vous identifiant avec votre SIREN et votre code d’accès : SIREN \S+ \S+ \S+ Code d’accès KXPM Accéder à mon dossier/u,
     );
     expect(html).toContain(`href="${config.portal_url}"`);
     // Never a payment link: no « Payer » button, payment by cheque and transfer only.
