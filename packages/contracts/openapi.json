@@ -3506,6 +3506,10 @@
                           "login": {
                             "type": "string"
                           },
+                          "twoFactor": {
+                            "default": false,
+                            "type": "boolean"
+                          },
                           "updatedOn": {
                             "type": "string"
                           }
@@ -3516,6 +3520,7 @@
                           "name",
                           "site",
                           "login",
+                          "twoFactor",
                           "updatedOn"
                         ],
                         "additionalProperties": false
@@ -3603,11 +3608,16 @@
                     },
                     "note": {
                       "type": "string"
+                    },
+                    "totp": {
+                      "default": "",
+                      "type": "string"
                     }
                   },
                   "required": [
                     "password",
-                    "note"
+                    "note",
+                    "totp"
                   ],
                   "additionalProperties": false
                 }

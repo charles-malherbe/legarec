@@ -1,7 +1,9 @@
 import {
   formatDate,
   generatePassword,
+  readTotp,
   siteAddress,
+  totpCode,
   VAULT_ENTRIES_MAX,
   VAULT_KINDS,
   VAULT_WORDS,
@@ -34,9 +36,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import css from './Account.module.css';
+import { TotpCode } from './TotpCode';
 
 type Typed = VaultEntryBody & { kind: VaultKind };
-const EMPTY: Typed = { kind: 'LOGIN', name: '', site: '', login: '', password: '', note: '' };
+const EMPTY: Typed = { kind: 'LOGIN', name: '', site: '', login: '', password: '', note: '', totp: '' };
 const ICONS: Record<VaultKind, IconName> = { LOGIN: 'key', CODE: 'lock', NOTE: 'file' };
 /** A password left in sight is hidden again after this long; one click shows it once more. */
 export const HIDDEN_AFTER_MS = 30_000;
@@ -193,6 +196,23 @@ export function PersonalVault() {
                           }
                         />
                       )}
+                      {row.twoFactor && (
+                        <Bouton
+                          variant="ghost"
+                          size="sm"
+                          icon="copy"
+                          label="Code 2FA"
+                          ariaLabel={`Copier : Code 2FA de ${row.name}`}
+                          disabled={opening !== null}
+                          onPress={() =>
+                            void reveal(row, async (secret) => {
+                              const key = readTotp(secret.totp);
+                              // Gone since the list was read, or refused by the browser: the line opens.
+                              if (!key || !(await copy(copySecret(await totpCode(key)), 'Code copié.'))) setSeen({ id: row.id, secret });
+                            })
+                          }
+                        />
+                      )}
                       <Bouton
                         variant="secondary"
                         size="sm"
@@ -251,7 +271,9 @@ function Opened({ entry, secret, onClose, onEdit }: { entry: VaultEntry; secret:
       title: `Supprimer « ${entry.name} » du coffre ?`,
       body:
         entry.kind === 'LOGIN'
-          ? 'L’identifiant, le mot de passe et la note sont effacés définitivement. Votre compte sur le site ne change pas.'
+          ? entry.twoFactor
+            ? 'L’identifiant, le mot de passe, la clé de double authentification et la note sont effacés définitivement. Le site continuera à demander un code : désactivez-y d’abord la double authentification, ou gardez la clé ailleurs.'
+            : 'L’identifiant, le mot de passe et la note sont effacés définitivement. Votre compte sur le site ne change pas.'
           : 'Tout ce que contient cet élément est effacé définitivement.',
       confirmLabel: 'Supprimer',
       onConfirm: async () => {
@@ -292,6 +314,7 @@ function Opened({ entry, secret, onClose, onEdit }: { entry: VaultEntry; secret:
           />
         </div>
       )}
+      {secret.totp && <TotpCode typed={secret.totp} onCopy={(copied, message) => void copy(copied, message)} />}
       {secret.note && <Champ label="Note" type="textarea" rows={entry.kind === 'NOTE' ? 6 : 3} value={secret.note} readOnly />}
       <div className={css.openedFoot}>
         <span>Modifié le {formatDate(entry.updatedOn)}</span>
@@ -307,6 +330,7 @@ function Opened({ entry, secret, onClose, onEdit }: { entry: VaultEntry; secret:
 function EntryForm({ id, initial, onClose }: { id: string | null; initial: Typed; onClose: () => void }) {
   const change = useChange();
   const toast = useToast();
+  const copy = useCopy();
   const [value, setValue] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -318,7 +342,10 @@ function EntryForm({ id, initial, onClose }: { id: string | null; initial: Typed
     event.preventDefault();
     if (saving) return;
     // A note holds nothing of what was typed before its kind was chosen.
-    const kept = kind === 'NOTE' ? { ...value, site: '', login: '', password: '' } : { ...value, site: siteAddress(value.site) };
+    const kept =
+      kind === 'NOTE'
+        ? { ...value, site: '', login: '', password: '', totp: '' }
+        : { ...value, site: siteAddress(value.site), totp: kind === 'LOGIN' ? value.totp : '' };
     const parsed = vaultEntryBody.safeParse(kept);
     if (!parsed.success) return setErrors(Object.fromEntries(parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message])));
     setErrors({});
@@ -374,9 +401,22 @@ function EntryForm({ id, initial, onClose }: { id: string | null; initial: Typed
           </>
         )}
         {kind === 'LOGIN' && (
-          <div>
-            <Bouton variant="ghost" size="sm" icon="refresh" label="Générer un mot de passe" onPress={() => set('password')(generatePassword())} />
-          </div>
+          <>
+            <div>
+              <Bouton variant="ghost" size="sm" icon="refresh" label="Générer un mot de passe" onPress={() => set('password')(generatePassword())} />
+            </div>
+            <ChampMotDePasse
+              label="Clé de double authentification (2FA)"
+              optional
+              help="Sur le site, ajoutez une application d’authentification, puis collez ici la clé affichée à côté du QR code."
+              value={value.totp ?? ''}
+              error={errors.totp}
+              autocomplete="off"
+              onChange={set('totp')}
+            />
+            {/* Asked by the site before it turns its double authentication on. */}
+            <TotpCode typed={value.totp ?? ''} label="Code à recopier sur le site" onCopy={(copied, message) => void copy(copied, message)} />
+          </>
         )}
         <Champ
           label="Note"

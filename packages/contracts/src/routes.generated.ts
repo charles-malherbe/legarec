@@ -7782,6 +7782,8 @@ export interface operations {
                             name: string;
                             site: string;
                             login: string;
+                            /** @default false */
+                            twoFactor: boolean;
                             updatedOn: string;
                         }[];
                     };
@@ -7857,6 +7859,8 @@ export interface operations {
                     "application/json": {
                         password: string;
                         note: string;
+                        /** @default  */
+                        totp: string;
                     };
                 };
             };

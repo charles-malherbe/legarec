@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { atMost, NAME_MAX } from './limits';
+import { readTotp } from './totp';
 
 /** « Coffre » of Mon compte (24/12/2026): what a member of the team must keep, sign-ins, codes and notes, theirs alone. */
 export const VAULT_ENTRIES_MAX = 300;
 const SITE_MAX = 500;
 const LOGIN_MAX = 254;
 const SECRET_MAX = 500;
+const TOTP_MAX = 500;
 // Four bytes a character at most, six in JSON: the encrypted value stays under the 16 384 bytes the table takes.
 const NOTE_MAX = 2000;
 
@@ -52,7 +54,7 @@ export const siteAddress = (typed: string) => {
   return !value || /^[a-z][a-z\d+.-]*:\/\//iu.test(value) ? value : `https://${value}`;
 };
 
-/** A line of the list: never the password nor the note. */
+/** A line of the list: never the password, the key of the codes nor the note. */
 export const vaultEntry = z.object({
   id: z.string(),
   // Absent from an API older than the application installed on a computer: all it holds are sign-ins.
@@ -60,12 +62,14 @@ export const vaultEntry = z.object({
   name: z.string(),
   site: z.string(),
   login: z.string(),
+  /** A site whose codes of double authentication are kept here too (30/12/2026). */
+  twoFactor: z.boolean().default(false),
   updatedOn: z.string(),
 });
 export type VaultEntry = z.infer<typeof vaultEntry>;
 export const vaultEntries = z.object({ items: z.array(vaultEntry) });
 /** Given after a proof of identity, one entry at a time, and noted in the audit log. */
-export const vaultSecret = z.object({ password: z.string(), note: z.string() });
+export const vaultSecret = z.object({ password: z.string(), note: z.string(), totp: z.string().default('') });
 export type VaultSecretValue = z.infer<typeof vaultSecret>;
 
 export const vaultEntryBody = z
@@ -82,6 +86,15 @@ export const vaultEntryBody = z
     // Kept as typed: a space may be part of it.
     password: z.string().max(SECRET_MAX, atMost(SECRET_MAX)),
     note: z.string().trim().max(NOTE_MAX, atMost(NOTE_MAX)),
+    // Left out by an application that does not know it: the entry keeps its own. Only a site has one.
+    totp: z
+      .string()
+      .trim()
+      .max(TOTP_MAX, atMost(TOTP_MAX))
+      .refine((value) => value === '' || readTotp(value) !== null, {
+        error: 'Cette clé n’est pas valide. Collez celle que le site affiche à côté du QR code, pas le code à 6 chiffres.',
+      })
+      .optional(),
   })
   .superRefine(({ kind, password, note }, context) => {
     if (kind === 'NOTE') {

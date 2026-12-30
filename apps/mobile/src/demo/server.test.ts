@@ -855,7 +855,7 @@ describe('demonstration', () => {
       await post('/account/vault', body);
       const { id } = (await list()).find((item) => item.name === 'Essai')!;
       expect(JSON.stringify(await list())).not.toContain(body.password);
-      expect(await api(vaultSecret, `/account/vault/${id}/reveal`, { method: 'POST' })).toEqual({ password: body.password, note: body.note });
+      expect(await api(vaultSecret, `/account/vault/${id}/reveal`, { method: 'POST' })).toEqual({ password: body.password, note: body.note, totp: '' });
       await put(`/account/vault/${id}`, { ...body, login: 'autre' });
       expect((await list()).find((item) => item.id === id)?.login).toBe('autre');
       await api(nothing, `/account/vault/${id}`, { method: 'DELETE' });

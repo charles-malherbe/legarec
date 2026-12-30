@@ -4,7 +4,7 @@ import { issuesOf } from '../cases/shared';
 import { OFFLINE } from './password';
 
 export type Typed = VaultEntryBody & { kind: VaultKind };
-export const EMPTY: Typed = { kind: 'LOGIN', name: '', site: '', login: '', password: '', note: '' };
+export const EMPTY: Typed = { kind: 'LOGIN', name: '', site: '', login: '', password: '', note: '', totp: '' };
 /** A password left in sight is hidden again after this long, as on the web portal. */
 export const HIDDEN_AFTER_MS = 30_000;
 export const GONE = 'Cet élément n’existe plus.';
@@ -19,7 +19,10 @@ export const foundIn = (items: VaultEntry[], query: string) => {
 /** What was typed, ready to be kept, or what to correct under each field. */
 export function checkedEntry(typed: Typed): { body: VaultEntryBody; errors?: undefined } | { body?: undefined; errors: Record<string, string | undefined> } {
   // A note holds nothing of what was typed before its kind was chosen.
-  const kept = typed.kind === 'NOTE' ? { ...typed, site: '', login: '', password: '' } : { ...typed, site: siteAddress(typed.site) };
+  const kept =
+    typed.kind === 'NOTE'
+      ? { ...typed, site: '', login: '', password: '', totp: '' }
+      : { ...typed, site: siteAddress(typed.site), totp: typed.kind === 'LOGIN' ? typed.totp : '' };
   const parsed = vaultEntryBody.safeParse(kept);
   return parsed.success ? { body: parsed.data } : { errors: issuesOf(parsed.error) };
 }
