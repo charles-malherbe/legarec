@@ -1556,6 +1556,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
   // « Importer depuis MySendingBox » (13/12/2026): the Director, the manager, the Developer for the Director; the liar is let in
   // by the guard, then shown nothing and refused the rest.
   'GET /staff/letters/imports': { expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, liar: 200 }) },
+  // « Importer depuis Resend » (30/12/2026): the same people.
+  'GET /staff/emails/imports': { expect: only({ director: 200, manager: 200, managerAlone: 200, developer: 200, liar: 200 }) },
+  'POST /staff/emails/imports': {
+    body: () => ({ since: '2026-01-01' }),
+    expect: only({ director: 204, manager: 204, managerAlone: 204, developer: 204, liar: 403 }),
+  },
   'POST /staff/letters/imports': {
     body: () => ({ since: '2026-01-01' }),
     expect: only({ director: 204, manager: 204, managerAlone: 204, developer: 204, liar: 403 }),

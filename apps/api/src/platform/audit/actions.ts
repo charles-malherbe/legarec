@@ -78,6 +78,7 @@ export const AUDIT_ACTIONS = {
   SENDING_NOTED_NOT_SENT: 'Envoi incertain noté non parti',
   // Letters sent through MySendingBox outside Legarec (13/12/2026)
   LETTERS_IMPORT_ASKED: 'Import des courriers de MySendingBox demandé depuis le {since}',
+  EMAILS_IMPORT_ASKED: 'Import des e-mails de Resend demandé depuis le {since}',
   LETTER_IMPORT_MATCHED: 'Courrier importé de MySendingBox rattaché au dossier',
   LETTER_IMPORT_UNMATCHED: 'Courrier importé de MySendingBox dissocié du dossier',
   LETTER_IMPORT_IGNORED: 'Courrier importé de MySendingBox ignoré',

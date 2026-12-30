@@ -736,6 +736,42 @@ model LetterImportRun {
   @@map("letter_import_runs")
 }
 
+/// The e-mails of the account of Resend added to the case of who received them (« Importer depuis Resend », 30/12/2026).
+/// Written by app.add_email_import only.
+model EmailImport {
+  id          String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  providerRef String   @unique @map("provider_ref")
+  caseId      String   @map("case_id") @db.Uuid
+  creditorId  String   @map("creditor_id") @db.Uuid
+  sentAt      DateTime @map("sent_at") @db.Timestamptz(3)
+  subject     String?
+  state       String
+  simulated   Boolean  @default(false)
+  importedBy  String   @map("imported_by") @db.Uuid
+  createdAt   DateTime @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz(3)
+
+  @@index([caseId, sentAt(sort: Desc)], map: "email_imports_case")
+  @@map("email_imports")
+}
+
+/// Where each import of those e-mails stands.
+model EmailImportRun {
+  id           String                @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  since        DateTime              @db.Date
+  status       LetterImportRunStatus @default(ASKED)
+  failure      String?
+  readCount    Int                   @default(0) @map("read_count")
+  addedCount   Int                   @default(0) @map("added_count")
+  knownCount   Int                   @default(0) @map("known_count")
+  severalCount Int                   @default(0) @map("several_count")
+  askedBy      String                @default(dbgenerated("app.user_id()")) @map("asked_by") @db.Uuid
+  askedAt      DateTime              @default(dbgenerated("now()")) @map("asked_at") @db.Timestamptz(3)
+  finishedAt   DateTime?             @map("finished_at") @db.Timestamptz(3)
+
+  @@index([askedAt(sort: Desc)], map: "email_import_runs_asked")
+  @@map("email_import_runs")
+}
+
 enum LetterImportRunStatus {
   ASKED
   RUNNING

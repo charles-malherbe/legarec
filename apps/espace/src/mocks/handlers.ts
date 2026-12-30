@@ -23,6 +23,7 @@ import { ACCOUNTS, DEMO_PASSWORD } from './accounts';
 import dashboardData from './dashboard.json';
 import { depositHandlers, depositsWaiting } from './routes/deposits';
 import { documentHandlers } from './routes/documents';
+import { emailImportHandlers } from './routes/emailImports';
 import { letterImportHandlers } from './routes/letterImports';
 import { memberOf, steeringHandlers } from './routes/steering';
 import { remittanceHandlers } from './routes/remittances';
@@ -236,6 +237,7 @@ export const handlers: HttpHandler[] = [
   }),
   ...documentHandlers,
   ...letterImportHandlers,
+  ...emailImportHandlers,
   ...depositHandlers,
   ...settingsHandlers,
   ...templateHandlers,
