@@ -560,3 +560,25 @@
 .writing [role='textbox'][aria-multiline='true'] {
   min-height: clamp(5rem, 100dvh - 47rem, 16rem);
 }
+/* An e-mail without a case (30/12/2026): the cases it may concern, then the search. */
+.linkCard {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+}
+.linkList {
+  display: grid;
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.linkList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  min-width: 0;
+}

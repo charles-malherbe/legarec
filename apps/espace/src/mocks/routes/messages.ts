@@ -434,6 +434,28 @@ export const mailState: { failNext: boolean; sentThisHour: number; refuseNext: s
   refuseNext: null,
   syncedAt: new Date(Date.now() - 60_000).toISOString(),
 };
+/** For the tests: an e-mail of an unknown address, that quotes an invoice of Bâtiplus; seen by all, as the holder of its mailbox. */
+export const unlinkedMail = (more: Partial<EmailThread> = {}) =>
+  mails.unshift(
+    mail({
+      id: 'sans-dossier',
+      category: 'OTHER',
+      unread: false,
+      from: 'Service comptable',
+      email: 'compta.externe@exemple.example',
+      caseId: '',
+      debtor: '',
+      creditor: '',
+      creditorId: '',
+      reference: '',
+      due: 0,
+      time: '10:12',
+      date: 'sam. 21 nov. 2026, 10:12',
+      subject: 'Facture F-2026-0712',
+      body: 'Bonjour,\n\nPouvez-vous nous renvoyer la facture F-2026-0712 ?',
+      ...more,
+    }),
+  );
 /** The status of each code the API refuses a message with. */
 const REFUSAL_STATUS: Record<string, number> = { NO_MAILBOX: 409, QUOTA: 429, CONTACT_CAP: 409 };
 /** The refusal asked by a test, once. */
@@ -468,7 +490,7 @@ const onMail = (resolve: (item: EmailThread, info: Info, session: Session) => Re
   guarded<Info>(readsCases, (info, session) => {
     const item = mails.find((entry) => entry.id === info.params.id);
     if (!item) return notFound();
-    return (answer ? mayAnswer(session, item.caseId) : ids(session).has(item.caseId)) ? resolve(item, info, session) : forbidden();
+    return !item.caseId || (answer ? mayAnswer(session, item.caseId) : ids(session).has(item.caseId)) ? resolve(item, info, session) : forbidden();
   });
 /** As `app.forward_recipients`: the colleagues who read the case of the message, never the Developer nor oneself. */
 const forwardTargets = (item: EmailThread, session: Session) =>
@@ -559,7 +581,7 @@ const AUTOMATIC = [
 const threadOf = (session: Session, item: EmailThread) => ({
   ...item,
   siret: siretOfCase(readable(session).find((entry) => entry.id === item.caseId)),
-  canAct: mayAnswer(session, item.caseId),
+  canAct: !item.caseId || mayAnswer(session, item.caseId),
 });
 const automaticOf = (session: Session) =>
   AUTOMATIC.flatMap(([id, caseId, subject, when, status]) => {
@@ -612,7 +634,7 @@ export const messageHandlers = [
   http.get(
     '/api/emails',
     guarded(readsCases, (_info, session) => {
-      const visible = mails.filter((item) => ids(session).has(item.caseId));
+      const visible = mails.filter((item) => !item.caseId || ids(session).has(item.caseId));
       return HttpResponse.json({
         sender: {
           name: `${session.firstName} ${session.lastName.toUpperCase()}`,
@@ -825,6 +847,52 @@ export const messageHandlers = [
       item.ai = { ...item.ai, draft: LATER_DRAFT, draftable: false };
       return done();
     }, true),
+  ),
+  // As the API: what the message quotes, by plain comparison; here the invoices of « demo » alone.
+  http.get(
+    '/api/emails/:id/cases',
+    onMail((item, _info, session) => {
+      const found = readable(session).find((entry) => entry.id === 'demo');
+      const invoices = ['F-2026-0712', 'F-2026-0745', 'F-2026-0790'].filter((number) => `${item.subject} ${item.body}`.includes(number));
+      return HttpResponse.json({
+        linkable: !item.caseId && !item.creditorId,
+        items:
+          found && invoices.length && !item.caseId
+            ? [
+                {
+                  caseId: found.id,
+                  debtor: found.name,
+                  creditor: found.creditor,
+                  reference: found.reference,
+                  siret: siretOfCase(found) ?? null,
+                  invoices,
+                  byReference: false,
+                  bySiren: false,
+                  byAddress: false,
+                },
+              ]
+            : [],
+      });
+    }),
+  ),
+  http.post(
+    '/api/emails/:id/link',
+    onMail(async (item, { request }, session) => {
+      const { caseId } = (await request.json()) as { caseId: string };
+      if (item.caseId) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+      const found = readable(session).find((entry) => entry.id === caseId);
+      if (!found || !actsOn(session, caseId)) return notFound();
+      Object.assign(item, {
+        caseId,
+        debtor: found.name,
+        creditor: found.creditor,
+        creditorId: found.creditorId,
+        reference: found.reference,
+        siret: siretOfCase(found) ?? null,
+        due: found.amount,
+      });
+      return done();
+    }),
   ),
   http.get(
     '/api/emails/:id/forward-recipients',

@@ -3128,6 +3128,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/emails/{id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmailsController_matches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/emails/{id}/ai-draft": {
         parameters: {
             query?: never;
@@ -12908,6 +12940,55 @@ export interface operations {
         };
     };
     EmailsController_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailsController_matches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        linkable: boolean;
+                        items: {
+                            caseId: string;
+                            debtor: string;
+                            creditor: string;
+                            reference: string;
+                            siret: string | null;
+                            invoices: string[];
+                            byReference: boolean;
+                            bySiren: boolean;
+                            byAddress: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    EmailsController_link: {
         parameters: {
             query?: never;
             header?: never;

@@ -459,6 +459,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'PUT /emails/:id/archive': [{ archived: true }],
     'PUT /emails/:id/category': [{ category: 'OTHER' }],
+    'POST /emails/:id/link': [{ caseId: 'demo', addContact: true }],
     'POST /emails/:id/replies': [{ text: 'Bonjour Monsieur Ferrand,\n\nMerci pour votre message.', statement: false }],
     'POST /emails/:id/forward': [
       { to: 'u-claire', note: 'Peux-tu reprendre ce dossier ?' },

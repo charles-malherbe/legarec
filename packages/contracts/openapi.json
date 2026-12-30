@@ -16634,6 +16634,124 @@
         }
       }
     },
+    "/staff/emails/{id}/cases": {
+      "get": {
+        "operationId": "EmailsController_matches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "linkable": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "caseId": {
+                            "type": "string"
+                          },
+                          "debtor": {
+                            "type": "string"
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "siret": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "invoices": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "byReference": {
+                            "type": "boolean"
+                          },
+                          "bySiren": {
+                            "type": "boolean"
+                          },
+                          "byAddress": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "caseId",
+                          "debtor",
+                          "creditor",
+                          "reference",
+                          "siret",
+                          "invoices",
+                          "byReference",
+                          "bySiren",
+                          "byAddress"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "linkable",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/emails/{id}/link": {
+      "post": {
+        "operationId": "EmailsController_link",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/emails/{id}/ai-draft": {
       "post": {
         "operationId": "EmailsController_aiDraft",

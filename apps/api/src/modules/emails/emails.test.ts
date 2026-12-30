@@ -671,7 +671,72 @@ describe('the messages of a collaborator', () => {
     expect((await call('officerA', 'PUT', `/${thread.id}/category`, { category: 'PAYMENT' })).status).toBe(204);
     expect((await inbox()).stats.todo).toBe(todo);
   });
+});
 
+describe('an e-mail without a case (30/12/2026)', () => {
+  const matches = async (as: string, id: string) =>
+    (await call(as, 'GET', `/${id}/cases`)).body as {
+      linkable: boolean;
+      items: { caseId: string; invoices: string[]; byReference: boolean; byAddress: boolean }[];
+    };
+  const link = (as: string, id: string, caseId: string, addContact = true) => call(as, 'POST', `/${id}/link`, { caseId, addContact });
+  const from = async (address: string, text: string, subject = 'Bonjour') => {
+    arrive('alba@legarec.fr', address, { subject, text });
+    await read();
+    return (await threadFrom(address)).id;
+  };
+
+  it('is offered the cases it quotes, those acted on only, and whole numbers only', async () => {
+    const [invoice] = await rows<{ number: string }>('SELECT number FROM case_invoices WHERE case_id = $1 AND length(number) > 4 LIMIT 1', [test.s.cases.ofA]);
+    const quoted = await from('cite@exemple.test', `Au sujet du dossier LGR-2026-00001.${invoice ? ` Facture ${invoice.number}.` : ''}`);
+    const found = await matches('officerA', quoted);
+    expect(found.linkable).toBe(true);
+    expect(found.items).toEqual([
+      expect.objectContaining({ caseId: test.s.cases.ofA, byReference: true, byAddress: false, invoices: invoice ? [invoice.number] : [] }),
+    ]);
+    const longer = await from('plus-long@exemple.test', 'Au sujet du dossier LGR-2026-000019.');
+    expect(await matches('officerA', longer)).toEqual({ linkable: true, items: [] });
+    // Neither read nor linked by someone else.
+    expect((await call('officerB', 'GET', `/${quoted}/cases`)).status).toBe(404);
+    expect((await link('officerB', quoted, test.s.cases.ofB)).status).toBe(404);
+    // Never to a case the holder of the mailbox does not act on.
+    expect((await link('officerA', quoted, test.s.cases.ofB)).status).toBe(404);
+    expect((await threadFrom('cite@exemple.test')).caseId).toBe('');
+  });
+
+  it('joins the case chosen, without the access code of its debtor, and its sender becomes a contact', async () => {
+    const { code } = (await test.call('GET', `/staff/cases/${test.s.cases.ofA}/access-code`, { as: 'officerA' })).body as { code: string };
+    const id = await from('comptable@exemple.test', `J'ai tapé ${code} sans succès`, `Accès ${code}`);
+    expect((await link('officerA', id, test.s.cases.ofA)).status).toBe(204);
+    expect((await link('officerA', id, test.s.cases.ofA)).status).toBe(409);
+    await worker.run();
+    expect(await rows('SELECT case_id, subject, text FROM exchanges WHERE conversation_id = $1', [id])).toEqual([
+      { case_id: test.s.cases.ofA, subject: 'Accès ••••', text: "J'ai tapé •••• sans succès" },
+    ]);
+    expect(await threadFrom('comptable@exemple.test')).toMatchObject({ caseId: test.s.cases.ofA, subject: 'Accès ••••' });
+    expect(await rows("SELECT 1 FROM case_events WHERE case_id = $1 AND kind = 'EMAIL_LINKED'", [test.s.cases.ofA])).toHaveLength(1);
+    expect(await rows("SELECT is_primary FROM case_contacts WHERE case_id = $1 AND value_normalized = 'comptable@exemple.test'", [test.s.cases.ofA])).toEqual([
+      { is_primary: false },
+    ]);
+  });
+
+  it('may join it without its sender becoming a contact', async () => {
+    const id = await from('tiers@exemple.test', 'Bonjour');
+    expect((await link('officerA', id, test.s.cases.ofA, false)).status).toBe(204);
+    expect(await rows("SELECT 1 FROM case_contacts WHERE value_normalized = 'tiers@exemple.test'")).toEqual([]);
+  });
+
+  it('is never linked when it comes from a creditor, a colleague or a mail server', async () => {
+    await rows("INSERT INTO creditor_contacts (creditor_id, name, email) VALUES ($1, 'Contact Lien', 'lien@creancier-a.example')", [test.s.creditorA]);
+    for (const address of ['lien@creancier-a.example', 'alba@legarec.fr', 'mailer-daemon@exemple.test']) {
+      const id = await from(address, 'Dossier LGR-2026-00001');
+      expect(await matches('officerA', id)).toEqual({ linkable: false, items: [] });
+      expect((await link('officerA', id, test.s.cases.ofA)).status).toBe(409);
+    }
+  });
+});
+
+describe('the messages of a case that ends', () => {
   it('go with their case when it is anonymized', async () => {
     const [{ count: before }] = (await rows<{ count: number }>('SELECT count(*)::int AS count FROM conversations WHERE case_id = $1', [test.s.cases.ofA])) as [
       { count: number },
