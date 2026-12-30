@@ -1599,7 +1599,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Sur les relances et la mise en demeure, le QR code de l’encadré du paiement ouvre l’espace de paiement avec l’identifiant du débiteur déjà rempli (jusqu’à 30 jours après la date limite) : il ne reste qu’à saisir le code d’accès, écrit dans un cadre sur le courrier, et jamais contenu dans le QR code. Un courrier n’a jamais deux QR codes : la proposition d’échéancier n’a que « Signer en ligne ». Le virement est écrit en toutes lettres (IBAN, BIC, référence) ; son QR code reste dans l’espace de paiement, onglet « Virement ».',
+            text: 'Sur les relances et la mise en demeure, le QR code de l’encadré du paiement ouvre l’espace de paiement avec l’identifiant du débiteur déjà rempli (jusqu’à 30 jours après la date limite) : il ne reste qu’à saisir le code d’accès, écrit en gras sur le courrier, et jamais contenu dans le QR code. Un courrier n’a jamais deux QR codes : la proposition d’échéancier n’a que « Signer en ligne ». Le virement est écrit en toutes lettres (IBAN, BIC, référence) ; son QR code reste dans l’espace de paiement, onglet « Virement ».',
           },
           { kind: 'note', text: SOON },
         ],

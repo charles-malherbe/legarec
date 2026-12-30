@@ -121,15 +121,6 @@ function Signature({ firm, image }: { firm: string; image: string | undefined })
   );
 }
 
-/** The access code, in a frame as the boxes of the page that asks for it: all that is left to type (30/12/2026). */
-function AccessCode({ code }: { code: string }): ReactElement {
-  return (
-    <p className="access-code">
-      Votre code d’accès <b>{code}</b>
-    </p>
-  );
-}
-
 /**
  * The means of payment in their box: transfer and cheque only. One QR code a letter, never two (30/12/2026): here that of the
  * case online, or « Signer en ligne » further down for a plan; the transfer one is in the space of the debtor.
@@ -166,7 +157,11 @@ function Payment({ data }: { data: LetterData }): ReactElement {
       ) : (
         !data.plan && <p>Modalités en ligne : {v('paiement.lien')}.</p>
       )}
-      {data.access && !data.plan ? <AccessCode code={data.access.code} /> : data.online && <p>Sans code d’accès, demandez-le au {v('cabinet.telephone')}.</p>}
+      {data.access && !data.plan ? (
+        <p className="access-code">Code d’accès : {data.access.code}</p>
+      ) : (
+        data.online && <p>Sans code d’accès, demandez-le au {v('cabinet.telephone')}.</p>
+      )}
     </div>
   );
 }
@@ -353,7 +348,7 @@ function Acceptance({ data, plan }: { data: LetterData; plan: LetterPlan }): Rea
           {!data.access && <> (sans code, demandez-le au {v('cabinet.telephone')})</>}, choisissez « Signer l’échéancier », puis confirmez avec le code à usage
           unique reçu par SMS ou par e-mail. L’échéancier signé et son certificat restent dans votre espace.
         </p>
-        {data.access && <AccessCode code={data.access.code} />}
+        {data.access && <p className="access-code">Code d’accès : {data.access.code}</p>}
       </div>
     </div>
   );
@@ -628,11 +623,7 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   .mentions .payment { font-size: 1em; }
   .payment .whole { white-space: nowrap; }
   /* The access code is read at a glance (30/12/2026). */
-  .payment .access-code, .acceptance .access-code { margin: 1.6mm 0 0.6mm; font-weight: 500; font-size: 8.5pt; line-height: 1; color: var(--navy); }
-  .access-code b {
-    display: inline-block; margin-left: 1.6mm; padding: 1.5mm 1.6mm 1.5mm 3mm; border: 0.4mm solid var(--navy); border-radius: 1.2mm; background: #fff;
-    font-weight: 700; font-size: 13pt; line-height: 1; letter-spacing: 1.4mm; vertical-align: middle; color: var(--navy);
-  }
+  .payment .access-code, .acceptance .access-code { margin-top: 1mm; font-weight: 700; font-size: 11pt; line-height: 1.3; letter-spacing: 0.02em; color: var(--navy); }
   /* The QR code of the case online, beside the payment details. */
   .payment .qr { float: right; width: 19mm; height: 19mm; margin: 0 0 1mm 3mm; }
   .payment .qr svg, .acceptance .qr svg { display: block; width: 100%; height: 100%; }

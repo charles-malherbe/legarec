@@ -154,7 +154,7 @@ describe('a letter in the window envelope', () => {
         // As it leaves: the QR code of the space in place of the transfer one, and the access code (30/12/2026).
         const online = { qr: await qrCodeSvg('https://paiement.legarec.fr/AbCdEf12345'), prefilled: true };
         const { html, fits } = renderRecovery({ ...facts(who, invoices), online, access: { siren: '512 384 920', code: 'KXPM' } }, assets);
-        expect(html).toContain('Votre code d’accès <b>KXPM</b>');
+        expect(html).toContain('Code d’accès : KXPM');
         expect(fits).toBe(true);
         const boxes = await measure(browser, html);
         const window = boxes.filter((box) => box.inWindow);
