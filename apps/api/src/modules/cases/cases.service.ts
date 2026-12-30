@@ -1,4 +1,4 @@
-import { directs, CASE_KEY, phoneE164 } from '@legarec/contracts';
+import { directs, CASE_KEY, historyTopicOf, phoneE164 } from '@legarec/contracts';
 import {
   CASE_NOTE_KIND,
   CASE_NOTE_TITLES,
@@ -46,7 +46,7 @@ import { callExchanges } from '../calls/recap';
 import { conversationExchanges } from './conversation-exchanges';
 import { noteDraftDecided } from './case-notes';
 import { creditorAccountsOf, creditorContactOf, creditorRequestsOf } from './creditor-requests';
-import { invalidEmailsOf, letterExchanges, noticeExchanges, proofsOf, reminderExchanges, shownExchange } from './deliveries';
+import { importedEmailExchanges, invalidEmailsOf, letterExchanges, noticeExchanges, proofsOf, reminderExchanges, shownExchange } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { withoutCodes } from '../debtor-access/code-out';
 import { currentOf, dayText, hasContract, signedOn, termsOf } from '../creditors/mandates';
@@ -346,7 +346,7 @@ export class CasesService {
       const [known] = await tx.$queryRaw<{ found: boolean }[]>`SELECT app.case_exists(${id}::uuid) AS found`;
       throw known?.found ? forbidden() : notFound();
     }
-    // The Director reads a case of someone else: noted once an hour.
+    // The Director reads a case of someone else: noted once an hour, in the journal.
     await tx.$executeRaw`SELECT app.note_consultation(${id}::uuid)`;
     // First of the cases offered under the search box (DECISIONS.md, 28/11/2026).
     await tx.$executeRaw`SELECT app.note_recent_case(${id}::uuid)`;
@@ -377,7 +377,13 @@ export class CasesService {
         debtor: { select: { name: true, kind: true, siren: true, anonymizedAt: true, legalFormCode: true } },
         invoices: { orderBy: [{ dueOn: 'asc' }, { number: 'asc' }] },
         contacts: { where: { status: { not: 'INVALID' } }, orderBy: [{ kind: 'desc' }, { isPrimary: 'desc' }, { createdAt: 'asc' }] },
-        events: { orderBy: { occurredAt: 'desc' }, take: SHOWN, include: { onBehalfOf: { select: { firstName: true, lastName: true } } } },
+        // A case read is in the journal, never here (30/12/2026): the lines of before are kept, and shown no more.
+        events: {
+          where: { kind: { not: 'CASE_VIEWED' } },
+          orderBy: { occurredAt: 'desc' },
+          take: SHOWN,
+          include: { onBehalfOf: { select: { firstName: true, lastName: true } } },
+        },
       },
     });
     const now = dayOf(new Date());
@@ -457,6 +463,7 @@ export class CasesService {
       totals: figures.total,
       history: found.events.map((event) => ({
         id: event.id,
+        topic: historyTopicOf(event.kind),
         title: event.title,
         detail: event.detail ?? '',
         date: longDay(event.occurredAt),
@@ -514,6 +521,7 @@ export class CasesService {
         ...(await callExchanges(tx, id, SHOWN, directs(actor.role) || handlesAsManager(actor))),
         // The e-mail reminders, with what Resend said of each (question 226).
         ...(await reminderExchanges(tx, id, SHOWN)),
+        ...(await importedEmailExchanges(tx, id, SHOWN)),
         // The letters, with what MySendingBox and La Poste said of each (06/12/2026).
         ...(await letterExchanges(tx, id, SHOWN)),
         // The e-mails of the team and of the other side, and the SMS, sent or received (10/12/2026).

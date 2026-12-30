@@ -1,10 +1,11 @@
-import { caseDetail, companyName, formatDate, fullName, type CaseDetail, type PaymentPlan } from '@legarec/contracts';
+import { caseDetail, companyName, formatDate, fullName, HISTORY_TOPICS, type CaseDetail, type HistoryTopic, type PaymentPlan } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
 import {
   AffichageCompact,
   Alerte,
   Bouton,
   Carte,
+  Champ,
   EtatListe,
   Onglets,
   Pagination,
@@ -101,6 +102,7 @@ function CaseView({ data }: { data: CaseDetail }) {
   // A long history (13/12/2026): the last few on the overview, the rest page by page in its tab.
   const [historyPage, setHistoryPage] = useState(1);
   const [historySize, setHistorySize] = useState(25);
+  const [topic, setTopic] = useState<HistoryTopic | 'ALL'>('ALL');
   // « Relancer » beside the list of the desktop application (24/12/2026): the case opens with the window of the reminder.
   const from = useLocation().state as { panel?: unknown; channel?: unknown } | null;
   const asked = from?.panel === 'reminder' || from?.panel === 'plan' ? from.panel : null;
@@ -113,6 +115,12 @@ function CaseView({ data }: { data: CaseDetail }) {
   const [noting, setNoting] = useState(false);
   const creditorName = companyName(data.creditor);
   // Digits alone (« 4821097 ») are an invoice only because the case knows them: never a phone number for 3CX (24/12/2026).
+  // The filter names only what the history holds, each with its count; a topic emptied since shows everything again.
+  const topics = (Object.keys(HISTORY_TOPICS) as HistoryTopic[])
+    .map((value) => ({ value, count: data.history.filter((item) => item.topic === value).length }))
+    .filter((item) => item.count > 0);
+  const chosen = topics.some((item) => item.value === topic) ? topic : 'ALL';
+  const actions = chosen === 'ALL' ? data.history : data.history.filter((item) => item.topic === chosen);
   const numbers = data.invoices.flatMap((invoice) => [invoice.number, invoice.reference]);
   const officerName = data.officer && fullName(data.officer);
   const tabs: [Tab, string, number?][] = [
@@ -231,10 +239,27 @@ function CaseView({ data }: { data: CaseDetail }) {
             {(tab === 'overview' || tab === 'history') && (
               <Carte title="Historique des actions" actionLabel={data.canAct && !noting ? 'Ajouter une note' : undefined} onAction={() => setNoting(true)}>
                 {noting && <CaseNote caseId={data.id} creditor={creditorName} ai={data.noteAi} onClose={() => setNoting(false)} />}
+                {tab === 'history' && topics.length > 1 && (
+                  <div className={css.filter}>
+                    <Champ
+                      label="Afficher"
+                      type="select"
+                      value={chosen}
+                      options={[
+                        { value: 'ALL', label: `Toutes les actions (${data.history.length})` },
+                        ...topics.map((item) => ({ value: item.value, label: `${HISTORY_TOPICS[item.value]} (${item.count})` })),
+                      ]}
+                      onChange={(next) => {
+                        setTopic(topics.find((item) => item.value === next)?.value ?? 'ALL');
+                        setHistoryPage(1);
+                      }}
+                    />
+                  </div>
+                )}
                 <Chronologie
                   items={(tab === 'overview'
                     ? data.history.slice(0, OVERVIEW_HISTORY)
-                    : data.history.slice((historyPage - 1) * historySize, historyPage * historySize)
+                    : actions.slice((historyPage - 1) * historySize, historyPage * historySize)
                   ).map((item) => ({
                     id: item.id,
                     tone: item.tone,
@@ -252,9 +277,9 @@ function CaseView({ data }: { data: CaseDetail }) {
                 {tab === 'overview' && data.history.length > OVERVIEW_HISTORY && (
                   <Bouton variant="link" label={`Voir tout l’historique (${data.history.length})`} onPress={() => setTab('history')} />
                 )}
-                {tab === 'history' && data.history.length > historySize && (
+                {tab === 'history' && actions.length > historySize && (
                   <Pagination
-                    total={data.history.length}
+                    total={actions.length}
                     page={historyPage}
                     size={historySize}
                     unit="actions"
@@ -315,16 +340,15 @@ function CaseView({ data }: { data: CaseDetail }) {
                 </div>
                 <Faits items={data.mandate.terms.map((term) => [term.label, term.value])} />
                 {data.canAct && (
-                  <div>
-                    <Bouton
-                      variant="secondary"
-                      size="sm"
-                      icon="mail"
-                      label="Demander au créancier"
-                      onPress={() => setPanel('creditor')}
-                      expanded={panel === 'creditor'}
-                    />
-                  </div>
+                  <Bouton
+                    variant="secondary"
+                    size="sm"
+                    icon="mail"
+                    label="Demander au créancier"
+                    full
+                    onPress={() => setPanel('creditor')}
+                    expanded={panel === 'creditor'}
+                  />
                 )}
               </div>
             </Carte>

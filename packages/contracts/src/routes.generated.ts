@@ -1312,6 +1312,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/emails/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmailImportsController_list"];
+        put?: never;
+        post: operations["EmailImportsController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/documents/compose": {
         parameters: {
             query?: never;
@@ -8773,6 +8789,55 @@ export interface operations {
             };
         };
     };
+    EmailImportsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        run: {
+                            /** @enum {string} */
+                            state: "ASKED" | "RUNNING" | "DONE" | "FAILED" | "STALLED";
+                            since: string;
+                            askedAt: string;
+                            finishedAt: string | null;
+                            read: number;
+                            added: number;
+                            known: number;
+                            several: number;
+                            failure: string | null;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    EmailImportsController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ComposeController_data: {
         parameters: {
             query?: never;
@@ -9613,7 +9678,8 @@ export interface operations {
                             externalReference: string | null;
                             debtor: string | null;
                             /** @enum {string|null} */
-                            method: "TRANSFER" | "CHEQUE" | null;
+                            method: "CHEQUE" | "TRANSFER" | "CARD" | "DIRECT_DEBIT" | "CASH" | "UNSPECIFIED" | null;
+                            direct?: boolean;
                             amount: number;
                             feeNet: number;
                             feeVat: number | null;
@@ -9751,7 +9817,8 @@ export interface operations {
                             externalReference: string | null;
                             debtor: string | null;
                             /** @enum {string|null} */
-                            method: "TRANSFER" | "CHEQUE" | null;
+                            method: "CHEQUE" | "TRANSFER" | "CARD" | "DIRECT_DEBIT" | "CASH" | "UNSPECIFIED" | null;
+                            direct?: boolean;
                             amount: number;
                             feeNet: number;
                             feeVat: number | null;
@@ -14932,6 +14999,8 @@ export interface operations {
                         };
                         history: {
                             id: string;
+                            /** @enum {string} */
+                            topic: "REMINDERS" | "CALLS" | "MESSAGES" | "PAYMENTS" | "DOCUMENTS" | "NOTES" | "CASE";
                             title: string;
                             detail: string;
                             date: string;
@@ -14993,7 +15062,7 @@ export interface operations {
                         payments: {
                             id: string;
                             /** @enum {string} */
-                            method: "CHEQUE" | "TRANSFER";
+                            method: "CHEQUE" | "TRANSFER" | "CARD" | "DIRECT_DEBIT" | "CASH" | "UNSPECIFIED";
                             amount: number;
                             /** @enum {string} */
                             status: "RECEIVED" | "DEPOSITED" | "CASHED" | "BOUNCED" | "RECONCILED" | "TO_RECONCILE";
@@ -15004,6 +15073,8 @@ export interface operations {
                             chequeNumber: string | null;
                             bank: string | null;
                             label: string | null;
+                            /** @enum {string} */
+                            collectedBy: "FIRM" | "CREDITOR";
                             receiptId: string | null;
                             allocation: {
                                 interest: number;
@@ -17777,7 +17848,7 @@ export interface operations {
                             amount: number;
                             date: string;
                             /** @enum {string} */
-                            method: "TRANSFER" | "CHEQUE";
+                            method: "CHEQUE" | "TRANSFER" | "CARD" | "DIRECT_DEBIT" | "CASH" | "UNSPECIFIED";
                             receiptId: string | null;
                             receiptFile: boolean;
                         }[];

@@ -7,12 +7,14 @@ import type { FolderRowsProps } from './DraftsFolder';
 import { AUTO_STATUS, type AutomaticEmail } from './mailbox';
 import panes from './MailWindow.module.css';
 import { ListHead } from './parts';
+import { ResendImport } from './ResendImport';
 
 /** The reminders sent by Resend over the last 30 days, with what became of each. */
 export function AutomaticFolder({ items, failed, onRetry, searching, onClear }: FolderRowsProps<AutomaticEmail>) {
   return (
     <section aria-label="Relances automatiques" className={use(AffichageCompact) ? `${layout.card} ${panes.wide}` : undefined}>
       <ListHead title="Relances auto.">{!!items?.length && counted(items.length, 'e-mail')}</ListHead>
+      <ResendImport />
       {!items ? (
         <EtatListe kind={failed ? 'error' : 'loading'} onAction={onRetry} />
       ) : items.length === 0 ? (

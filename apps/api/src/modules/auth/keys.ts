@@ -3,6 +3,8 @@ import { CONFIG, type Config } from '../../platform/config/config';
 import { deriveKey, digest, Keyring } from '../../platform/crypto/keyring';
 
 type Keys = Pick<Config, 'SESSION_SIGNING_KEY' | 'SESSION_SIGNING_KEY_PREVIOUS' | 'VAULT_MASTER_KEY' | 'VAULT_MASTER_KEY_PREVIOUS'>;
+/** 32 characters, so that each byte of a digest draws one evenly. */
+const TOKEN = 'abcdefghijkmnpqrstuvwxyz23456789';
 const bytes = (value: string | undefined) => (value ? [Buffer.from(value, 'base64')] : []);
 
 /** Digests and secrets of the accounts: a copy of the database alone opens nothing. */
@@ -12,6 +14,7 @@ export class AuthKeys {
   private readonly sessions: Buffer[];
   private readonly links: Buffer[];
   private readonly devices: Buffer;
+  private readonly letters: Buffer;
   private readonly lookups: Buffer;
   /** Tokens of the service accounts: from the master key, so that renewing the signing key does not cut n8n off. */
   private readonly services: Buffer[];
@@ -30,6 +33,7 @@ export class AuthKeys {
     this.devices = deriveKey(signing[0]!, 'device');
     // Not from the signing key: renewing it must not forget a lock.
     this.lookups = deriveKey(master, 'lookup');
+    this.letters = deriveKey(master, 'letter-link');
     this.debtorCounters = deriveKey(master, 'debtor-counter');
     this.services = [master, ...older].map((key) => deriveKey(key, 'service-account'));
     this.opened = [master, ...older].map((key) => deriveKey(key, 'api-key'));
@@ -50,6 +54,11 @@ export class AuthKeys {
   apiKeyHashes = (token: string): string[] => this.opened.map((key) => digest(key, token).toString('hex'));
   /** A link of a letter or a text message to the space of the debtor: from the master key, so that renewing the signing key keeps it. */
   debtorLink = (token: string): Buffer => digest(this.lookups, `debtor-link:${token}`);
+  /**
+   * The token of the letters of a case (30/12/2026), the same in each of them: 12 characters without l nor o, 0 nor 1, that
+   * may be typed from paper. Nothing of the case is read in it, and it is kept nowhere.
+   */
+  letterToken = (caseId: string): string => [...digest(this.letters, caseId).subarray(0, 12)].map((byte) => TOKEN[byte % TOKEN.length]).join('');
   /** Keyed fingerprint of an access code: what the sign-in of a debtor compares, without the code being opened. */
   accessCode = (code: string): Buffer => digest(this.lookups, `access-code:${code.trim().toUpperCase()}`);
   /** Counter of the failures of an address or of an account, known or not. */

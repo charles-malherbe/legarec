@@ -80,6 +80,7 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
   const debtorName = data.isIndividual ? fullName(data.name) : companyName(data.name);
   const officerName = data.officer && fullName(data.officer);
   const identifier = identifierText(data.identifier);
+  const isCompanyNumber = /\d{14}|\d{9}/u.test(identifier.replace(/\s/gu, ''));
   // The labels of the validated header, in their order; « Modifier le débiteur » goes with them under 1680 px.
   const secondary = [
     // In a window over the debtor (21/12/2026), no longer the page Échéanciers.
@@ -87,10 +88,8 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
     { label: 'Envoyer une relance', onPress: () => open('reminder') },
     { label: 'Envoyer un lien de paiement', onPress: () => open('link') },
   ];
-  // The letter page, on this debtor (27/12/2026): no detour by « Tous les documents ».
-  // Neither on a case held for its creditor nor on a closed one: no reminder leaves there.
-  const writable = ready('letters') && !['ON_HOLD', 'SETTLED', 'LOST'].includes(data.status);
-  const letter = writable ? [{ label: 'Rédiger un courrier', href: `/documents/rediger?dossier=${encodeURIComponent(data.id)}` }] : [];
+  // « Rédiger un courrier » left the head (30/12/2026), beside « Envoyer une relance »: « Nouveau courrier » of the tab
+  // « Documents » opens the same page.
   const hold = canHold(data) ? [{ label: 'Suspendre à la demande du créancier', onPress: () => open('hold') }] : [];
   // In the application, `CaseSituation` says them beside the section read.
   const compact = use(AffichageCompact);
@@ -103,11 +102,11 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
         <h1>{debtorName}</h1>
         <p className={layout.recordSub}>
           <Badge label={data.daysLate === null ? data.statusLabel : `${data.statusLabel} · ${data.daysLate} j`} tone={STATUS_TONE[data.status]} />
-          {/* The SIRET, then the number of the case, small: what the letters and the transfers carry (26/12/2026). */}
+          {/* The SIRET alone; the number of the case for a person, or while the SIRET is missing (30/12/2026). */}
           <span className={layout.piece}>
             <TexteIdentifiants text={identifier} />
           </span>
-          <span className={layout.piece}>Dossier {data.reference}</span>
+          {!isCompanyNumber && <span className={layout.piece}>Dossier {data.reference}</span>}
         </p>
         {data.canAct && (
           <div className={layout.recordActions}>
@@ -134,15 +133,15 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
               title="Appeler le contact principal via 3CX"
               onPress={() => startCall(data.mainContact.phone, callCase(data))}
             />
-            {letter.length + hold.length > 0 && (
+            {hold.length > 0 && (
               <span className={css.wide}>
-                <MenuActions label="Autres actions" items={[...letter, ...hold]} />
+                <MenuActions label="Autres actions" items={hold} />
               </span>
             )}
             <span className={css.narrow}>
               <MenuActions
                 label="Plus d’actions"
-                items={[...secondary, ...letter, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : []), ...hold]}
+                items={[...secondary, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : []), ...hold]}
               />
             </span>
           </div>

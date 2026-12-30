@@ -150,7 +150,7 @@ const ledgerSelect = (debtor: boolean) =>
         status: true,
         receivedOn: true,
         // What a debtor does not read: the details of the cheque, the label of the transfer.
-        ...(debtor ? {} : { depositedOn: true, chequeNumber: true, bank: true, label: true, version: true }),
+        ...(debtor ? {} : { depositedOn: true, chequeNumber: true, bank: true, label: true, collectedBy: true, version: true }),
         allocations: { select: { id: true, component: true, amountCents: true, invoiceId: true, reversesId: true } },
         receipt: { select: { id: true } },
       },
@@ -234,6 +234,7 @@ function ledgerOf(found: Found, rates: Rate[], today: Day, director: boolean): L
         chequeNumber: 'chequeNumber' in payment ? (payment.chequeNumber ?? null) : null,
         bank: 'bank' in payment ? (payment.bank ?? null) : null,
         label: 'label' in payment && payment.label ? maskedLabel(payment.label, director) : null,
+        collectedBy: 'collectedBy' in payment ? (payment.collectedBy ?? 'FIRM') : 'FIRM',
         // A cheque unpaid, even after it was cashed: no receipt stands for it.
         receiptId: payment.status === 'BOUNCED' ? null : (payment.receipt?.id ?? null),
         allocation: { interest: first('INTEREST'), principal: first('PRINCIPAL'), fees: first('FEES') },
@@ -307,7 +308,7 @@ export class Ledgers {
   async record(caseId: string, body: NewPayment, today: Day = dayOf(new Date())): Promise<string> {
     const { tx } = this.database;
     if (body.receivedOn > today) throw invalid({ fields: ['receivedOn'] });
-    if (body.method === 'CHEQUE' && body.depositedOn && (body.depositedOn < body.receivedOn || body.depositedOn > today))
+    if (body.method === 'CHEQUE' && body.depositedOn && (body.collectedBy === 'CREDITOR' || body.depositedOn < body.receivedOn || body.depositedOn > today))
       throw invalid({ fields: ['depositedOn'] });
     await this.lock(caseId);
     const asOf = await this.read(caseId, body.receivedOn);
@@ -328,7 +329,7 @@ export class Ledgers {
       { id: string }[]
     >`SELECT app.record_payment(${caseId}::uuid, ${body.method}::payment_method, ${body.amount}::integer, ${body.receivedOn}::date,
       ${body.method === 'CHEQUE' ? body.depositedOn : null}::date, ${body.method === 'CHEQUE' ? body.chequeNumber : null}, ${body.method === 'CHEQUE' ? body.bank : null},
-      ${body.method === 'TRANSFER' ? body.label : null}, ${body.method === 'TRANSFER' && body.reconciled}, ${JSON.stringify(parts)}::jsonb) AS id`;
+      ${body.label}, ${body.method === 'TRANSFER' && body.reconciled}, ${JSON.stringify(parts)}::jsonb, ${body.collectedBy}::payment_collector) AS id`;
     await this.settleIfPaid(caseId);
     return made!.id;
   }

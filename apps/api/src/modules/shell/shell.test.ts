@@ -301,7 +301,8 @@ describe('an assignment', () => {
     const [told] = await list('officerA');
     expect(told).toMatchObject({ kind: 'SYSTEM', unread: true, href: `/debiteurs/${theirs}`, cta: 'Ouvrir le dossier' });
     expect(told!.text).toMatch(/\(Directeur\) vous a attribué le dossier de Ébénisterie cachée$/u);
-    expect(told!.meta).toMatch(/^Dossier LGR-2026-9/u);
+    // The company by its SIRET or SIREN, never the number of the case (30/12/2026).
+    expect(told!.meta).toBe('SIREN 552 081 317');
     expect(await list('officerB')).toEqual([]);
     // Given back: whoever no longer reads it no longer learns its name.
     await assign('director', [theirs], test.s.officerB);

@@ -5601,6 +5601,130 @@
         }
       }
     },
+    "/staff/emails/imports": {
+      "get": {
+        "operationId": "EmailImportsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "run": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "ASKED",
+                            "RUNNING",
+                            "DONE",
+                            "FAILED",
+                            "STALLED"
+                          ]
+                        },
+                        "since": {
+                          "type": "string"
+                        },
+                        "askedAt": {
+                          "type": "string"
+                        },
+                        "finishedAt": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "read": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "added": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "known": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "several": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "failure": {
+                          "nullable": true,
+                          "type": "string",
+                          "maxLength": 40
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "since",
+                        "askedAt",
+                        "finishedAt",
+                        "read",
+                        "added",
+                        "known",
+                        "several",
+                        "failure"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "run"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
+      },
+      "post": {
+        "operationId": "EmailImportsController_ask",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ],
+          "office": true
+        }
+      }
+    },
     "/staff/documents/compose": {
       "get": {
         "operationId": "ComposeController_data",
@@ -7901,9 +8025,16 @@
                             "nullable": true,
                             "type": "string",
                             "enum": [
+                              "CHEQUE",
                               "TRANSFER",
-                              "CHEQUE"
+                              "CARD",
+                              "DIRECT_DEBIT",
+                              "CASH",
+                              "UNSPECIFIED"
                             ]
+                          },
+                          "direct": {
+                            "type": "boolean"
                           },
                           "amount": {
                             "type": "integer",
@@ -8318,9 +8449,16 @@
                             "nullable": true,
                             "type": "string",
                             "enum": [
+                              "CHEQUE",
                               "TRANSFER",
-                              "CHEQUE"
+                              "CARD",
+                              "DIRECT_DEBIT",
+                              "CASH",
+                              "UNSPECIFIED"
                             ]
+                          },
+                          "direct": {
+                            "type": "boolean"
                           },
                           "amount": {
                             "type": "integer",
@@ -22433,6 +22571,18 @@
                           "id": {
                             "type": "string"
                           },
+                          "topic": {
+                            "type": "string",
+                            "enum": [
+                              "REMINDERS",
+                              "CALLS",
+                              "MESSAGES",
+                              "PAYMENTS",
+                              "DOCUMENTS",
+                              "NOTES",
+                              "CASE"
+                            ]
+                          },
                           "title": {
                             "type": "string"
                           },
@@ -22462,6 +22612,7 @@
                         },
                         "required": [
                           "id",
+                          "topic",
                           "title",
                           "detail",
                           "date",
@@ -22703,7 +22854,11 @@
                             "type": "string",
                             "enum": [
                               "CHEQUE",
-                              "TRANSFER"
+                              "TRANSFER",
+                              "CARD",
+                              "DIRECT_DEBIT",
+                              "CASH",
+                              "UNSPECIFIED"
                             ]
                           },
                           "amount": {
@@ -22744,6 +22899,13 @@
                           "label": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "collectedBy": {
+                            "type": "string",
+                            "enum": [
+                              "FIRM",
+                              "CREDITOR"
+                            ]
                           },
                           "receiptId": {
                             "nullable": true,
@@ -22791,6 +22953,7 @@
                           "chequeNumber",
                           "bank",
                           "label",
+                          "collectedBy",
                           "receiptId",
                           "allocation",
                           "version"
@@ -29507,8 +29670,12 @@
                           "method": {
                             "type": "string",
                             "enum": [
+                              "CHEQUE",
                               "TRANSFER",
-                              "CHEQUE"
+                              "CARD",
+                              "DIRECT_DEBIT",
+                              "CASH",
+                              "UNSPECIFIED"
                             ]
                           },
                           "receiptId": {

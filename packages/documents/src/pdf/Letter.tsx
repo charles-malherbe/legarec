@@ -17,8 +17,21 @@ export interface ClaimInvoice {
 export interface LetterPlan {
   total: string;
   installments: readonly { dueOn: string; amount: string; left: string }[];
-  /** The QR code « Signer en ligne », drawn by the API: the page of the plan in the debtor's space, never a code in it. */
-  qr?: string;
+}
+
+/**
+ * « Votre dossier en ligne » (30/12/2026): the personal address of the case in the payment space and its QR code, drawn by
+ * the API. The identifier is filled in there; the access code is only ever printed beside it.
+ */
+export interface LetterSpace {
+  /** The personal link; in the proposal of a plan, the page where it is signed. The only QR code of the letter. */
+  qr: string;
+  /** What the debtor types without the QR code: « SIREN 552 100 554 », or the reference of the case of a person. */
+  identifier: string;
+  /** The QR code fills the identifier in; false when it is the address of the space alone. */
+  filled: boolean;
+  /** The original carries the code, this copy does not (question 118). */
+  withheld?: boolean;
 }
 
 /** What a settled case has received, every value already written. */
@@ -46,8 +59,6 @@ export interface RecoveryData {
   /** The lines of the address of the debtor, as the post reads them. */
   address: readonly string[];
   invoices: readonly ClaimInvoice[];
-  /** The transfer QR code (07/12/2026), drawn by the API in SVG: a letter only, never an e-mail nor a preview. */
-  qr?: string;
   /** What opens the space of the debtor, for an establishment the register knows (question 112): the original alone. */
   access?: { siren: string; code: string } | null;
 }
@@ -58,6 +69,7 @@ export interface LetterData extends RecoveryData {
   kind?: string;
   /** The image of the signature of the Directeur signataire (questions 308 and 378), a data URL; none: the service alone. */
   signature?: string;
+  space?: LetterSpace;
   /** « Proposition d'échéancier » (19/12/2026): its installments in place of the table of the claim, then how to sign it. */
   plan?: LetterPlan;
   /** « Attestation de solde » (19/12/2026): what was received; neither payment nor legal reminder, nothing is asked any more. */
@@ -113,33 +125,43 @@ function Signature({ firm, image }: { firm: string; image: string | undefined })
   );
 }
 
-/** The means of payment in their box: transfer and cheque only, the transfer QR code beside them when there is one. */
+/** All that is left to type: printed on the original alone, said to be there on its copy. */
+function AccessCode({ data, space }: { data: LetterData; space: LetterSpace }): ReactElement | null {
+  if (data.access) return <p className="code">Code d’accès : {data.access.code}</p>;
+  return space.withheld ? <p>Code d’accès : imprimé sur l’original seulement, jamais sur cette copie.</p> : null;
+}
+
+/**
+ * The means of payment in their box: transfer and cheque only, then the payment space. One QR code a letter (the firm's
+ * models of 30/12/2026): the personal link here, the page to sign in the proposal of a plan; none for the transfer.
+ */
 function Payment({ data }: { data: LetterData }): ReactElement {
   const v = (code: string) => data.values[code] ?? '';
-  const qr = safeQr(data.qr);
+  const space = data.plan ? undefined : data.space;
+  const qr = safeQr(space?.qr);
   return (
     <div className="box payment">
-      {qr && <div className="qr" role="img" aria-label="QR code de virement" dangerouslySetInnerHTML={{ __html: qr }} />}
+      {qr && <div className="qr" role="img" aria-label="QR code : ouvrir votre dossier en ligne" dangerouslySetInnerHTML={{ __html: qr }} />}
       <p>
         <b>Par virement</b> sur le compte dédié {v('paiement.iban')} (titulaire {v('cabinet.titulaire')}
         {v('cabinet.banque') && <>, {v('cabinet.banque')}</>}
         {v('cabinet.bic') && <>, BIC {v('cabinet.bic')}</>}), en indiquant la référence {v('dossier.reference')}.
       </p>
-      {qr && (
-        <p>
-          Ou scannez le code ci-contre avec l&apos;application de votre banque : bénéficiaire, IBAN, {data.plan ? 'montant de la première échéance' : 'montant'}{' '}
-          et référence sont déjà remplis. Vérifiez-les avant de valider.
-        </p>
-      )}
       <p>
         <b>Par chèque</b> à l&apos;ordre de {v('cabinet.ordre_cheques')}, adressé à {v('cabinet.adresse_cheques')}.
       </p>
-      {!data.plan && <p>Modalités en ligne : {v('paiement.lien')}.</p>}
-      {data.access && (
-        <p>
-          Consultez votre dossier sur {v('paiement.lien')} en vous identifiant avec votre SIREN et votre code de paiement : SIREN {data.access.siren} · Code de
-          paiement {data.access.code}.
-        </p>
+      {space ? (
+        <>
+          <p>
+            <b>En ligne</b> :{' '}
+            {qr &&
+              (space.filled ? 'scannez le QR code, votre identifiant est déjà rempli : il ne manque que votre code d’accès. Ou ' : 'scannez le QR code ou ')}
+            ouvrez {v('paiement.lien')} ({space.identifier}). Sans code d’accès, demandez-le au {v('cabinet.telephone')}.
+          </p>
+          <AccessCode data={data} space={space} />
+        </>
+      ) : (
+        !data.plan && <p>Modalités en ligne : {v('paiement.lien')}.</p>
       )}
     </div>
   );
@@ -168,7 +190,7 @@ function Law(): ReactElement {
  * principal, intérêts et indemnités), les modalités de paiement et la citation de l'article L. 111-8 du CPCE. Le cabinet, son
  * adresse et son activité sont sous le logo et au pied de chaque page, le créancier et son adresse à gauche (19/12/2026 : chaque
  * coordonnée une seule fois). Virement et chèque seulement. BIC et banque seulement s'ils sont saisis dans Paramètres › Cabinet.
- * Le QR code de virement (07/12/2026) : compte dédié, montant demandé, référence du dossier, jamais le code d'accès. Le code
+ * Aucun QR code de virement (30/12/2026). Le code
  * d'accès seulement pour un établissement connu du registre (question 112) : la copie gardée au dossier n'en a jamais (118).
  */
 function RecoveryMentions({ data, sign }: { data: LetterData; sign: ReactElement }): ReactElement {
@@ -211,7 +233,6 @@ function RecoveryMentions({ data, sign }: { data: LetterData; sign: ReactElement
       </table>
       <Payment data={data} />
       {sign}
-      <Law />
     </div>
   );
 }
@@ -307,9 +328,10 @@ function Installments({ data, plan }: { data: LetterData; plan: LetterPlan }): R
  * How the debtor accepts the plan: in their space, by a code received by SMS or e-mail (question 449), never on paper nor on
  * a platform of signature; the QR code opens the page of the plan, where they identify themselves.
  */
-function Acceptance({ data, plan }: { data: LetterData; plan: LetterPlan }): ReactElement {
+function Acceptance({ data }: { data: LetterData }): ReactElement {
   const v = (code: string) => data.values[code] ?? '';
-  const qr = safeQr(plan.qr);
+  const { space } = data;
+  const qr = safeQr(space?.qr);
   return (
     <div className="acceptance">
       {qr && (
@@ -321,9 +343,12 @@ function Acceptance({ data, plan }: { data: LetterData; plan: LetterPlan }): Rea
       <div>
         <p className="heading">Acceptation en ligne, avant le {v('date.limite')}</p>
         <p>
-          Ouvrez {v('paiement.lien')}, identifiez-vous avec votre SIREN et votre code de paiement, puis choisissez « Signer l’échéancier » : un code à usage
-          unique vous est envoyé par SMS ou par e-mail. L’échéancier signé et son certificat de signature restent dans votre espace.
+          {qr ? (space?.filled ? 'Scannez le QR code : votre identifiant est déjà rempli. Ou ouvrez ' : 'Scannez le QR code ou ouvrez ') : 'Ouvrez '}
+          {v('paiement.lien')}
+          {space && <> ({space.identifier})</>}. Saisissez votre code d’accès (sans code, demandez-le au {v('cabinet.telephone')}), choisissez « Signer
+          l’échéancier », puis confirmez avec le code à usage unique reçu par SMS ou par e-mail. L’échéancier signé et son certificat restent dans votre espace.
         </p>
+        {space && <AccessCode data={data} space={space} />}
       </div>
     </div>
   );
@@ -388,10 +413,9 @@ function Body({ data }: { data: LetterData }): ReactElement {
       {plan ? (
         <div className="mentions">
           <div className="ending">
-            <Acceptance data={data} plan={plan} />
+            <Acceptance data={data} />
             {sign}
           </div>
-          <Law />
         </div>
       ) : settlement ? (
         sign
@@ -474,9 +498,7 @@ function FirstHead({ data, assets }: { data: LetterData; assets: CharteAssets })
     <div className="first">
       <div className="sender-window">
         <img className="logo letter-logo" src={assets.logo} alt="Logo du cabinet" />
-        <p className="return">
-          {v('cabinet.nom')} · {v('cabinet.adresse')}
-        </p>
+        <p className="return">{v('cabinet.adresse')}</p>
       </div>
       {kind && (
         <div className="corner">
@@ -556,13 +578,17 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
     @bottom-right { content: none; }
   }
   body { padding: 0 18mm; font-size: ${text.size}pt; line-height: 1.5; }
+  /* The law stands at the foot of a letter of one page, right above the identity of the firm; after the text on a longer one. */
+  .sheet { display: flex; flex-direction: column; min-height: 283mm; }
+  .sheet > .law { margin-top: auto; break-inside: avoid; }
   p { margin: 0 0 2mm; text-align: justify; hyphens: auto; }
   /* The first page: its blocks at the places of the envelope, from the corner of the page. */
   .first { position: relative; height: 88mm; margin: 0 -18mm; }
   .first > * { position: absolute; margin: 0; text-align: left; hyphens: manual; }
   .sender-window { left: ${ENVELOPE.sender.left}mm; top: 9mm; width: ${ENVELOPE.sender.width}mm; }
   .letter-logo { width: 50mm; }
-  .return { margin: 1.4mm 0 0; font-weight: 500; font-size: 7pt; line-height: 1.25; color: var(--slate); text-align: left; }
+  /* The return address reads as the third line of the logo: under the first letter of the name (30/12/2026). */
+  .return { margin: -0.6mm 0 0 15.8mm; font-weight: 500; font-size: 7pt; line-height: 1.25; color: var(--navy); text-align: left; }
   .corner { right: 18mm; top: 9mm; width: 100mm; height: 15.9mm; display: flex; flex-direction: column; justify-content: center; text-align: right; }
   .corner p { margin: 0; text-align: right; }
   .corner .kind { font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--navy); white-space: nowrap; }
@@ -596,9 +622,10 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   .mentions .claim .sums .num { margin-left: 1.6mm; font-weight: 700; color: var(--navy); }
   .payment { margin: 2.4mm 0; padding: 2mm 3.6mm; font-size: 0.9em; line-height: 1.45; }
   .mentions .payment { font-size: 1em; }
-  /* The transfer QR code (07/12/2026), beside the payment details. */
+  /* The only QR code of the letter: the payment space, beside the means of payment. */
   .payment .qr { float: right; width: 19mm; height: 19mm; margin: 0 0 1mm 3mm; }
   .payment .qr svg, .acceptance .qr svg { display: block; width: 100%; height: 100%; }
+  .code { font-weight: 700; font-size: 11pt; line-height: 1.3; color: var(--navy); }
   .payment::after { content: ''; display: block; clear: both; }
   /* Never a BIC, a reference nor a web address cut by a hyphen. */
   .payment p, .acceptance p { text-align: left; hyphens: manual; }
@@ -625,7 +652,7 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   .acceptance .scan { order: 2; width: 19mm; text-align: center; }
   .acceptance .qr { width: 19mm; height: 19mm; }
   .acceptance .scan span { display: block; font-weight: 500; font-size: 6.5pt; line-height: 1.3; color: var(--navy); white-space: nowrap; }
-  .mentions .frame { margin-top: 1mm; padding: ${text.dense ? '1.2mm' : '2mm'} 3.2mm; font-size: 6.8pt; line-height: ${text.dense ? 1.35 : 1.45}; text-align: justify; }
+  .law { padding: ${text.dense ? '1.2mm' : '2mm'} 3.2mm; font-size: 6.8pt; line-height: ${text.dense ? 1.35 : 1.45}; text-align: justify; }
   /* A dense letter: tighter spaces, so that a claim of up to 10 invoices keeps on one page. */
   ${text.dense ? 'p { margin-bottom: 1.3mm; } .payment { margin: 1.6mm 0; } .payment p { margin-bottom: 0.6mm; } .mentions .claim caption { margin-bottom: 1mm; } .subject::after { margin: 2mm 0 3mm; }' : ''}
 `;
@@ -648,11 +675,16 @@ export function Letter({ data, assets }: { data: LetterData; assets: CharteAsset
         <style dangerouslySetInnerHTML={{ __html: letterCss(assets.logo, reference, identityLine(data.values), text) }} />
       </head>
       <body>
-        <FirstHead data={data} assets={assets} />
-        <p className="subject">
-          <span>Objet :</span> {data.subject}
-        </p>
-        <Body data={data} />
+        <div className="sheet">
+          <div>
+            <FirstHead data={data} assets={assets} />
+            <p className="subject">
+              <span>Objet :</span> {data.subject}
+            </p>
+            <Body data={data} />
+          </div>
+          {!data.settlement && <Law />}
+        </div>
       </body>
     </html>
   );

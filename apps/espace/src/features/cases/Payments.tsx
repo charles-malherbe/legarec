@@ -6,9 +6,15 @@ import {
   newPayment,
   parseCents,
   PAYMENT_STATUS_LABELS,
+  caseLabel,
+  PAYMENT_COLLECTOR_LABELS,
+  PAYMENT_METHOD_LABELS,
+  paymentCollector,
+  paymentMethod,
   type CaseDetail,
   type Payment,
-  caseLabel,
+  type PaymentCollector,
+  type PaymentMethod,
 } from '@legarec/contracts';
 import { euros } from './amounts';
 import { Badge, Bouton, Carte, Case, Champ, ChampNombre, Onglets, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
@@ -27,27 +33,36 @@ const TONE: Record<Payment['status'], Tone> = {
 };
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
 
+/** « Chèque 4581207 · Banque X », « Carte bancaire · libellé »: only what was typed. */
+const meansText = (method: PaymentMethod, parts: string[]) => [PAYMENT_METHOD_LABELS[method], ...parts.filter((part) => part.trim())].join(' · ');
+
 export function PaymentForm({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
-  const [method, setMethod] = useState<'CHEQUE' | 'TRANSFER'>('CHEQUE');
+  const [method, setMethod] = useState<PaymentMethod>('CHEQUE');
+  const [collectedBy, setCollectedBy] = useState<PaymentCollector>('FIRM');
   const [amount, setAmount] = useState('');
   const [chequeNumber, setChequeNumber] = useState('');
   const [bank, setBank] = useState('');
   const [receivedOn, setReceivedOn] = useState(today);
   const [depositedOn, setDepositedOn] = useState('');
-  const [label, setLabel] = useState(data.reference);
+  // The SIRET of a company, the number of the case for a person or while the SIRET is missing (30/12/2026).
+  const [label, setLabel] = useState(() => caseLabel(data.identifier, data.reference));
   const [reconciled, setReconciled] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const value = parseCents(amount) ?? 0;
   const split = allocatePayment(value, { interest: data.interest, principal: data.principal, fees: data.fees });
+  const direct = collectedBy === 'CREDITOR';
 
   const submit = () => {
+    const common = { amount: value, receivedOn, label, collectedBy };
     const parsed = newPayment.safeParse(
       method === 'CHEQUE'
-        ? { method, amount: value, chequeNumber, bank, receivedOn, depositedOn: depositedOn || null }
-        : { method, amount: value, receivedOn, label, reconciled },
+        ? { ...common, method, chequeNumber, bank, depositedOn: direct ? null : depositedOn || null }
+        : method === 'TRANSFER'
+          ? { ...common, method, reconciled: direct || reconciled }
+          : { ...common, method },
     );
     if (!parsed.success) {
       setErrors(Object.fromEntries(parsed.error.issues.map((issue) => [String(issue.path[0]), issue.message])));
@@ -57,16 +72,20 @@ export function PaymentForm({ data, onClose }: { data: CaseDetail; onClose: () =
     const body = parsed.data;
     confirm({
       title: 'Enregistrer ce paiement ?',
-      body:
-        method === 'CHEQUE'
+      body: direct
+        ? 'Le créancier a déjà cette somme : elle réduit la dette et compte pour la commission, sans être reversée. Aucune quittance n’est générée.'
+        : method === 'CHEQUE'
           ? 'La quittance sera générée à l’encaissement du chèque.'
-          : reconciled
-            ? 'Le virement est rapproché du dossier : la quittance est générée immédiatement.'
-            : 'La quittance sera générée au rapprochement du virement.',
+          : method !== 'TRANSFER'
+            ? 'Le paiement est définitif : la quittance est générée immédiatement.'
+            : reconciled
+              ? 'Le virement est rapproché du dossier : la quittance est générée immédiatement.'
+              : 'La quittance sera générée au rapprochement du virement.',
       confirmLabel: 'Enregistrer le paiement',
       details: [
         { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${caseLabel(data.identifier, data.reference)}` },
-        { k: 'Moyen', v: method === 'CHEQUE' ? `Chèque ${chequeNumber} · ${bank}` : `Virement · ${label}` },
+        { k: 'Moyen', v: meansText(method, method === 'CHEQUE' ? [chequeNumber, bank] : [label]) },
+        { k: 'Encaissé par', v: PAYMENT_COLLECTOR_LABELS[collectedBy] },
         { k: 'Montant', v: euros(value) },
         { k: 'Imputation prévue', v: `Intérêts ${euros(split.interest)} · principal ${euros(split.principal)}` },
       ],
@@ -77,34 +96,54 @@ export function PaymentForm({ data, onClose }: { data: CaseDetail; onClose: () =
       },
     });
   };
+  const labelNeeded = method === 'TRANSFER' && !direct;
   return (
-    <Carte title="Enregistrer un paiement" description="Chèque ou virement uniquement" actionLabel="Fermer" onAction={onClose}>
+    <Carte title="Enregistrer un paiement" description="Moyen utilisé et lieu d’encaissement" actionLabel="Fermer" onAction={onClose}>
       <div className={layout.stack}>
         <Onglets
-          label="Moyen de paiement"
-          items={[
-            { label: 'Chèque', selected: method === 'CHEQUE', pick: () => setMethod('CHEQUE') },
-            { label: 'Virement', selected: method === 'TRANSFER', pick: () => setMethod('TRANSFER') },
-          ]}
+          label="Encaissé par"
+          items={paymentCollector.options.map((collector) => ({
+            label: `Encaissé par ${collector === 'FIRM' ? 'Legarec' : 'le créancier'}`,
+            selected: collectedBy === collector,
+            pick: () => setCollectedBy(collector),
+          }))}
           layout={{ alignSelf: 'flex-start' }}
         />
         <div className={layout.form}>
+          <Champ
+            label="Moyen de paiement"
+            type="select"
+            value={method}
+            options={paymentMethod.options.map((option) => ({ value: option, label: PAYMENT_METHOD_LABELS[option] }))}
+            onChange={(chosen) => setMethod(paymentMethod.parse(chosen))}
+          />
           <ChampNombre label="Montant" kind="amount" min={0} suffix="€" required value={amount} error={errors.amount} onChange={setAmount} />
-          {method === 'CHEQUE' ? (
+          <Champ
+            label={method === 'CHEQUE' ? 'Date de réception' : method === 'TRANSFER' ? 'Date du virement' : 'Date du paiement'}
+            type="date"
+            required
+            value={receivedOn}
+            error={errors.receivedOn}
+            onChange={setReceivedOn}
+          />
+          {method === 'CHEQUE' && (
             <>
-              <Champ label="Numéro du chèque" inputMode="numeric" required value={chequeNumber} error={errors.chequeNumber} onChange={setChequeNumber} />
-              <Champ label="Banque" required value={bank} error={errors.bank} onChange={setBank} />
-              <Champ label="Date de réception" type="date" required value={receivedOn} error={errors.receivedOn} onChange={setReceivedOn} />
-              <Champ label="Date de remise" type="date" optional value={depositedOn} error={errors.depositedOn} onChange={setDepositedOn} />
-            </>
-          ) : (
-            <>
-              <Champ label="Date du virement" type="date" required value={receivedOn} error={errors.receivedOn} onChange={setReceivedOn} />
-              <Champ label="Libellé reçu" required value={label} error={errors.label} onChange={setLabel} />
+              <Champ
+                label="Numéro du chèque"
+                inputMode="numeric"
+                required={!direct}
+                optional={direct}
+                value={chequeNumber}
+                error={errors.chequeNumber}
+                onChange={setChequeNumber}
+              />
+              <Champ label="Banque" required={!direct} optional={direct} value={bank} error={errors.bank} onChange={setBank} />
+              {!direct && <Champ label="Date de remise" type="date" optional value={depositedOn} error={errors.depositedOn} onChange={setDepositedOn} />}
             </>
           )}
+          <Champ label="Libellé reçu" required={labelNeeded} optional={!labelNeeded} value={label} error={errors.label} onChange={setLabel} />
         </div>
-        {method === 'TRANSFER' && (
+        {method === 'TRANSFER' && !direct && (
           <Case label="Rapproché avec ce dossier" description="Le libellé et le montant correspondent." checked={reconciled} onToggle={setReconciled} />
         )}
         {value > 0 && (
@@ -133,7 +172,7 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
       tone: bounced ? 'danger' : 'primary',
       title: bounced ? 'Déclarer ce chèque impayé ?' : status === 'CASHED' ? 'Confirmer l’encaissement ?' : 'Rapprocher ce virement ?',
       body: bounced
-        ? payment.status === 'CASHED'
+        ? payment.status === 'CASHED' && payment.collectedBy === 'FIRM'
           ? 'Le chèque déjà encaissé revient impayé : le paiement est annulé, sa quittance ne vaut plus, le montant dû est rétabli et le suivi du dossier reprend. S’il a déjà été reversé au créancier, il est repris sur son prochain reversement.'
           : 'Le paiement est annulé, le montant dû est rétabli et le suivi du dossier reprend.'
         : 'Le paiement devient définitif et la quittance est générée.',
@@ -168,10 +207,16 @@ export function PaymentsCard({ data }: { data: CaseDetail }) {
           {
             key: 'method',
             label: 'Moyen',
-            value: (row) =>
-              row.method === 'CHEQUE'
-                ? { text: 'Chèque', sub: `${row.chequeNumber} · ${row.bank}`, subIdentifiers: [row.chequeNumber ?? ''] }
-                : { text: 'Virement', sub: row.label ?? undefined },
+            value: (row) => ({
+              text: PAYMENT_METHOD_LABELS[row.method],
+              sub: [row.chequeNumber, row.bank, row.label].filter(Boolean).join(' · ') || undefined,
+              subIdentifiers: [row.chequeNumber, row.label].filter((part) => part !== null),
+            }),
+          },
+          {
+            key: 'collectedBy',
+            label: 'Encaissé par',
+            value: (row) => (row.collectedBy === 'CREDITOR' ? 'Créancier' : 'Legarec'),
           },
           {
             key: 'amount',

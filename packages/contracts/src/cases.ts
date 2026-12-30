@@ -61,7 +61,23 @@ export const caseList = z.object({
   }),
 });
 
-export const paymentMethod = z.enum(['CHEQUE', 'TRANSFER']);
+/** How a debtor paid (30/12/2026). The firm still asks for a cheque or a transfer: plans, promises and its invoices know these two alone. */
+export const paymentMethod = z.enum(['CHEQUE', 'TRANSFER', 'CARD', 'DIRECT_DEBIT', 'CASH', 'UNSPECIFIED']);
+export type PaymentMethod = z.infer<typeof paymentMethod>;
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  CHEQUE: 'Chèque',
+  TRANSFER: 'Virement',
+  CARD: 'Carte bancaire',
+  DIRECT_DEBIT: 'Prélèvement',
+  CASH: 'Espèces',
+  UNSPECIFIED: 'Non spécifié',
+};
+/** The means of a plan: a cheque or a transfer, as PostgreSQL holds it (`payment_plans_method`). */
+export const planMethod = (method: PaymentMethod): 'CHEQUE' | 'TRANSFER' => (method === 'CHEQUE' ? 'CHEQUE' : 'TRANSFER');
+/** Who collected it: what the creditor collected lowers the debt, bears the commission, and is never transferred to it again. */
+export const paymentCollector = z.enum(['FIRM', 'CREDITOR']);
+export type PaymentCollector = z.infer<typeof paymentCollector>;
+export const PAYMENT_COLLECTOR_LABELS: Record<PaymentCollector, string> = { FIRM: 'Legarec', CREDITOR: 'Créancier directement' };
 export const paymentStatus = z.enum(['RECEIVED', 'DEPOSITED', 'CASHED', 'BOUNCED', 'RECONCILED', 'TO_RECONCILE']);
 export const payment = z.object({
   id: z.string(),
@@ -73,6 +89,7 @@ export const payment = z.object({
   chequeNumber: z.string().nullable(),
   bank: z.string().nullable(),
   label: z.string().nullable(),
+  collectedBy: paymentCollector,
   receiptId: z.string().nullable(),
   allocation: z.object({ interest: cents, principal: cents, fees: cents }),
   /** Sent back with a change of status. */
@@ -89,23 +106,33 @@ export const PAYMENT_STATUS_LABELS: Record<z.infer<typeof paymentStatus>, string
 };
 
 const day = z.iso.date({ error: 'Indiquez une date.' });
-export const newPayment = z.discriminatedUnion('method', [
-  z.object({
-    method: z.literal('CHEQUE'),
-    amount: enteredAmount.positive({ error: 'Indiquez un montant.' }),
-    chequeNumber: z.string().regex(/^\d{7}$/, { error: 'Le numéro de chèque comporte 7 chiffres.' }),
-    bank: z.string().min(2, { error: 'Indiquez la banque.' }).max(80, atMost(80)),
-    receivedOn: day,
-    depositedOn: day.nullable(),
-  }),
-  z.object({
-    method: z.literal('TRANSFER'),
-    amount: enteredAmount.positive({ error: 'Indiquez un montant.' }),
-    receivedOn: day,
-    label: z.string().min(1, { error: 'Indiquez le libellé reçu.' }).max(140, atMost(140)),
-    reconciled: z.boolean(),
-  }),
-]);
+/** What any payment says. `collectedBy` missing: an application installed before 30/12/2026, which knew the firm alone. */
+const anyPayment = {
+  amount: enteredAmount.positive({ error: 'Indiquez un montant.' }),
+  receivedOn: day,
+  label: z.string().trim().max(140, atMost(140)).default(''),
+  collectedBy: paymentCollector.default('FIRM'),
+};
+export const newPayment = z
+  .discriminatedUnion('method', [
+    z.object({
+      method: z.literal('CHEQUE'),
+      ...anyPayment,
+      chequeNumber: z.string().regex(/^(\d{7})?$/, { error: 'Le numéro de chèque comporte 7 chiffres.' }),
+      bank: z.string().trim().max(80, atMost(80)),
+      depositedOn: day.nullable(),
+    }),
+    z.object({ method: z.literal('TRANSFER'), ...anyPayment, reconciled: z.boolean() }),
+    z.object({ method: z.enum(['CARD', 'DIRECT_DEBIT', 'CASH', 'UNSPECIFIED']), ...anyPayment }),
+  ])
+  .superRefine((given, context) => {
+    // The firm holds the cheque or reads the transfer; of what the creditor collected, only what is known is asked.
+    if (given.collectedBy === 'CREDITOR') return;
+    const missing = (path: string, message: string) => context.addIssue({ code: 'custom', path: [path], message });
+    if (given.method === 'CHEQUE' && given.chequeNumber === '') missing('chequeNumber', 'Le numéro de chèque comporte 7 chiffres.');
+    if (given.method === 'CHEQUE' && given.bank.length < 2) missing('bank', 'Indiquez la banque.');
+    if (given.method === 'TRANSFER' && given.label === '') missing('label', 'Indiquez le libellé reçu.');
+  });
 export type NewPayment = z.infer<typeof newPayment>;
 
 /**
@@ -271,8 +298,30 @@ export type CaseExchangeList = z.infer<typeof caseExchangeList>;
 /** The channel of a line, as the filter « Canal » names it. */
 export const exchangeKindOf = (channel: z.infer<typeof exchangeChannel>): z.infer<typeof caseExchangeChannel> =>
   channel === 'LETTER' || channel === 'REGISTERED_LETTER' ? channel : channel.startsWith('SMS') ? 'SMS' : 'EMAIL';
+/** What a line of the history is about, as its filter names it (30/12/2026). */
+export const HISTORY_TOPICS = {
+  REMINDERS: 'Relances et courriers',
+  CALLS: 'Appels',
+  MESSAGES: 'E-mails et SMS',
+  PAYMENTS: 'Paiements et échéanciers',
+  DOCUMENTS: 'Documents',
+  NOTES: 'Notes et commentaires',
+  CASE: 'Vie du dossier',
+} as const;
+export type HistoryTopic = keyof typeof HISTORY_TOPICS;
+const TOPIC_OF_KIND: readonly (readonly [RegExp, HistoryTopic])[] = [
+  [/^(REMINDER|LETTER|CAP)_/u, 'REMINDERS'],
+  [/^CALL_/u, 'CALLS'],
+  [/^(EMAIL|SMS|PAYMENT_LINK|PORTAL)_/u, 'MESSAGES'],
+  [/^(PAYMENT|PLAN)_/u, 'PAYMENTS'],
+  [/^DOCUMENT_/u, 'DOCUMENTS'],
+  [/^(CASE_NOTE|CASE_COMMENT)$/u, 'NOTES'],
+];
+/** The topic of a line by its kind; a kind not named here is of the life of the case. */
+export const historyTopicOf = (kind: string): HistoryTopic => TOPIC_OF_KIND.find(([pattern]) => pattern.test(kind))?.[1] ?? 'CASE';
 export const historyEntry = z.object({
   id: z.string(),
+  topic: z.enum(Object.keys(HISTORY_TOPICS) as [HistoryTopic, ...HistoryTopic[]]),
   title: z.string(),
   detail: z.string(),
   date: z.string(),
@@ -430,7 +479,8 @@ export type CaseDetail = z.infer<typeof caseDetail>;
 /** `closed`: shown read only, never renewed from a closed case (question 140). */
 /**
  * `identifier`: what the debtor types with the code (21/12/2026), the SIREN of a company or a sole trader, the reference of
- * the case for an individual; null when the SIREN is unknown. `portalUrl`: the address of the payment portal, the same for all.
+ * the case for an individual; null when the SIREN is unknown. `portalUrl`: the address of the payment portal, by the
+ * personal link that fills the identifier in, never the code (30/12/2026); the address alone while the space does not open.
  */
 export const accessCodeResponse = z.object({
   code: z.string().nullable(),

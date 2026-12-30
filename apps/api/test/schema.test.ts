@@ -369,6 +369,11 @@ describe('rights of the roles inside', () => {
       'letter_import_runs INSERT (since)',
       'letter_import_runs SELECT (added_count, asked_at, asked_by, earlier_count, failure, finished_at, id, matched_count, read_count, since, status)',
       'letter_import_runs UPDATE (added_count, earlier_count, failure, finished_at, matched_count, read_count, status)',
+      // The e-mails of the account of Resend (30/12/2026): read with their case, written by app.add_email_import only.
+      'email_imports SELECT (case_id, id, imported_by, sent_at, simulated, state, subject)',
+      'email_import_runs INSERT (since)',
+      'email_import_runs SELECT (added_count, asked_at, asked_by, failure, finished_at, id, known_count, read_count, several_count, since, status)',
+      'email_import_runs UPDATE (added_count, failure, finished_at, known_count, read_count, several_count, status)',
       'claim_deposits SELECT (address, by_staff, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, other_emails, other_phones, phone, reason, siret, status, total_cents)',
       // The Director's own imports (30/11/2026): read, kept until confirmed, then emptied.
       'claim_imports INSERT (by_staff, claims, creditor_id, errors, headers, id, lines, pending_rows, status, total_cents, uploaded_by, valid)',
@@ -444,7 +449,7 @@ describe('rights of the roles inside', () => {
       'interest_rates SELECT (entered_by, id, kind, on_behalf_of_id, rate_bp, updated_at, valid_from)',
       'payment_allocations SELECT (amount_cents, case_id, component, created_at, creditor_id, id, invoice_id, payment_id, reverses_id)',
       'payment_plans SELECT (accepted_at, cancel_reason, cancelled_by, case_id, created_at, creditor_id, defaulted_at, document_id, ended_at, first_due_on, id, method, months, on_behalf_of_id, owned_by_director, proposed_at, replaces_id, requested_by, status, threshold_months, total_cents, version)',
-      'payments SELECT (amount_cents, bank, bounce_reason, bounced_at, case_id, cheque_number, created_at, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status, version)',
+      'payments SELECT (amount_cents, bank, bounce_reason, bounced_at, case_id, cheque_number, collected_by, created_at, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status, version)',
       'plan_approvals SELECT (case_id, creditor_id, decided_at, decided_by, decision, id, on_behalf_of_id, plan_id, reason, step)',
       'receipts SELECT (case_id, creditor_id, document_id, id, issued_at, number, payment_id)',
       'conversations SELECT (archived_at, case_id, category, counterpart, counterpart_name, created_at, creditor_id, id, kind, last_message_at, mailbox_id, read_at, recategorized, subject, unread)',
@@ -524,7 +529,7 @@ describe('rights of the roles inside', () => {
       'payment_allocations SELECT (amount_cents, case_id, component, creditor_id, id, invoice_id, payment_id, reverses_id)',
       'payment_plans SELECT (accepted_at, case_id, created_at, creditor_id, defaulted_at, document_id, ended_at, first_due_on, id, method, months, proposed_at, replaces_id, status, total_cents, version)',
       'payment_plans UPDATE (document_id, document_sha256)',
-      'payments SELECT (amount_cents, bounced_at, case_id, creditor_id, deposited_on, id, method, received_on, settled_at, status)',
+      'payments SELECT (amount_cents, bounced_at, case_id, collected_by, creditor_id, deposited_on, id, method, received_on, settled_at, status)',
       'plan_approvals SELECT (case_id, creditor_id, decided_at, decision, id, plan_id, step)',
       // The verdict of ClamAV, and the documents it generates.
       'documents INSERT (case_id, category, contains_access_code, creditor_id, id, kind, original_name, scan_status, scanned_at, sha256, size_bytes, source, storage_key, title, visible_to_debtor)',
@@ -682,6 +687,8 @@ describe('rights of the roles inside', () => {
       'letter_imports SELECT (expires_on, status)',
       'letter_import_runs DELETE (*)',
       'letter_import_runs SELECT (asked_at)',
+      'email_import_runs DELETE (*)',
+      'email_import_runs SELECT (asked_at)',
       // Drafts of credit notes left aside, after 30 days.
       'credit_note_drafts DELETE (*)',
       'credit_note_drafts SELECT (id, updated_at)',
@@ -757,7 +764,7 @@ describe('rights of the roles inside', () => {
       'scheduled_reports UPDATE (last_run_on)',
       'audit_log DELETE (*)',
       'audit_log INSERT (*)',
-      'audit_log SELECT (actor_id, id, occurred_at)',
+      'audit_log SELECT (action, actor_id, entity_id, id, occurred_at)',
       'auth_tokens DELETE (*)',
       'auth_tokens INSERT (expires_at, purpose, token_hash, user_id)',
       'auth_tokens SELECT (expires_at, id, opened_at, purpose, session_id, token_hash, used_at, user_id)',
@@ -890,6 +897,7 @@ describe('rights of the roles inside', () => {
       'creditor_request_attachments SELECT (document_id)',
       'plan_signatures SELECT (document_id, signed_document_id)',
       'portal_message_attachments SELECT (document_id)',
+      'debtor_links INSERT (case_id, channel, creditor_id, debtor_id, expires_at, token_hash)',
       'debtor_links SELECT (case_id, debtor_id, expires_at, id, revoked_at, token_hash, uses)',
       'ai_import_columns SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
       'ai_suggestions SELECT (asked_by, case_id, cost_micro, created_at, decided_by, decision, feature, id, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
@@ -913,6 +921,9 @@ describe('rights of the roles inside', () => {
       'sendings INSERT (case_id, channel, confirmed_at, contact_id, created_at, creditor_id, delivered_at, provider_ref, sent_at, simulated, status, template, tracking_number)',
       'letter_imports SELECT (case_id, delivered_at, id, postage, provider_ref, recipient_city, recipient_company, recipient_line, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
       'letter_imports UPDATE (automatic, case_id, creditor_id, matched_at, matched_by, sending_id, status)',
+      'email_imports INSERT (case_id, creditor_id, imported_by, provider_ref, sent_at, simulated, state, subject)',
+      'email_imports SELECT (id, provider_ref, state)',
+      'email_imports UPDATE (state)',
       'service_accounts INSERT (created_by, id, name, scopes, token_hash)',
       'service_accounts SELECT (id, last_used_at, name, revoked_at, scopes, token_hash)',
       'service_accounts UPDATE (last_used_at, renewed_at, revoked_at, revoked_by, token_hash)',
@@ -965,7 +976,7 @@ describe('rights of the roles inside', () => {
       'gdpr_requests INSERT (*)',
       'gdpr_requests SELECT (*)',
       'gdpr_requests UPDATE (answered_at, answered_by, reason, status)',
-      'debtor_links UPDATE (uses)',
+      'debtor_links UPDATE (expires_at, uses)',
       'limited_messages INSERT (claimed_reference, sender_email, sender_name, text)',
       // Deposits of the creditors: a case held by nobody, its invoices and the coordinates it gives.
       'case_contacts INSERT (case_id, creditor_id, is_primary, kind, label, source, status, value, value_normalized)',
@@ -1000,8 +1011,8 @@ describe('rights of the roles inside', () => {
       'payment_plans INSERT (case_id, creditor_id, first_due_on, id, method, months, on_behalf_of_id, owned_by_director, requested_by, status, threshold_months, total_cents)',
       'payment_plans SELECT (accepted_at, case_id, created_at, creditor_id, defaulted_at, document_id, document_sha256, ended_at, id, months, proposed_at, replaces_id, requested_by, status, total_cents, version)',
       'payment_plans UPDATE (accepted_at, accepted_ip, cancel_reason, cancelled_by, defaulted_at, ended_at, replaces_id, status, version)',
-      'payments INSERT (amount_cents, bank, case_id, cheque_number, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status)',
-      'payments SELECT (amount_cents, bounced_at, case_id, cheque_number, creditor_id, id, method, received_on, settled_at, settled_in_litigation, status, version)',
+      'payments INSERT (amount_cents, bank, case_id, cheque_number, collected_by, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status)',
+      'payments SELECT (amount_cents, bounced_at, case_id, cheque_number, collected_by, creditor_id, id, method, received_on, settled_at, settled_in_litigation, status, version)',
       'payments UPDATE (bounce_reason, bounced_at, settled_at, status, version)',
       'plan_approvals INSERT (case_id, creditor_id, plan_id, step)',
       'plan_approvals SELECT (decision, id, plan_id, step)',
@@ -1123,6 +1134,8 @@ describe('rights of the roles inside', () => {
       'sendings SELECT (acknowledgment_id, case_id, document_id, filing_proof_id, id, template)',
       'letter_imports DELETE (*)',
       'letter_imports SELECT (case_id)',
+      'email_imports DELETE (*)',
+      'email_imports SELECT (case_id)',
       'portal_message_attachments DELETE (*)',
       'portal_message_attachments SELECT (case_id)',
       'portal_messages DELETE (*)',
@@ -1264,6 +1277,9 @@ describe('rights on the functions', () => {
     ['unmatch_letter_import', ['staff']],
     ['forget_imported_letter', ['forgetter']],
     ['forget_letter_imports', []],
+    // The e-mails of the account of Resend (30/12/2026).
+    ['add_email_import', ['staff']],
+    ['forget_email_imports', []],
     // « Commentaires » (17/12/2026): the trigger of the anonymization, nobody.
     ['forget_case_comments', []],
     // « Dossier remis au créancier » (question 485): the same.
@@ -1375,9 +1391,10 @@ describe('rights on the functions', () => {
     // The Developer reads for the Director with the administrative delegation (question 275).
     ['reads_as_delegate', ['staff']],
     ['real_role', ['staff']],
-    ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map(
-      (name) => [name, ['staff']] as [string, string[]],
-    ),
+    ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'change_payment', 'ask_plan'].map((name) => [name, ['staff']] as [string, string[]]),
+    // Twice (30/12/2026): with who collected the payment, and as the version in service calls it during a deployment.
+    ['record_payment', ['staff', 'staff']],
+    ['payment_label', []],
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
     ['file_document', ['staff']],
@@ -1498,6 +1515,8 @@ describe('rights on the functions', () => {
     ['receive_sms', ['hook']],
     // The access code asked again by SMS: read by the worker alone, sealed.
     ['access_code_sms', ['worker']],
+    // The personal link of a letter, and of the card « Espace paiement » (30/12/2026).
+    ['keep_letter_link', ['staff', 'worker']],
     // An SMS linked to a case by hand: read again by the worker without the code of its debtor (07/12/2026).
     ['mask_received_text', ['worker']],
     // The cap of contacts on the messages of the team (question 241): counted by the definer only, checked by the team.
@@ -1614,12 +1633,12 @@ describe('rights on the functions', () => {
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end maintenance_state cents_separator legal_notice website receive_contact',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
-      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
+      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms keep_letter_link mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations copy_to_developers require_for_developer plain_name keep_account_history keep_catalogue_scenarios',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       // Questions 396, 430 and 431 (11/12/2026).
       'call_transcript writes_creditor_reports queue_written_report_notices',
-      'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter may_trash trash_reader trash_refusal trash_document restore_document trashed_documents purge_trash forget_trash change_own_role',
+      'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment record_payment payment_label change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter may_trash trash_reader trash_refusal trash_document restore_document trashed_documents purge_trash forget_trash change_own_role',
       'import_template cancel_template submit_template review_template add_template remove_template hide_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
       'own_access_code debtor_upload debtor_message note_debtor_visit read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',
@@ -1678,6 +1697,8 @@ describe('rights on the functions', () => {
       'note_creditor_report',
       // Letters sent through MySendingBox outside the application (13/12/2026).
       'match_letter_import unmatch_letter_import forget_imported_letter forget_letter_imports name_words street_key',
+      // The e-mails of the account of Resend (30/12/2026).
+      'add_email_import forget_email_imports',
       // The e-mail addresses once checked by Hunter.io, removed on 19/12/2026.
       'hunter_key hunter_ready unchecked_emails invalidate_checked_contact tell_email_check',
       // « État des services » of the help page (13/12/2026).

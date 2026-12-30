@@ -127,7 +127,21 @@ describe('a code', () => {
     const theirs = await newCase(company!.id, test.s.officerA);
     expect(await access(theirs)).toMatchObject({ identifier: null });
     await rows('UPDATE debtors SET siren = $2 WHERE id = $1', [company!.id, '732829320']);
-    expect(await access(theirs)).toMatchObject({ identifier: { kind: 'SIREN', value: '732829320' } });
+    expect(await access(theirs)).toMatchObject({ identifier: { kind: 'SIREN', value: '732829320' }, portalUrl: test.config.DEBTOR_PORTAL_URL });
+  });
+
+  it('hands out the personal link that fills the identifier in, once the first letter has left (30/12/2026)', async () => {
+    const [company] = await rows<{ id: string }>("INSERT INTO debtors (kind, name, siren) VALUES ('COMPANY', 'Société du lien', '552100554') RETURNING id");
+    const theirs = await newCase(company!.id, test.s.officerA);
+    await rows("UPDATE cases SET first_letter_reference = 'LR-2026-0901', first_letter_on = '2026-11-03' WHERE id = $1", [theirs]);
+    const { portalUrl, code: secret } = (await call('officerA', 'GET', `/cases/${theirs}/access-code`)).body as { portalUrl: string; code: string };
+    expect(portalUrl.startsWith(`${test.config.DEBTOR_PORTAL_URL}/`)).toBe(true);
+    expect(portalUrl).not.toMatch(/552100554|LGR/u);
+    expect(portalUrl).not.toContain(secret);
+    // The same at each reading, and it opens on the SIREN alone.
+    expect((await call('officerA', 'GET', `/cases/${theirs}/access-code`)).body).toMatchObject({ portalUrl });
+    const opened = await test.call('GET', `/debtor/links/${portalUrl.split('/').at(-1)!}`, { headers: { 'x-forwarded-for': '10.44.9.7' } });
+    expect(opened.body).toEqual({ identifier: { kind: 'SIREN', value: '552 100 554' } });
   });
 
   it('leaves no trace when it is shown, is kept by no browser, and is refused to whoever may not act', async () => {

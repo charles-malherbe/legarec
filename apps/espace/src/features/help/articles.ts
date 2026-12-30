@@ -713,7 +713,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '28/12/2026',
+    updated: '30/12/2026',
   },
   // Dossiers
   {
@@ -736,7 +736,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Débiteurs](/debiteurs) et cliquez sur « Nouveau » (touche N), ou passez par « Créer › Débiteur ».',
-              'Dans la liste, sous le nom de chaque débiteur : son SIRET. Un particulier, ou une entreprise dont le SIRET manque, garde la référence du dossier (LGR-…). La même règle vaut dans tout l’espace ; la fiche du débiteur montre toujours les deux.',
+              'Dans la liste, sous le nom de chaque débiteur : son SIRET. Un particulier, ou une entreprise dont le SIRET manque, garde la référence du dossier (LGR-…). La même règle vaut dans tout l’espace, fiche, notifications et tableau de bord compris.',
               '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
               '2. Débiteur : entreprise ou particulier. Pour une entreprise, saisissez son SIRET (14 chiffres) : la recherche dans les registres pré-remplit la fiche.',
               '3. Coordonnées : téléphones, e-mails et adresses (« Ajouter un numéro », « Ajouter une adresse »). Une adresse e-mail est contrôlée quand vous quittez le champ : voir [Adresse e-mail contrôlée à la saisie](/aide/enrichir-un-fichier#adresse-saisie).',
@@ -803,7 +803,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '22/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -860,7 +860,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Vue d’ensemble : synthèse, contacts (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance, et les 5 dernières actions de l’historique (« Voir tout l’historique » ouvre l’onglet « Historique », page par page, 25 actions par page).',
               'Factures (17/12/2026) : chaque facture du dossier, avec son « N° facture » (celui du créancier), sa « Réf. facture » (la référence Legarec, « LGR- » suivi de 8 lettres et chiffres, unique et jamais modifiée, affichée en deux blocs de quatre, « LGR-7KQ2-MZ9P », pour la lire au téléphone ; la recherche en haut de page la retrouve tapée en minuscules, avec ou sans tirets ni espaces), son échéance et son retard, « Montant principal », « Total à payer » (intérêts et frais compris, avec ce qu’il reste dès qu’un paiement est enregistré) et son statut (sur un téléphone, une fiche par facture). Chaque statut a sa couleur, en pastille ; un clic sur la pastille d’une facture ouvre la liste des statuts. Les pastilles « Statut des factures », au-dessus du tableau, n’affichent que les factures d’un statut (« Tous les statuts » les montre toutes) ; seuls les statuts présents dans le dossier y sont. Un clic sur une facture, ou sur « Détail », ouvre une fenêtre avec son statut, ses dates, son retard, la part déjà payée et le ticket de ses montants : Montant principal + Intérêts + Frais = Total à payer, puis − Total payé = Reste à payer quand un paiement lui a été imputé (« Précédente » et « Suivante » passent d’une facture à l’autre).',
-              'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
+              'Historique : toutes les actions, avec leur auteur. « Afficher » n’en garde qu’une sorte : relances et courriers, appels, e-mails et SMS, paiements et échéanciers, documents, notes, vie du dossier. Une simple lecture du dossier n’y figure pas : celle du Directeur sur le dossier d’un autre est dans le journal des actions. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
               'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur, le Responsable du recouvrement et le Développeur, chaque écoute et chaque lecture au journal d’audit) et messages de l’espace paiement, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; les fichiers (copie du courrier, preuve de dépôt, accusé de réception) sont dans l’onglet « Documents » ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
               'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Bibliothèque](/documents) ; « Retour à la liste » le referme.',
               'Déposer des fichiers dans un dossier : au-dessus des documents d’un dossier ouvert sur lequel vous agissez, glissez des PDF ou des images dans « Déposez des fichiers dans ce dossier » (10 Mo au plus par fichier, plusieurs à la fois), ou utilisez « Choisir des fichiers », puis « Déposer ». La confirmation récapitule le dossier, chaque fichier et sa taille. Chaque fichier affiche ensuite son état : « Envoi en cours… », « Déposé », ou « Refusé » avec la raison ; la liste se met à jour. Un fichier déposé va dans ce dossier seulement, même s’il cite la facture d’un autre dossier : dans « Factures du créancier » s’il cite une seule facture du dossier (le débiteur la télécharge alors dans son espace, une fois le fichier analysé par l’antivirus), sinon dans « Justificatifs et preuves ». Le Directeur, en lecture seule sur le dossier d’un autre collaborateur, ne voit pas cette zone, et un dossier réglé ou irrécouvrable n’en a pas.',
@@ -878,7 +878,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET, Dossier, Réf. créancier et Gestionnaire, chacun sous son libellé. Dessous, « Relances envoyées », « Score de risque », « Score BODACC » et « Prochaine action », avec sa date. Les montants de chaque facture sont dans l’onglet « Factures » : « Détail » ouvre une addition posée, montants alignés et toujours avec leurs centimes (Montant principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer). La carte « Espace paiement » (pour qui agit sur le dossier) donne ce que le débiteur saisit pour se connecter : son identifiant (SIREN d’une entreprise, référence du dossier d’un particulier) et son code d’accès, avec à côté le bouton qui le régénère après confirmation, puis « Ouvrir » et « Copier le lien » vers paiement.legarec.fr ; ni l’identifiant ni le code ne sont dans ce lien. Dans « Identité de l’entreprise », l’activité tient sur une ligne : le code et l’intitulé court de l’Insee, l’intitulé complet au survol. La carte « Contacts », à droite, réunit l’interlocuteur (ses initiales, son nom et sa fonction), puis les « Téléphones » et les « E-mails » du débiteur, chacun derrière son icône avec sa vérification ; une adresse écartée est barrée, avec « Adresse invalide » et sa raison ; enfin l’adresse postale. Dans l’onglet « Contacts », tout est réuni dans la liste et la carte ne s’affiche pas. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais. Sous « Relances envoyées », où en est le scénario de relance du dossier : étapes faites sur le total et la prochaine, ou « Aucun scénario de relance ».',
+            text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET (la référence du dossier pour un particulier ou tant que le SIRET manque), Réf. créancier et Gestionnaire, chacun sous son libellé. Dessous, « Relances envoyées », « Score de risque », « Score BODACC » et « Prochaine action », avec sa date. Les montants de chaque facture sont dans l’onglet « Factures » : « Détail » ouvre une addition posée, montants alignés et toujours avec leurs centimes (Montant principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer). La carte « Espace paiement » (pour qui agit sur le dossier) donne ce que le débiteur saisit pour se connecter : son identifiant (SIREN d’une entreprise, référence du dossier d’un particulier) et son code d’accès, avec à côté le bouton qui le régénère après confirmation, puis « Ouvrir » et « Copier le lien » vers son espace sur paiement.legarec.fr : une fois le premier courrier envoyé, l’identifiant y est déjà rempli et il ne reste que le code à saisir. Ni l’identifiant ni le code ne se lisent dans ce lien. Dans « Identité de l’entreprise », l’activité tient sur une ligne : le code et l’intitulé court de l’Insee, l’intitulé complet au survol. La carte « Contacts », à droite, réunit l’interlocuteur (ses initiales, son nom et sa fonction), puis les « Téléphones » et les « E-mails » du débiteur, chacun derrière son icône avec sa vérification ; une adresse écartée est barrée, avec « Adresse invalide » et sa raison ; enfin l’adresse postale. Dans l’onglet « Contacts », tout est réuni dans la liste et la carte ne s’affiche pas. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais. Sous « Relances envoyées », où en est le scénario de relance du dossier : étapes faites sur le total et la prochaine, ou « Aucun scénario de relance ».',
           },
           {
             kind: 'list',
@@ -892,7 +892,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement », « Rédiger un courrier » et « Modifier le débiteur »). Sur un très grand écran, « Rédiger un courrier » est dans « Autres actions ».',
+            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement » et « Modifier le débiteur »). Pour un autre courrier qu’une relance, ouvrez l’onglet « Documents », puis « Nouveau courrier ».',
           },
           {
             kind: 'p',
@@ -1567,7 +1567,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rédaction](/documents/rediger) : « Rédaction » dans la rubrique Documents du menu, « Rédiger un courrier » dans [Relances](/relances), « Nouveau courrier » dans [Courriers envoyés](/documents/courriers), ou « Créer › Courrier » en haut de l’écran. Depuis la fiche d’un débiteur (« Plus d’actions », ou « Nouveau courrier » dans l’onglet « Documents ») et depuis une relance de type courrier (« Rédiger »), son débiteur est déjà choisi.',
+              'Ouvrez [Rédaction](/documents/rediger) : « Rédaction » dans la rubrique Documents du menu, « Rédiger un courrier » dans [Relances](/relances), « Nouveau courrier » dans [Courriers envoyés](/documents/courriers), ou « Créer › Courrier » en haut de l’écran. Depuis la fiche d’un débiteur (« Nouveau courrier » dans l’onglet « Documents ») et depuis une relance de type courrier (« Rédiger »), son débiteur est déjà choisi.',
               '« Destinataire » : cherchez le débiteur parmi tous vos dossiers ouverts, par son nom, son créancier, son SIRET, la référence du dossier ou un numéro de facture (six sont montrés à la fois). Personne n’est choisi d’avance. Une fois choisi, « Adressé à » montre le contact et l’adresse où part le courrier, son premier courrier et la date de son dernier envoi, par e-mail ou par courrier ; « Changer » rend la liste. Les montants de cette page sont arrondis à l’euro ; le courrier et la confirmation gardent les centimes.',
               '« Envoi groupé », en haut de la même carte, vise plusieurs débiteurs, par créancier et ancienneté (le Responsable du recouvrement, ou le Développeur, sur tous les dossiers). L’aperçu en montre des exemples.',
               '« Modèle » : les courriers de Paramètres › [Modèles de documents](/parametres/modeles), avec leur nom et leur type (Courrier ou LRAR) ; un modèle masqué n’y est pas. Celui que le dossier appelle est déjà choisi : la relance amiable tant qu’aucun premier courrier n’est parti, puis la relance ferme, l’attestation de solde quand tout est payé. La mise en demeure se choisit toujours à la main. Un envoi groupé propose les relances amiable et ferme.',
@@ -1601,12 +1601,16 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Dans l’encadré du paiement, un QR code de virement reprend le titulaire, l’IBAN et le BIC du compte dédié, le montant que demande le courrier (pour une proposition d’échéancier, la première mensualité) et la référence du dossier : l’application de la banque du débiteur remplit le virement en le scannant. Il ne porte rien d’autre, ni le code d’accès ni le nom du débiteur. Il n’apparaît qu’une fois le titulaire, l’IBAN et le BIC saisis dans Paramètres › Cabinet ; sans lui, le virement reste écrit en toutes lettres.',
           },
+          {
+            kind: 'p',
+            text: 'Sous le paiement, « Votre dossier en ligne » donne un second QR code et une adresse courte, propres au dossier : ils ouvrent paiement.legarec.fr avec le SIREN (ou le numéro de dossier d’un particulier) déjà rempli, et le débiteur n’a plus qu’à saisir son code d’accès, imprimé juste à côté. Le code n’est imprimé que sur l’original envoyé à une entreprise, à l’adresse d’un établissement connu du répertoire ; sinon, le courrier invite à le demander par téléphone. Le lien ne contient jamais le code et sert un an ; il s’arrête à la clôture du dossier.',
+          },
           { kind: 'note', text: SOON },
         ],
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '29/12/2026',
+    updated: '30/12/2026',
   },
   // Paiements
   {
@@ -1772,7 +1776,7 @@ export const ARTICLES: Article[] = [
     slug: 'enregistrer-un-paiement',
     category: 'payments',
     title: 'Enregistrer un paiement et le rapprocher',
-    summary: 'Chèque ou virement : de la réception à la quittance.',
+    summary: 'Moyen utilisé, lieu d’encaissement, puis la quittance.',
     audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers, Développeur',
     screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
     sections: [
@@ -1784,12 +1788,16 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Dans la fiche du dossier, cliquez sur « Enregistrer un paiement ».',
-              'Choisissez le moyen de paiement : Chèque (numéro, banque, date de réception) ou Virement (date, libellé reçu).',
+              'Dites qui a encaissé : « Encaissé par Legarec » ou « Encaissé par le créancier », quand le débiteur l’a payé directement.',
+              'Choisissez le moyen de paiement : chèque, virement, carte bancaire, prélèvement, espèces ou non spécifié. « Libellé reçu » est rempli d’avance avec le SIRET du débiteur (le numéro de dossier pour un particulier) : corrigez-le si la banque montre autre chose.',
               'Indiquez le montant : l’imputation prévue sur les factures s’affiche.',
               'Cliquez sur « Enregistrer le paiement » et confirmez.',
             ],
           },
-          { kind: 'note', text: 'Seuls le chèque et le virement sont acceptés : ni carte, ni prélèvement.' },
+          {
+            kind: 'note',
+            text: 'Une somme encaissée par le créancier réduit la dette et compte pour la commission, mais n’est jamais reversée, et aucune quittance n’est générée. Le numéro du chèque et la banque sont alors facultatifs. L’espace de paiement du débiteur ne propose toujours que le virement et le chèque, comme les échéanciers.',
+          },
           {
             kind: 'p',
             text: '« Enregistrer un paiement » s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur sur tous les dossiers. Le Développeur enregistre, encaisse, rapproche ou déclare impayé un paiement pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms. Les comptes bancaires des créanciers restent hors de sa délégation.',
@@ -1804,6 +1812,7 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Action', 'Effet'],
             rows: [
+              ['Carte, prélèvement, espèces, non spécifié', 'Le paiement est définitif dès l’enregistrement, avec sa quittance'],
               ['Encaissé (chèque)', 'Le paiement devient définitif et la quittance est générée'],
               ['Rapprocher (virement)', 'Le virement est rapproché du dossier : la quittance est générée immédiatement'],
               ['Impayé (chèque)', 'Avec un motif de rejet : le paiement est annulé, le montant dû est rétabli et le suivi du dossier reprend'],
@@ -1825,7 +1834,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'releve-de-reversement', 'comptabilite'],
-    updated: '21/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'lien-de-paiement',
@@ -2028,7 +2037,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: '« Détail », colonne Encaissements, liste sous le lot chaque paiement d’un créancier : date de réception, dossier, débiteur, chèque ou virement, montant et honoraires, et les frais d’ouverture d’un dossier, retenus une seule fois. Dans le lot à valider, les honoraires sont hors taxes (la TVA est celle de la facture, calculée à la validation) ; dans un lot validé, TVA comprise. « Fermer » ou « Masquer » referme le détail.',
+            text: '« Détail », colonne Encaissements, liste sous le lot chaque paiement d’un créancier : date de réception, dossier, débiteur, moyen de paiement, montant et honoraires, et les frais d’ouverture d’un dossier, retenus une seule fois. Dans le lot à valider, les honoraires sont hors taxes (la TVA est celle de la facture, calculée à la validation) ; dans un lot validé, TVA comprise. « Encaissé par le créancier » : montant à 0, seule la commission est retenue. « Fermer » ou « Masquer » referme le détail.',
           },
         ],
       },
@@ -2068,7 +2077,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['releve-de-reversement', 'factures-et-avoirs', 'comptabilite'],
-    updated: '22/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'comptabilite',
@@ -2324,7 +2333,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: '29/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',
@@ -2348,6 +2357,7 @@ export const ARTICLES: Article[] = [
               'Les e-mails automatiques (relances, rappels d’échéance, codes de signature, avis de nouveau message…) partent de ne-pas-repondre@mail.legarec.fr (Resend) ; leur liste, avec un aperçu de chacun, est dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=e-mails-transactionnels), onglet « E-mails transactionnels ». Un lien de paiement envoyé par e-mail part de votre adresse, comme vos réponses. Les e-mails de relance des 30 derniers jours sont listés dans le dossier « Relances auto. », avec leur état : « En attente », « Envoyé », « Distribué » (confirmé par Resend), « Incertain » ou « Rejeté ».',
               'Les messages que les débiteurs écrivent dans leur espace de paiement arrivent aussi ici, marqués « Espace paiement » (onglet du même nom). Un message écrit sans code d’accès est marqué « non vérifié » et n’est lu que par le Responsable du recouvrement : confirmez l’identité avant de répondre, la réponse part par e-mail à l’adresse laissée.',
               'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés ». L’étiquette se choisit à un seul endroit, à droite des onglets. Sur une tablette ou un téléphone, les dossiers passent au-dessus de la liste. L’en-tête de la liste reprend le nom du dossier ouvert et compte ce qu’il contient ; au-delà des 200 conversations les plus récentes, il indique combien il y en a en tout. L’onglet et le dossier choisis restent dans l’adresse de la page : un lien, un rechargement ou le retour arrière les retrouvent.',
+              '« Importer depuis Resend », dans « Relances auto. » (Directeur, Responsable du recouvrement, Développeur pour le compte du Directeur) : choisissez « Depuis le », puis « Importer… ». Chaque e-mail envoyé par le compte Resend du cabinet rejoint l’historique et l’onglet « Échanges » du dossier dont le destinataire est un contact, à sa date d’envoi, avec son objet et son état. Le texte du message n’est jamais repris. Un e-mail déjà dans Legarec n’est pas ajouté deux fois ; une adresse présente dans plusieurs dossiers est laissée de côté, sauf si l’objet cite la référence ou une facture d’un seul ; sans débiteur correspondant, rien n’est gardé. Ces e-mails ne comptent ni comme relances ni dans les plafonds de contacts.',
               'Dans la liste, chaque message montre l’expéditeur et l’heure, l’objet en entier (un montant ou une référence n’est jamais coupé), le début du texte sans le « Bonjour … » qui l’ouvre, puis l’étiquette et le créancier ; un message non lu est en gras, avec un point bleu devant l’heure. Le message ouvert s’affiche à droite, et la liste reste visible pendant que vous lisez un long message. Sur un écran étroit ou avec un grand texte, le message ouvert prend la place de la liste : « Retour à la liste », en haut du message, y revient sur le message lu. Le message montre son dossier lié, sa pièce jointe, son analyse IA, puis la réponse, sous « Répondre à … », qui rappelle l’adresse d’où elle part.',
               'La page E-mails n’a plus de champ de recherche (28/12/2026). Dans l’application web, les dossiers, les onglets et l’étiquette réduisent la liste ; pour retrouver les messages d’un débiteur, ouvrez sa fiche par la recherche de la barre du haut (« / » ou Ctrl K) : ses échanges y sont réunis. Dans l’application de bureau, la ligne « Dans cette page » de la recherche interroge toute la messagerie, dès deux caractères, au-delà des 200 conversations affichées : objet, texte de tous les messages, expéditeur, pièces jointes, débiteur, créancier, SIRET, SIREN ou montant. Seuls les messages que votre rôle peut lire sont trouvés.',
               '« Statistiques », en haut de la page, affiche les chiffres de la boîte (non lus, à traiter, délai de réponse moyen, envoyés automatiquement), et les masque de nouveau. Ils sont masqués à chaque ouverture de la page, pour laisser la place aux messages.',
@@ -2767,7 +2777,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un modèle de courrier ne porte que son texte : la page, le logo du kit média, l’en-tête, la signature « Service recouvrement » et les mentions sont ajoutés par l’application. L’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; les mentions écrivent le détail de la créance, le paiement par virement ou par chèque (avec le QR code de virement dans un courrier) et le rappel légal. Dans un e-mail, l’en-tête et les mentions restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
+            text: 'Un modèle de courrier ne porte que son texte : la page, le logo du kit média, l’en-tête, la signature « Service recouvrement » et les mentions sont ajoutés par l’application. L’en-tête écrit le cabinet, le créancier, les références du dossier, le destinataire, le lieu, la date et l’objet ; les mentions écrivent le détail de la créance, le paiement par virement ou par chèque (avec, dans un courrier, le QR code qui ouvre l’espace de paiement) et le rappel légal. Dans un e-mail, l’en-tête et les mentions restent sans logo, sans signature et sans QR code. L’aperçu d’un modèle n’a pas de QR code non plus : ses montants sont des exemples.',
           },
           {
             kind: 'p',
@@ -3531,7 +3541,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait, dans le même délai, après chaque changement de l’une de ces valeurs, ou de l’adresse, du téléphone, de l’e-mail du recouvrement et du SIREN qu’il porte aussi. Le titulaire, l’IBAN et le BIC servent aussi au QR code de virement des courriers et de l’espace de paiement, absent tant que l’un d’eux reste entre crochets. Deux adresses e-mail s’impriment sur les documents : « E-mail du recouvrement » sur les courriers, échéanciers, quittances, relevés, dossiers remis aux créanciers et sur le RIB, « E-mail administratif » sur les factures, avoirs, devis et contrats. Les changer ne change que ces documents : les e-mails automatiques et l’espace créancier gardent recouvrement@legarec.fr.',
+            text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait, dans le même délai, après chaque changement de l’une de ces valeurs, ou de l’adresse, du téléphone, de l’e-mail du recouvrement et du SIREN qu’il porte aussi. Le titulaire, l’IBAN et le BIC servent aussi au QR code de virement de l’espace de paiement, absent tant que l’un d’eux reste entre crochets. Deux adresses e-mail s’impriment sur les documents : « E-mail du recouvrement » sur les courriers, échéanciers, quittances, relevés, dossiers remis aux créanciers et sur le RIB, « E-mail administratif » sur les factures, avoirs, devis et contrats. Les changer ne change que ces documents : les e-mails automatiques et l’espace créancier gardent recouvrement@legarec.fr.',
           },
         ],
       },
@@ -3881,8 +3891,8 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Le débiteur ouvre paiement.legarec.fr, ou le lien reçu par e-mail ou SMS.',
-              'Il choisit « Une entreprise » (avec son SIREN) ou « Un particulier » (avec la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS), puis saisit son code d’accès et clique sur « Accéder à mon dossier ». Le SIREN, la référence du dossier et le code d’accès se saisissent dans des cases centrées, une par caractère ; les 9 cases du SIREN sont groupées par trois, comme il s’écrit (« 512 384 920 »), et un SIREN collé, avec ou sans espaces, les remplit toutes.',
-              'Sans code, le lien « Recevoir mon code par SMS », sous le bouton, l’envoie au numéro enregistré dans le dossier, s’il y en a un.',
+              'Il choisit « Une entreprise » (avec son SIREN) ou « Un particulier » (avec la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS ; « LGR-20 » est déjà rempli, il reste sept chiffres), puis saisit son code d’accès et clique sur « Accéder à mon dossier ». Le SIREN, la référence du dossier et le code d’accès se saisissent dans des cases centrées, une par caractère ; les 9 cases du SIREN sont groupées par trois, comme il s’écrit (« 512 384 920 »), et un SIREN collé, avec ou sans espaces, les remplit toutes.',
+              'Sans code, le bouton « Recevoir mon code par SMS » l’envoie au numéro de mobile confirmé le plus récent de ses dossiers ouverts, retrouvé par le SIREN ou la référence saisis. Un numéro qu’aucun collaborateur n’a confirmé, ou qui a répondu STOP, ne reçoit rien ; la page répond la même chose dans tous les cas et ne montre jamais le numéro. Pour qu’il le reçoive, confirmez son mobile dans les contacts du dossier.',
             ],
           },
           {
@@ -3935,7 +3945,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'enregistrer-un-paiement', 'espace-creancier'],
-    updated: '28/12/2026',
+    updated: '30/12/2026',
   },
 ];
 

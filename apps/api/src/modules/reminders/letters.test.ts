@@ -8,7 +8,8 @@ import type { TrackingClient } from '../../letters/laposte';
 import type { FormClient, ProofClient } from '../../letters/mysendingbox';
 import { letterNamed, trackOf } from '../../letters/mysendingbox';
 import { postalOf, streetLinesOf } from '../../letters/postal';
-import { qrCodeSvg } from '../../letters/transferQr';
+import { qrCodeSvg } from '../../letters/qrCode';
+import { AuthKeys } from '../auth/keys';
 import { sweepLetters } from './letter-events.jobs';
 import { Clock } from '../../platform/clock';
 import { dayOf } from '../../platform/format';
@@ -115,15 +116,6 @@ const storeKey = async (name: string, value: string) => {
   await rows('INSERT INTO vault_secrets (id, name, value_cipher) VALUES ($1, $2, $3)', [id, name, new Vault(test.config).seal(id, value)]);
 };
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
-/**
- * The transfer QR code of a letter on a case (07/12/2026), as a banking app reads it: the holder, the IBAN and the BIC of
- * Paramètres › Cabinet, `amount` (« EUR18600.00 ») and the reference of the case as the label.
- */
-const transferQrOf = async (caseId: string, amount: string) => {
-  const [found] = await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [caseId]);
-  const text = ['BCD', '002', '1', 'SCT', 'BDFEFRPP', 'Valeur du cabinet', 'FR7630001007941234567890185', amount, '', '', found!.reference].join('\n');
-  return `<div class="qr" role="img" aria-label="QR code de virement">${await qrCodeSvg(text)}</div>`;
-};
 /**
  * Half past ten in Paris on a working day of this week: an e-mail leaves only within the hours of contact, whatever the
  * hour the tests run at.
@@ -242,31 +234,16 @@ describe('a registered letter from a case (question 210)', () => {
     expect(page).not.toContain('{{');
   });
 
-  it('carries the transfer QR code of what it asks, and none once the BIC is between brackets again (07/12/2026)', async () => {
-    await setFirm('address', '12 rue de la Paix, 75002 Paris');
+  it('carries one QR code, the payment space, and none for the transfer (30/12/2026)', async () => {
     const found = await made();
     worker.letterPages.splice(0);
     expect((await letter(found.id)).status).toBe(204);
     await worker.run();
-    // The friendly reminder asks the principal, 18 600.00 €: the QR code asks the same, to the dedicated account.
     const page = worker.letterPages.splice(0).at(-1)!;
-    expect(page).toContain(await transferQrOf(found.id, 'EUR18600.00'));
-    expect(page).toContain('Ou scannez le code ci-contre');
-    // A BIC between brackets refuses the request (FIRM_INCOMPLETE); put back between them after it, the letter leaves
-    // without the BIC, and without the QR code.
-    const other = await made();
-    expect((await letter(other.id)).status).toBe(204);
-    await setFirm('bic', '[BIC]');
-    try {
-      await worker.run();
-      const without = worker.letterPages.splice(0).at(-1)!;
-      expect(await lines(other.id)).toMatchObject([{ status: 'SENT' }]);
-      expect(without).toContain('<b>Par virement</b> sur le compte dédié');
-      expect(without).not.toContain('<svg');
-      expect(without).not.toContain('scannez');
-    } finally {
-      await setFirm('bic', 'BDFEFRPP');
-    }
+    expect(page.match(/class="qr"/gu)).toHaveLength(1);
+    expect(page).toContain('aria-label="QR code : ouvrir votre dossier en ligne"');
+    expect(page).toContain('<b>Par virement</b> sur le compte dédié');
+    expect(page).not.toContain('de votre banque');
   });
 
   it('counts in the monthly cap of letters of the debtor, without any override', async () => {
@@ -573,8 +550,8 @@ describe('Rédaction (question 210)', () => {
     expect(page).toContain('3 / 3');
     expect(page).toContain('aria-label="QR code : signer l’échéancier en ligne"');
     expect(page).toContain('18 600.00');
-    // Its transfer QR code asks the first installment it announces, never the whole plan (question 345).
-    expect(worker.letterPages.at(-1)).toContain(await transferQrOf(found.id, 'EUR6200.00'));
+    // The page to sign, and no other QR code (30/12/2026).
+    expect(page.match(/class="qr"/gu)).toHaveLength(1);
     expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [found.id])).toEqual([
       { detail: 'Courrier · proposition d’échéancier' },
     ]);
@@ -602,6 +579,9 @@ describe('Rédaction (question 210)', () => {
   const preview = (as: string, caseId: string, body: Record<string, unknown> = {}) =>
     call(as, 'POST', '/documents/compose/preview', { template: 'FRIENDLY', caseId, channel: 'LETTER', delay: 15, highlight: false, ...body });
 
+  /** The personal link apart (30/12/2026): a preview writes nothing, and opens the space alone. */
+  const sameSpace = (page: string) => page.replace(/(aria-label="QR code : ouvrir votre dossier en ligne">)<svg[\s\S]*?<\/svg>/u, '$1');
+
   it('shows the very letter that leaves, and keeps nothing (26/12/2026)', async () => {
     const found = await made({ firstLetter: true });
     const seen = await preview('officerA', found.id);
@@ -610,11 +590,13 @@ describe('Rédaction (question 210)', () => {
     expect([refusal, amount]).toEqual([null, 1_860_000]);
     expect(await lines(found.id)).toEqual([]);
     expect(await rows('SELECT id FROM documents WHERE case_id = $1', [found.id])).toEqual([]);
+    expect(await rows('SELECT id FROM debtor_links WHERE case_id = $1', [found.id])).toEqual([]);
     worker.letterPages.splice(0);
     expect((await compose('officerA', { caseIds: [found.id], delay: 15 })).status).toBe(200);
     await worker.run();
+    expect(await rows('SELECT id FROM debtor_links WHERE case_id = $1', [found.id])).toHaveLength(1);
     // The same page as the PDF, to the character: no signature was filed by the firm in these tests.
-    expect(html).toBe(worker.letterPages.splice(0).at(-1));
+    expect(sameSpace(html)).toBe(sameSpace(worker.letterPages.splice(0).at(-1)!));
     // The values of the case marked, when asked.
     expect(((await preview('officerA', found.id, { highlight: true })).body as { html: string }).html).toContain(
       '<mark class="champ" title="{{debiteur.raison_sociale}}">',
@@ -640,7 +622,7 @@ describe('Rédaction (question 210)', () => {
     worker.letterPages.splice(0);
     expect((await compose('officerA', { caseIds: [found.id], delay: 15 })).status).toBe(200);
     await worker.run();
-    expect(html).toBe(worker.letterPages.splice(0).at(-1));
+    expect(sameSpace(html)).toBe(sameSpace(worker.letterPages.splice(0).at(-1)!));
     expect((await test.call('DELETE', '/staff/firm-signature/image', { as: 'director', headers: headers() })).status).toBe(204);
     expect(((await preview('officerA', found.id)).body as { html: string }).html).not.toContain('class="signed"');
   });
@@ -1581,7 +1563,32 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     // Two letters written: the copy, then the original that leaves.
     expect(pages).toHaveLength(2);
     expect(readable(pages[0]!)).not.toContain(found.code);
-    expect(readable(pages[1]!)).toContain(`SIREN ${sirenGroups(found.siret.slice(0, 9))} · Code de paiement ${found.code}`);
+    // The code beside the personal link, which fills the SIREN in and never says it, nor the code (30/12/2026).
+    const words = (page: string) =>
+      readable(page)
+        .replace(/<svg[\s\S]*?<\/svg>/gu, '')
+        .replace(/<[^>]+>/gu, ' ')
+        .replaceAll('&#x27;', "'")
+        .replace(/\s+/gu, ' ');
+    const home = test.config.DEBTOR_PORTAL_URL.replace(/\/+$/u, '');
+    const siren = sirenGroups(found.siret.slice(0, 9));
+    expect(words(pages[1]!)).toContain(
+      `scannez le QR code, votre identifiant est déjà rempli : il ne manque que votre code d’accès. Ou ouvrez ${home.replace(/^https?:\/\//u, '')} (SIREN ${siren}).`,
+    );
+    expect(words(pages[1]!)).toContain(`Code d’accès : ${found.code}`);
+    expect(words(pages[0]!)).toContain('Code d’accès : imprimé sur l’original seulement');
+    expect(pages[1]!.match(/class="qr"/gu)).toHaveLength(1);
+    // The QR code holds the personal link: the SIREN is filled in there, and neither it nor the code is in the address.
+    const token = new AuthKeys(test.config).letterToken(found.id);
+    expect(pages[1]).toContain(await qrCodeSvg(`${home}/${token}`));
+    const opened = await test.call('GET', `/debtor/links/${token}`, { headers: { 'x-forwarded-for': '10.44.1.7' } });
+    expect(opened).toMatchObject({ status: 200, body: { identifier: { kind: 'SIREN', value: sirenGroups(found.siret.slice(0, 9)) } } });
+    const [stored] = await rows<{ token_hash: Buffer; kept: string }>(
+      'SELECT token_hash, (expires_at::date - current_date)::text AS kept FROM debtor_links WHERE case_id = $1',
+      [found.id],
+    );
+    expect(stored!.token_hash.includes(Buffer.from(token))).toBe(false);
+    expect(Number(stored!.kept)).toBeGreaterThanOrEqual(365);
     expect(document.contains_access_code).toBe(false);
     const [kept] = await rows<{ storage_key: string }>('SELECT storage_key FROM documents WHERE id = $1', [document.id]);
     expect(posted.equals(await storageFor(test.config).read(kept!.storage_key))).toBe(false);

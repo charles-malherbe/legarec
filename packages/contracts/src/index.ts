@@ -28,6 +28,7 @@ export * from './remittances';
 export * from './creditNotes';
 export * from './documents';
 export * from './letterImports';
+export * from './emailImports';
 export * from './mergeFields';
 export * from './templates';
 export * from './transactionalEmails';

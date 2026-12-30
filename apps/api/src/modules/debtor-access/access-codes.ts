@@ -38,7 +38,7 @@ export class AccessCodes {
    */
   async show(caseId: string): Promise<AccessCodeResponse> {
     const closed = await this.mayRead(caseId);
-    const access = { closed, identifier: await this.identifier(caseId), portalUrl: this.config.DEBTOR_PORTAL_URL };
+    const access = { closed, ...(await this.signIn(caseId, closed)) };
     if (closed) {
       const known = await this.find(caseId);
       return { code: known?.code ?? null, version: known?.version ?? 0, ...access };
@@ -47,15 +47,27 @@ export class AccessCodes {
     return { code, version, ...access };
   }
 
-  /** What the debtor types with the code, as `app.debtor_sign_in` finds them (21/12/2026); none once the case is forgotten. */
-  private async identifier(caseId: string): Promise<AccessCodeResponse['identifier']> {
+  /**
+   * What the debtor types with the code, as `app.debtor_sign_in` finds them (21/12/2026), none once the case is forgotten;
+   * and the address of the portal, by the personal link of the letters, which fills it in (30/12/2026). The address alone
+   * as long as the space does not open: before the first letter, on a closed case, or without a SIREN.
+   */
+  private async signIn(caseId: string, closed: boolean): Promise<Pick<AccessCodeResponse, 'identifier' | 'portalUrl'>> {
     const found = await this.database.tx.case.findUnique({
       where: { id: caseId },
-      select: { reference: true, anonymizedAt: true, debtor: { select: { kind: true, siren: true } } },
+      select: { reference: true, anonymizedAt: true, firstLetterOn: true, debtor: { select: { kind: true, siren: true } } },
     });
-    if (!found || found.anonymizedAt) return null;
-    if (found.debtor.kind === 'INDIVIDUAL') return { kind: 'REFERENCE', value: found.reference };
-    return found.debtor.siren ? { kind: 'SIREN', value: found.debtor.siren } : null;
+    const portalUrl = this.config.DEBTOR_PORTAL_URL;
+    if (!found || found.anonymizedAt) return { identifier: null, portalUrl };
+    const individual = found.debtor.kind === 'INDIVIDUAL';
+    const value = individual ? found.reference : found.debtor.siren;
+    if (!value) return { identifier: null, portalUrl };
+    const identifier = { kind: individual ? ('REFERENCE' as const) : ('SIREN' as const), value };
+    if (closed || !found.firstLetterOn) return { identifier, portalUrl };
+    const token = this.authKeys.letterToken(caseId);
+    const [row] = await this.database.tx.$queryRaw<{ kept: boolean }[]>`
+      SELECT app.keep_letter_link(${caseId}::uuid, ${this.authKeys.debtorLink(token)}) AS kept`;
+    return { identifier, portalUrl: row?.kept ? `${portalUrl.replace(/\/$/u, '')}/${token}` : portalUrl };
   }
 
   /** At the opening of a case: that of the debtor, drawn if they have none. */

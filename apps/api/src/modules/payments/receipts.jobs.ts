@@ -1,4 +1,4 @@
-import { formatCents } from '@legarec/contracts';
+import { PAYMENT_METHOD_LABELS, formatCents } from '@legarec/contracts';
 import { Receipt, renderPage } from '@legarec/documents';
 import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
@@ -45,7 +45,7 @@ export const receiptJobs = (storage: Storage, pdf: PdfRenderer, templates: strin
                   allocations: { select: { component: true, amountCents: true, reversesId: true } },
                 },
               },
-              case: { select: { reference: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } } },
+              case: { select: { reference: true, debtor: { select: { name: true, siren: true } }, creditor: { select: { name: true, siren: true } } } },
             },
           });
           return receipt && { receipt, values: await SettingValues.read(tx) };
@@ -59,11 +59,11 @@ export const receiptJobs = (storage: Storage, pdf: PdfRenderer, templates: strin
         const data = {
           firm: firmLine(values),
           receipt: { number: receipt.number, date: day(receipt.issuedAt) },
-          creditor: { name: receipt.case.creditor.name },
-          debtor: { name: receipt.case.debtor.name },
+          creditor: { name: receipt.case.creditor.name, siren: receipt.case.creditor.siren ?? undefined },
+          debtor: { name: receipt.case.debtor.name, siren: receipt.case.debtor.siren ?? undefined },
           case: { reference: receipt.case.reference },
           payment: {
-            method: receipt.payment.method === 'CHEQUE' ? 'Chèque' : 'Virement',
+            method: PAYMENT_METHOD_LABELS[receipt.payment.method],
             receivedOn: day(receipt.payment.receivedOn),
             amount: formatCents(receipt.payment.amountCents, { decimals: 'always' }),
           },

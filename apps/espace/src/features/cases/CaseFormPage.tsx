@@ -19,6 +19,7 @@ import {
   type NewCase,
   directs,
   nameKept,
+  caseLabel,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -148,6 +149,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
   const state = form.creditorId ? check.data : undefined;
   const mandate = state?.mandate ?? null;
   const open = known ? (state?.open ?? null) : null;
+  const openLabel = open ? caseLabel(individual ? null : form.number, open.reference) : '';
 
   const parsedInvoices = invoices.map((invoice) => ({
     ...invoice,
@@ -208,7 +210,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       title: `Ajouter ${invoices.length} facture${invoices.length > 1 ? 's' : ''} à ce dossier ?`,
       body: 'Les factures s’ajoutent au dossier ouvert. Aucun message ne part.',
       details: [
-        { k: 'Dossier', v: `${open.reference} · ${debtorName(open.name)}` },
+        { k: 'Dossier', v: `${openLabel} · ${debtorName(open.name)}` },
         {
           k: 'Factures',
           v: parsed.data.invoices.map((invoice) => invoice.number || 'n° généré').join(', '),
@@ -221,7 +223,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       onConfirm: () =>
         attempt(async () => {
           await change(`/cases/${open.id}/invoices`, { body: parsed.data });
-          toast({ message: `Factures ajoutées au dossier ${open.reference}.` });
+          toast({ message: `Factures ajoutées au dossier de ${debtorName(open.name)}.` });
           await navigate(`/debiteurs/${open.id}`);
         }),
     });
@@ -429,7 +431,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
               title={open.canAct ? `${debtorName(open.name)} a déjà un dossier chez ${creditorName}` : 'Lecture seule'}
               text={
                 open.canAct
-                  ? `${open.reference}, suivi par ${open.officer ? fullName(open.officer) : 'personne'}. Les factures saisies s’ajoutent à ce dossier.`
+                  ? `${openLabel}, suivi par ${open.officer ? fullName(open.officer) : 'personne'}. Les factures saisies s’ajoutent à ce dossier.`
                   : `Ce dossier est suivi par ${open.officer ? fullName(open.officer) : 'un autre collaborateur'}. Vous pouvez le consulter ; votre consultation est notée dans l’historique. L’ajout de factures revient au Responsable du recouvrement.`
               }
               actionLabel="Voir le dossier"

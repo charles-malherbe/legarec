@@ -81,8 +81,8 @@ describe('the other documents at the charte of the cabinet', () => {
     const html = receipt({
       firm: FIRM,
       receipt: { number: 'Q-2026-00012', date: '05/12/2026' },
-      creditor: { name: 'Matériaux Delta' },
-      debtor: { name: 'Boulangerie Rivaud' },
+      creditor: { name: 'Matériaux Delta', siren: '812345678' },
+      debtor: { name: 'Boulangerie Rivaud', siren: '732829320' },
       case: { reference: 'LGR-2026-00001' },
       payment: { method: 'Chèque', receivedOn: '04/12/2026', amount: '400.00 €' },
       lines: [
@@ -94,7 +94,7 @@ describe('the other documents at the charte of the cabinet', () => {
     expect(html).toContain(FOOT);
     expect(html).toContain('<div class="totals"><div class="grand"><span>Montant payé</span><span>400.00 €</span>');
     expect(text(html)).toContain(
-      'Quittance Reçu de paiement N° de quittance Q-2026-00012 Émise le 05/12/2026 Dossier LGR-2026-00001 Reçu le 04/12/2026 Moyen de paiement Chèque Pour le compte de Matériaux Delta Reçu de Boulangerie Rivaud Nous accusons réception du paiement de Boulangerie Rivaud au titre du dossier LGR-2026-00001 : Affectation du paiement Montant Intérêts de retard 12.00 € Principal 388.00 € Montant payé 400.00 € Cette quittance vaut reçu du montant indiqué. Elle ne vaut pas solde de tout compte tant qu’un montant reste dû. Paiement par chèque ou par virement uniquement.',
+      'Quittance Reçu de paiement N° de quittance Q-2026-00012 Émise le 05/12/2026 Dossier LGR-2026-00001 Reçu le 04/12/2026 Moyen de paiement Chèque Pour le compte de Matériaux Delta SIREN 812 345 678 Reçu de Boulangerie Rivaud SIREN 732 829 320 Nous accusons réception du paiement de Boulangerie Rivaud au titre du dossier LGR-2026-00001 : Affectation du paiement Montant Intérêts de retard 12.00 € Principal 388.00 € Montant payé 400.00 € Cette quittance vaut reçu du montant indiqué. Elle ne vaut pas solde de tout compte tant qu’un montant reste dû. Paiement par chèque ou par virement uniquement.',
     );
   });
 

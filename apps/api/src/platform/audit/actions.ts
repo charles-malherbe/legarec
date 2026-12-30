@@ -72,12 +72,15 @@ export const AUDIT_ACTIONS = {
   // Cases
   CASE_OPENED: 'Dossier ouvert',
   CASES_ASSIGNED: 'Dossiers attribués : {count}',
+  /** Written by `app.note_consultation`: the case of someone else, once an hour (30/12/2026). */
+  CASE_VIEWED: 'Dossier consulté sans y agir',
   REMINDERS_GROUPED: 'Relances groupées par e-mail mises en file : {count}',
   LETTERS_GROUPED: 'Courriers groupés mis en file (Rédaction) : {count}',
   SENDING_NOTED_SENT: 'Envoi incertain noté parti',
   SENDING_NOTED_NOT_SENT: 'Envoi incertain noté non parti',
   // Letters sent through MySendingBox outside Legarec (13/12/2026)
   LETTERS_IMPORT_ASKED: 'Import des courriers de MySendingBox demandé depuis le {since}',
+  EMAILS_IMPORT_ASKED: 'Import des e-mails de Resend demandé depuis le {since}',
   LETTER_IMPORT_MATCHED: 'Courrier importé de MySendingBox rattaché au dossier',
   LETTER_IMPORT_UNMATCHED: 'Courrier importé de MySendingBox dissocié du dossier',
   LETTER_IMPORT_IGNORED: 'Courrier importé de MySendingBox ignoré',

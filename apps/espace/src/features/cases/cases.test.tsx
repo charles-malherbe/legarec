@@ -70,12 +70,27 @@ describe('case access', () => {
     expect((await call('dev', '/cases/demo')).status).toBe(200);
     expect((await call('dev', '/cases/demo/portal-messages', { text: 'Bonjour' })).status).toBe(204);
   });
-  it('shows the Director a read-only file and records the consultation', async () => {
-    openAs('ad', '/debiteurs/demo');
+  it('shows the Director a read-only file, whose history says nothing of the reading (30/12/2026)', async () => {
+    openAs('ad', '/debiteurs/demo?onglet=historique');
     expect(await screen.findByText('Lecture seule')).toBeVisible();
     for (const name of ['Enregistrer un paiement', 'Envoyer une relance', 'Appeler', /code d’accès/, /RGPD/])
       expect(screen.queryByRole('button', { name })).toBeNull();
-    expect(await screen.findByText('Dossier consulté')).toBeVisible();
+    expect(await screen.findByText('Dossier ouvert')).toBeVisible();
+    expect(screen.queryByText('Dossier consulté')).toBeNull();
+  });
+  it('filters the history by what an action is about (30/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo?onglet=historique');
+    const filter = await screen.findByLabelText('Afficher');
+    expect(screen.getByText('Dossier ouvert')).toBeVisible();
+    expect(
+      within(filter)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Toutes les actions (6)', 'Relances et courriers (2)', 'Appels (2)', 'Vie du dossier (2)']);
+    await userEvent.selectOptions(filter, 'REMINDERS');
+    expect(screen.getByText('Relance n°2 envoyée par e-mail')).toBeVisible();
+    expect(screen.queryByText('Dossier ouvert')).toBeNull();
+    expect(screen.queryByText('Appel sans réponse')).toBeNull();
   });
 });
 
@@ -92,6 +107,7 @@ describe('the payments of the Developer, in his own name (19/12/2026)', () => {
     await userEvent.type(screen.getByLabelText(/Montant/), '250');
     await userEvent.type(screen.getByLabelText(/Numéro du chèque/), '7654321');
     await userEvent.type(screen.getByLabelText(/Banque/), 'Banque test');
+    await userEvent.clear(screen.getByLabelText(/Libellé reçu/));
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le paiement' }));
     await confirmWith('Enregistrer le paiement');
     expect(await screen.findByText('Paiement enregistré.')).toBeVisible();
@@ -136,9 +152,7 @@ describe('the rest of the Developer, in his own name (19/12/2026)', () => {
   const detail = async (id: string) => (await (await call('dev', `/cases/${id}`)).json()) as Detail;
   const details = { siret: '', address: '3 quai Perrache', postalCode: '69002', city: 'Lyon', contactName: '', contactTitle: '' };
 
-  it('opens a case he acts on without noting a consultation, and notes what he does there in his own name', async () => {
-    // He acts on the cases he reads: nothing to note, as the API (`app.note_consultation`).
-    expect((await detail('helio')).history.some((entry) => entry.title === 'Dossier consulté')).toBe(false);
+  it('opens a case he acts on, and notes what he does there in his own name', async () => {
     expect((await detail('demo')).correctable).not.toBeNull();
     expect((await detail('demo')).exchanges.find((item) => item.id === 'x2')).toMatchObject({ recording: true });
     expect((await call('dev', '/cases/helio/notes', { text: 'Rappeler lundi.' })).status).toBe(204);
@@ -346,6 +360,22 @@ describe('case list', () => {
 });
 
 describe('case file', () => {
+  it('records a payment in cash collected by the creditor, its label filled in with the SIRET', async () => {
+    openAs('cl', '/debiteurs/demo');
+    await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer un paiement' }));
+    expect(screen.getByLabelText(/Libellé reçu/)).toHaveValue('SIRET 512 334 871 00088');
+    await userEvent.click(screen.getByRole('tab', { name: 'Encaissé par le créancier' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Moyen de paiement/ }), 'Espèces');
+    expect(screen.queryByLabelText(/Numéro du chèque/)).toBeNull();
+    await userEvent.type(screen.getByLabelText(/Montant/), '100');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le paiement' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(/sans être reversée. Aucune quittance/u);
+    await confirmWith('Enregistrer le paiement');
+    await userEvent.click(await screen.findByRole('tab', { name: /Factures/ }));
+    const row = (await screen.findByText('Espèces')).closest('tr')!;
+    expect(row).toHaveTextContent('Créancier');
+    expect(within(row).queryByText('Quittance')).toBeNull();
+  });
   it('records a cheque after confirmation, then cancels it when it bounces', async () => {
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer un paiement' }));
@@ -359,12 +389,14 @@ describe('case file', () => {
     expect(dialog).toHaveTextContent(/1\s500\.50\s€/);
     await confirmWith('Enregistrer le paiement');
     await userEvent.click(await screen.findByRole('tab', { name: /Factures/ }));
-    const row = (await screen.findByText(wholeText('1234567 · Banque test'))).closest('tr')!;
+    const row = (await screen.findByText(wholeText('1234567 · Banque test · SIRET 512 334 871 00088'))).closest('tr')!;
     await userEvent.click(within(row).getByRole('button', { name: 'Impayé' }));
     const bounce = await screen.findByRole('alertdialog', { name: 'Déclarer ce chèque impayé ?' });
     await userEvent.type(within(bounce).getByLabelText('Motif du rejet'), 'Provision insuffisante');
     await confirmWith('Déclarer impayé');
-    await waitFor(() => expect(within(screen.getByText(wholeText('1234567 · Banque test')).closest('tr')!).getByText('Impayé')).toBeVisible());
+    await waitFor(() =>
+      expect(within(screen.getByText(wholeText('1234567 · Banque test · SIRET 512 334 871 00088')).closest('tr')!).getByText('Impayé')).toBeVisible(),
+    );
   });
   it('sends a reminder after a confirmation with its summary, as codes, and says why one is refused', async () => {
     openAs('cl', '/debiteurs/demo');
@@ -497,19 +529,19 @@ describe('case file', () => {
     openAs('cl', '/debiteurs/demo');
     expect(await screen.findByText('KXPM')).toBeVisible();
     expect(await (await call('cl', '/cases/demo')).text()).not.toContain('KXPM');
-    // With what the debtor types first, and the link of the portal, which holds neither (21/12/2026).
+    // With what the debtor types first, and the link of the portal, which shows neither (21/12/2026) and fills the first in (30/12/2026).
     const access = within(screen.getByRole('heading', { name: 'Espace paiement' }).closest<HTMLElement>('section')!);
     expect(access.getByText('Identifiant (SIREN)')).toBeVisible();
     expect(access.getByText('512 334 871')).toBeVisible();
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     await userEvent.click(access.getByRole('button', { name: 'Ouvrir l’espace paiement' }));
-    expect(opened).toHaveBeenCalledWith('https://paiement.legarec.fr', '_blank', 'noopener,noreferrer');
+    expect(opened).toHaveBeenCalledWith('https://paiement.legarec.fr/demo', '_blank', 'noopener,noreferrer');
     opened.mockRestore();
     // `setup` puts the clipboard of the tests on `navigator`.
     const user = userEvent.setup();
     const copied = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
     await user.click(access.getByRole('button', { name: 'Copier le lien' }));
-    expect(copied).toHaveBeenCalledWith('https://paiement.legarec.fr');
+    expect(copied).toHaveBeenCalledWith('https://paiement.legarec.fr/demo');
     expect(await screen.findByText('Lien copié.')).toBeVisible();
     copied.mockRestore();
     await userEvent.click(screen.getByRole('button', { name: 'Régénérer le code d’accès' }));
