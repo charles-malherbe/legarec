@@ -1231,6 +1231,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ debtorAsked: true }),
     expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
   },
+  'POST /staff/secrets/:id/test': {
+    path: async (test) => {
+      await test.database.admin.query("DELETE FROM vault_secrets WHERE name = 'SOCIETE_CONTACTS_API_KEY'");
+      const { rows } = await test.database.admin.query<{ id: string }>(
+        "INSERT INTO vault_secrets (name, value_cipher) VALUES ('SOCIETE_CONTACTS_API_KEY', '\\x00') RETURNING id",
+      );
+      return `/staff/secrets/${rows[0]!.id}/test`;
+    },
+    expect: hidden,
+  },
   'POST /staff/secrets/:id/keep': { path: secret('keep', 'REVOKE_PENDING'), expect: only({ developer: 204, director: 204, liar: 404 }) },
   // Dashboard: whoever reads cases; the Developer reads none. A case held by nobody: officers do not see it.
   'GET /staff/dashboard': { expect: withCases(200) },

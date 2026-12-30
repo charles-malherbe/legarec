@@ -94,6 +94,13 @@ export const serviceSecret = z.enum(names(SERVICE_SECRETS), { error: 'Choisissez
 const secretName = z.enum([...names(SERVICE_SECRETS), ...names(INTERNAL_SECRETS)]);
 const secretValue = z.string().min(1, { error: 'Saisissez la valeur.' }).max(4096, atMost(4096));
 
+/** The keys « Tester » can check at their provider without anything being counted (30/12/2026). */
+const TESTED_SECRETS: readonly string[] = ['SOCIETE_CONTACTS_API_KEY'] satisfies ServiceSecret[];
+export const canTestSecret = (name: string) => TESTED_SECRETS.includes(name);
+/** What the provider said of a key: UNKNOWN when it gave no answer that settles it. */
+export const secretTestOutcome = z.enum(['RUNNING', 'ACCEPTED', 'REFUSED', 'SUBSCRIPTION', 'QUOTA', 'UNKNOWN']);
+export type SecretTestOutcome = z.infer<typeof secretTestOutcome>;
+
 /** Secrets are write-only: the API never returns any part of a value. */
 export const secretItem = z.object({
   id: z.string(),
@@ -104,6 +111,8 @@ export const secretItem = z.object({
   used: z.string(),
   rotated: z.string(),
   status: z.enum(['VALID', 'EXPIRING', 'REVOKE_PENDING', 'REVOKED']),
+  /** The last « Tester » of this value; null when it was never tested. */
+  test: z.object({ outcome: secretTestOutcome, at: z.string() }).nullable(),
 });
 export type SecretItem = z.infer<typeof secretItem>;
 export const secretsData = z.object({ items: z.array(secretItem) });

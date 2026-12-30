@@ -307,7 +307,7 @@ describe('rights of the roles inside', () => {
       'users SELECT (absent_from, absent_until, anonymized_at, auto_reply, created_at, creditor_id, daily_summary, density, disabled_at, email, extension, first_name, id, invited_at, last_name, last_seen_at, login, menu_closed_groups, menu_collapsed, password_changed_at, quiet_hours, role, status, substitute_id, theme, two_factor_required)',
       // One's own line: never the role, the address, the status nor the credentials.
       'users UPDATE (absent_from, absent_until, auto_reply, daily_summary, density, menu_closed_groups, menu_collapsed, quiet_hours, substitute_id, theme)',
-      'vault_secrets SELECT (created_at, decided_by, id, kind, last_used_at, name, requested_by, rotated_at, rotation, status)',
+      'vault_secrets SELECT (created_at, decided_by, id, kind, last_used_at, name, requested_by, rotated_at, rotation, status, test_asked_at, test_outcome)',
       'setting_versions SELECT (changed_at, changed_by, id, key, on_behalf_of_id)',
       'settings SELECT (key, on_behalf_of_id, updated_at, updated_by, value, version)',
       // Signed mandate agreement (question 198): put by the Director and the manager (policies), never changed.
@@ -851,7 +851,7 @@ describe('rights of the roles inside', () => {
       // Written, never read.
       'vault_secrets DELETE (*)',
       'vault_secrets INSERT (id, name, rotation, value_cipher)',
-      'vault_secrets UPDATE (decided_by, requested_by, rotated_at, status, value_cipher)',
+      'vault_secrets UPDATE (decided_by, requested_by, rotated_at, status, test_asked_at, test_outcome, value_cipher)',
       'creditor_agreements SELECT (created_at, creditor_id, id, scan_status, size_bytes, storage_key)',
       'director_signatures SELECT (created_at, director_id, id, kind, scan_status, storage_key, withdrawn_at)',
       'creditor_bank_accounts SELECT (confirmed_at, creditor_id, iban_cipher, iban_masked, id, valid_until)',
@@ -863,7 +863,7 @@ describe('rights of the roles inside', () => {
       'debtor_access_codes INSERT (code_cipher, debtor_id, generated_by)',
       'debtor_retired_codes INSERT (code_hmac, debtor_id)',
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
-      'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
+      'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, test_asked_at, test_outcome, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
       'users SELECT (absent_from, absent_until, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, last_seen_at, login, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
@@ -1560,6 +1560,10 @@ describe('rights on the functions', () => {
     // The key of Société Contacts, for the worker; whether there is one, for the team (22/12/2026).
     ['societe_contacts_key', ['worker']],
     ['societe_contacts_ready', ['staff']],
+    // « Tester » a key (30/12/2026).
+    ['ask_secret_test', ['staff']],
+    ['secret_to_test', ['worker']],
+    ['keep_secret_test', ['worker']],
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
     ['note_ai_report_decision', []],
@@ -1719,7 +1723,7 @@ describe('rights on the functions', () => {
       // The key of the enrichment service in Secrets et clés (19/12/2026).
       'enrichment_key',
       // Société Contacts (22/12/2026).
-      'societe_contacts_key societe_contacts_ready',
+      'societe_contacts_key societe_contacts_ready ask_secret_test secret_to_test keep_secret_test',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

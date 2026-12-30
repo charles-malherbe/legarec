@@ -1,4 +1,4 @@
-import { checkCoordinate } from '@legarec/contracts';
+import { checkCoordinate, type SecretTestOutcome } from '@legarec/contracts';
 import { z } from 'zod';
 import { ProviderRefused } from '../emails/resend';
 
@@ -9,6 +9,8 @@ import { ProviderRefused } from '../emails/resend';
 const COMPANIES = 'https://api.societe-contacts.com/api/v2/unites-legales/';
 /** The search on the web of one company, by its SIRET (22/12/2026): counted in the subscription, then read until it ends. */
 const SEARCHES = 'https://api.societe-contacts.com/api/v2/scraping';
+/** The quotas of the subscription: « Never consumes quota » (its documentation, 30/12/2026). */
+const USAGE = 'https://api.societe-contacts.com/api/v2/usage';
 const TIMEOUT_MS = 10_000;
 /** The provider allows a reading every two seconds. */
 const GAP_MS = 2_000;
@@ -27,7 +29,10 @@ export interface ContactDirectory {
   search(siret: string, key: string): Promise<number>;
   /** What it found; null while it runs. Never counted. */
   found(request: number, siret: string, key: string): Promise<PublishedContacts | null>;
+  /** « Tester » the key, by the reading of the quotas, never counted. Never throws what it was asked with. */
+  keyState(key: string): Promise<KeyState>;
 }
+export type KeyState = Exclude<SecretTestOutcome, 'RUNNING'>;
 
 /** Read whatever its shape: only the words that are an e-mail or a phone are kept. */
 const list = z.unknown();
@@ -104,6 +109,22 @@ export function searchedContacts(body: unknown, siret: string): PublishedContact
   return { emails: kept('EMAIL', [result?.email, result?.emails], []), phones: kept('PHONE', [result?.phone, result?.phones], []) };
 }
 
+const pool = z.object({ used: z.number(), max: z.number().nullable() });
+const usage = z.object({ data: z.object({ read: pool, scraping: pool }) });
+/** What the quotas say of a key the provider has let in: null, no subscription; the readings and the searches both serve here. */
+function stateOf(body: unknown): KeyState {
+  const read = usage.safeParse(body);
+  if (!read.success) return 'ACCEPTED';
+  const pools = [read.data.data.read, read.data.data.scraping];
+  if (pools.some(({ max }) => max === null)) return 'SUBSCRIPTION';
+  return pools.some(({ used, max }) => max !== null && used >= max) ? 'QUOTA' : 'ACCEPTED';
+}
+const REFUSALS: Record<string, KeyState> = {
+  PROVIDER_KEY_REFUSED: 'REFUSED',
+  PROVIDER_SUBSCRIPTION_ENDED: 'SUBSCRIPTION',
+  PROVIDER_QUOTA_REACHED: 'QUOTA',
+};
+
 export type ContactsFetch = (
   url: string,
   init: { signal: AbortSignal; headers: Record<string, string>; method?: 'POST'; body?: string },
@@ -140,6 +161,15 @@ export class SocieteContactsClient implements ContactDirectory {
     const body = await this.ask(`${SEARCHES}/${String(request)}`, key);
     if (body === null) throw new ProviderRefused('PROVIDER_SEARCH_FAILED');
     return searchedContacts(body, siret);
+  }
+
+  async keyState(key: string): Promise<KeyState> {
+    try {
+      const body = await this.ask(USAGE, key);
+      return body === null ? 'UNKNOWN' : stateOf(body);
+    } catch (error) {
+      return (error instanceof ProviderRefused && REFUSALS[error.code]) || 'UNKNOWN';
+    }
   }
 
   /** One call at a time; null: unknown to the provider. */
@@ -191,6 +221,10 @@ export class SimulatedContacts implements ContactDirectory {
 
   search(): Promise<number> {
     return Promise.resolve(1);
+  }
+
+  keyState(): Promise<KeyState> {
+    return Promise.resolve('ACCEPTED');
   }
 
   /** Every establishment of a sample answers; the others have nothing on the web. */

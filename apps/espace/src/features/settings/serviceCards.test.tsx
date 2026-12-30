@@ -12,7 +12,7 @@ const status = (id: string, state: string, reason: string | null) =>
 const secrets = (...names: string[]) =>
   http.get('/api/secrets', () =>
     HttpResponse.json({
-      items: names.map((name) => ({ id: name, name, internal: false, service: '', environment: '', used: '', rotated: '', status: 'VALID' })),
+      items: names.map((name) => ({ id: name, name, internal: false, service: '', environment: '', used: '', rotated: '', status: 'VALID', test: null })),
     }),
   );
 const line = (list: HTMLElement, label: string) => within(list).getByText(label, { exact: true }).closest('li')!;
