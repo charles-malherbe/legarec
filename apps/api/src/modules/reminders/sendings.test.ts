@@ -1,4 +1,4 @@
-import { firmGroups, publicHolidays } from '@legarec/contracts';
+import { firmGroups, publicHolidays, sirenText } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -1639,14 +1639,15 @@ describe('a reminder that has not left is told to the colleague who asked for it
     await worker.run().catch(() => undefined);
     expect(await sendings(made.id)).toMatchObject([{ status: 'FAILED', failure: 'CASE_DISPUTED' }]);
     expect(await notices(made.id)).toEqual([{ user_id: test.s.officerB, kind: 'SENDING_FAILED' }]);
-    const [{ name, reference }] = (await rows<{ name: string; reference: string }>(
-      'SELECT d.name, c.reference FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = $1',
+    const [{ name, siren }] = (await rows<{ name: string; siren: string }>(
+      'SELECT d.name, d.siren FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = $1',
       [made.id],
-    )) as [{ name: string; reference: string }];
+    )) as [{ name: string; siren: string }];
     expect(await shown('officerB')).toEqual([
       expect.objectContaining({
         text: `La relance par e-mail de ${name} n’est pas partie`,
-        meta: `Dossier ${reference}`,
+        // A company by its SIREN (30/12/2026).
+        meta: `SIREN ${sirenText(siren)}`,
         href: `/debiteurs/${made.id}`,
         cta: 'Ouvrir le dossier',
         unread: true,

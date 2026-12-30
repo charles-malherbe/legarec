@@ -713,7 +713,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'espace-debiteur'],
-    updated: '28/12/2026',
+    updated: '30/12/2026',
   },
   // Dossiers
   {
@@ -736,7 +736,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Débiteurs](/debiteurs) et cliquez sur « Nouveau » (touche N), ou passez par « Créer › Débiteur ».',
-              'Dans la liste, sous le nom de chaque débiteur : son SIRET. Un particulier, ou une entreprise dont le SIRET manque, garde la référence du dossier (LGR-…). La même règle vaut dans tout l’espace ; la fiche du débiteur montre toujours les deux.',
+              'Dans la liste, sous le nom de chaque débiteur : son SIRET. Un particulier, ou une entreprise dont le SIRET manque, garde la référence du dossier (LGR-…). La même règle vaut dans tout l’espace, fiche, notifications et tableau de bord compris.',
               '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
               '2. Débiteur : entreprise ou particulier. Pour une entreprise, saisissez son SIRET (14 chiffres) : la recherche dans les registres pré-remplit la fiche.',
               '3. Coordonnées : téléphones, e-mails et adresses (« Ajouter un numéro », « Ajouter une adresse »). Une adresse e-mail est contrôlée quand vous quittez le champ : voir [Adresse e-mail contrôlée à la saisie](/aide/enrichir-un-fichier#adresse-saisie).',
@@ -803,7 +803,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '22/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -878,7 +878,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET, Dossier, Réf. créancier et Gestionnaire, chacun sous son libellé. Dessous, « Relances envoyées », « Score de risque », « Score BODACC » et « Prochaine action », avec sa date. Les montants de chaque facture sont dans l’onglet « Factures » : « Détail » ouvre une addition posée, montants alignés et toujours avec leurs centimes (Montant principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer). La carte « Espace paiement » (pour qui agit sur le dossier) donne ce que le débiteur saisit pour se connecter : son identifiant (SIREN d’une entreprise, référence du dossier d’un particulier) et son code d’accès, avec à côté le bouton qui le régénère après confirmation, puis « Ouvrir » et « Copier le lien » vers paiement.legarec.fr ; ni l’identifiant ni le code ne sont dans ce lien. Dans « Identité de l’entreprise », l’activité tient sur une ligne : le code et l’intitulé court de l’Insee, l’intitulé complet au survol. La carte « Contacts », à droite, réunit l’interlocuteur (ses initiales, son nom et sa fonction), puis les « Téléphones » et les « E-mails » du débiteur, chacun derrière son icône avec sa vérification ; une adresse écartée est barrée, avec « Adresse invalide » et sa raison ; enfin l’adresse postale. Dans l’onglet « Contacts », tout est réuni dans la liste et la carte ne s’affiche pas. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais. Sous « Relances envoyées », où en est le scénario de relance du dossier : étapes faites sur le total et la prochaine, ou « Aucun scénario de relance ».',
+            text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET (la référence du dossier pour un particulier ou tant que le SIRET manque), Réf. créancier et Gestionnaire, chacun sous son libellé. Dessous, « Relances envoyées », « Score de risque », « Score BODACC » et « Prochaine action », avec sa date. Les montants de chaque facture sont dans l’onglet « Factures » : « Détail » ouvre une addition posée, montants alignés et toujours avec leurs centimes (Montant principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer). La carte « Espace paiement » (pour qui agit sur le dossier) donne ce que le débiteur saisit pour se connecter : son identifiant (SIREN d’une entreprise, référence du dossier d’un particulier) et son code d’accès, avec à côté le bouton qui le régénère après confirmation, puis « Ouvrir » et « Copier le lien » vers paiement.legarec.fr ; ni l’identifiant ni le code ne sont dans ce lien. Dans « Identité de l’entreprise », l’activité tient sur une ligne : le code et l’intitulé court de l’Insee, l’intitulé complet au survol. La carte « Contacts », à droite, réunit l’interlocuteur (ses initiales, son nom et sa fonction), puis les « Téléphones » et les « E-mails » du débiteur, chacun derrière son icône avec sa vérification ; une adresse écartée est barrée, avec « Adresse invalide » et sa raison ; enfin l’adresse postale. Dans l’onglet « Contacts », tout est réuni dans la liste et la carte ne s’affiche pas. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais. Sous « Relances envoyées », où en est le scénario de relance du dossier : étapes faites sur le total et la prochaine, ou « Aucun scénario de relance ».',
           },
           {
             kind: 'list',

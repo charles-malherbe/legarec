@@ -196,9 +196,9 @@ describe('a debtor who already has a case', () => {
     await invoice();
     await press('Ajouter les factures');
     const box = await dialog();
-    expect(box.getByText('LGR-2026-00142 · Bâtiplus SAS')).toBeVisible();
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('SIRET 512 334 871 00088 · Bâtiplus SAS');
     await userEvent.click(box.getByRole('button', { name: 'Ajouter les factures' }));
-    expect(await screen.findByText('Factures ajoutées au dossier LGR-2026-00142.')).toBeVisible();
+    expect(await screen.findByText('Factures ajoutées au dossier de Bâtiplus SAS.')).toBeVisible();
   });
   it('whom the Director only reads is not changed', async () => {
     openAs('ad', '/debiteurs/nouveau?creancier=md');
