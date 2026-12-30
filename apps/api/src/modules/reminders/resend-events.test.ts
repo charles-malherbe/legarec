@@ -2,7 +2,7 @@ import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
 import { startMailWorker, type MailWorker } from '../../../test/worker';
-import { firmGroups, HOOK_MAX_BYTES, publicHolidays } from '@legarec/contracts';
+import { firmGroups, HOOK_MAX_BYTES, publicHolidays, sirenText } from '@legarec/contracts';
 import { TOLERANCE_SECONDS } from '../../emails/resend-webhook';
 import { Clock } from '../../platform/clock';
 import { dayOf } from '../../platform/format';
@@ -1224,7 +1224,10 @@ describe('an address marked as wrong after a bounce or a complaint (question 226
     );
   const named = async (made: Made) =>
     (
-      await rows<{ name: string; reference: string }>('SELECT d.name, c.reference FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = $1', [made.id])
+      await rows<{ name: string; reference: string; siren: string }>(
+        'SELECT d.name, c.reference, d.siren FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = $1',
+        [made.id],
+      )
     )[0]!;
   const shown = async (as: 'officerA' | 'manager') =>
     ((await test.call('GET', '/staff/notifications', { as })).body as { text: string; meta: string; href: string; cta: string }[])
@@ -1250,11 +1253,11 @@ describe('an address marked as wrong after a bounce or a complaint (question 226
     // The same bounce again, by another delivery: the address is already marked, nobody is told twice.
     await happen({ type: 'email.bounced', sending: id, ref, data: { bounce: { type: 'Permanent' } } });
     expect(await told(test.s.officerA)).toHaveLength(1);
-    const { name, reference: number } = await named(made);
+    const { name, siren } = await named(made);
     expect(await shown('officerA')).toEqual([
       {
         text: `La relance par e-mail de ${name} n’a pas été distribuée : son adresse est marquée invalide`,
-        meta: `Dossier ${number}`,
+        meta: `SIREN ${sirenText(siren)}`,
         href: `/debiteurs/${made.id}`,
         cta: 'Ouvrir le dossier',
       },
