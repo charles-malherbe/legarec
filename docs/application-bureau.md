@@ -16,6 +16,7 @@
 - **Notifications** : voir « Notifications » plus bas.
 - **Messages de l'application** (`Toast`) : au-dessus de la barre d'état (`--status-bar`), icône dans une pastille ronde, entrée glissée sauf « réduire les animations ». Le même message répété est compté (« 2 fois ») ; un message avec un bouton reste seul.
 - Pastille du nombre de notifications sur l'icône de la barre des tâches ou du Dock.
+- **Icônes** (`node scripts/icones-bureau.mjs`, `node scripts/icones-avis.mjs`) : chaque petite taille est dessinée pour elle-même, jamais réduite. Dans la barre des menus du Mac, `icons/barre.png` est une image « modèle » (`icon_as_template`) : les flèches de l'emblème en noir sur fond transparent, 44 px pour 22 points, que macOS teinte selon la barre. Ne jamais y mettre de couleur.
 - Fermer la fenêtre laisse Legarec dans la zone de notification ; « Quitter Legarec » arrête l'application.
 - Ni menu du navigateur au clic droit, ni zoom, ni rechargement de page, ni adresse au survol, ni sélection des menus et des boutons. Clic droit : menu du système (Copier, Coller, ou « Ouvrir le dossier » sur une ligne). F5 ou Ctrl+R relit les données.
 - **Ouverture** : une fenêtre reste cachée jusqu'à son premier écran dessiné (`ready`), et prend la couleur du thème (`paint`). Seule la fenêtre principale est créée au démarrage ; la recherche rapide est préparée cinq secondes après, la fenêtre d'appel au premier appel.
