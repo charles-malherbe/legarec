@@ -39,7 +39,7 @@ fn tray_picture() -> tauri::Result<tauri::image::Image<'static>> {
     let side = u32::try_from(unsafe { GetSystemMetrics(SM_CXSMICON) }).ok().filter(|side| *side > 0).unwrap_or(16);
     tauri::image::Image::from_icon_resource(tauri::utils::platform::WINDOWS_APP_ICON_RESOURCE_ID, side, side)
 }
-/// macOS: a black drawing on nothing (`icon_as_template`), which the system turns white or black as the menu bar needs.
+/// macOS: a black drawing on nothing (`icon_templated`), which the system turns white or black as the menu bar needs.
 #[cfg(not(windows))]
 fn tray_picture() -> tauri::Result<tauri::image::Image<'static>> {
     tauri::image::Image::from_bytes(include_bytes!("../icons/barre.png"))
@@ -60,8 +60,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .items(&[&entry(app, "do:lock", "Verrouiller")?, &entry(app, "do:update", "Rechercher une mise à jour…")?, &entry(app, "quit", "Quitter Legarec")?])
         .build()?;
     TrayIconBuilder::with_id(TRAY)
-        .icon(tray_picture()?)
-        .icon_as_template(cfg!(target_os = "macos"))
+        .icon_templated(tray_picture()?)
         .tooltip("Legarec")
         .menu(&menu)
         .show_menu_on_left_click(cfg!(target_os = "macos"))
