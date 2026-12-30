@@ -242,6 +242,16 @@ it('stops a letter the API says cannot leave, with its reason (26/12/2026)', asy
   expect((await screen.findAllByText(/Ce courrier ne peut pas partir : une promesse de paiement/)).length).toBe(2);
   expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
 });
+it('shows the e-mail the letter is joined to (30/12/2026)', async () => {
+  openAs('cl', '/documents/rediger?dossier=demo');
+  await letterShown();
+  await userEvent.click(screen.getByRole('radio', { name: /^E-mail avec PDF joint/ }));
+  await userEvent.click(await screen.findByRole('tab', { name: 'E-mail' }));
+  expect(await screen.findByText('Deuxième rappel : dossier en voie de contentieux')).toBeVisible();
+  expect(screen.getByTitle(/^E-mail de relance à /u).getAttribute('srcdoc')).toContain('Total facture');
+  await userEvent.click(screen.getByRole('tab', { name: 'Courrier joint' }));
+  await letterShown();
+});
 it('still sends when the preview cannot be read', async () => {
   server.use(http.post('/api/documents/compose/preview', () => new HttpResponse(null, { status: 404 })));
   openAs('cl', '/documents/rediger?dossier=demo');

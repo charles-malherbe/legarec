@@ -105,6 +105,12 @@ export const companyName = (display: string | null | undefined, legal?: string |
   return softCapitals(/\p{Lu}/u.test(name) ? name : capitalsOf(name));
 };
 
+/**
+ * The name kept when an entry of the Sirene register is taken (30/12/2026): the one typed by the team, before that of the
+ * register. `filled`: what an earlier entry had put in the field, which nobody typed and the new one replaces.
+ */
+export const nameKept = (typed: string, record: string, filled = '') => (typed.trim() && typed !== filled ? typed : record);
+
 /** An e-mail address in lower case. */
 export const emailText = (value: string | null | undefined) => (value ?? '').trim().toLowerCase();
 /** A phone number of France as « 01 87 88 02 98 », abroad as « +32 2 123 45 67 ». */

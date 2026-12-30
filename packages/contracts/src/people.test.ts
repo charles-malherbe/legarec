@@ -9,6 +9,7 @@ import {
   fullName,
   ibanText,
   lastNameCase,
+  nameKept,
   personName,
   phoneText,
   sirenText,
@@ -89,4 +90,14 @@ describe('how people, companies and identifiers are shown', () => {
 it('names a debtor in an SMS by its SIREN, a person by the reference of the case', () => {
   expect(smsIdentifier('512384920', 'LGR-2026-00142')).toBe('SIREN 512 384 920');
   expect(smsIdentifier(null, 'LGR-2026-00142')).toBe('réf. LGR-2026-00142');
+});
+
+describe('the name kept when the Sirene register is read', () => {
+  it('is the one typed, before that of the register', () => {
+    expect(nameKept('Bâtiplus Amiens', 'BATIPLUS')).toBe('Bâtiplus Amiens');
+    expect(nameKept(' ', 'BATIPLUS')).toBe('BATIPLUS');
+  });
+  it('is replaced when it only came from another entry of the register', () => {
+    expect(nameKept('AUTRE SOCIETE', 'BATIPLUS', 'AUTRE SOCIETE')).toBe('BATIPLUS');
+  });
 });

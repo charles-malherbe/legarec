@@ -1,7 +1,9 @@
 import { templateDetail } from '@legarec/contracts';
-import { Alerte, Bouton, Case, EtatListe } from '@legarec/ui';
+import { Alerte, Bouton, Case, EtatListe, Onglets } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
+import { useState } from 'react';
 import { useApi } from '../../app/data';
+import { ReminderEmailView, type useReminderEmail } from '../cases/ReminderEmail';
 import { TemplateReadOnly } from '../templates/TemplatePage';
 import css from './Compose.module.css';
 import type { Model } from './composition';
@@ -22,6 +24,7 @@ export function ComposePreview({
   model,
   name,
   letter,
+  email,
   examples,
   marked,
   onMark,
@@ -30,10 +33,14 @@ export function ComposePreview({
   /** The debtor whose letter is shown; null while nobody is. */
   name: string | null;
   letter: ReturnType<typeof useLetter>;
+  /** The e-mail the letter is joined to; null when none leaves. */
+  email: ReturnType<typeof useReminderEmail> | null;
   examples: Examples | null;
   marked: boolean;
   onMark: (marked: boolean) => void;
 }) {
+  const [message, setMessage] = useState(false);
+  const mail = message && name !== null ? email : null;
   return (
     <section aria-label="Aperçu du document" className={css.preview}>
       <div className={css.previewHead}>
@@ -50,9 +57,20 @@ export function ComposePreview({
           )}
           {!examples && name === null && model && <span className={layout.hint}>Modèle « {model.name} », avec des valeurs d’exemple</span>}
         </span>
-        {name !== null && <Case label="Surligner les champs remplis automatiquement" checked={marked} onToggle={onMark} />}
+        {name !== null && !mail && <Case label="Surligner les champs remplis automatiquement" checked={marked} onToggle={onMark} />}
       </div>
-      {name !== null && model ? (
+      {name !== null && email && (
+        <Onglets
+          label="Ce qui part"
+          items={[
+            { label: 'Courrier joint', selected: !message, pick: () => setMessage(false) },
+            { label: 'E-mail', selected: message, pick: () => setMessage(true) },
+          ]}
+        />
+      )}
+      {name !== null && mail ? (
+        <ReminderEmailView email={mail} name={name} />
+      ) : name !== null && model ? (
         <div className={css.paper}>
           <LetterPreview letter={letter} title={`Courrier « ${model.name} » à ${name}`} />
         </div>
@@ -61,9 +79,7 @@ export function ComposePreview({
       ) : (
         model && <ModelPreview slug={model.slug} />
       )}
-      {name !== null && (
-        <p className={`${layout.hint} ${css.note}`}>Le code d’accès du débiteur et la signature du cabinet sont ajoutés à l’envoi seulement.</p>
-      )}
+      {name !== null && !mail && <p className={`${layout.hint} ${css.note}`}>Le code d’accès du débiteur est ajouté à l’envoi seulement.</p>}
     </section>
   );
 }

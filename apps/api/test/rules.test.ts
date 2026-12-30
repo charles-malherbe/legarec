@@ -130,6 +130,7 @@ describe('what a route receives', () => {
       'POST /staff/credit-notes/preview',
       'POST /staff/documents/:id/cases',
       // The letter as it would leave, and whom it may go to (26/12/2026): readings, nothing is kept.
+      'POST /staff/documents/compose/email',
       'POST /staff/documents/compose/preview',
       'POST /staff/documents/compose/recipients',
       'POST /staff/documents/search',

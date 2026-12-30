@@ -440,6 +440,10 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'POST /documents/compose/draft': [{ template: 'FRIENDLY', caseId: 'demo' }],
     'POST /documents/compose/preview': [{ template: 'FRIENDLY', caseId: 'demo', channel: 'LETTER', delay: 8, highlight: true }],
+    'POST /documents/compose/email': [
+      { template: 'FIRM', caseId: 'demo' },
+      { template: 'FRIENDLY', caseId: 'demo', recipient: 'compta@batiplus.example' },
+    ],
     'POST /documents/compose/recipients': [{ caseId: 'demo' }, { query: 'bâti' }],
     'POST /emails/messages': [
       { to: 'compta@batiplus.example', subject: 'Votre dossier', paragraphs: ['Bonjour'], caseId: 'demo', statement: false },

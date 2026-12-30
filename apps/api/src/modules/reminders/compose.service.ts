@@ -10,6 +10,9 @@ import {
   type LetterRecipients,
   type SendingOutcome,
   type SendingRefusal,
+  REMINDER_LEVELS,
+  reminderEmail,
+  type ReminderEmail,
 } from '@legarec/contracts';
 import type { REQUEST_BODIES } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
@@ -24,13 +27,18 @@ import { Audit } from '../../platform/audit/audit';
 import { CONFIG, type Config } from '../../platform/config/config';
 import { TryLater } from '../../platform/queue/errors';
 import { mayActOn, type Run } from '../../platform/queue/jobs';
-import { CasesService } from '../cases/cases.service';
+import { CasesService, normalized } from '../cases/cases.service';
 import { TemplateEngine } from '../templates/engine';
 import { Outbox } from '../../platform/queue/outbox';
 import { balanceOf, claimableOf, Ledgers, owedOf } from '../payments/ledger';
 import { respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { isInsolvent } from '../insolvency/insolvency';
+import { emailConfigOf, firmIncomplete } from '../../emails/config';
+import { Storage } from '../../platform/storage/storage';
+import { EmailRenderer } from '../../emails/renderer';
+import { PublishedEmails } from '../templates/email-versions';
+import { reminderFactsOf } from './sendings.jobs';
 import { heldUntil, LAST_PROMISE, lastSendingOf, promisedUntil, suspensionOf } from './contact-rules';
 import { LETTER_DELAYS, letterWriter } from './letters.jobs';
 import { SendingsService } from './sendings.service';
@@ -38,6 +46,7 @@ import { SendingsService } from './sendings.service';
 type Compose = z.infer<(typeof REQUEST_BODIES)['staff']['POST /documents/compose']>;
 type Query = z.infer<typeof composeQuery>;
 type Preview = z.infer<(typeof REQUEST_BODIES)['staff']['POST /documents/compose/preview']>;
+type EmailAsked = z.infer<(typeof REQUEST_BODIES)['staff']['POST /documents/compose/email']>;
 type Recipients = z.infer<(typeof REQUEST_BODIES)['staff']['POST /documents/compose/recipients']>;
 /** What is written from a template of Paramètres › Modèles and may leave by the post. */
 type Written = 'FRIENDLY' | 'FIRM' | 'FORMAL_NOTICE' | 'PAYMENT_PLAN';
@@ -73,6 +82,9 @@ const MODES: Record<ComposeChannel, string> = {
 const CLOSED_DAYS = 90;
 /** What leaves from here for now: the three reminders of Paramètres › Modèles (question 210). */
 const TEMPLATES: ReadonlySet<string> = new Set(['FRIENDLY', 'FIRM', 'FORMAL_NOTICE', 'CLEARANCE', 'PAYMENT_PLAN']);
+/** Stands for the access code in a preview: its four letters, then dots in what is shown. */
+const MASKED_CODE = 'QZXW';
+const MASKED_CODES = /\bQZXW\b/gu;
 const QUOTES_FIRST_LETTER: ReadonlySet<string> = new Set(['FIRM', 'FORMAL_NOTICE']);
 
 /**
@@ -91,8 +103,12 @@ export class ComposeService {
     @Inject(Audit) private readonly audit: Audit,
     @Inject(CasesService) private readonly casesOf: CasesService,
     @Inject(TemplateEngine) private readonly engine: TemplateEngine,
+    @Inject(Storage) private readonly storage: Storage,
+    @Inject(EmailRenderer) private readonly emails: EmailRenderer,
     @Inject(CONFIG) private readonly config: Config,
   ) {}
+
+  private readonly published = new PublishedEmails();
 
   async data(query: Query = { creditor: 'all', age: '31-60' }): Promise<ComposeData> {
     const { tx } = this.database;
@@ -145,7 +161,7 @@ export class ComposeService {
     if (!UUID.test(caseId) || !(await tx.case.count({ where: { id: caseId } }))) throw notFound();
     if (!(await mayActOn(caseId)(tx))) throw forbidden();
     const run: Run = (work) => work(tx);
-    const write = letterWriter({ database: this.database, engine: this.engine, portal: this.config.DEBTOR_PORTAL_URL, storage: null });
+    const write = letterWriter({ database: this.database, engine: this.engine, portal: this.config.DEBTOR_PORTAL_URL, storage: this.storage });
     try {
       const written = await write(run, run, caseId, template, MODES[channel], dayOf(this.clock.now()), delay, undefined, { highlight });
       return written.refusal === undefined
@@ -154,6 +170,45 @@ export class ComposeService {
     } catch (error) {
       if (error instanceof TryLater && error.code === 'FIRM_INCOMPLETE') return { html: null, refusal: 'FIRM_INCOMPLETE', amount: null };
       throw error;
+    }
+  }
+
+  /**
+   * The e-mail of a reminder as the worker would write it now for this case, with the rights of who asks: same template (or the
+   * version the firm published), same figures, same rules of the case. The access code stays in the vault: where the message
+   * would carry it, dots. Nothing is kept nor sent.
+   */
+  async email({ template, caseId, recipient }: EmailAsked): Promise<ReminderEmail> {
+    const { tx } = this.database;
+    const refused = (refusal: string): ReminderEmail => ({
+      subject: null,
+      html: null,
+      text: null,
+      refusal: reminderEmail.shape.refusal.catch('NOT_AVAILABLE').parse(refusal),
+    });
+    if (!UUID.test(caseId) || !(await tx.case.count({ where: { id: caseId } }))) throw notFound();
+    if (!(await mayActOn(caseId)(tx))) throw forbidden();
+    // As the sending: nothing by e-mail before the first letter (question 83).
+    if (!(await tx.case.count({ where: { id: caseId, firstLetterReference: { not: null }, firstLetterOn: { not: null } } }))) return refused('NO_FIRST_LETTER');
+    const contacts = await tx.caseContact.findMany({
+      where: { caseId, kind: 'EMAIL', status: { not: 'INVALID' } },
+      select: { id: true, valueNormalized: true },
+      orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+    });
+    const contact = recipient === undefined ? contacts[0] : contacts.find((item) => item.valueNormalized === normalized('EMAIL', recipient));
+    if (!contact) return refused(contacts.length === 0 ? 'NO_EMAIL' : 'UNKNOWN_RECIPIENT');
+    const level = REMINDER_LEVELS[template];
+    const facts = await reminderFactsOf(this.ledgers, () => Promise.resolve(MASKED_CODE), tx, caseId, contact.id, level, dayOf(this.clock.now()));
+    if (facts.refusal !== undefined) return refused(facts.refusal);
+    const firm = emailConfigOf(await SettingValues.read(tx), this.config);
+    if (firmIncomplete(firm)) return refused('FIRM_INCOMPLETE');
+    try {
+      const { subject, html, text } = await this.emails.using(await this.published.read(tx)).renderAutomatic(`reminder-${level}`, facts.data, firm);
+      const masked = (body: string) => body.replace(MASKED_CODES, '••••');
+      return { subject, html: masked(html), text: masked(text), refusal: null };
+    } catch {
+      // What the template refuses may quote the debtor: only a code is told, as the worker does.
+      return refused('UNREADABLE_MESSAGE');
     }
   }
 

@@ -621,6 +621,42 @@ describe('Rédaction (question 210)', () => {
     );
   });
 
+  it('carries the signature of the firm as the letter that leaves (30/12/2026)', async () => {
+    const found = await made({ firstLetter: true });
+    const image = Buffer.alloc(33);
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]).copy(image);
+    image.write('IHDR', 12, 'latin1');
+    image.writeUInt32BE(200, 16);
+    image.writeUInt32BE(60, 20);
+    image.set([8, 6], 24);
+    const headers = () => ({ 'idempotency-key': randomUUID() });
+    const file = new Uint8Array(image);
+    expect(
+      (await test.call('POST', '/staff/firm-signature/image', { as: 'director', file, headers: { 'content-type': 'image/png', ...headers() } })).status,
+    ).toBe(204);
+    await worker.run();
+    const { html } = (await preview('officerA', found.id)).body as { html: string };
+    expect(html).toContain(`src="data:image/png;base64,${image.toString('base64')}"`);
+    worker.letterPages.splice(0);
+    expect((await compose('officerA', { caseIds: [found.id], delay: 15 })).status).toBe(200);
+    await worker.run();
+    expect(html).toBe(worker.letterPages.splice(0).at(-1));
+    expect((await test.call('DELETE', '/staff/firm-signature/image', { as: 'director', headers: headers() })).status).toBe(204);
+    expect(((await preview('officerA', found.id)).body as { html: string }).html).not.toContain('class="signed"');
+  });
+
+  it('names the creditor as it is shown, and by its legal name in the formal notice (30/12/2026)', async () => {
+    const found = await made({ firstLetter: true });
+    await rows("UPDATE creditors SET name = 'Atelier Nord', legal_name = 'ATN GROUPE 59' WHERE id = (SELECT creditor_id FROM cases WHERE id = $1)", [found.id]);
+    const page = async (template: string) => ((await preview('officerA', found.id, { template })).body as { html: string }).html;
+    for (const template of ['FRIENDLY', 'FIRM']) {
+      const html = await page(template);
+      expect(html).toContain('Atelier Nord');
+      expect(html).not.toContain('ATN GROUPE 59');
+    }
+    expect(await page('FORMAL_NOTICE')).toContain('ATN GROUPE 59');
+  });
+
   it('tells why a letter cannot be written, and shows none to whoever does not act on the case (26/12/2026)', async () => {
     const found = await made();
     expect((await preview('officerA', found.id, { template: 'FIRM' })).body).toEqual({ html: null, refusal: 'NO_FIRST_LETTER', amount: null });

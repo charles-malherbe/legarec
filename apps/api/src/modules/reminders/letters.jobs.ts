@@ -130,6 +130,9 @@ export type Access = { siren: string; code: string };
 /** Whether this letter may carry the code (question 112), asked once its address is known, outside any transaction. */
 export type AccessFor = (to: PostalAddress, siret: string) => Promise<Access | null>;
 
+/** The two reminders that only ask to be paid. */
+const AMICABLE: ReadonlySet<LetterTemplate> = new Set(['FRIENDLY', 'FIRM']);
+
 /** What the letter says, read with the rights of the colleague who asked: as the case stands when it leaves. */
 async function factsOf(
   database: Database,
@@ -279,7 +282,8 @@ async function factsOf(
       'creance.anciennete': `${Math.max(0, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${oldest}T12:00:00Z`)) / 86_400_000))} jours`,
       // Their numbers in a sentence; the invoices themselves are printed by the letter.
       'creance.factures': named.map((invoice) => invoice.number).join(', '),
-      'creancier.nom': found.creditor.legalName ?? found.creditor.name,
+      // The name shown everywhere (30/12/2026); the legal one where the document engages: the formal notice, a plan, a certificate.
+      'creancier.nom': (AMICABLE.has(template) ? null : found.creditor.legalName) ?? found.creditor.name,
       'creancier.adresse': creditorAddress,
       'creancier.siren': sirenGroups(found.creditor.siren ?? ''),
       'date.jour': long(today),
@@ -398,7 +402,7 @@ export function letterWriter({
   storage,
 }: Pick<Parts, 'database' | 'portal'> & {
   engine: TemplateEngine;
-  /** None for the screen: the image of the signature stays on the server until a letter leaves. */ storage: Pick<Storage, 'serverOnly'> | null;
+  storage: Pick<Storage, 'serverOnly'>;
 }) {
   /**
    * A letter, from the published template of Paramètres › Modèles, as the case stands: read with the rights of
@@ -454,8 +458,12 @@ export function letterWriter({
     });
     // « Signer en ligne » of a plan (19/12/2026): the page of the plan in the debtor's space, the same for everyone.
     const plan = facts.plan && { ...facts.plan, qr: await qrCodeSvg(`${portal.replace(/\/+$/u, '')}/espace/echeancier`) };
-    // The image of the signature of the Directeur signataire (questions 308 and 378), or none.
-    const signature = storage ? await signatureImage(asApplication, storage) : '';
+    // The image of the signature of the Directeur signataire (questions 308 and 378), or none; on the screen too (30/12/2026).
+    // A file that cannot be read makes a letter wait, but does not hide its preview.
+    const signature = await signatureImage(asApplication, storage).catch((error: unknown) => {
+      if (preview) return '';
+      throw error;
+    });
     // Asked after the case was read, outside its transaction: the register is a service of the State.
     const access = accessFor && LETTERS[template].level > 0 ? await accessFor(facts.to, facts.siret) : null;
     const letter = (code: Access | null) =>

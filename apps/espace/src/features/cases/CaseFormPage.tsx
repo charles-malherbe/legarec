@@ -18,6 +18,7 @@ import {
   siretText,
   type NewCase,
   directs,
+  nameKept,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -124,6 +125,8 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
   const [params] = useSearchParams();
   const asked = params.get('creancier') ?? '';
   const [form, setForm] = useState({ ...EMPTY, creditorId: choices.creditors.some((creditor) => creditor.id === asked) ? asked : '' });
+  /** The name taken from the register, which nobody typed: another entry replaces it. */
+  const [filled, setFilled] = useState('');
   const [contacts, setContacts] = useState<ContactText[]>([]);
   const [invoices, setInvoices] = useState<InvoiceText[]>([INVOICE]);
   const [officer, setOfficer] = useState('');
@@ -378,15 +381,16 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
             {!individual && (
               <FicheSirene
                 number={form.number}
-                onUse={(record) =>
+                onUse={(record) => {
                   set({
-                    name: record.name,
+                    name: nameKept(form.name, record.name, filled),
                     legalForm: record.legalCategory in LEGAL_FORMS ? record.legalCategory : form.legalForm,
                     address: record.line,
                     postalCode: record.postalCode,
                     city: record.city,
-                  })
-                }
+                  });
+                  setFilled(record.name);
+                }}
               />
             )}
             <ChampAdresse

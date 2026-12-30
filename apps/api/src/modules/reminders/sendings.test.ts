@@ -194,8 +194,10 @@ describe('a reminder from a case', () => {
     expect(message!.html).toContain(code);
     expect(message!.subject).not.toContain(code);
     expect(message!.html).toMatch(/18\s600\.00\s€/u);
-    // The firm's « Récapitulatif » (17/12/2026): the principal left, from the ledger, and no payment link.
-    expect(message!.html).toMatch(/Principal<\/td><td[^>]*>[\d\s.]+€/u);
+    // Each invoice with what the level claims of it (30/12/2026), from the ledger, and no payment link.
+    expect(message!.html).toMatch(/Montant initial<\/td><td[^>]*>18\s600\.00\s€/u);
+    expect(message!.html).toMatch(/Total facture<\/td><td[^>]*>18\s600\.00\s€/u);
+    expect(message!.html).not.toContain('Pénalités de retard<');
     expect(message!.html).not.toMatch(/>\s*Payer\s*</u);
     // Neither the address, nor the code in what the API and the worker wrote down.
     for (const line of test.logs) {
@@ -206,6 +208,30 @@ describe('a reminder from a case', () => {
     expect(await rows('SELECT payload FROM outbox WHERE name = $1 AND payload ->> $2 = $3', ['case-reminder', 'case', made.id])).toEqual([
       { payload: { case: made.id, sending: expect.any(String) as string } },
     ]);
+  });
+
+  it('shows the e-mail before it leaves, the same but for the code (30/12/2026)', async () => {
+    const made = await eligible(test.s.officerA);
+    const { code } = (await call('officerA', 'GET', `/cases/${made.id}/access-code`)).body as { code: string };
+    const ask = (as: string, body: Record<string, unknown> = {}) =>
+      call(as, 'POST', '/documents/compose/email', { template: 'FORMAL_NOTICE', caseId: made.id, ...body });
+    const seen = await ask('officerA', { recipient: made.email });
+    expect(seen.status).toBe(200);
+    const { subject, html, text, refusal } = seen.body as { subject: string; html: string; text: string; refusal: string | null };
+    expect([subject, refusal]).toEqual(['Dernier avis avant procédure judiciaire', null]);
+    expect(html).toContain('••••');
+    expect(`${html}${text}`).not.toMatch(new RegExp(`QZXW|\\b${code}\\b`, 'u'));
+    // Nothing is kept nor sent.
+    expect(await sendings(made.id)).toEqual([]);
+    expect((await remind('officerA', made, { template: 'FORMAL_NOTICE' })).status).toBe(204);
+    await worker.run();
+    expect(worker.simulated.splice(0).at(-1)!.html.replaceAll(code, '••••')).toBe(html);
+    // The rules of the case, told with a code; nothing to whoever does not act on it.
+    expect((await ask('officerA', { recipient: 'autre@resend.dev' })).body).toMatchObject({ html: null, refusal: 'UNKNOWN_RECIPIENT' });
+    const early = await eligible(test.s.officerA, { firstLetter: false });
+    expect((await ask('officerA', { caseId: early.id })).body).toMatchObject({ html: null, refusal: 'NO_FIRST_LETTER' });
+    expect((await ask('officerB')).status).toBe(404);
+    expect((await ask('director')).status).toBe(403);
   });
 
   it('leaves without the code for an address nobody has confirmed', async () => {
@@ -680,7 +706,7 @@ describe('reminders from the list of cases', () => {
     await worker.run();
     const sent = worker.simulated.splice(0);
     expect(sent.map((message) => message.to).sort()).toEqual([fresh.email, second.email, third.email].sort());
-    expect(sent.find((message) => message.to === fresh.email)!.subject).toBe('Relance de paiement : facture(s) en attente de règlement');
+    expect(sent.find((message) => message.to === fresh.email)!.subject).toMatch(/^Relance de paiement : facture F-\S+ en attente de règlement$/u);
     expect(await events(fresh.id, 'REMINDER_SENT')).toMatchObject([{ title: 'Relance envoyée', detail: 'E-mail · niveau 1' }]);
     expect(await events(individual.id, 'REMINDER_SENT')).toEqual([]);
     await rows("UPDATE sendings SET status = 'FAILED', failure = 'TEST_OVER' WHERE case_id = $1 AND status = 'QUEUED'", [byLetter.id]);

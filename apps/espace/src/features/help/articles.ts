@@ -618,7 +618,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'qualifier-un-appel'],
-    updated: '29/12/2026',
+    updated: '30/12/2026',
   },
   // Affichage
   {
@@ -690,7 +690,7 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Une personne s’écrit prénom puis NOM : « Marie DUBREUIL », quelle que soit la façon dont elle a été saisie.',
-              'Une société s’affiche sous son nom usuel plutôt que sa raison sociale, jamais tout en majuscules (les formes juridiques comme SAS ou SARL restent en capitales, comme les sigles : un mot de 2 à 5 lettres sans voyelle, « LG » ou « GHD », s’écrit en capitales même saisi « Lg » ; « Bd », « St » ou « Mr » restent des abréviations).',
+              'Une société s’affiche sous le nom saisi par le cabinet plutôt que la raison sociale du répertoire Sirene, qui ne remplace jamais un nom déjà saisi. Les e-mails, les SMS, la relance amiable et la relance ferme portent aussi ce nom ; la mise en demeure, l’échéancier et la facturation gardent la raison sociale du créancier. Les noms ne sont jamais tout en majuscules (les formes juridiques comme SAS ou SARL restent en capitales, comme les sigles : un mot de 2 à 5 lettres sans voyelle, « LG » ou « GHD », s’écrit en capitales même saisi « Lg » ; « Bd », « St » ou « Mr » restent des abréviations).',
               'Un téléphone de France s’écrit « 01 87 88 02 98 », un numéro étranger avec son indicatif (« +32 2 123 45 67 ») ; un clic l’appelle par votre poste.',
               'Une adresse e-mail s’affiche en minuscules ; un clic ouvre votre messagerie.',
               'SIREN « 512 384 920 », SIRET « 512 384 920 00027 », IBAN par groupes de quatre, BIC en capitales sans espace.',
@@ -1448,7 +1448,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'qualifier-un-appel'],
-    updated: '29/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'envoyer-une-relance',
@@ -1470,9 +1470,10 @@ export const ARTICLES: Article[] = [
             items: [
               'Ouvrez le dossier et cliquez sur « Envoyer une relance ».',
               'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance part vers un mobile du dossier avec le texte du modèle « Relance SMS J+21 » en service dans [Paramètres › Modèles](/parametres/modeles), suivi de « STOP : répondez STOP » ; une mise en demeure ne part pas par SMS, ni vers un numéro qui a répondu STOP. Elle rejoint la conversation du numéro dans [SMS](/sms).',
-              'Choisissez le modèle : Rappel amiable, Relance ferme (niveau 3) ou Mise en demeure.',
+              'Choisissez le modèle. Par e-mail : « Niveau 1 : relance de paiement », « Niveau 2 : deuxième rappel » ou « Niveau 3 : dernier avis avant procédure ». Par courrier recommandé ou SMS : Rappel amiable, Relance ferme ou Mise en demeure.',
+              'Par e-mail, l’objet que lira le débiteur est affiché ; « Aperçu de l’e-mail » montre le message entier, avec ses factures et ses montants. Le code de paiement y est masqué : il n’est écrit que dans l’e-mail envoyé. Dans [Rédaction](/documents/rediger), l’envoi « E-mail avec PDF joint » montre l’e-mail et le courrier joint, chacun sous son onglet.',
               'Vérifiez le destinataire : un e-mail ne part qu’à une adresse du dossier.',
-              'Cliquez sur « Envoyer la relance » et confirmez le récapitulatif (débiteur, canal, modèle, destinataire, montant, premier courrier).',
+              'Cliquez sur « Envoyer la relance » et confirmez le récapitulatif (débiteur, canal, modèle, objet de l’e-mail, destinataire, montant, premier courrier).',
             ],
           },
           {
@@ -1571,7 +1572,7 @@ export const ARTICLES: Article[] = [
               '« Envoi groupé », en haut de la même carte, vise plusieurs débiteurs, par créancier et ancienneté (le Responsable du recouvrement, ou le Développeur, sur tous les dossiers). L’aperçu en montre des exemples.',
               '« Modèle » : les courriers de Paramètres › [Modèles de documents](/parametres/modeles), avec leur nom et leur type (Courrier ou LRAR) ; un modèle masqué n’y est pas. Celui que le dossier appelle est déjà choisi : la relance amiable tant qu’aucun premier courrier n’est parti, puis la relance ferme, l’attestation de solde quand tout est payé. La mise en demeure se choisit toujours à la main. Un envoi groupé propose les relances amiable et ferme.',
               '« Envoi » : e-mail avec PDF joint, lettre recommandée avec AR, courrier simple ou téléchargement seul. Celui que le modèle prévoit porte la mention « conseillé ». Un envoi payant porte son prix, « à partir de … » : celui que MySendingBox donne pour le courrier le plus court, relu chaque jour ; un courrier de plusieurs pages coûte plus cher. « payant » seul : MySendingBox n’a pas encore donné son prix. Choisissez aussi le délai de paiement accordé, quand le modèle en demande un. Le détail des factures, les moyens de paiement et l’indemnité forfaitaire de 40 € par facture (professionnels seulement) sont toujours dans le courrier.',
-              'L’aperçu, à droite, montre le modèle avec des valeurs d’exemple, puis, dès qu’un débiteur est choisi, le courrier tel qu’il partira ; « Surligner les champs remplis automatiquement » aide à relire. Le code d’accès du débiteur et la signature du cabinet n’y figurent pas : ils sont ajoutés à l’envoi seulement.',
+              'L’aperçu, à droite, montre le modèle avec des valeurs d’exemple, puis, dès qu’un débiteur est choisi, le courrier tel qu’il partira ; « Surligner les champs remplis automatiquement » aide à relire. La signature du cabinet y figure, si elle est déposée dans Paramètres › Cabinet. Le code d’accès du débiteur n’y figure pas : il est ajouté à l’envoi seulement.',
               'La barre du bas garde sous les yeux le modèle, le destinataire, l’envoi et le montant réclamé. Si l’envoi est bloqué, la raison y est écrite au-dessus des boutons.',
               '« Générer » pour télécharger le PDF sans envoyer, ou « Générer et envoyer » (lettre recommandée comprise). « Enregistrer le brouillon » garde votre travail. Après un envoi, la page attend le débiteur suivant. Au clavier, Ctrl + Entrée (⌘ + Entrée sur un Mac) ouvre la confirmation d’envoi.',
             ],
@@ -2670,7 +2671,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '28/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'modeles-de-documents',
@@ -2794,7 +2795,7 @@ export const ARTICLES: Article[] = [
               'Chaque e-mail se modifie comme un courrier, sauf les e-mails de sécurité (mot de passe, invitations, vérification d’adresse, double authentification, nouvel appareil, code de signature), marqués « Sécurité : texte du kit » : ils gardent le texte du kit d’e-mails validé.',
               '« Pas encore envoyé » marque un e-mail du kit que Legarec n’envoie pas encore.',
               'Depuis le 17/12/2026, les e-mails ont la présentation et les textes des modèles React Email fournis par le cabinet. « Rappel avant échéance », marqué « Modèle du cabinet », vient de ces modèles : il se voit avec sa démonstration, mais aucune règle ne l’envoie encore et il ne se télécharge ni ne s’importe.',
-              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr. Elles suivent les modèles du cabinet (objets « Relance de paiement : facture(s) en attente de règlement », « Deuxième rappel : dossier en voie de contentieux », « Dernier avis avant procédure judiciaire »), avec le bloc « Votre dossier en ligne » (lien vers l’espace paiement, SIREN et code de paiement), et sans bouton « Payer » : règlement par virement ou par chèque.',
+              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr. Elles suivent les modèles du cabinet du 30/12/2026 (objets « Relance de paiement : facture 92225 en attente de règlement », avec les numéros des factures jusqu’à cinq, « Deuxième rappel : dossier en voie de contentieux », « Dernier avis avant procédure judiciaire »). Chaque facture y a son détail : montant initial, déjà réglé, pénalités de retard (niveau 3), indemnité forfaitaire (niveaux 2 et 3) et total ; le total à régler est la somme des factures. S’y ajoute le bloc « Votre espace de paiement » : le bouton « Accéder à mon dossier et régler » vers paiement.legarec.fr, le SIREN et le code de paiement. Pas de bouton « Payer » : règlement par virement ou par chèque.',
             ],
           },
           {

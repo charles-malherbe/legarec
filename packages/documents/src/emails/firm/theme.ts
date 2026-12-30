@@ -4,6 +4,8 @@ import type { CSSProperties } from 'react';
 export const colors = {
   navy: '#002B74',
   green: '#15803D',
+  /** Rappel avant échéance (archive du 30/12/2026). */
+  teal: '#0F766E',
   orange: '#C2410C',
   red: '#B91C1C',
   yellow: '#FCBE03',
@@ -20,12 +22,13 @@ export const colors = {
 } as const;
 
 /** Couleur d'accent d'un e-mail : bandeau, titre, bouton, encadré. */
-export type Accent = 'navy' | 'green' | 'orange' | 'red';
+export type Accent = 'navy' | 'green' | 'teal' | 'orange' | 'red';
 
 /** Fond des encadrés selon l'accent. */
 export const calloutBackground: Record<Accent, string> = {
   navy: colors.panel,
   green: '#F0FDF4',
+  teal: '#F0FDFA',
   orange: '#FFF7ED',
   red: '#FEF2F2',
 };

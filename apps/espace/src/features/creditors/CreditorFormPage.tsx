@@ -17,6 +17,7 @@ import {
   type CreditorFile,
   directs,
   creditorPath,
+  nameKept,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -136,7 +137,7 @@ function IdentityFields({
               onChange({
                 ...value,
                 legalName: record.name,
-                name: value.name || record.name,
+                name: nameKept(value.name, record.name, value.legalName),
                 vatNumber: record.vatNumber,
                 // The sector is the official title of its main activity (NAF), when the register gives one (05/12/2026).
                 sector: record.sector || value.sector,
