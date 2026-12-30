@@ -152,6 +152,10 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
     const html = render.invoice({ ...invoice, issuedOn: '2026-12-31' });
     const printed = text(html);
     expect(html).toContain("content: 'Page ' counter(page) ' / ' counter(pages)");
+    // The address and the phone are in the frame of the firm, once: the foot says its site (models of 30/12/2026).
+    const foot = /@bottom-left \{ content: '([^']+)'/u.exec(html)?.[1];
+    expect(foot).toMatch(/^LEGAREC · .*www\.legarec\.fr$/u);
+    expect(foot).not.toMatch(/\d{5} |0\d \d\d \d\d/u);
     expect(html).toContain('<li>Paiement à 30 jours, ou par déduction du reversement.</li>');
     expect(printed).toMatch(/Date d’émission 31\/12\/2026 Période de la prestation jusqu’au/u);
     expect(printed).toContain('Nature de l’opération : prestation de services');

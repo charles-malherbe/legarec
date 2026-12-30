@@ -97,12 +97,15 @@ describe('the PDF of a receipt', () => {
     expect((await ask('/staff/payment-plans', { caseId: made!.id, months: 3, method: 'TRANSFER', expected: 30000 })).status).toBe(200);
     const printed = vi.spyOn(PdfRenderer.prototype, 'render');
     await worker.run();
-    // The address, the phone, the e-mail and the SIREN of the firm at the head of both (26/12/2026).
+    // The address, the phone and the SIREN of the firm on both (26/12/2026), then its site or, on a plan, its e-mail (30/12/2026).
     expect(printed).toHaveBeenCalledTimes(2);
     for (const [html] of printed.mock.calls)
-      for (const mention of ['10 rue de la Paix, 75002 Paris', '01 87 88 02 98', 'dossiers@cabinet.example', '732 829 007'])
+      for (const mention of ['10 rue de la Paix, 75002 Paris', '01 87 88 02 98', '732 829 007'])
         // The foot of the page is a CSS string: its « @ » is escaped.
         expect(html.replace(/[\u00a0\u202f]/gu, ' ').replaceAll('\\40 ', '@')).toContain(mention);
+    const feet = printed.mock.calls.map(([html]) => html.replaceAll('\\40 ', '@'));
+    expect(feet.filter((html) => html.includes('· www.legarec.fr'))).toHaveLength(1);
+    expect(feet.filter((html) => html.includes('· dossiers@cabinet.example'))).toHaveLength(1);
     printed.mockRestore();
     // Run with the rights of the Developer, read again, in his own name (19/12/2026): nothing refused.
     expect(

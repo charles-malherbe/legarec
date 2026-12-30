@@ -374,12 +374,12 @@ function FirmMailbox({ own }: { own?: { unread: number | undefined; onOpen: () =
               // Counted once the mailbox is read; the API lists the most recent conversations only: said when there are more.
               data && (
                 <>
-                  {counted(rows.length, 'message')}
+                  {(rows.length !== threads.length || !!query.trim() || data.total <= threads.length) && counted(rows.length, 'message')}
                   {search.searching && ' · recherche dans toute la messagerie…'}
                   {found && (found.more ? ' · les 200 plus récents' : ' · dans toute la messagerie')}
                   {!query.trim() &&
                     data.total > threads.length &&
-                    ` · ${threads.length.toLocaleString('fr-FR')} plus récents sur ${data.total.toLocaleString('fr-FR')}`}
+                    `${rows.length === threads.length ? '' : ' · '}${threads.length.toLocaleString('fr-FR')} plus récents sur ${data.total.toLocaleString('fr-FR')}`}
                 </>
               )
             }

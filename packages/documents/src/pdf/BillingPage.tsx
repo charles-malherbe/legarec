@@ -496,8 +496,9 @@ export function BillingPage({ data, assets }: { data: BillingData; assets: Chart
     ? modelPage(
         firmIdentity({
           name: v('cabinet.nom'),
-          address: v('cabinet.adresse'),
-          phone: v('cabinet.telephone'),
+          // Already in the frame of the firm: never said twice (models of 30/12/2026).
+          address: '',
+          phone: '',
           siren: v('cabinet.siren'),
           legalForm: bloc.modele.forme,
           rcs: bloc.modele.rcs,
