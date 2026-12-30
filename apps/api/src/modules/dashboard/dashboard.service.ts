@@ -1,4 +1,4 @@
-import { companyName, formatCents, fullName, isInvoiceClosed, type CaseStatus, type Dashboard, directs } from '@legarec/contracts';
+import { caseLabel, companyName, formatCents, fullName, isInvoiceClosed, type CaseStatus, type Dashboard, directs } from '@legarec/contracts';
 import type { StaffActor } from '../account/account.service';
 
 type StaffRole = StaffActor['role'];
@@ -51,7 +51,7 @@ export class DashboardService {
         debtorSiret: true,
         depositedName: true,
         creditor: { select: { id: true, name: true, siren: true, sector: true } },
-        debtor: { select: { id: true, name: true, kind: true } },
+        debtor: { select: { id: true, name: true, kind: true, siren: true } },
         invoices: { select: { ...ENTRUSTED, principalPaidCents: true, dueOn: true } },
         payments: { select: { amountCents: true, status: true, receivedOn: true } },
       },
@@ -108,7 +108,7 @@ export class DashboardService {
           ...task,
           id,
           title: name(row),
-          meta: `${row.reference} · ${formatCents(left(row))}${days ? ` · ${plural(days, 'jour')} de retard` : ''}`,
+          meta: `${caseLabel(row.debtorSiret ?? row.debtor.siren, row.reference)} · ${formatCents(left(row))}${days ? ` · ${plural(days, 'jour')} de retard` : ''}`,
           tone: shown(row),
           // The address of a case file in the espace (the same as the search and the notifications).
           href: `/debiteurs/${row.id}`,
@@ -120,7 +120,14 @@ export class DashboardService {
       where: creditor === 'all' ? {} : { creditorId: creditor },
       orderBy: { occurredAt: 'desc' },
       take: 8,
-      select: { id: true, kind: true, title: true, actorLabel: true, occurredAt: true, case: { select: { reference: true } } },
+      select: {
+        id: true,
+        kind: true,
+        title: true,
+        actorLabel: true,
+        occurredAt: true,
+        case: { select: { reference: true, debtorSiret: true, debtor: { select: { siren: true } } } },
+      },
     });
     const now = new Date(`${today}T12:00:00Z`);
     const months = Array.from({ length: 6 }, (_, index) => {
@@ -176,7 +183,7 @@ export class DashboardService {
         id: event.id,
         kind: FEED[event.kind.split('_')[0]!] ?? 'SYSTEM',
         text: event.title,
-        meta: `${event.case.reference} · ${event.actorLabel}`,
+        meta: `${caseLabel(event.case.debtorSiret ?? event.case.debtor.siren, event.case.reference)} · ${event.actorLabel}`,
         time: dayOf(event.occurredAt) === today ? timeOf(event.occurredAt) : `${dayOf(event.occurredAt).slice(8, 10)}/${dayOf(event.occurredAt).slice(5, 7)}`,
       })),
       monthlyTarget,

@@ -1,4 +1,4 @@
-import { ROLE_LABELS, type NotificationItem, type Role } from '@legarec/contracts';
+import { caseLabel, ROLE_LABELS, type NotificationItem, type Role } from '@legarec/contracts';
 import { TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../platform/database/database';
@@ -7,6 +7,10 @@ import type { SupportAction } from '../members/members.service';
 
 type Person = { id: string; firstName: string; lastName: string; role: Role } | null;
 const name = (person: Person) => (person ? `${person.firstName} ${person.lastName}` : 'Un collaborateur');
+/** The SIRET of a company, the number of the case for a person or while the SIRET is missing (30/12/2026). */
+const caseMeta = (about: { reference: string; debtorSiret: string | null; debtor: { siren: string | null } }) =>
+  caseLabel(about.debtorSiret ?? about.debtor.siren, `Dossier ${about.reference}`);
+
 /** With the role: a name may be changed by its holder. */
 const signed = (person: Person) => (person ? `${name(person)} (${ROLE_LABELS[person.role]})` : name(person));
 
@@ -69,7 +73,7 @@ export class NotificationsService {
           planDecision: true,
           sendingId: true,
           // Null when this person no longer reads it.
-          case: { select: { id: true, reference: true, debtor: { select: { name: true } } } },
+          case: { select: { id: true, reference: true, debtorSiret: true, debtor: { select: { name: true, siren: true } } } },
         },
         orderBy: { createdAt: 'desc' },
         take,
@@ -106,7 +110,7 @@ export class NotificationsService {
             return about
               ? {
                   text: `${signed(actor)} vous a attribué le dossier de ${about.debtor.name}`,
-                  meta: `Dossier ${about.reference}`,
+                  meta: caseMeta(about),
                   href: `/debiteurs/${about.id}`,
                   cta: 'Ouvrir le dossier',
                 }
@@ -120,7 +124,7 @@ export class NotificationsService {
             const refused = planDecision === 'REFUSED';
             return {
               text: `${signed(actor)} a ${refused ? 'refusé' : 'validé'} l’échéancier ${about ? `de ${about.debtor.name}` : 'que vous avez proposé'}`,
-              meta: about ? `Dossier ${about.reference}` : 'Échéanciers',
+              meta: about ? caseMeta(about) : 'Échéanciers',
               href: '/echeanciers',
               cta: 'Voir les échéanciers',
             };
@@ -136,7 +140,7 @@ export class NotificationsService {
             return about
               ? {
                   text: `Accès de ${about.debtor.name} au portail de paiement bloqué après dix codes faux : régénérez le code pour le débloquer`,
-                  meta: `Dossier ${about.reference}`,
+                  meta: caseMeta(about),
                   href: `/debiteurs/${about.id}`,
                   cta: 'Ouvrir le dossier',
                 }
@@ -145,7 +149,7 @@ export class NotificationsService {
             return about
               ? {
                   text: `${about.debtor.name} fait l’objet d’une procédure collective publiée au BODACC : les envois du dossier sont suspendus. Déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC`,
-                  meta: `Dossier ${about.reference}`,
+                  meta: caseMeta(about),
                   href: `/debiteurs/${about.id}`,
                   cta: 'Ouvrir le dossier',
                 }
@@ -154,7 +158,7 @@ export class NotificationsService {
             return about
               ? {
                   text: `La relance par e-mail de ${about.debtor.name} n’est pas partie`,
-                  meta: `Dossier ${about.reference}`,
+                  meta: caseMeta(about),
                   href: `/debiteurs/${about.id}`,
                   cta: 'Ouvrir le dossier',
                 }
@@ -175,7 +179,7 @@ export class NotificationsService {
                 text: complaint
                   ? `${about.debtor.name} a signalé la relance par e-mail comme indésirable : son adresse est marquée invalide`
                   : `La relance par e-mail de ${about.debtor.name} n’a pas été distribuée : son adresse est marquée invalide`,
-                meta: `Dossier ${about.reference}`,
+                meta: caseMeta(about),
                 href: `/debiteurs/${about.id}`,
                 cta: 'Ouvrir le dossier',
               };
@@ -198,7 +202,7 @@ export class NotificationsService {
             if (about)
               return {
                 text: `L’adresse e-mail de ${about.debtor.name} n’existe pas selon Hunter.io : elle est écartée des envois automatiques`,
-                meta: `Dossier ${about.reference}`,
+                meta: caseMeta(about),
                 href: `/debiteurs/${about.id}`,
                 cta: 'Ouvrir le dossier',
               };
@@ -285,7 +289,7 @@ export class NotificationsService {
           case 'PLAN_SIGNED':
             return {
               text: about ? `${about.debtor.name} a signé l’échéancier proposé` : 'Un débiteur a signé l’échéancier proposé',
-              meta: about ? `Dossier ${about.reference}` : 'Échéanciers',
+              meta: about ? caseMeta(about) : 'Échéanciers',
               href: '/echeanciers',
               cta: 'Voir les échéanciers',
             };
@@ -295,7 +299,7 @@ export class NotificationsService {
               text: about
                 ? `L’échéancier proposé à ${about.debtor.name} a expiré sans signature ; les relances reprennent`
                 : 'Un échéancier proposé a expiré sans signature',
-              meta: about ? `Dossier ${about.reference}` : 'Échéanciers',
+              meta: about ? caseMeta(about) : 'Échéanciers',
               href: '/echeanciers?onglet=clos',
               cta: 'Voir les échéanciers',
             };
@@ -304,7 +308,7 @@ export class NotificationsService {
             return about
               ? {
                   text: `${signed(actor)} a répondu à la demande du cabinet sur le dossier de ${about.debtor.name}`,
-                  meta: `Dossier ${about.reference}`,
+                  meta: caseMeta(about),
                   href: `/debiteurs/${about.id}`,
                   cta: 'Ouvrir le dossier',
                 }

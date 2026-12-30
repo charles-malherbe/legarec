@@ -1,4 +1,5 @@
 import {
+  caseLabel,
   creditorRequestAsked,
   creditorRequestSuggestion,
   forwardRecipients,
@@ -795,7 +796,10 @@ export class EmailsController {
       category: proposed ?? thread.category,
       ai: {
         summary: sorting?.success ? sorting.data.summary : '',
-        facts: sorting?.success && found ? [{ k: 'Dossier rattaché', v: `${found.debtor} · ${found.reference}` }, ...sorting.data.facts] : [],
+        facts:
+          sorting?.success && found
+            ? [{ k: 'Dossier rattaché', v: `${found.debtor} · ${caseLabel(found.siret, found.reference)}` }, ...sorting.data.facts]
+            : [],
         actions: sorting?.success ? sorting.data.actions : [],
         draft,
         categoryProposed: proposed !== null,
@@ -852,7 +856,7 @@ export class EmailsController {
       `De : ${sender}`,
       `Date : ${fullDate.format(last.occurredAt)}`,
       `Objet : ${subject}`,
-      ...(found ? [`Dossier : ${found.debtor} · ${found.reference}`] : []),
+      ...(found ? [`Dossier : ${found.debtor} · ${caseLabel(found.siret, found.reference)}`] : []),
       ...(last.attachmentName ? [`Pièce jointe non transférée : ${last.attachmentName}, à ouvrir dans Legarec`] : []),
       '',
       last.text,

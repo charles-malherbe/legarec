@@ -1,4 +1,4 @@
-import { companyName, DEBTOR_KIND_LABELS, debtorCorrection, debtorDetails, siretText, type CaseDetail } from '@legarec/contracts';
+import { caseLabel, companyName, DEBTOR_KIND_LABELS, debtorCorrection, debtorDetails, siretText, type CaseDetail } from '@legarec/contracts';
 import { Bouton, Champ, ChampAdresse, FenetreModale, FicheSirene, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useId, useRef, useState } from 'react';
@@ -104,7 +104,7 @@ export function DebtorCorrection({ data, onClose }: { data: CaseDetail; onClose:
       size="page"
       icon="edit"
       title="Modifier le débiteur"
-      description={`${companyName(known.name)} · dossier ${data.reference}`}
+      description={`${companyName(known.name)} · ${caseLabel(data.identifier, `dossier ${data.reference}`)}`}
       onClose={close}
     >
       <form
