@@ -36,6 +36,18 @@
   font-size: var(--fs-sm);
 }
 
+/* What is changed and not recorded: the names of the fields under the notice. */
+.edits {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+  color: var(--text-2);
+}
+.edits strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
 /* A line of the form on its whole width: the register entry under the SIREN. */
 .wide {
   grid-column: 1 / -1;

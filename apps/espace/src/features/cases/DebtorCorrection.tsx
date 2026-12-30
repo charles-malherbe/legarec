@@ -1,9 +1,11 @@
-import { DEBTOR_KIND_LABELS, debtorCorrection, debtorDetails, siretText, type CaseDetail } from '@legarec/contracts';
-import { Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
+import { companyName, DEBTOR_KIND_LABELS, debtorCorrection, debtorDetails, siretText, type CaseDetail } from '@legarec/contracts';
+import { Bouton, Champ, ChampAdresse, FenetreModale, FicheSirene, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
+import { focusFirstError, useUnsaved } from '../../shared/unsaved';
+import css from './DebtorCorrection.module.css';
 
 type Kind = keyof typeof DEBTOR_KIND_LABELS;
 type Details = NonNullable<CaseDetail['correctable']>['details'];
@@ -20,7 +22,8 @@ const DETAIL_LABELS: Record<keyof Details, string> = {
 /**
  * « Modifier le débiteur » (06/12/2026), for the Director and the Collection manager, from a case they act on. The name and
  * the kind change in all the cases of the debtor, for all the creditors (question 138); the SIRET, the address and the person
- * to speak to are those of this case. Confirmed first, with what changes. A debtor with a SIREN is never an individual.
+ * to speak to are those of this case: two groups since 30/12/2026, in a window over the case. Confirmed first, with what
+ * changes. A debtor with a SIREN is never an individual.
  */
 export function DebtorCorrection({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
   const change = useChange();
@@ -31,6 +34,16 @@ export function DebtorCorrection({ data, onClose }: { data: CaseDetail; onClose:
   const [kind, setKind] = useState<Kind>(known.kind);
   const [details, setDetails] = useState<Details>({ ...known.details, siret: siretText(known.details.siret) });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const form = useRef<HTMLFormElement>(null);
+  const id = useId();
+  const bare = (value: string) => value.replace(/\s/gu, '');
+  const dirty =
+    name.trim() !== known.name ||
+    kind !== known.kind ||
+    (Object.keys(DETAIL_LABELS) as (keyof Details)[]).some((key) =>
+      key === 'siret' ? kind !== 'INDIVIDUAL' && bare(details.siret) !== bare(known.details.siret) : details[key].trim() !== known.details[key],
+    );
+  const leave = useUnsaved(dirty);
   const kinds = (Object.keys(DEBTOR_KIND_LABELS) as Kind[]).filter((option) => !known.hasSiren || option !== 'INDIVIDUAL');
   const individual = kind === 'INDIVIDUAL';
   const set = (key: keyof Details) => (value: string) => setDetails((current) => ({ ...current, [key]: value }));
@@ -43,7 +56,7 @@ export function DebtorCorrection({ data, onClose }: { data: CaseDetail; onClose:
     const missing = !individual && place.success && place.data.siret === '' ? { siret: 'Indiquez le SIRET (14 chiffres).' } : ({} as Record<string, string>);
     if (found.length || Object.keys(missing).length || !identity.success || !place.success) {
       setErrors({ ...Object.fromEntries(found.map((issue) => [String(issue.path[0]), issue.message])), ...missing });
-      return;
+      return focusFirstError(form);
     }
     setErrors({});
     const renamed = identity.data.name !== known.name || identity.data.kind !== known.kind;
@@ -74,7 +87,7 @@ export function DebtorCorrection({ data, onClose }: { data: CaseDetail; onClose:
         } catch (error) {
           if (error instanceof ApiError && error.status === 422) {
             setErrors({ siret: 'Ce SIRET n’appartient pas à l’entreprise du débiteur (son SIREN est déjà connu).' });
-            return;
+            return focusFirstError(form);
           }
           if (!(error instanceof ApiError) || error.status !== 409) throw error;
           return toast({ message: 'Le débiteur vient d’être modifié : vérifiez son nom avant de le modifier.', tone: 'danger' });
@@ -84,36 +97,88 @@ export function DebtorCorrection({ data, onClose }: { data: CaseDetail; onClose:
       },
     });
   };
+  const close = () => leave(onClose);
   return (
-    <Carte
+    <FenetreModale
+      open
+      size="page"
+      icon="edit"
       title="Modifier le débiteur"
-      description="Nom et type pour tous ses dossiers ; SIRET, adresse et interlocuteur pour ce dossier"
-      actionLabel="Fermer"
-      onAction={onClose}
+      description={`${companyName(known.name)} · dossier ${data.reference}`}
+      onClose={close}
     >
-      <div className={layout.stack}>
-        <div className={layout.form}>
-          <Champ label="Nom du débiteur" required value={name} error={errors.name} onChange={setName} />
-          <Champ
-            label="Type de débiteur"
-            type="select"
-            value={kind}
-            error={errors.kind}
-            options={kinds.map((option) => ({ value: option, label: DEBTOR_KIND_LABELS[option] }))}
-            onChange={(value) => setKind(value as Kind)}
-          />
-          {!individual && <Champ label="SIRET" required mask="siret" value={details.siret} error={errors.siret} onChange={set('siret')} />}
-          <Champ label="Adresse" required value={details.address} error={errors.address} onChange={set('address')} />
-          <Champ label="Code postal" required mask="postalCode" value={details.postalCode} error={errors.postalCode} onChange={set('postalCode')} />
-          <Champ label="Ville" required value={details.city} error={errors.city} onChange={set('city')} />
-          <Champ label="Interlocuteur" value={details.contactName} error={errors.contactName} onChange={set('contactName')} />
-          <Champ label="Fonction" value={details.contactTitle} error={errors.contactTitle} onChange={set('contactTitle')} />
+      <form
+        ref={form}
+        className={layout.stack}
+        noValidate
+        autoComplete="off"
+        aria-label="Modifier le débiteur"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (dirty) submit();
+        }}
+      >
+        <section className={css.group} aria-labelledby={`${id}-all`}>
+          <h3 id={`${id}-all`} className={css.heading}>
+            Dans tous ses dossiers
+          </h3>
+          <p className={css.note}>Le nom et le type changent chez tous les créanciers.</p>
+          <div className={layout.form}>
+            <Champ label="Nom du débiteur" required autocomplete="off" value={name} error={errors.name} onChange={setName} />
+            <Champ
+              label="Type de débiteur"
+              type="select"
+              value={kind}
+              error={errors.kind}
+              options={kinds.map((option) => ({ value: option, label: DEBTOR_KIND_LABELS[option] }))}
+              onChange={(value) => setKind(value as Kind)}
+            />
+          </div>
+        </section>
+        <section className={css.group} aria-labelledby={`${id}-one`}>
+          <h3 id={`${id}-one`} className={css.heading}>
+            Dans ce dossier seulement
+          </h3>
+          <div className={layout.form}>
+            {!individual && <Champ label="SIRET" required mask="siret" value={details.siret} error={errors.siret} onChange={set('siret')} />}
+            {!individual && (
+              <div className={css.wide}>
+                <FicheSirene
+                  number={details.siret}
+                  intro="Le répertoire Sirene de l’Insee donne le SIRET et l’adresse du siège."
+                  useLabel="Reprendre le siège"
+                  onUse={(record) =>
+                    setDetails((current) => ({
+                      ...current,
+                      siret: siretText(record.siret),
+                      address: record.line,
+                      postalCode: record.postalCode,
+                      city: record.city,
+                    }))
+                  }
+                />
+              </div>
+            )}
+            <ChampAdresse
+              required
+              value={{ address: details.address, postalCode: details.postalCode, city: details.city }}
+              errors={{ address: errors.address, postalCode: errors.postalCode, city: errors.city }}
+              onChange={(next) => setDetails((current) => ({ ...current, ...next }))}
+            />
+          </div>
+          <div className={layout.form}>
+            <Champ label="Interlocuteur" optional autocomplete="off" value={details.contactName} error={errors.contactName} onChange={set('contactName')} />
+            <Champ label="Fonction" optional autocomplete="off" value={details.contactTitle} error={errors.contactTitle} onChange={set('contactTitle')} />
+          </div>
+        </section>
+        <div className={css.foot}>
+          <span role="status">{dirty ? '' : 'Aucune modification à enregistrer.'}</span>
+          <span className={layout.inline}>
+            <Bouton variant="secondary" label="Annuler" onPress={close} />
+            <Bouton type="submit" label="Modifier le débiteur" disabled={!dirty} />
+          </span>
         </div>
-        <div className={layout.end}>
-          <Bouton variant="secondary" label="Annuler" onPress={onClose} />
-          <Bouton label="Modifier le débiteur" onPress={submit} />
-        </div>
-      </div>
-    </Carte>
+      </form>
+    </FenetreModale>
   );
 }
