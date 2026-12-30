@@ -1,0 +1,32 @@
+/* What the change reaches: all the cases of the debtor, or this one. */
+.group {
+  display: grid;
+  gap: var(--sp-3);
+}
+.heading {
+  margin: 0;
+  padding-bottom: var(--sp-1h);
+  border-bottom: 1px solid var(--surface-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--marine-text);
+}
+.note {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+/* The register entry under the SIRET, on the whole width. */
+.wide {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}

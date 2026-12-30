@@ -85,6 +85,14 @@ export function MessageList({ ref, title, summary, notice, state, rows, currentI
   );
 }
 
+/**
+ * « Bonjour Madame Laurent, » says nothing of the message: its excerpt starts after it. Only a greeting and a name go,
+ * never a word of the sentence that follows without a comma.
+ */
+const GREETING =
+  /^\s*(?:(?:Bonjour|Bonsoir)(?:[ \t]+(?:à tous|Madame|Monsieur|Mme|M\.|Maître))?(?:[ \t]+\p{Lu}[\p{L}'’-]*){0,3}[ \t]*[,!\n]|Madame, Monsieur,|Madame,|Monsieur,)\s*/u;
+const excerptOf = (body: string) => (body.replace(GREETING, '') || body).replace(/\s+/g, ' ');
+
 interface RowProps {
   item: EmailThread;
   current: boolean;
@@ -166,7 +174,11 @@ function MessageRow({ item, current, onOpen }: RowProps) {
       aria-current={current}
       onClick={onOpen}
       // The accent of the mock-up, never the only sign: the name is bold, « non lu » is read.
-      media={<span aria-hidden className={css.unreadDot} data-unread={unread} />}
+      media={
+        <span aria-hidden>
+          <Avatar title={item.from} size={32} tone={unread ? 'marine' : 'neutral'} />
+        </span>
+      }
       // The name wraps beside the time, which keeps its place on the right.
       title={
         <span className={css.from} data-unread={unread}>
@@ -174,18 +186,23 @@ function MessageRow({ item, current, onOpen }: RowProps) {
           {item.unread && <span className={layout.hidden}> (non lu)</span>}
         </span>
       }
-      aside={<span className={`${layout.hint} ${css.time}`}>{item.time}</span>}
+      aside={
+        <span className={`${layout.hint} ${css.time}`} data-unread={unread}>
+          {unread && <span aria-hidden className={css.unreadDot} data-unread />}
+          {item.time}
+        </span>
+      }
     >
       {/* Whole: a subject often carries an amount or a reference, never cut. Only the excerpt is. */}
       <span className={css.itemSubject} data-unread={unread}>
         <TexteIdentifiants text={item.subject} />
       </span>
       <span className={`${layout.muted} ${layout.ellipsis}`} data-excerpt>
-        <TexteIdentifiants text={item.body.replace(/\s+/g, ' ')} />
+        <TexteIdentifiants text={excerptOf(item.body)} />
       </span>
       <span className={css.tags}>
         <Category item={item} />
-        {item.creditor && <Badge label={companyName(item.creditor)} />}
+        {item.creditor && <span className={layout.hint}>{companyName(item.creditor)}</span>}
         {item.source === 'DEBTOR_PORTAL' && <Badge label="Espace paiement" tone="teal" />}
       </span>
     </ElementChoix>

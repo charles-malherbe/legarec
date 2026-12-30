@@ -10,6 +10,7 @@ import {
   isValidIban,
   isValidSiren,
   creditorChanges,
+  creditorEdits,
   newCreditor,
   sirenGroups,
   todayInParis,
@@ -39,12 +40,13 @@ import {
 import { checkEmail } from '../../app/emailCheck';
 import { vatNumberOf } from '@legarec/platform';
 import layout from '@legarec/ui/layout.module.css';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../app/api';
 import { useKnownAddress } from '../../app/address';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
+import { focusFirstError, useUnsaved } from '../../shared/unsaved';
 import { AccessDenied } from '../error/ErrorPage';
 import { AccountCard } from './AccountCard';
 import { asMandate, asText, EMPTY_MANDATE, MandateFields, MandateVersions, percentOf, type MandateText } from './MandateFields';
@@ -150,6 +152,12 @@ function IdentityFields({
       {field('name', 'Nom affiché', { required: true })}
       {field('sector', 'Secteur', { optional: true })}
       {field('vatNumber', 'N° de TVA', { optional: true, mask: 'vat', placeholder: 'FR 00 123 456 789', help: 'Calculé d’après le SIREN, modifiable' })}
+      <ChampAdresse
+        required
+        value={{ address: value.address, postalCode: value.postalCode, city: value.city }}
+        errors={{ address: errors['identity.address'], postalCode: errors['identity.postalCode'], city: errors['identity.city'] }}
+        onChange={(next) => onChange({ ...value, ...next })}
+      />
       <ChampChoix
         label="Gestionnaire du compte"
         optional
@@ -158,12 +166,6 @@ function IdentityFields({
         error={errors['identity.managerId']}
         options={managers.map((manager) => ({ value: manager.id, label: fullName(manager.name) }))}
         onChange={(next) => onChange({ ...value, managerId: next || null })}
-      />
-      <ChampAdresse
-        required
-        value={{ address: value.address, postalCode: value.postalCode, city: value.city }}
-        errors={{ address: errors['identity.address'], postalCode: errors['identity.postalCode'], city: errors['identity.city'] }}
-        onChange={(next) => onChange({ ...value, ...next })}
       />
     </div>
   );
@@ -464,14 +466,18 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
   const typed = JSON.stringify([siren.replace(/\s/gu, ''), identity, contacts]);
   const same = (other: CreditorFile) => typed === JSON.stringify([other.siren.replace(/\s/gu, ''), other.identity, contactsOf(other)]);
   const dirty = !same(file);
-  if (file.version !== base.version && (same(base) || !dirty)) {
-    setBase(file);
-    setSiren(sirenGroups(file.siren));
-    setIdentity(file.identity);
-    setContacts(contactsOf(file));
-  }
+  const load = (from: CreditorFile) => {
+    setBase(from);
+    setSiren(sirenGroups(from.siren));
+    setIdentity(from.identity);
+    setContacts(contactsOf(from));
+  };
+  if (file.version !== base.version && (same(base) || !dirty)) load(file);
   // Changed by someone else meanwhile: what is typed stays, and is not recorded over it unknowingly.
   const stale = file.version !== base.version && dirty && !same(base);
+  const edits = creditorEdits({ siren: base.siren, identity: base.identity, contacts: contactsOf(base) }, { siren, identity, contacts });
+  const form = useRef<HTMLFormElement>(null);
+  useUnsaved(dirty);
   const moved = (error: unknown) => {
     if (!(error instanceof ApiError) || error.status !== 409) return false;
     toast({ message: 'Cette fiche a changé entre-temps : vérifiez-la avant de recommencer. Rien n’a été enregistré.', tone: 'danger' });
@@ -490,7 +496,10 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
       contacts,
     });
     setErrors(parsed.success ? {} : errorsOf(parsed.error.issues));
-    if (!parsed.success) return;
+    if (!parsed.success) {
+      toast({ message: 'Des champs sont à corriger avant d’enregistrer.', tone: 'danger' });
+      return focusFirstError(form);
+    }
     setSaving(true);
     try {
       await change(path, { method: 'PUT', body: { version: base.version, ...parsed.data } });
@@ -502,6 +511,7 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
     } catch (error) {
       if (error instanceof ApiError && error.status === 409 && (error.body as { code?: string } | null)?.code === 'SIREN_TAKEN') {
         setErrors({ siren: 'Un créancier porte déjà ce SIREN.' });
+        focusFirstError(form);
         toast({ message: 'Un créancier porte déjà ce SIREN. Rien n’a été enregistré.', tone: 'danger' });
       } else if (!moved(error)) toast({ message: 'L’enregistrement n’a pas abouti. Votre saisie est conservée à l’écran : réessayez.', tone: 'danger' });
     } finally {
@@ -572,9 +582,10 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
         noValidate
         autoComplete="off"
         aria-label="Fiche du créancier"
+        ref={form}
         onSubmit={(event) => {
           event.preventDefault();
-          void save();
+          if (dirty && !stale && !saving) void save();
         }}
       >
         <Carte title="1. Identité" info="Reprise sur les courriers, les factures et dans l’espace créancier">
@@ -597,32 +608,7 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
         <Carte title="2. Interlocuteurs" info="Le principal reçoit les relevés, les factures et les demandes d’accord">
           <ContactFields value={contacts} onChange={setContacts} errors={errors} />
         </Carte>
-        <Carte title="5. Espace créancier">
-          <Case
-            label="Accès à partenaires.legarec.fr"
-            description="Les comptes s’invitent ensuite depuis Équipe."
-            checked={identity.portalEnabled}
-            onToggle={(portalEnabled) => setIdentity({ ...identity, portalEnabled })}
-          />
-        </Carte>
-        {dirty && (
-          <div className={css.bar} role="status">
-            <span>Modifications non enregistrées</span>
-            <span className={layout.inline}>
-              <Bouton
-                label="Annuler"
-                variant="secondary"
-                disabled={saving}
-                onPress={() => {
-                  setIdentity(file.identity);
-                  setContacts(file.contacts);
-                  setErrors({});
-                }}
-              />
-              <Bouton type="submit" label="Enregistrer" loading={saving} disabled={stale} />
-            </span>
-          </div>
-        )}
+        <input type="submit" hidden />
       </form>
       <Carte title="3. Mandat" description="Les conditions ne se corrigent que par un avenant daté">
         <div className={layout.stack}>
@@ -664,6 +650,34 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
         </div>
       </Carte>
       <AccountCard file={file} onMoved={moved} />
+      <Carte title="5. Espace créancier">
+        <Case
+          label="Accès à partenaires.legarec.fr"
+          description="Les comptes s’invitent ensuite depuis Équipe."
+          checked={identity.portalEnabled}
+          onToggle={(portalEnabled) => setIdentity({ ...identity, portalEnabled })}
+        />
+      </Carte>
+      {dirty && (
+        <div className={css.bar} role="status">
+          <span className={css.edits}>
+            <strong>Modifications non enregistrées</strong>
+            {edits.length > 0 && <span>{edits.join(', ')}</span>}
+          </span>
+          <span className={layout.inline}>
+            <Bouton
+              label="Annuler"
+              variant="secondary"
+              disabled={saving}
+              onPress={() => {
+                load(file);
+                setErrors({});
+              }}
+            />
+            <Bouton label="Enregistrer" loading={saving} disabled={stale} onPress={() => void save()} />
+          </span>
+        </div>
+      )}
     </div>
   );
 }

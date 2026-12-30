@@ -3,6 +3,7 @@ import {
   caseLabel,
   bicText,
   companyName,
+  smsIdentifier,
   emailText,
   firstNameCase,
   fullName,
@@ -83,4 +84,9 @@ describe('how people, companies and identifiers are shown', () => {
     expect(caseLabel('512384920', 'LGR-2026-00142')).toBe('SIREN 512 384 920');
     for (const none of [null, undefined, '', 'Particulier', 'SIRET à compléter']) expect(caseLabel(none, 'LGR-2026-00142')).toBe('LGR-2026-00142');
   });
+});
+
+it('names a debtor in an SMS by its SIREN, a person by the reference of the case', () => {
+  expect(smsIdentifier('512384920', 'LGR-2026-00142')).toBe('SIREN 512 384 920');
+  expect(smsIdentifier(null, 'LGR-2026-00142')).toBe('réf. LGR-2026-00142');
 });

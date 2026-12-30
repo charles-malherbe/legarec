@@ -344,14 +344,14 @@ describe('e-mails', () => {
     openAs('cl', '/e-mails');
     const list = within(await screen.findByRole('list', { name: 'Messages' }));
     expect(screen.getByRole('heading', { level: 2, name: 'Boîte de réception' })).toBeVisible();
-    expect(screen.getByText(/^7 messages · 7 plus récents sur 128$/)).toBeVisible();
+    expect(screen.getByText(/^7 plus récents sur 128$/)).toBeVisible();
     // An amount or a reference in a subject stays whole, on several lines if need be.
     for (const text of ['Re: Relance – factures F-2026-0712, 0745, 0790', 'Avis de virement – 12 500 €']) {
       const subject = list.getByText(figureText(text));
       expect(subject).not.toHaveAttribute('data-excerpt');
       expect(subject).not.toHaveClass('ellipsis');
     }
-    expect(list.getByText(/^Bonjour Madame Laurent, Suite à notre échange/)).toHaveAttribute('data-excerpt');
+    expect(list.getByText(/^Suite à notre échange/)).toHaveAttribute('data-excerpt');
     // Unread: said to a screen reader, not by the bold alone.
     expect(list.getByText('Julien Ferrand')).toHaveTextContent('Julien Ferrand (non lu)');
   });

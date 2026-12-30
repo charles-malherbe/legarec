@@ -335,7 +335,7 @@ export const ARTICLES: Article[] = [
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
     // « État des services » (13/12/2026), then its summary and its families (13/12/2026).
-    updated: '29/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'application-de-bureau',
@@ -504,7 +504,7 @@ export const ARTICLES: Article[] = [
               'Dans le menu, une pastille bleue compte les messages non lus à côté de « E-mails » (messagerie du cabinet) et de « SMS ». Menu réduit, elle reste sur l’icône, et le nom affiché au survol dit le nombre ; quand un groupe du menu est refermé, son titre porte le total de ce qui attend dedans. Au-delà de 99, elle affiche « 99+ », et elle disparaît quand tout est lu. « Mes messageries » a la sienne dans la colonne de gauche de la page E-mails.',
               'La page [E-mails](/e-mails) montre trois volets : les dossiers, la liste et le message choisi. La liste range les messages par jour ; un objet trop long y finit par « … » : il se lit en entier au survol ou à l’ouverture du message. « Répondre », ou la touche R, ouvre votre réponse sous le message, qui reste lisible ; « Réduire la réponse » la referme sans rien perdre. Les flèches haut et bas montrent chaque message au passage ; il n’est marqué comme lu, pour tout le cabinet, que si vous vous y arrêtez.',
               'Un clic droit sur un message propose « Répondre », « Transférer », « Archiver » et « Voir le dossier du débiteur ».',
-              'La page [SMS](/sms) fonctionne de la même façon : la liste, puis la conversation avec le montant dû et le retard. « Appeler » compose le numéro qui a écrit ; « Proposer un échéancier » s’ouvre sur ce dossier ; « Réponse rapide » remplit votre SMS. Ctrl et Entrée envoient, après confirmation.',
+              'La page [SMS](/sms) fonctionne de la même façon : la liste, puis la conversation avec le montant dû et le retard. « Appeler » compose le numéro qui a écrit ; « Proposer un échéancier » s’ouvre sur ce dossier ; « Réponse rapide » remplit votre SMS, et « Modèle » y met un texte du cabinet déjà rempli avec le dossier, à relire avant l’envoi. Ctrl et Entrée envoient, après confirmation.',
               'Une notification annonce les nouveaux e-mails de la messagerie du cabinet, sans montrer qui écrit. Cliquez dessus pour ouvrir [E-mails](/e-mails).',
               'Pour écrire : clic droit sur l’icône de Legarec dans la barre des tâches ou le Dock, puis « Écrire un e-mail ». Une adresse tapée dans la recherche rapide, ou sélectionnée puis cliquée à droite, ouvre aussi un nouveau message.',
               'Legarec peut s’ouvrir quand vous cliquez sur une adresse e-mail dans une autre application. Windows : Paramètres › Applications › Applications par défaut, puis Legarec. Mac : Mail › Réglages › Général, « Logiciel de courrier par défaut ». Le message est prêt, et ne part que si vous l’envoyez.',
@@ -900,6 +900,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: '« Modifier le débiteur » (Directeur et Responsable du recouvrement) ouvre une fenêtre au-dessus du dossier, en deux parties. « Dans tous ses dossiers » : le nom et le type, chez tous les créanciers. « Dans ce dossier seulement » : le SIRET, l’adresse (proposée pendant la saisie), l’interlocuteur et sa fonction ; « Chercher dans le répertoire Sirene » peut reprendre le SIRET et l’adresse du siège. Une confirmation récapitule ce qui change. Fermer la fenêtre avec une saisie en cours demande d’abord si vous voulez la perdre.',
+          },
+          {
+            kind: 'p',
             text: '« Demander au créancier » ouvre une fenêtre au-dessus du dossier (Échap ou « Annuler » la ferme) : choisissez la demande (pièce manquante, accord sur un échéancier ou autre demande) et écrivez le message. Elle dépose la demande dans l’onglet « Demandes » de l’espace créancier, après confirmation : chaque compte actif de cet espace en est averti par un e-mail qui ne dit rien du dossier, et l’envoi est noté dans l’historique. Sans compte actif dans son espace, la demande part par e-mail au contact principal du créancier (le destinataire l’indique, la confirmation le récapitule) : l’e-mail contient la demande, la référence du dossier et celle du créancier, sans lien ni autre donnée du débiteur, et le créancier répond par e-mail à l’adresse du recouvrement ou par téléphone ; n’écrivez dans le message que le nécessaire. Sans compte actif ni contact principal avec une adresse e-mail, la demande ne part pas : ajoutez le contact depuis la fiche du créancier, invitez un compte depuis Rapports › Équipe, ou appelez-le. La carte « Demandes au créancier » de la fiche montre les demandes en attente, puis les réponses ; les pièces jointes du créancier arrivent dans Documents (« Pièce déposée par le créancier »). Chaque réponse est notée dans l’historique et signalée au gestionnaire du dossier, ou au Responsable du recouvrement pour un dossier sans gestionnaire. « Annuler la demande » la retire de l’espace créancier tant qu’elle attend sa réponse, après une confirmation qui récapitule la demande (« Garder la demande » pour renoncer) ; le créancier n’est pas prévenu, et l’e-mail déjà parti au contact principal n’est pas rappelé. Après un courrier revenu, la demande « Adresse à vérifier » part d’elle-même dans l’espace du créancier (voir [Envoyer une relance](/aide/envoyer-une-relance)).',
           },
           {
@@ -1013,7 +1017,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '29/12/2026',
+    updated: '30/12/2026',
   },
   // Créanciers
   {
@@ -1053,6 +1057,16 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Un SIREN mal saisi se corrige dans la fiche du créancier : « Modifier » (en haut de la fiche), champ « SIREN » de « 1. Identité », puis « Enregistrer ». Réservé au Directeur et au Responsable du recouvrement. Le nouveau numéro doit être valide et ne pas appartenir à un autre créancier (« Un créancier porte déjà ce SIREN. »). Il figure ensuite sur les courriers et les factures ; « Annuler » dans le message de confirmation remet l’ancien.',
+          },
+        ],
+      },
+      {
+        id: 'modifier',
+        title: 'Modifier la fiche',
+        blocks: [
+          {
+            kind: 'p',
+            text: '« Modifier » (en haut de la fiche du créancier) ouvre le même formulaire que la création, dans le même ordre. Dès qu’un champ change, un bandeau en bas de l’écran nomme ce qui n’est pas enregistré : « Enregistrer » l’enregistre, « Annuler » remet la fiche comme elle était. Quitter la page avant d’enregistrer demande une confirmation.',
           },
         ],
       },
@@ -1133,7 +1147,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['releve-de-reversement', 'importer-des-creances', 'espace-creancier'],
-    updated: '21/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'releve-de-reversement',
@@ -1971,7 +1985,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. Une quantité a trois décimales au plus. Depuis le 31/12/2026, ils reprennent les derniers modèles du cabinet : période ou échéance dans le bandeau, conditions en liste, identité du cabinet et numéro de page au pied de chaque page, « Convention » en tête d’un contrat de recouvrement. Un document émis avant se réimprime comme il est parti.',
+            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. Une quantité a trois décimales au plus. Depuis le 31/12/2026, ils reprennent les derniers modèles du cabinet : période ou échéance dans le bandeau, conditions en liste, nom, forme juridique, RCS et site du cabinet au pied de chaque page avec son numéro (l’adresse et le téléphone sont déjà dans le cadre de l’émetteur), « Convention » en tête d’un contrat de recouvrement. Un document émis avant se réimprime comme il est parti.',
           },
         ],
       },
@@ -2309,7 +2323,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: '27/12/2026',
+    updated: '29/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',
@@ -2333,7 +2347,7 @@ export const ARTICLES: Article[] = [
               'Les e-mails automatiques (relances, rappels d’échéance, codes de signature, avis de nouveau message…) partent de ne-pas-repondre@mail.legarec.fr (Resend) ; leur liste, avec un aperçu de chacun, est dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=e-mails-transactionnels), onglet « E-mails transactionnels ». Un lien de paiement envoyé par e-mail part de votre adresse, comme vos réponses. Les e-mails de relance des 30 derniers jours sont listés dans le dossier « Relances auto. », avec leur état : « En attente », « Envoyé », « Distribué » (confirmé par Resend), « Incertain » ou « Rejeté ».',
               'Les messages que les débiteurs écrivent dans leur espace de paiement arrivent aussi ici, marqués « Espace paiement » (onglet du même nom). Un message écrit sans code d’accès est marqué « non vérifié » et n’est lu que par le Responsable du recouvrement : confirmez l’identité avant de répondre, la réponse part par e-mail à l’adresse laissée.',
               'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés ». L’étiquette se choisit à un seul endroit, à droite des onglets. Sur une tablette ou un téléphone, les dossiers passent au-dessus de la liste. L’en-tête de la liste reprend le nom du dossier ouvert et compte ce qu’il contient ; au-delà des 200 conversations les plus récentes, il indique combien il y en a en tout. L’onglet et le dossier choisis restent dans l’adresse de la page : un lien, un rechargement ou le retour arrière les retrouvent.',
-              'Dans la liste, chaque message montre l’expéditeur et l’heure, l’objet en entier (un montant ou une référence n’est jamais coupé), le début du texte, puis l’étiquette et le créancier ; un message non lu est en gras, avec un point. Le message ouvert s’affiche à droite, et la liste reste visible pendant que vous lisez un long message. Sur un écran étroit ou avec un grand texte, le message ouvert prend la place de la liste : « Retour à la liste », en haut du message, y revient sur le message lu. Le message montre son dossier lié, sa pièce jointe, son analyse IA, puis la réponse, sous « Répondre à … », qui rappelle l’adresse d’où elle part.',
+              'Dans la liste, chaque message montre l’expéditeur et l’heure, l’objet en entier (un montant ou une référence n’est jamais coupé), le début du texte sans le « Bonjour … » qui l’ouvre, puis l’étiquette et le créancier ; un message non lu est en gras, avec un point bleu devant l’heure. Le message ouvert s’affiche à droite, et la liste reste visible pendant que vous lisez un long message. Sur un écran étroit ou avec un grand texte, le message ouvert prend la place de la liste : « Retour à la liste », en haut du message, y revient sur le message lu. Le message montre son dossier lié, sa pièce jointe, son analyse IA, puis la réponse, sous « Répondre à … », qui rappelle l’adresse d’où elle part.',
               'La page E-mails n’a plus de champ de recherche (28/12/2026). Dans l’application web, les dossiers, les onglets et l’étiquette réduisent la liste ; pour retrouver les messages d’un débiteur, ouvrez sa fiche par la recherche de la barre du haut (« / » ou Ctrl K) : ses échanges y sont réunis. Dans l’application de bureau, la ligne « Dans cette page » de la recherche interroge toute la messagerie, dès deux caractères, au-delà des 200 conversations affichées : objet, texte de tous les messages, expéditeur, pièces jointes, débiteur, créancier, SIRET, SIREN ou montant. Seuls les messages que votre rôle peut lire sont trouvés.',
               '« Statistiques », en haut de la page, affiche les chiffres de la boîte (non lus, à traiter, délai de réponse moyen, envoyés automatiquement), et les masque de nouveau. Ils sont masqués à chaque ouverture de la page, pour laisser la place aux messages.',
               'Au clavier, dans la liste, les flèches haut et bas passent d’un message à l’autre, Début et Fin vont au premier et au dernier ; Entrée ouvre le message. Dans « Non lus », le message que vous lisez reste dans la liste jusqu’à ce que vous en choisissiez un autre.',
@@ -2409,7 +2423,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['sms-de-relance', 'assistant-ia'],
-    updated: '28/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'sms-de-relance',
@@ -2427,6 +2441,7 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [SMS](/sms), choisissez une conversation ou cliquez sur « Nouveau » (dans l’application de bureau, écrivez sous la conversation, ou tapez R). Le texte commencé reste dans sa conversation si vous en ouvrez une autre.',
+              '« Modèle » met dans votre SMS un texte du cabinet rempli avec le dossier : premier contact, rappel, sans réponse, promesse non tenue, échéance proche ou manquée, appel manqué. Une entreprise y est nommée par son SIREN, un particulier par la référence de son dossier. Relisez-le, puis « Envoyer » : rien ne part tout seul. La liste est vide quand rien n’est à réclamer (dossier réglé ou contesté). Le Directeur modifie ces textes dans [Paramètres › Modèles](/parametres/modeles).',
               'Rédigez « Votre SMS », ou partez d’une réponse rapide. « Ajouter le lien de l’espace paiement » ajoute à la fin l’adresse du portail de paiement (paiement.legarec.fr), où le débiteur s’identifie avec son code. Une valeur entre crochets, comme [DATE], doit être remplacée : le SMS part tel qu’il est écrit, et « Envoyer » reste grisé tant qu’elle y est.',
               '« Envoyer », ou « Programmer » pour plus tard (application web, bientôt). « Envoi groupé » vise plusieurs débiteurs.',
             ],
@@ -2627,7 +2642,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, le dossier remis au créancier, les relevés et rapports mensuels des créanciers, les relevés de reversement, le RIB du compte dédié et le rapport d’activité suivent les modèles du cabinet : logo et nature du document en tête, bandeau des références, créancier et débiteur côte à côte, tableaux, total sur fond marine. Au pied de chaque page : le nom, la forme juridique, le RCS (ou le SIREN), l’adresse, le téléphone et l’e-mail du cabinet, saisis dans [Paramètres › Cabinet](/parametres/cabinet), et « Page 1 / 2 ». Un échéancier rappelle les deux moyens de paiement, virement et chèque, celui du plan en premier. Le RIB porte aussi la banque, une fois saisie.',
+            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, le dossier remis au créancier, les relevés et rapports mensuels des créanciers, les relevés de reversement, le RIB du compte dédié et le rapport d’activité suivent les modèles du cabinet : logo et nature du document en tête, bandeau des références, créancier et débiteur côte à côte, tableaux, total sur fond marine. Au pied de chaque page : le nom, la forme juridique, le RCS (ou le SIREN), l’adresse et le téléphone du cabinet, saisis dans [Paramètres › Cabinet](/parametres/cabinet), puis www.legarec.fr (l’e-mail du cabinet sur un échéancier), et « Page 1 / 2 ». Un échéancier rappelle les deux moyens de paiement, virement et chèque, celui du plan en premier. Le RIB porte aussi la banque, une fois saisie.',
           },
         ],
       },

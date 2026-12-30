@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { catalogueZones, sampleClaim, specOf, storedSource, TEMPLATE_CATALOGUE, templateFile, zonesOfFile, zonesOfStored } from './templateCatalogue';
-import { checkTextTemplate } from './textTemplate';
+import {
+  catalogueZones,
+  sampleClaim,
+  SMS_STOP_NOTICE,
+  specOf,
+  storedSource,
+  TEMPLATE_CATALOGUE,
+  templateFile,
+  zonesOfFile,
+  zonesOfStored,
+} from './templateCatalogue';
+import { measureSms } from './sms';
+import { checkTextTemplate, fill } from './textTemplate';
 
 /**
  * A plan is signed online in the debtor's space with a one-time code (question 449, 12/12/2026, which replaces the « no
@@ -51,5 +62,28 @@ describe('the templates as text (15/12/2026, end of Handlebars)', () => {
     const { values, invoices } = sampleClaim(0);
     expect(invoices.map((invoice) => invoice.numero).join(', ')).toBe(values['creance.factures']!.replace(/ et /gu, ', '));
     expect(invoices.length).toBeGreaterThan(0);
+  });
+});
+
+describe('the SMS picked in a conversation (30/12/2026)', () => {
+  const picked = TEMPLATE_CATALOGUE.filter((item) => item.kind === 'SMS' && item.id !== 'sms');
+  it.each([
+    ['a company', 'SIREN 512 384 920'],
+    ['a person', 'réf. LGR-2026-00142'],
+  ])('are each one SMS for %s, the mention « STOP » included', (_, identifier) => {
+    expect(picked).toHaveLength(7);
+    for (const item of picked) {
+      const { text, missing } = fill(item.zones[0]!.text, {
+        'debiteur.identifiant': identifier,
+        'dossier.gestionnaire': 'Camille LAURENT',
+        'paiement.lien': 'paiement.legarec.fr',
+      });
+      expect(missing, item.id).toEqual([]);
+      expect(text, item.id).toContain(identifier);
+      expect(measureSms(`${text} ${SMS_STOP_NOTICE}`), item.id).toMatchObject({ segments: 1, unicode: false });
+    }
+  });
+  it('say neither an amount nor the creditor: someone else may read the phone', () => {
+    for (const item of picked) expect(item.zones[0]!.text, item.id).not.toMatch(/\{\{(creance|creancier)\./u);
   });
 });

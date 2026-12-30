@@ -1,4 +1,4 @@
-import { companyName, formatCents, handlesAsManager, measureSms, PLACEHOLDER, smsData, type SmsThread } from '@legarec/contracts';
+import { companyName, formatCents, handlesAsManager, measureSms, PLACEHOLDER, smsData, smsTemplates, type SmsThread } from '@legarec/contracts';
 import {
   AffichageCompact,
   Alerte,
@@ -120,8 +120,10 @@ export function SmsPage() {
     onRetry: () => void refetch(),
     onClear: () => setQuery(''),
   });
-  // The address of the portal is given by the API: the text leaves as it is shown, never with a value between brackets.
-  const full = draft.trim() ? `${draft.trim()}${withLink && data ? ` ${data.portalLink}` : ''} ${data?.stopNotice ?? ''}` : '';
+  // The address of the portal is given by the API: the text leaves as it is shown, never with a value between brackets. A
+  // template that already says it does not get it twice.
+  const linked = !!data && draft.includes(data.portalLink);
+  const full = draft.trim() ? `${draft.trim()}${withLink && data && !linked ? ` ${data.portalLink}` : ''} ${data?.stopNotice ?? ''}` : '';
   const blank = PLACEHOLDER.exec(draft)?.[0];
   const size_ = measureSms(full);
   const markRead = (item: SmsThread) => {
@@ -235,8 +237,30 @@ export function SmsPage() {
       });
     }
   };
+  const compact = use(AffichageCompact);
   // A read-only conversation offers no action at all.
   const canWrite = !!current?.linked && current.canAct !== false;
+  /** The templates of SMS, filled with the case of the conversation (30/12/2026): one is put in the field, never sent by itself. */
+  const templates = useApi(smsTemplates, `/sms/${current?.id ?? ''}/templates`, { enabled: canWrite });
+  const models = (canWrite && templates.data?.items) || [];
+  const model = current && (
+    <ChampChoix
+      label="Modèle"
+      hideLabel={compact}
+      placeholder={templates.data && models.length === 0 ? 'Aucun modèle pour ce dossier' : compact ? 'Modèle…' : 'Choisir un modèle…'}
+      disabled={models.length === 0}
+      value={models.find((item) => item.text === draft)?.id ?? ''}
+      options={models.map((item) => ({ value: item.id, label: item.name, hint: compact ? undefined : item.text }))}
+      onChange={(id) => {
+        const text = models.find((item) => item.id === id)?.text;
+        if (!text || text === draft) return;
+        const before = { text: draft, ai: drafted, id: current.id };
+        write(text, false);
+        document.getElementById(DRAFT_ID)?.focus();
+        if (before.text.trim()) toast({ message: 'Modèle inséré à la place de votre texte.', undo: () => write(before.text, before.ai, before.id) });
+      }}
+    />
+  );
   const startNew = () => {
     const erased = draft;
     const id = current?.id;
@@ -244,7 +268,6 @@ export function SmsPage() {
     document.getElementById(DRAFT_ID)?.focus();
     if (erased.trim()) toast({ message: 'Message effacé.', undo: () => write(erased, false, id) });
   };
-  const compact = use(AffichageCompact);
   const answer = () => document.getElementById(DRAFT_ID)?.focus();
   const menu = useSmsMenu((item) => {
     pick(item);
@@ -305,7 +328,8 @@ export function SmsPage() {
       <div className={css.helps}>
         <ChampChoix
           label="Réponse rapide"
-          placeholder="Choisir un texte…"
+          hideLabel
+          placeholder="Réponse rapide…"
           value={QUICK.find(([, text]) => text === draft)?.[0] ?? ''}
           options={QUICK.map(([label]) => ({ value: label, label }))}
           onChange={(label) => {
@@ -314,6 +338,7 @@ export function SmsPage() {
             answer();
           }}
         />
+        {model}
         {!current.ai?.draft && assistant}
       </div>
       <Champ
@@ -327,7 +352,7 @@ export function SmsPage() {
       />
       {stoppedByCap}
       <div className={css.foot}>
-        <Case label="Ajouter le lien de l’espace paiement" checked={withLink} onToggle={setWithLink} />
+        <Case label="Ajouter le lien de l’espace paiement" checked={withLink || linked} disabled={linked} onToggle={setWithLink} />
         <span className={css.count} aria-live="polite">
           {size_.unicode && (
             <span className={layout.danger}>{`Les caractères ${size_.unicodeChars.join(' ')} font passer le SMS de 160 à 70 caractères.`}</span>
@@ -531,6 +556,7 @@ export function SmsPage() {
                       </BoutonLibre>
                     ))}
                   </div>
+                  {model}
                   {assistant}
                   <Champ
                     fieldId={DRAFT_ID}
@@ -541,7 +567,7 @@ export function SmsPage() {
                     placeholder={`Écrire un SMS à ${current.contact}…`}
                     onChange={(text) => write(text)}
                   />
-                  <Case label="Ajouter le lien de l’espace paiement" checked={withLink} onToggle={setWithLink} />
+                  <Case label="Ajouter le lien de l’espace paiement" checked={withLink || linked} disabled={linked} onToggle={setWithLink} />
                   {stoppedByCap}
                   <div className={layout.between}>
                     <span className={layout.text} aria-live="polite">

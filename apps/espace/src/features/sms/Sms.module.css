@@ -177,17 +177,13 @@
   align-items: center;
   gap: var(--sp-2) var(--sp-3);
 }
-/* One line: the name of the choice beside it. */
+/* One line: each choice says its name in its field. */
 .helps {
   flex-wrap: nowrap;
 }
-.helps > :first-child {
-  display: grid;
-  flex: 0 1 24rem;
+.helps > div {
+  flex: 1 1 0;
   min-width: 0;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--sp-3);
 }
 /* « Écrire un SMS à … » already names the field on screen. */
 .writing label[for='sms-draft'] {

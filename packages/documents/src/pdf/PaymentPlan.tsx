@@ -112,7 +112,7 @@ export function PaymentPlan({ data, assets }: { data: PaymentPlanData; assets: C
   return (
     <FirmDocument
       title={`Échéancier ${data.case.reference}`}
-      identity={firmIdentity(data.firm)}
+      identity={firmIdentity(data.firm, 'email')}
       kind="Échéancier de paiement"
       subtitle="Recouvrement amiable"
       assets={assets}
@@ -136,7 +136,7 @@ export function SignedPlan({ data, assets }: { data: SignedPlanData; assets: Cha
   return (
     <FirmDocument
       title={`Échéancier signé ${data.case.reference}`}
-      identity={firmIdentity(data.firm)}
+      identity={firmIdentity(data.firm, 'email')}
       kind="Échéancier de paiement"
       subtitle="Signé par le débiteur"
       assets={assets}
