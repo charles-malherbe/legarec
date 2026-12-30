@@ -397,7 +397,7 @@ export function letterWriter({
   storage,
 }: Pick<Parts, 'database' | 'portal'> & {
   engine: TemplateEngine;
-  /** None for the screen: the image of the signature stays on the server until a letter leaves. */ storage: Pick<Storage, 'serverOnly'> | null;
+  storage: Pick<Storage, 'serverOnly'>;
 }) {
   /**
    * A letter, from the published template of Paramètres › Modèles, as the case stands: read with the rights of
@@ -453,8 +453,12 @@ export function letterWriter({
     });
     // « Signer en ligne » of a plan (19/12/2026): the page of the plan in the debtor's space, the same for everyone.
     const plan = facts.plan && { ...facts.plan, qr: await qrCodeSvg(`${portal.replace(/\/+$/u, '')}/espace/echeancier`) };
-    // The image of the signature of the Directeur signataire (questions 308 and 378), or none.
-    const signature = storage ? await signatureImage(asApplication, storage) : '';
+    // The image of the signature of the Directeur signataire (questions 308 and 378), or none; on the screen too (30/12/2026).
+    // A file that cannot be read makes a letter wait, but does not hide its preview.
+    const signature = await signatureImage(asApplication, storage).catch((error: unknown) => {
+      if (preview) return '';
+      throw error;
+    });
     // Asked after the case was read, outside its transaction: the register is a service of the State.
     const access = accessFor && LETTERS[template].level > 0 ? await accessFor(facts.to, facts.siret) : null;
     const letter = (code: Access | null) =>

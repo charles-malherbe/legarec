@@ -440,6 +440,27 @@ export const letterPreview = z.object({
   amount: cents.nullable(),
 });
 export type LetterPreview = z.infer<typeof letterPreview>;
+/** The e-mail each reminder leaves with, by its level: what it claims depends on it (`reminderAmount`). */
+export const REMINDER_LEVELS = { FRIENDLY: 1, FIRM: 2, FORMAL_NOTICE: 3 } as const;
+export type ReminderTemplate = keyof typeof REMINDER_LEVELS;
+/** The three e-mails of the reminders, named after what the debtor reads (30/12/2026); a letter keeps the name of its template. */
+export const REMINDER_EMAIL_LABELS: Record<ReminderTemplate, string> = {
+  FRIENDLY: 'Niveau 1 : relance de paiement',
+  FIRM: 'Niveau 2 : deuxième rappel',
+  FORMAL_NOTICE: 'Niveau 3 : dernier avis avant procédure',
+};
+/**
+ * `POST /documents/compose/email`: the e-mail of a reminder as it would leave for this case (30/12/2026), the access code
+ * masked. `refusal`: the rule that keeps it from being written; nothing else is then given.
+ */
+export const reminderEmail = z.object({
+  subject: z.string().nullable(),
+  html: z.string().nullable(),
+  /** The same message without its layout, for the application of the phone. */
+  text: z.string().nullable(),
+  refusal: sendingRefusal.or(z.literal('UNREADABLE_MESSAGE')).nullable(),
+});
+export type ReminderEmail = z.infer<typeof reminderEmail>;
 /** The selection of a grouped sending (Rédaction): a creditor or all, and how late the oldest invoice is. */
 export const COMPOSE_AGES = ['0-30', '31-60', '60+'] as const;
 export const composeQuery = z.object({

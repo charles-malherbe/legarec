@@ -1,6 +1,17 @@
-import type { CaseDetail, LetterTemplate, ReminderChannel } from '@legarec/contracts';
+import type { CaseDetail, ReminderChannel, ReminderTemplate as Template } from '@legarec/contracts';
 import { euros } from './amounts';
-import { companyName, emailText, formatDate, fullName, phoneText, reminderAmount, SENDING_REFUSALS, sendingRefusal } from '@legarec/contracts';
+import {
+  companyName,
+  emailText,
+  formatDate,
+  fullName,
+  phoneText,
+  REMINDER_EMAIL_LABELS,
+  REMINDER_LEVELS,
+  reminderAmount,
+  SENDING_REFUSALS,
+  sendingRefusal,
+} from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Champ, useConfirm, useToast, type ConfirmDetail } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -8,6 +19,7 @@ import { ApiError } from '../../app/api';
 import { useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { registerLine, sireneQuery } from './RegisterCard';
+import { ReminderEmailLine, useReminderEmail } from './ReminderEmail';
 import layout from '@legarec/ui/layout.module.css';
 
 /** The labels of the screen, and the codes the API reads. */
@@ -16,14 +28,13 @@ const CHANNELS: { value: ReminderChannel; label: string }[] = [
   { value: 'REGISTERED_LETTER', label: 'Courrier recommandé' },
   { value: 'SMS', label: 'SMS' },
 ];
-type Template = Extract<LetterTemplate, 'FRIENDLY' | 'FIRM' | 'FORMAL_NOTICE'>;
 const TEMPLATES: { value: Template; label: string }[] = [
-  { value: 'FIRM', label: 'Relance ferme (niveau 3)' },
+  { value: 'FIRM', label: 'Relance ferme' },
   { value: 'FRIENDLY', label: 'Rappel amiable' },
   { value: 'FORMAL_NOTICE', label: 'Mise en demeure' },
 ];
-/** The validated e-mail each template leaves with (question 212): what it announces depends on it. */
-const LEVELS: Record<Template, number> = { FRIENDLY: 1, FIRM: 2, FORMAL_NOTICE: 3 };
+/** By e-mail, the three messages by their level, in the words the debtor reads (30/12/2026). */
+const EMAILS: typeof TEMPLATES = (['FRIENDLY', 'FIRM', 'FORMAL_NOTICE'] as const).map((value) => ({ value, label: REMINDER_EMAIL_LABELS[value] }));
 const labelOf = <T extends string>(items: { value: T; label: string }[], value: T) => items.find((item) => item.value === value)?.label ?? value;
 /** Why the API refused: its code and the words of the firm; null for any other failure. */
 export const refusalOf = (error: unknown) => {
@@ -78,6 +89,9 @@ export function ReminderForm({ data, sms = false, onClose }: { data: CaseDetail;
    * firm reminder. Every reminder after it recalls its reference and date.
    */
   const blocked = !data.firstLetter && !(registered && template === 'FRIENDLY');
+  const templates = byEmail ? EMAILS : TEMPLATES;
+  const name = data.isIndividual ? fullName(data.name) : companyName(data.name);
+  const email = useReminderEmail(byEmail && !blocked && recipient ? { template, caseId: data.id, recipient } : null);
   const register = data.register;
   // The register is read as soon as a registered letter is chosen, for its confirmation (lot 8; question 342: sole traders too).
   useQuery({ ...sireneQuery(register?.siret ?? ''), enabled: registered && !!register });
@@ -102,15 +116,16 @@ export function ReminderForm({ data, sms = false, onClose }: { data: CaseDetail;
     setRecipient(recipientFor(picked));
   };
   const details = (address: ConfirmDetail[] = []) => [
-    { k: 'Débiteur', v: data.isIndividual ? fullName(data.name) : companyName(data.name) },
+    { k: 'Débiteur', v: name },
     { k: 'Canal', v: labelOf(CHANNELS, channel) },
-    { k: 'Modèle', v: labelOf(TEMPLATES, template) },
+    { k: 'Modèle', v: labelOf(templates, template) },
+    ...(byEmail && email.data?.subject ? [{ k: 'Objet', v: email.data.subject }] : []),
     { k: 'Destinataire', v: byEmail ? emailText(recipient) : bySms ? phoneText(recipient) : recipient },
     ...address,
     // What the e-mail or the letter of this level announces (question 213); an SMS says the principal still due.
     ...(bySms
       ? [{ k: 'Texte', v: 'Modèle « Relance SMS J+21 » en service, avec « STOP : répondez STOP »' }]
-      : [{ k: 'Montant', v: euros(reminderAmount(LEVELS[template], data)) }]),
+      : [{ k: 'Montant', v: euros(reminderAmount(REMINDER_LEVELS[template], data)) }]),
     { k: 'Premier courrier', v: data.firstLetter ? `${data.firstLetter.reference} du ${formatDate(data.firstLetter.date)}` : 'Cette relance' },
   ];
   /** Sends; a refusal of a rule of the firm is said in the form, and nothing has left. */
@@ -164,7 +179,7 @@ export function ReminderForm({ data, sms = false, onClose }: { data: CaseDetail;
             label="Modèle"
             type="select"
             value={template}
-            options={TEMPLATES}
+            options={templates}
             onChange={(next) => {
               setTemplate(TEMPLATES.find((item) => item.value === next)?.value ?? 'FIRM');
               setRefusal(null);
@@ -194,7 +209,10 @@ export function ReminderForm({ data, sms = false, onClose }: { data: CaseDetail;
           )}
         </div>
         {byEmail ? (
-          <Alerte tone="info" compact text="Par e-mail, la relance part avec le texte validé du modèle." />
+          <>
+            <Alerte tone="info" compact text="Par e-mail, la relance part avec le texte validé du modèle." />
+            {!blocked && recipient && <ReminderEmailLine email={email} name={name} />}
+          </>
         ) : registered ? (
           <Alerte
             tone="info"

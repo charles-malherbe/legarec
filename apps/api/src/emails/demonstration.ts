@@ -90,8 +90,8 @@ const DEMONSTRATIONS: Record<TransactionalEmailId, Render> = {
         creditor: { name: CREDITOR },
         debtor: { company_name: DEBTOR, contact_name: 'Julien Garnier' },
         invoices: [
-          { number: 'F-2026-0712', issue_date: '05/12/2026', due_date: '05/01/2027', total: money(3_000_000) },
-          { number: 'F-2026-0713', issue_date: '07/12/2026', due_date: '05/01/2027', total: money(TOTAL - 3_000_000) },
+          { number: 'F-2026-0712', issue_date: '05/12/2026', due_date: '05/01/2027', principal: money(3_000_000), total: money(3_000_000) },
+          { number: 'F-2026-0713', issue_date: '07/12/2026', due_date: '05/01/2027', principal: money(TOTAL - 3_000_000), total: money(TOTAL - 3_000_000) },
         ],
       },
       config,

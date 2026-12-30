@@ -268,6 +268,8 @@ export const letterPreviewBody = z.object({
   /** The values of the case, marked in the page. */
   highlight: z.boolean(),
 });
+/** The e-mail of a reminder as this debtor would receive it: to that address of the case, or to its main one. */
+export const reminderEmailBody = z.object({ template: reminderTemplate, caseId: id, recipient: line(300).optional() });
 /** By name, creditor, reference or invoice, in the body as every search; or the one case, by its identifier. */
 export const letterRecipientSearch = z.union([z.object({ caseId: id }), z.object({ query: z.string().trim().min(2).max(100) })]);
 
@@ -539,6 +541,7 @@ export const REQUEST_BODIES = {
     'POST /documents/compose': composeBody,
     'POST /documents/compose/draft': letterDraftBody,
     'POST /documents/compose/preview': letterPreviewBody,
+    'POST /documents/compose/email': reminderEmailBody,
     'POST /documents/compose/recipients': letterRecipientSearch,
     'POST /emails/messages': outgoingMessage,
     'POST /emails/recipients': recipientSearch,

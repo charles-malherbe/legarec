@@ -142,26 +142,42 @@ describe('kit', () => {
     const sample = SAMPLES[name] as { case: object };
     const { subject, html, text } = await renderer.renderAutomatic(name, {
       ...sample,
-      case: { ...sample.case, principal: '10 000.00 €', fees: '40.00 €', access_code: 'KXPM' },
+      case: { ...sample.case, access_code: 'KXPM' },
+      invoices: [
+        {
+          number: 'F-1',
+          issue_date: '02/12/2025',
+          due_date: '02/01/2026',
+          principal: '10 000.00 €',
+          paid: '500.00 €',
+          indemnity: '40.00 €',
+          total: '9 540.00 €',
+        },
+        { number: 'F-2', issue_date: '02/12/2025', due_date: '02/01/2026', principal: '100.00 €', late_fees: '3.00 €', total: '103.00 €' },
+      ],
     });
     expect(subject).not.toMatch(/\{\{|undefined|KXPM/u);
     expect(html).not.toMatch(/\{\{|undefined|\[object/u);
     expect(html).toMatch(MSO_HEAD);
     // The firm's blocks: the summary, the means of payment of the settings, its legal reminder and the line of the case.
-    for (const said of ['RÉFÉRENCES DU DOSSIER', 'Récapitulatif', 'Indemnités forfaitaires de recouvrement', 'Total à régler', 'Moyens de paiement'])
-      expect(html).toContain(said);
+    for (const said of ['RÉFÉRENCES DU DOSSIER', 'Total à régler', 'Moyens de paiement']) expect(html).toContain(said);
     for (const said of [`IBAN : ${config.iban}`, `BIC : ${config.bic}`, `À l'ordre de <strong>${config.cheque_payee}</strong>`, 'article L111-8'])
       expect(decoded(html)).toContain(said);
     expect(html).toContain('Vous pouvez répondre directement à ce message.');
+    // Each invoice with its own amounts (30/12/2026), and only the lines it has.
+    expect(visibleText(html)).toMatch(
+      /Facture n° F-1 .*?Montant initial 10 000\.00 € Déjà réglé 500\.00 € Indemnité forfaitaire de recouvrement 40\.00 € Total facture 9 540\.00 € Facture n° F-2 .*?Montant initial 100\.00 € Pénalités de retard 3\.00 € Total facture 103\.00 €/u,
+    );
+    if (name === 'reminder-1') expect(subject).toBe('Relance de paiement : factures F-1 et F-2 en attente de règlement');
     // Legarec's block of the debtor space, after the means of payment: the portal, the SIREN, the code.
     expect(visibleText(html)).toMatch(
-      /Moyens de paiement[\s\S]*VOTRE DOSSIER EN LIGNE Consultez votre dossier sur paiement\.legarec\.fr en vous identifiant avec votre SIREN et votre code de paiement : SIREN \S+ \S+ \S+ Code de paiement KXPM Accéder à mon dossier/u,
+      /Moyens de paiement[\s\S]*VOTRE ESPACE DE PAIEMENT Consultez votre dossier et réglez-le par virement ou par chèque sur paiement\.legarec\.fr, en vous identifiant avec votre SIREN et votre code de paiement : SIREN \S+ \S+ \S+ Code de paiement KXPM Accéder à mon dossier/u,
     );
     expect(html).toContain(`href="${config.portal_url}"`);
     // Never a payment link: no « Payer » button, payment by cheque and transfer only.
     expect(visibleText(html)).not.toMatch(/\bPayer\b|en ligne,/u);
     expect(text).toContain('KXPM');
-    expect(text).toContain('Accéder à mon dossier');
+    expect(text).toContain('Accéder à mon dossier et régler');
     await expect(`${subject}\n\n${html}`).toMatchFileSnapshot(`__snapshots__/${name}.html`);
   });
   it.each(AUTOMATIC_EMAILS.filter((name) => !REPLY_ACCEPTED.includes(name)))('never passes the access code to %s', async (name) => {
