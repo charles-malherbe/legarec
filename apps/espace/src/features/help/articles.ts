@@ -803,7 +803,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '22/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'statuts-dossier',
@@ -892,7 +892,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement », « Rédiger un courrier » et « Modifier le débiteur »). Sur un très grand écran, « Rédiger un courrier » est dans « Autres actions ».',
+            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement » et « Modifier le débiteur »). Pour un autre courrier qu’une relance, ouvrez l’onglet « Documents », puis « Nouveau courrier ».',
           },
           {
             kind: 'p',
@@ -1567,7 +1567,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rédaction](/documents/rediger) : « Rédaction » dans la rubrique Documents du menu, « Rédiger un courrier » dans [Relances](/relances), « Nouveau courrier » dans [Courriers envoyés](/documents/courriers), ou « Créer › Courrier » en haut de l’écran. Depuis la fiche d’un débiteur (« Plus d’actions », ou « Nouveau courrier » dans l’onglet « Documents ») et depuis une relance de type courrier (« Rédiger »), son débiteur est déjà choisi.',
+              'Ouvrez [Rédaction](/documents/rediger) : « Rédaction » dans la rubrique Documents du menu, « Rédiger un courrier » dans [Relances](/relances), « Nouveau courrier » dans [Courriers envoyés](/documents/courriers), ou « Créer › Courrier » en haut de l’écran. Depuis la fiche d’un débiteur (« Nouveau courrier » dans l’onglet « Documents ») et depuis une relance de type courrier (« Rédiger »), son débiteur est déjà choisi.',
               '« Destinataire » : cherchez le débiteur parmi tous vos dossiers ouverts, par son nom, son créancier, son SIRET, la référence du dossier ou un numéro de facture (six sont montrés à la fois). Personne n’est choisi d’avance. Une fois choisi, « Adressé à » montre le contact et l’adresse où part le courrier, son premier courrier et la date de son dernier envoi, par e-mail ou par courrier ; « Changer » rend la liste. Les montants de cette page sont arrondis à l’euro ; le courrier et la confirmation gardent les centimes.',
               '« Envoi groupé », en haut de la même carte, vise plusieurs débiteurs, par créancier et ancienneté (le Responsable du recouvrement, ou le Développeur, sur tous les dossiers). L’aperçu en montre des exemples.',
               '« Modèle » : les courriers de Paramètres › [Modèles de documents](/parametres/modeles), avec leur nom et leur type (Courrier ou LRAR) ; un modèle masqué n’y est pas. Celui que le dossier appelle est déjà choisi : la relance amiable tant qu’aucun premier courrier n’est parti, puis la relance ferme, l’attestation de solde quand tout est payé. La mise en demeure se choisit toujours à la main. Un envoi groupé propose les relances amiable et ferme.',
