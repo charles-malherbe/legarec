@@ -124,9 +124,11 @@ export function DebtorsWindow() {
         stats={portfolioFigures(stats)}
         actions={[
           // The Director imports a file for a creditor (30/11/2026).
-          ...(directs(user.role) ? [{ label: 'Importer', href: '/debiteurs/import' }] : []),
+          ...(directs(user.role) ? [{ label: 'Importer', icon: 'upload' as const, iconOnly: true, href: '/debiteurs/import' }] : []),
           {
             label: 'Exporter',
+            icon: 'download',
+            iconOnly: true,
             loading: exporting,
             items: [
               { label: 'Fichier Excel', onPress: () => void exportFile(`/cases/export?${params}`, { query: search }) },

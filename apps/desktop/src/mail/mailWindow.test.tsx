@@ -137,6 +137,15 @@ describe('the e-mails of the application (27/12/2026)', () => {
     await userEvent.click(places.getByRole('button', { name: /^Messagerie du cabinet/ }));
     expect(await screen.findByRole('region', { name: 'Brouillons' })).toBeVisible();
   });
+  it('puts the messages under their day, each with its hour of yesterday, the subject whole for who asks', async () => {
+    const { rows } = await open();
+    const list = within(screen.getByRole('region', { name: 'Liste des e-mails' }));
+    expect(list.getAllByRole('heading', { level: 3 }).map((day) => day.textContent)).toEqual(['Aujourd’hui', 'Hier', 'Plus ancien']);
+    const yesterday = rows().find((row) => row.textContent?.includes('17:20'))!;
+    expect(yesterday).toHaveTextContent('Bâtiplus SAS');
+    expect(yesterday).not.toHaveTextContent('Hier');
+    expect(within(yesterday).getByTitle('Message de l’espace paiement')).toBeVisible();
+  });
   it('is readable by a screen reader', async () => {
     const { container } = await open();
     expect(await axeViolations(container)).toEqual([]);

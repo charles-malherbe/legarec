@@ -95,16 +95,76 @@
   min-height: 0;
   max-height: none;
   overflow-y: auto;
+  /* A message reached with the arrows never stops under its day. */
+  scroll-padding-top: 2rem;
+}
+/* No row in two on grey: here the ground says the message open, the weight the unread. */
+.list ul > li:not(.day) {
+  background: none;
 }
 .list ul button {
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
 }
+/* The day of the messages under it, in sight while they pass. */
+.day {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--sp-1) var(--sp-4);
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 96%, var(--text));
+}
+.day > h3 {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.face {
+  flex: none;
+}
+.about,
 .tags {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 2px var(--sp-2);
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.about > :last-child:not(:first-child) {
+  margin-top: 0;
+}
+/* One line: a creditor without room for a few letters goes under it, out of sight, rather than show one. */
+.tags {
+  flex-wrap: wrap;
+  height: 1.5rem;
+  overflow: hidden;
+}
+.tags > * {
+  flex: none;
+}
+.tags > .oneLine {
+  flex: 1 1 4.5rem;
+  line-height: 1.5rem;
+}
+.oneLine {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.about > .oneLine {
+  flex: 1;
+}
+.oneLine[data-unread] {
+  color: var(--text);
+  font-weight: 600;
 }
 /* The message: what names it and what is done with it stay in sight. */
 .pane {

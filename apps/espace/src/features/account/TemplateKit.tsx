@@ -1,5 +1,5 @@
 import { settingsSection } from '@legarec/contracts';
-import { saveFile } from '@legarec/platform';
+import { nativeHost, saveFile } from '@legarec/platform';
 import { Alerte, Badge, Bouton, Carte, ElementListe, EtatListe, FenetreModale, ListeElements, useToast, type IconName } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { lazy, Suspense, useState } from 'react';
@@ -88,7 +88,8 @@ export function TemplateKit() {
     try {
       const [{ firmOf, wordFile, WORD_TYPE }, cabinet] = await Promise.all([import('./word'), api(settingsSection, '/settings/firm/cabinet')]);
       saveFile(new Blob([await wordFile(item.id, firmOf(cabinet))], { type: WORD_TYPE }), `modele-${item.id}.docx`);
-      toast({ message: 'Fichier Word téléchargé.' });
+      // The desktop application says itself where the file went, or nothing when the saving was given up.
+      if (!nativeHost()) toast({ message: 'Fichier Word téléchargé.' });
     } catch {
       toast({ message: 'Le fichier Word n’a pas pu être préparé. Réessayez.', tone: 'danger' });
     } finally {

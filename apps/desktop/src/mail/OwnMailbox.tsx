@@ -423,8 +423,8 @@ function Boxes({ owner, firm, accounts, start, onAdd, onChanged, onRemoved }: Bo
         title="Mes messageries"
         description={`${address}, visible de vous seul sur cet ordinateur`}
         actions={[
-          { label: 'Actualiser', icon: 'refresh', loading: loading && rows !== null, onPress: () => (load(1), void countUnread(owner)) },
-          { label: 'Réglages de la boîte', icon: 'sliders', onPress: () => leave(() => setSetting(true)) },
+          { label: 'Actualiser', icon: 'refresh', iconOnly: true, loading: loading && rows !== null, onPress: () => (load(1), void countUnread(owner)) },
+          { label: 'Réglages de la boîte', icon: 'sliders', iconOnly: true, onPress: () => leave(() => setSetting(true)) },
           { label: 'Rédiger', primary: true, kbd: 'N', onPress: () => setDraft((current) => current ?? BLANK) },
         ]}
       />
