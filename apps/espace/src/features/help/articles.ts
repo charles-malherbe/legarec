@@ -3720,7 +3720,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'En tête de [Paramètres › Assistant IA](/parametres/ia), « État de l’assistant » dit où en est l’assistant. Le Directeur et le Développeur y lisent « Service » (« En service », ou « Coupé » : aucune donnée n’est envoyée), comme la tuile de Paramètres techniques ; « Fournisseur » (« Réglé », ou « À régler » avec ce qui manque : adresse, modèles ou prix) ; « Fonctions activées » ; et « Budget du mois », la part du budget consommée ce mois avec sa jauge. « Régler le fournisseur » ouvre [Paramètres techniques › Assistant IA](/parametres/techniques/assistant). Les autres collaborateurs y lisent « Fonctions activées » et « Budget mensuel ».',
+            text: 'Dans [Paramètres › Assistant IA](/parametres/ia), le bouton « Statistiques » en haut de la page dit où en est l’assistant. Le Directeur et le Développeur y lisent « Service » (« En service », ou « Coupé » : aucune donnée n’est envoyée), comme la tuile de Paramètres techniques ; « Fournisseur » (« Réglé », ou « À régler » avec ce qui manque : adresse, modèles ou prix) ; « Fonctions activées » ; et « Budget du mois », la part du budget consommée ce mois avec sa jauge. Le fournisseur se règle dans [Paramètres techniques › Assistant IA](/parametres/techniques/assistant). Les autres collaborateurs y lisent « Fonctions activées » et « Budget mensuel ».',
           },
         ],
       },
