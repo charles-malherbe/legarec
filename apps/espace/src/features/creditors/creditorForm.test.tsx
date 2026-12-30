@@ -229,6 +229,37 @@ describe('a creditor', () => {
     await waitFor(() => expect(screen.getByLabelText(/^Ville/)).toHaveValue('Lyon'));
   });
 
+  it('names what is not recorded, gives it all back with « Annuler », and asks before leaving it (30/12/2026)', async () => {
+    openAs('cl', '/creanciers/md/modifier');
+    await type('SIREN', '512334871');
+    await type('Ville', 'Villeurbanne');
+    expect(await screen.findByText('SIREN, Ville')).toBeVisible();
+    await userEvent.click(screen.getByRole('link', { name: 'Fiche du créancier' }));
+    const asked = await dialog();
+    expect(asked.getByText('Quitter sans enregistrer ?')).toBeVisible();
+    await userEvent.click(asked.getByRole('button', { name: 'Continuer la saisie' }));
+    expect(screen.getByLabelText(/^Ville/)).toHaveValue('Villeurbanne');
+    await press('Annuler');
+    expect(screen.getByLabelText(/^SIREN/)).toHaveValue('401 228 975');
+    expect(screen.getByLabelText(/^Ville/)).toHaveValue('Lyon');
+    expect(screen.queryByText('Modifications non enregistrées')).toBeNull();
+    // Nothing left to lose: the link opens the file at once.
+    await userEvent.click(screen.getByRole('link', { name: 'Fiche du créancier' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Matériaux Delta' })).toBeVisible();
+  });
+
+  it('goes to the first field to correct, its cards in the order of their numbers (30/12/2026)', async () => {
+    openAs('cl', '/creanciers/md/modifier');
+    await userEvent.clear(await screen.findByLabelText(/^Raison sociale/));
+    await press('Enregistrer');
+    await waitFor(() => expect(screen.getByLabelText(/^Raison sociale/)).toHaveFocus());
+    const numbers = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((title) => /^(\d)\./u.exec(title.textContent)?.[1])
+      .filter(Boolean);
+    expect(numbers).toEqual(['1', '2', '3', '4', '5']);
+  });
+
   it('changed by someone else keeps what is typed, and is recorded only once read again', async () => {
     openAs('cl', '/creanciers/md/modifier');
     await type('Ville', 'Villeurbanne');

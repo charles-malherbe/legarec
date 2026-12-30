@@ -2,6 +2,7 @@ import {
   companyName,
   creditorChanges,
   creditorChoices,
+  creditorEdits,
   creditorFile,
   formatDate,
   fullName,
@@ -19,6 +20,7 @@ import { MandateFields } from '../../features/creditors/MandateFields';
 import { MandateTerms, MandateVersions } from '../../features/creditors/MandateTerms';
 import { ApiError } from '../../lib/client';
 import { useApi, useChange } from '../../lib/data';
+import { useUnsaved } from '../../lib/unsaved';
 import { Sheet, failureText, useConfirm, useToast } from '../../ui/feedback';
 import { FormPage } from '../../ui/FormPage';
 import { Toggle } from '../../ui/forms';
@@ -69,6 +71,8 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
   if (file.version !== base.version && (same(base) || !dirty)) load(file);
   // Changed by someone else meanwhile: what is typed stays, and is not recorded over it unknowingly.
   const stale = file.version !== base.version && dirty && !same(base);
+  const edits = creditorEdits({ siren: base.siren, identity: base.identity, contacts: contactsOf(base) }, { siren, identity, contacts });
+  useUnsaved(dirty);
   const moved = (error: unknown) => {
     if (!(error instanceof ApiError) || error.status !== 409) return false;
     toast({ message: 'Cette fiche a changé entre-temps : vérifiez-la avant de recommencer. Rien n’a été enregistré.', tone: 'danger' });
@@ -139,6 +143,7 @@ function Change({ file, managers }: { file: CreditorFile; managers: { id: string
       foot={
         dirty ? (
           <>
+            {edits.length > 0 && <Txt kind="small">{`Non enregistré : ${edits.join(', ')}`}</Txt>}
             <Button label="Enregistrer" busy={saving} disabled={stale} onPress={() => void save()} />
             <Button
               look="secondary"

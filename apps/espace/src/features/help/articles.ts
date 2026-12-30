@@ -900,6 +900,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: '« Modifier le débiteur » (Directeur et Responsable du recouvrement) ouvre une fenêtre au-dessus du dossier, en deux parties. « Dans tous ses dossiers » : le nom et le type, chez tous les créanciers. « Dans ce dossier seulement » : le SIRET, l’adresse (proposée pendant la saisie), l’interlocuteur et sa fonction ; « Chercher dans le répertoire Sirene » peut reprendre le SIRET et l’adresse du siège. Une confirmation récapitule ce qui change. Fermer la fenêtre avec une saisie en cours demande d’abord si vous voulez la perdre.',
+          },
+          {
+            kind: 'p',
             text: '« Demander au créancier » ouvre une fenêtre au-dessus du dossier (Échap ou « Annuler » la ferme) : choisissez la demande (pièce manquante, accord sur un échéancier ou autre demande) et écrivez le message. Elle dépose la demande dans l’onglet « Demandes » de l’espace créancier, après confirmation : chaque compte actif de cet espace en est averti par un e-mail qui ne dit rien du dossier, et l’envoi est noté dans l’historique. Sans compte actif dans son espace, la demande part par e-mail au contact principal du créancier (le destinataire l’indique, la confirmation le récapitule) : l’e-mail contient la demande, la référence du dossier et celle du créancier, sans lien ni autre donnée du débiteur, et le créancier répond par e-mail à l’adresse du recouvrement ou par téléphone ; n’écrivez dans le message que le nécessaire. Sans compte actif ni contact principal avec une adresse e-mail, la demande ne part pas : ajoutez le contact depuis la fiche du créancier, invitez un compte depuis Rapports › Équipe, ou appelez-le. La carte « Demandes au créancier » de la fiche montre les demandes en attente, puis les réponses ; les pièces jointes du créancier arrivent dans Documents (« Pièce déposée par le créancier »). Chaque réponse est notée dans l’historique et signalée au gestionnaire du dossier, ou au Responsable du recouvrement pour un dossier sans gestionnaire. « Annuler la demande » la retire de l’espace créancier tant qu’elle attend sa réponse, après une confirmation qui récapitule la demande (« Garder la demande » pour renoncer) ; le créancier n’est pas prévenu, et l’e-mail déjà parti au contact principal n’est pas rappelé. Après un courrier revenu, la demande « Adresse à vérifier » part d’elle-même dans l’espace du créancier (voir [Envoyer une relance](/aide/envoyer-une-relance)).',
           },
           {
@@ -1013,7 +1017,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '29/12/2026',
+    updated: '30/12/2026',
   },
   // Créanciers
   {
@@ -1053,6 +1057,16 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Un SIREN mal saisi se corrige dans la fiche du créancier : « Modifier » (en haut de la fiche), champ « SIREN » de « 1. Identité », puis « Enregistrer ». Réservé au Directeur et au Responsable du recouvrement. Le nouveau numéro doit être valide et ne pas appartenir à un autre créancier (« Un créancier porte déjà ce SIREN. »). Il figure ensuite sur les courriers et les factures ; « Annuler » dans le message de confirmation remet l’ancien.',
+          },
+        ],
+      },
+      {
+        id: 'modifier',
+        title: 'Modifier la fiche',
+        blocks: [
+          {
+            kind: 'p',
+            text: '« Modifier » (en haut de la fiche du créancier) ouvre le même formulaire que la création, dans le même ordre. Dès qu’un champ change, un bandeau en bas de l’écran nomme ce qui n’est pas enregistré : « Enregistrer » l’enregistre, « Annuler » remet la fiche comme elle était. Quitter la page avant d’enregistrer demande une confirmation.',
           },
         ],
       },
@@ -1133,7 +1147,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['releve-de-reversement', 'importer-des-creances', 'espace-creancier'],
-    updated: '21/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'releve-de-reversement',
