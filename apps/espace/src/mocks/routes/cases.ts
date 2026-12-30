@@ -559,6 +559,22 @@ export const importedLetterMatched = (caseId: string, session: Session, letter: 
     importId: letter.importId,
   });
 };
+/** An e-mail read at Resend joins the history and the exchanges of its case (`app.add_email_import`). */
+export const importedEmail = (caseId: string, session: Session, subject: string) => {
+  log(caseId, session, 'E-mail envoyé par Resend', `${subject} · importé de Resend`);
+  extra[caseId]!.exchanges.unshift({
+    id: 'imported-email-demo',
+    channel: 'EMAIL_OUT',
+    provider: 'RESEND',
+    title: subject,
+    text: 'envoi simulé',
+    when: '10 décembre',
+    delivery: 'DELIVERED',
+    acknowledgmentId: null,
+    verified: true,
+    imported: true,
+  });
+};
 /** « Dissocier »: the line leaves the case, with its files, and the history says it (`app.unmatch_letter_import`). */
 export const importedLetterUnmatched = (caseId: string, session: Session, letter: ImportedLetter) => {
   const entry = extra[caseId];

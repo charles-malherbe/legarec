@@ -369,6 +369,11 @@ describe('rights of the roles inside', () => {
       'letter_import_runs INSERT (since)',
       'letter_import_runs SELECT (added_count, asked_at, asked_by, earlier_count, failure, finished_at, id, matched_count, read_count, since, status)',
       'letter_import_runs UPDATE (added_count, earlier_count, failure, finished_at, matched_count, read_count, status)',
+      // The e-mails of the account of Resend (30/12/2026): read with their case, written by app.add_email_import only.
+      'email_imports SELECT (case_id, id, imported_by, sent_at, simulated, state, subject)',
+      'email_import_runs INSERT (since)',
+      'email_import_runs SELECT (added_count, asked_at, asked_by, failure, finished_at, id, known_count, read_count, several_count, since, status)',
+      'email_import_runs UPDATE (added_count, failure, finished_at, known_count, read_count, several_count, status)',
       'claim_deposits SELECT (address, by_staff, created_at, creditor_id, debtor_name, decided_at, decided_by, deposited_by, email, files, id, invoice_count, invoices, on_behalf_of_id, opened_case, other_emails, other_phones, phone, reason, siret, status, total_cents)',
       // The Director's own imports (30/11/2026): read, kept until confirmed, then emptied.
       'claim_imports INSERT (by_staff, claims, creditor_id, errors, headers, id, lines, pending_rows, status, total_cents, uploaded_by, valid)',
@@ -682,6 +687,8 @@ describe('rights of the roles inside', () => {
       'letter_imports SELECT (expires_on, status)',
       'letter_import_runs DELETE (*)',
       'letter_import_runs SELECT (asked_at)',
+      'email_import_runs DELETE (*)',
+      'email_import_runs SELECT (asked_at)',
       // Drafts of credit notes left aside, after 30 days.
       'credit_note_drafts DELETE (*)',
       'credit_note_drafts SELECT (id, updated_at)',
@@ -913,6 +920,9 @@ describe('rights of the roles inside', () => {
       'sendings INSERT (case_id, channel, confirmed_at, contact_id, created_at, creditor_id, delivered_at, provider_ref, sent_at, simulated, status, template, tracking_number)',
       'letter_imports SELECT (case_id, delivered_at, id, postage, provider_ref, recipient_city, recipient_company, recipient_line, recipient_name, recipient_postal_code, sending_id, sent_at, simulated, status, tracking_number)',
       'letter_imports UPDATE (automatic, case_id, creditor_id, matched_at, matched_by, sending_id, status)',
+      'email_imports INSERT (case_id, creditor_id, imported_by, provider_ref, sent_at, simulated, state, subject)',
+      'email_imports SELECT (id, provider_ref, state)',
+      'email_imports UPDATE (state)',
       'service_accounts INSERT (created_by, id, name, scopes, token_hash)',
       'service_accounts SELECT (id, last_used_at, name, revoked_at, scopes, token_hash)',
       'service_accounts UPDATE (last_used_at, renewed_at, revoked_at, revoked_by, token_hash)',
@@ -1123,6 +1133,8 @@ describe('rights of the roles inside', () => {
       'sendings SELECT (acknowledgment_id, case_id, document_id, filing_proof_id, id, template)',
       'letter_imports DELETE (*)',
       'letter_imports SELECT (case_id)',
+      'email_imports DELETE (*)',
+      'email_imports SELECT (case_id)',
       'portal_message_attachments DELETE (*)',
       'portal_message_attachments SELECT (case_id)',
       'portal_messages DELETE (*)',
@@ -1264,6 +1276,9 @@ describe('rights on the functions', () => {
     ['unmatch_letter_import', ['staff']],
     ['forget_imported_letter', ['forgetter']],
     ['forget_letter_imports', []],
+    // The e-mails of the account of Resend (30/12/2026).
+    ['add_email_import', ['staff']],
+    ['forget_email_imports', []],
     // « Commentaires » (17/12/2026): the trigger of the anonymization, nobody.
     ['forget_case_comments', []],
     // « Dossier remis au créancier » (question 485): the same.
@@ -1678,6 +1693,8 @@ describe('rights on the functions', () => {
       'note_creditor_report',
       // Letters sent through MySendingBox outside the application (13/12/2026).
       'match_letter_import unmatch_letter_import forget_imported_letter forget_letter_imports name_words street_key',
+      // The e-mails of the account of Resend (30/12/2026).
+      'add_email_import forget_email_imports',
       // The e-mail addresses once checked by Hunter.io, removed on 19/12/2026.
       'hunter_key hunter_ready unchecked_emails invalidate_checked_contact tell_email_check',
       // « État des services » of the help page (13/12/2026).

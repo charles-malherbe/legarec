@@ -1312,6 +1312,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/emails/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmailImportsController_list"];
+        put?: never;
+        post: operations["EmailImportsController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/documents/compose": {
         parameters: {
             query?: never;
@@ -8757,6 +8773,55 @@ export interface operations {
         };
     };
     LetterImportsController_unmatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailImportsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        run: {
+                            /** @enum {string} */
+                            state: "ASKED" | "RUNNING" | "DONE" | "FAILED" | "STALLED";
+                            since: string;
+                            askedAt: string;
+                            finishedAt: string | null;
+                            read: number;
+                            added: number;
+                            known: number;
+                            several: number;
+                            failure: string | null;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    EmailImportsController_ask: {
         parameters: {
             query?: never;
             header?: never;

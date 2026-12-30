@@ -150,6 +150,34 @@ export async function reminderExchanges(tx: Transaction, scope: ExchangeScope | 
   });
 }
 
+/** The e-mails of the account of Resend added by « Importer depuis Resend » (30/12/2026), as lines of the exchanges. */
+export async function importedEmailExchanges(tx: Transaction, scope: ExchangeScope | string, take: number): Promise<ExchangeLine[]> {
+  const { caseId, since } = typeof scope === 'string' ? { caseId: scope, since: undefined } : scope;
+  const lines = await tx.emailImport.findMany({
+    where: { caseId, ...(since ? { sentAt: { gte: since } } : {}) },
+    orderBy: { sentAt: 'desc' },
+    take,
+    select: { id: true, caseId: true, sentAt: true, subject: true, state: true, simulated: true, importedBy: true },
+  });
+  return lines.map((line) => ({
+    id: `imported-email-${line.id}`,
+    channel: 'EMAIL_OUT' as const,
+    provider: 'RESEND' as const,
+    title: line.subject ?? 'E-mail envoyé par Resend',
+    text: line.simulated ? 'envoi simulé' : '',
+    when: longDay(line.sentAt),
+    delivery: line.state as 'SENT' | 'DELIVERED' | 'UNDELIVERED' | 'COMPLAINED',
+    acknowledgmentId: null,
+    verified: true,
+    imported: true,
+    at: line.sentAt,
+    caseId: line.caseId,
+    authorId: null,
+    tracking: null,
+    sought: line.subject ? [line.subject] : [],
+  }));
+}
+
 /** How the history says that the notice of a new message left by SMS (`portal-notice-sms`). */
 const SMS_NOTICE = 'SMS · avis de nouveau message';
 

@@ -46,7 +46,7 @@ import { callExchanges } from '../calls/recap';
 import { conversationExchanges } from './conversation-exchanges';
 import { noteDraftDecided } from './case-notes';
 import { creditorAccountsOf, creditorContactOf, creditorRequestsOf } from './creditor-requests';
-import { invalidEmailsOf, letterExchanges, noticeExchanges, proofsOf, reminderExchanges, shownExchange } from './deliveries';
+import { importedEmailExchanges, invalidEmailsOf, letterExchanges, noticeExchanges, proofsOf, reminderExchanges, shownExchange } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
 import { withoutCodes } from '../debtor-access/code-out';
 import { currentOf, dayText, hasContract, signedOn, termsOf } from '../creditors/mandates';
@@ -514,6 +514,7 @@ export class CasesService {
         ...(await callExchanges(tx, id, SHOWN, directs(actor.role) || handlesAsManager(actor))),
         // The e-mail reminders, with what Resend said of each (question 226).
         ...(await reminderExchanges(tx, id, SHOWN)),
+        ...(await importedEmailExchanges(tx, id, SHOWN)),
         // The letters, with what MySendingBox and La Poste said of each (06/12/2026).
         ...(await letterExchanges(tx, id, SHOWN)),
         // The e-mails of the team and of the other side, and the SMS, sent or received (10/12/2026).

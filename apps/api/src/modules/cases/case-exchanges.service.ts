@@ -14,7 +14,7 @@ import { Database } from '../../platform/database/database';
 import { containing, nothing, sql } from '../../platform/database/sql';
 import { dayOf } from '../../platform/format';
 import { conversationExchanges } from './conversation-exchanges';
-import { letterExchanges, reminderExchanges, shownExchange, type ExchangeLine } from './deliveries';
+import { importedEmailExchanges, letterExchanges, reminderExchanges, shownExchange, type ExchangeLine } from './deliveries';
 
 type Query = z.infer<typeof caseExchangesQuery>;
 type Filters = Omit<Query, 'page' | 'size'> & Partial<Pick<Query, 'page' | 'size'>>;
@@ -105,6 +105,7 @@ export class CaseExchangesService {
     const sources: ExchangeLine[][] = [
       sent && letters.length ? await letterExchanges(tx, scope, EXCHANGES_READ, [...letters]) : [],
       sent && (channel === 'all' || channel === 'EMAIL') ? await reminderExchanges(tx, scope, EXCHANGES_READ) : [],
+      sent && (channel === 'all' || channel === 'EMAIL') ? await importedEmailExchanges(tx, scope, EXCHANGES_READ) : [],
       conversations.length
         ? await conversationExchanges(tx, scope, EXCHANGES_READ, { channels: [...conversations], ...(direction === 'all' ? {} : { direction }) })
         : [],

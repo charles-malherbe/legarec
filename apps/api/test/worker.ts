@@ -49,6 +49,8 @@ import { letterEventJobs, type LetterTracking } from '../src/modules/reminders/l
 import type { CompanyRegister } from '../src/letters/companies';
 import { letterJobs, letterPreparer } from '../src/modules/reminders/letters.jobs';
 import { importedLetterJobs, letterImportJobs } from '../src/modules/reminders/letter-imports.jobs';
+import { ResendList, SimulatedSentList, type ListClient } from '../src/emails/resend-list';
+import { emailImportJobs } from '../src/modules/reminders/email-imports.jobs';
 import { sendingJobs } from '../src/modules/reminders/sendings.jobs';
 import { LaPosteClient, type TrackingClient } from '../src/letters/laposte';
 import { MySendingBoxClient, ProofDownloader, SimulatedLetterList, type FormClient, type ProofClient } from '../src/letters/mysendingbox';
@@ -117,6 +119,7 @@ export function startMailWorker(
     bodacc,
     telephony,
     bank,
+    sentEmails,
   }: {
     ai?: AiSetup;
     http?: HttpClient;
@@ -144,6 +147,8 @@ export function startMailWorker(
     telephony?: Telephony;
     /** Stands for GoCardless, the reading of the bank « Production »: without it, the simulated provider answers. */
     bank?: BankFeed;
+    /** Stands for the list of the e-mails sent by Resend, in production: without it, those made up are read. */
+    sentEmails?: ListClient;
   } = {},
 ) {
   const prefix = `test-${randomBytes(5).toString('hex')}`;
@@ -421,6 +426,13 @@ export function startMailWorker(
     ),
     checks: {
       // The register of companies (19/12/2026): made up.
+      ...emailImportJobs({
+        vault,
+        resend: new ResendList(sentEmails ?? (() => Promise.reject(new Error('a test never reaches a provider')))),
+        simulated: new SimulatedSentList(now),
+        production: Boolean(sentEmails),
+        logger,
+      }),
       ...companyRecordJobs({ directory: new SimulatedCompanies(), logger }),
       ...companyContactJobs({ directory: new SimulatedContacts(), vault, logger, pauseMs: 0 }),
       // The BODACC of each company debtor (17/12/2026): made up, unless a test stands for the DILA.

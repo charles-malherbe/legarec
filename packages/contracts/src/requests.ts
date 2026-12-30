@@ -56,6 +56,7 @@ import {
 import { insolvencyLiftBody } from './insolvency';
 import { insolvencyRestoreBody } from './bodacc';
 import { letterImportAsk, letterImportDecision } from './letterImports';
+import { emailImportAsk } from './emailImports';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance, planSignature, planSignatureCode } from './debtor';
 import { PLACEHOLDER } from './format';
 import { ADDABLE_TEMPLATE_KINDS } from './templates';
@@ -536,6 +537,7 @@ export const REQUEST_BODIES = {
     // « Importer depuis MySendingBox » of Suivi des courriers (13/12/2026): from which day; then each letter matched or ignored.
     'POST /letters/imports': letterImportAsk,
     'PUT /letters/imports/:id': letterImportDecision,
+    'POST /emails/imports': emailImportAsk,
     'PUT /interest-rates': interestRateBody,
     'POST /interest-rates/removal': interestRateRemoval,
     'POST /documents/compose': composeBody,

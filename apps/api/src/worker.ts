@@ -45,6 +45,8 @@ import { resendEventJobs } from './modules/reminders/resend-events.jobs';
 import { letterEventJobs, sweepLetters, type LetterTracking } from './modules/reminders/letter-events.jobs';
 import { letterJobs, letterPreparer } from './modules/reminders/letters.jobs';
 import { importedLetterJobs, letterImportJobs } from './modules/reminders/letter-imports.jobs';
+import { ResendList, SimulatedSentList } from './emails/resend-list';
+import { emailImportJobs } from './modules/reminders/email-imports.jobs';
 import { sendingJobs, sweepSendings } from './modules/reminders/sendings.jobs';
 import { CompanyRegisterClient, SimulatedCompanies } from './companies/register';
 import { companyRegister } from './letters/companies';
@@ -400,7 +402,19 @@ const handlers: JobHandlers = {
     ...accountingJobs(accounting),
   },
   // The readings of the BODACC, one after the other: a slow answer holds back nothing else.
-  checks: { ...bodaccDebtorJobs(bodaccDebtors), ...companyRecordJobs(companyRecords), ...companyContactJobs(companyContacts) },
+  checks: {
+    ...bodaccDebtorJobs(bodaccDebtors),
+    ...companyRecordJobs(companyRecords),
+    ...companyContactJobs(companyContacts),
+    // « Importer depuis Resend » (30/12/2026): the e-mails the account sent, read in the name of who asked. Once each.
+    ...emailImportJobs({
+      vault,
+      resend: new ResendList((url, init) => fetch(url, { ...init, redirect: 'error' })),
+      simulated: new SimulatedSentList(),
+      production: config.NODE_ENV === 'production',
+      logger,
+    }),
+  },
   ai: {
     ...aiJobs(ai, vault),
     ...emailAiJobs(ai, vault),
