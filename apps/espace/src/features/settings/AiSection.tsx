@@ -9,12 +9,13 @@ import {
   type SettingsHub,
   type SettingsSection,
 } from '@legarec/contracts';
-import { LigneChiffres, Bouton, Carte, Icone, Indicateur, Reglage, type IconName, type IndicateurProps, explained } from '@legarec/ui';
+import { Carte, Icone, Reglage, type IconName, type IndicateurProps, explained } from '@legarec/ui';
 import { useId } from 'react';
 import layout from '@legarec/ui/layout.module.css';
 import { useApi } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { AiBudgetCard, budgetEuros, budgetUse } from './AiBudgetCard';
+import { FiguresOfSection } from './sectionFigures';
 import css from './AiSection.module.css';
 
 type Block = SettingsSection['blocks'][number];
@@ -85,12 +86,12 @@ const TONES: Record<string, IndicateurProps['tone']> = { success: 'success', war
 /**
  * « État de l’assistant »: whether the server runs it (as the tile of Paramètres techniques says it), whether its provider
  * is set, how many features are on and what the month has cost. Only the Director and the Developer read the first two and
- * the cost, which the API keeps to them; the others see the features and the budget.
+ * the cost, which the API keeps to them; the others see the features and the budget. Behind « Statistiques » since
+ * 30/12/2026, as the figures of every page.
  */
 function AiOverview({ on, total, budget }: { on: number; total: number; budget: number | null }) {
   const user = useCurrentUser();
   const technical = canAccessTechnicalSettings(user);
-  const titleId = useId();
   const hub = useApi(settingsHub, '/settings/techniques', { enabled: technical });
   const assistant = useApi(settingsSection, '/settings/techniques/assistant', { enabled: technical });
   // The same page of the journal as the cards below: one request for all.
@@ -99,26 +100,7 @@ function AiOverview({ on, total, budget }: { on: number; total: number; budget: 
   const figures: Figure[] = technical
     ? [serviceFigure(hub), providerFigure(assistant), features, budgetFigure(budget, journal)]
     : [features, { label: 'Budget mensuel', value: budget === null ? '—' : budgetEuros(budget), sub: 'Alerte à 80 %' }];
-  return (
-    <section aria-labelledby={titleId} className={`${layout.card} ${css.overview}`}>
-      <div className={css.overviewHead}>
-        <h2 id={titleId} className={css.overviewTitle}>
-          <Icone icon="sparkle" size={16} />
-          État de l’assistant
-        </h2>
-        {technical && <Bouton variant="link" size="sm" label="Régler le fournisseur" iconRight="arrow-right" href="/parametres/techniques/assistant" />}
-      </div>
-      <LigneChiffres label="Chiffres de l’assistant">
-        <div className={css.figures}>
-          {figures.map((figure) => (
-            <div key={figure.label}>
-              <Indicateur variant="cell" {...figure} />
-            </div>
-          ))}
-        </div>
-      </LigneChiffres>
-    </section>
-  );
+  return <FiguresOfSection label="État de l’assistant" stats={figures} />;
 }
 
 type Query<T> = { data?: T | undefined; error: unknown };

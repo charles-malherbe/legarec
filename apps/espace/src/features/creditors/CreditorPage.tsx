@@ -17,11 +17,10 @@ import {
 } from '@legarec/contracts';
 import {
   AffichageCompact,
-  LigneChiffres,
+  ChiffresCles,
   Badge,
   Bouton,
   Carte,
-  Chiffre,
   EtatListe,
   Identifiant,
   LienTelephone,
@@ -198,26 +197,16 @@ export function CreditorPage() {
           </dl>
         </div>
         {statistics.shown && (
-          <LigneChiffres label="Chiffres du créancier" cards>
-            <dl className={layout.figures}>
-              {(
-                [
-                  ['Débiteurs', data.debtors],
-                  ['Factures impayées', data.invoices],
-                  ['Encours confié', formatCents(data.outstanding, { decimals: 'never' })],
-                  [`Recouvré en ${year}`, formatCents(data.recovered, { decimals: 'never' })],
-                  ['Taux de recouvrement', `${data.rate} %`],
-                ] as const
-              ).map(([label, value]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>
-                    <Chiffre value={String(value)} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </LigneChiffres>
+          <ChiffresCles
+            label="Chiffres du créancier"
+            stats={[
+              { label: 'Débiteurs', value: String(data.debtors) },
+              { label: 'Factures impayées', value: String(data.invoices) },
+              { label: 'Encours confié', value: formatCents(data.outstanding, { decimals: 'never' }) },
+              { label: `Recouvré en ${year}`, value: formatCents(data.recovered, { decimals: 'never' }) },
+              { label: 'Taux de recouvrement', value: `${data.rate} %` },
+            ]}
+          />
         )}
         <Onglets
           variant="underline"

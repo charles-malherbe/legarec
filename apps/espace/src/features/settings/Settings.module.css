@@ -136,12 +136,6 @@
   color: var(--text-2);
 }
 
-/* Figures above the mailboxes, as those of Équipe. */
-.figure {
-  min-width: 0;
-  background: var(--surface);
-}
-
 /* « Gérer » a mailbox (11/12/2026), as « Gérer » an account in Équipe: titled blocks side by side when the card is wide,
    stacked when it is narrow (rem: follows the text size). */
 .manageHead {

@@ -16,7 +16,6 @@ import {
   type Role,
 } from '@legarec/contracts';
 import {
-  LigneChiffres,
   Alerte,
   Badge,
   Bouton,
@@ -25,7 +24,6 @@ import {
   ChampChoix,
   EtatListe,
   FiltreActif,
-  Indicateur,
   type IndicateurProps,
   Onglets,
   Tableau,
@@ -35,8 +33,6 @@ import {
   type ChiffresClesProps,
   type PageAction,
   type ToolbarProps,
-  BoutonLibre,
-  useStatistiques,
   useRechercheDePage,
 } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
@@ -47,6 +43,7 @@ import { useCurrentUser } from '../../app/session';
 import { matches } from '../../shared/listState';
 import { MemberDetail } from './MemberDetail';
 import layout from '@legarec/ui/layout.module.css';
+import { FiguresOfSection } from '../settings/sectionFigures';
 import css from './Team.module.css';
 import { EmailLink } from '../../app/EmailLink';
 
@@ -71,7 +68,6 @@ export interface MembersParts {
  * the action, the kinds, the search and the figures go to the frame of the page; alone (Paramètres), they stay in the card.
  */
 export function MembersCard({ children }: { children?: (parts: MembersParts) => ReactNode } = {}) {
-  const statistics = useStatistiques();
   const user = useCurrentUser();
   const change = useChange();
   const confirm = useConfirm();
@@ -280,26 +276,10 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
         </Alerte>
       )}
       {!children && (
-        <div className={layout.end}>
-          <Bouton {...statistics.action} variant="secondary" size="sm" />
-        </div>
-      )}
-      {!children && statistics.shown && (
-        <LigneChiffres label="Synthèse des comptes" cards>
-          <div>
-            {figures.map(({ opens, ...figure }) =>
-              opens ? (
-                <BoutonLibre key={figure.label} className={css.figure} aria-pressed={kind === opens} onClick={() => show(opens)}>
-                  <Indicateur variant="cell" {...figure} />
-                </BoutonLibre>
-              ) : (
-                <div key={figure.label} className={css.figure}>
-                  <Indicateur variant="cell" {...figure} />
-                </div>
-              ),
-            )}
-          </div>
-        </LigneChiffres>
+        <FiguresOfSection
+          label="Synthèse des comptes"
+          stats={figures.map(({ opens, ...figure }) => (opens ? { ...figure, pressed: kind === opens, onPress: () => show(opens) } : figure))}
+        />
       )}
       <Carte
         title="Collaborateurs"

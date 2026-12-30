@@ -668,6 +668,7 @@ describe('Paramètres › Assistant IA', () => {
 
   it('tells the Director whether the assistant runs, its provider, the features on and the month against the budget', async () => {
     openAs('ad', '/parametres/ia');
+    await showStatistics();
     const box = within(await state());
     expect(await box.findByText('Coupé')).toBeVisible();
     expect(box.getByText('Aucune donnée n’est envoyée')).toBeVisible();
@@ -677,7 +678,6 @@ describe('Paramètres › Assistant IA', () => {
     expect(await box.findByText(figureText('16 %'))).toBeVisible();
     // A key figure, without its cents (05/12/2026); the card of the budget keeps them.
     expect(box.getByText('6 € consommés sur 40 €')).toBeVisible();
-    expect(box.getByRole('link', { name: 'Régler le fournisseur' })).toHaveAttribute('href', '/parametres/techniques/assistant');
     expect(screen.getByRole('link', { name: 'Choisis dans Paramètres techniques › Assistant IA' })).toHaveAttribute('href', '/parametres/techniques/assistant');
     expect(await axeViolations(document.body)).toEqual([]);
   });
@@ -685,6 +685,7 @@ describe('Paramètres › Assistant IA', () => {
     const body = { enabled: true, provider: 'Anthropic', fast: 'modele-rapide', advanced: 'modele-avance', 'price-input': '0,40', 'price-output': '1,60' };
     expect((await call('ad', '/settings/techniques/assistant?version=0', body, 'PUT')).status).toBe(204);
     openAs('ad', '/parametres/ia');
+    await showStatistics();
     const box = within(await state());
     expect(await box.findByText('En service')).toBeVisible();
     expect(box.getByText('Pour les fonctions activées')).toBeVisible();
@@ -709,6 +710,7 @@ describe('Paramètres › Assistant IA', () => {
     await userEvent.click(files.getByRole('switch', { name: 'Synthèse refaite automatiquement' }));
     expect(files.getByText('2 activées sur 4')).toBeVisible();
     expect(screen.getByText('6 activées sur 14')).toBeVisible();
+    await showStatistics();
     expect(within(await state()).getByText('6 sur 14')).toBeVisible();
     expect(screen.getByText(/Modifications non enregistrées dans/)).toBeVisible();
   });
@@ -722,6 +724,7 @@ describe('Paramètres › Assistant IA', () => {
   });
   it('shows the features and the budget to an officer, without what only the Director and the Developer read', async () => {
     openAs('hb', '/parametres/ia');
+    await showStatistics();
     const box = within(await state());
     expect(box.getByText('5 sur 14')).toBeVisible();
     expect(box.getByText(figureText('40 €'))).toBeVisible();
@@ -779,7 +782,9 @@ describe('journal of the assistant', () => {
     await userEvent.clear(budget);
     await userEvent.type(budget, '7');
     expect(await screen.findByText('6.40 € consommés ce mois sur 7 € (91 %) : seuil d’alerte atteint.')).toBeVisible();
-    // The state of the assistant says it too.
+    // The figures of the assistant say it too, on request as on every page (30/12/2026).
+    expect(screen.queryByRole('region', { name: 'État de l’assistant' })).toBeNull();
+    await showStatistics();
     expect(within(await screen.findByRole('region', { name: 'État de l’assistant' })).getByText(figureText('91 %'))).toBeVisible();
     await userEvent.clear(budget);
     await userEvent.type(budget, '5,');
