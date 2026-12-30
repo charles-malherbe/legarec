@@ -26,6 +26,7 @@ Réutilisé tel quel : `canReadCase`, `canActOnCase`, `hasDelegation`, `allocate
 | N | `@aws-sdk/client-s3` 3.1177.0 (installé au lot X ; `s3-request-presigner` non installé : aucune URL présignée encore, question 205), `file-type` 22.3.0, `qrcode` 1.5.4 et `playwright` 1.65.1 (déjà présents) |
 | P | `csv-parse` 7.0.3, `read-excel-file` 9.3.20, `write-excel-file` 4.1.1, `fflate` 0.8.3 |
 | R | `nodemailer` 10.6.1, `imapflow` 2.12.2, `mailparser` 3.15.0 |
+| Factur-X | `pdf-lib` 1.17.1 (30/12/2026) |
 
 Aucun script d'installation de dépendance ne s'exécute (`allowBuilds` dans `pnpm-workspace.yaml`). De Prisma, seul le client sert : son moteur natif, téléchargé à la première utilisation hors du fichier de versions, n'est jamais appelé. `node dist/migrate.js` applique les migrations (une transaction et une empreinte par migration, verrou contre deux déploiements simultanés) ; un test compare le schéma Prisma à la base, sans moteur. `openapi-typescript` n'annonce pas encore TypeScript 6, mais fonctionne avec.
 
