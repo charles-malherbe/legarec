@@ -137,6 +137,14 @@ const AROUND_SENDER = { left: ENVELOPE.sender.left - 5, top: ENVELOPE.sender.top
 /** The first page of A4 down to its margin at the bottom (13 mm, where the identity of the firm is printed). */
 const FIRST_PAGE_BOTTOM = 297 - 13;
 
+/** The law stands at the foot of the page, whatever the letter leaves free above it (30/12/2026). */
+const lawAtTheFoot = (boxes: Box[]) => {
+  const bottom = Math.max(...boxes.filter((box) => box.what.includes('class="frame"')).map((box) => box.y2));
+  expect(bottom).toBeGreaterThan(FIRST_PAGE_BOTTOM - 2);
+  expect(bottom).toBeLessThanOrEqual(FIRST_PAGE_BOTTOM);
+  expect(Math.max(...boxes.map((box) => box.y2))).toBeCloseTo(bottom, 1);
+};
+
 describe('a letter in the window envelope', () => {
   let browser: Browser;
   const renderer = new PdfRenderer();
@@ -184,7 +192,10 @@ describe('a letter in the window envelope', () => {
         const pdf = await renderer.render(html);
         expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
         const pages = pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/gu)?.length ?? 0;
-        if (invoices <= 10) expect(pages).toBe(1);
+        if (invoices <= 10) {
+          expect(pages).toBe(1);
+          lawAtTheFoot(boxes);
+        }
         const firstPage = boxes.filter((box) => box.y1 < FIRST_PAGE_BOTTOM);
         expect(firstPage.length).toBeGreaterThan(0);
       });
@@ -218,6 +229,7 @@ describe('a letter in the window envelope', () => {
       const boxes = await measure(browser, html);
       expect(boxes.filter((box) => !box.inWindow && meets(box, ENVELOPE.recipient))).toEqual([]);
       for (const box of boxes) expect(box.x2, JSON.stringify(box)).toBeLessThanOrEqual(210 - ENVELOPE.margin);
+      lawAtTheFoot(boxes);
       expect(await pagesOf(html)).toBe(1);
     });
 

@@ -147,18 +147,21 @@ function Payment({ data }: { data: LetterData }): ReactElement {
 
 /**
  * The paragraphs 2 and 3 of the article L. 111-8, word for word (article R. 124-4; the firm's models of 29/12/2026, which
- * replace the words kept by question 468), at the foot of a letter that asks for a payment.
+ * replace the words kept by question 468), at the foot of the page of a letter that asks for a payment, above the identity of
+ * the firm (30/12/2026).
  */
 function Law(): ReactElement {
   return (
-    <div className="frame law">
-      <p>
-        Rappel légal (article L. 111-8 du code des procédures civiles d’exécution, alinéas 2 et 3) : « Les frais de recouvrement entrepris sans titre exécutoire
-        restent à la charge du créancier, sauf s’ils concernent un acte dont l’accomplissement est prescrit par la loi au créancier. Toute stipulation contraire
-        est réputée non écrite, sauf disposition législative contraire. » « Cependant, le créancier qui justifie du caractère nécessaire des démarches
-        entreprises pour recouvrer sa créance peut demander au juge de l’exécution de laisser tout ou partie des frais ainsi exposés à la charge du débiteur de
-        mauvaise foi. »
-      </p>
+    <div className="mentions law">
+      <div className="frame">
+        <p>
+          Rappel légal (article L. 111-8 du code des procédures civiles d’exécution, alinéas 2 et 3) : « Les frais de recouvrement entrepris sans titre
+          exécutoire restent à la charge du créancier, sauf s’ils concernent un acte dont l’accomplissement est prescrit par la loi au créancier. Toute
+          stipulation contraire est réputée non écrite, sauf disposition législative contraire. » « Cependant, le créancier qui justifie du caractère nécessaire
+          des démarches entreprises pour recouvrer sa créance peut demander au juge de l’exécution de laisser tout ou partie des frais ainsi exposés à la charge
+          du débiteur de mauvaise foi. »
+        </p>
+      </div>
     </div>
   );
 }
@@ -211,7 +214,6 @@ function RecoveryMentions({ data, sign }: { data: LetterData; sign: ReactElement
       </table>
       <Payment data={data} />
       {sign}
-      <Law />
     </div>
   );
 }
@@ -373,7 +375,7 @@ const OPENING = 2;
 
 /**
  * The words of the firm, then what Legarec lays out, in the order of the models of 29/12/2026: the claim, the payment, the
- * signature, which closes the letter, and the law after it. A plan is signed by the firm beside how to accept it online.
+ * signature, which closes the letter; the law is apart, at the foot of the page (`Law`). A plan is signed by the firm beside how to accept it online.
  */
 function Body({ data }: { data: LetterData }): ReactElement {
   const { plan, settlement } = data;
@@ -391,7 +393,6 @@ function Body({ data }: { data: LetterData }): ReactElement {
             <Acceptance data={data} plan={plan} />
             {sign}
           </div>
-          <Law />
         </div>
       ) : settlement ? (
         sign
@@ -555,7 +556,11 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
     @top-right { content: none; }
     @bottom-right { content: none; }
   }
-  body { padding: 0 18mm; font-size: ${text.size}pt; line-height: 1.5; }
+  /*
+    The law stands at the foot of the page, above the identity of the firm (30/12/2026): the page is a column as high as the
+    first one, and what the letter leaves free goes above the law. A letter of several pages has it after the signature.
+  */
+  body { display: flex; flex-direction: column; min-height: 283mm; padding: 0 18mm; font-size: ${text.size}pt; line-height: 1.5; }
   p { margin: 0 0 2mm; text-align: justify; hyphens: auto; }
   /* The first page: its blocks at the places of the envelope, from the corner of the page. */
   .first { position: relative; height: 88mm; margin: 0 -18mm; }
@@ -579,10 +584,11 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   .subject { margin: 0; font-weight: 700; font-size: 12.5pt; line-height: 1.25; color: var(--navy); text-align: left; break-after: avoid; }
   .subject span { font-weight: 500; color: var(--slate); }
   .subject::after { content: ''; display: block; width: 9mm; height: 0.8mm; margin: 2.6mm 0 4mm; border-radius: 0.4mm; background: var(--gold); }
-  /* The signature closes the letter: only the law comes after it. */
+  /* The signature closes the letter: only the law comes after it, at the foot of the page. */
   .signature { margin: 1mm 0 ${text.dense ? '1.2mm' : '2mm'} 92mm; line-height: 1.3; break-inside: avoid; }
   .signature p { margin: 0; text-align: left; }
-  .mentions .signature { break-after: avoid; }
+  main { flex: none; }
+  .law { flex: none; margin-top: auto; break-before: avoid; }
   .signature .for { font-size: 8.6pt; color: var(--slate); }
   .signature .who { margin-top: ${text.dense ? '2.4mm' : '5mm'}; font-weight: 700; font-size: ${text.dense ? 10 : 11}pt; color: var(--navy); }
   /* The image of the signature of the Directeur signataire (question 308), when the firm put one: then the service under it. */
@@ -648,11 +654,14 @@ export function Letter({ data, assets }: { data: LetterData; assets: CharteAsset
         <style dangerouslySetInnerHTML={{ __html: letterCss(assets.logo, reference, identityLine(data.values), text) }} />
       </head>
       <body>
-        <FirstHead data={data} assets={assets} />
-        <p className="subject">
-          <span>Objet :</span> {data.subject}
-        </p>
-        <Body data={data} />
+        <main>
+          <FirstHead data={data} assets={assets} />
+          <p className="subject">
+            <span>Objet :</span> {data.subject}
+          </p>
+          <Body data={data} />
+        </main>
+        {!data.settlement && <Law />}
       </body>
     </html>
   );
