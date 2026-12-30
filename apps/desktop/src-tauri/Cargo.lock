@@ -2106,7 +2106,7 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "legarec-core"
-version = "1.0.15"
+version = "1.0.16"
 dependencies = [
  "serde",
  "serde_json",
@@ -2115,7 +2115,7 @@ dependencies = [
 
 [[package]]
 name = "legarec-desktop"
-version = "1.0.15"
+version = "1.0.16"
 dependencies = [
  "arboard",
  "keyring",
@@ -2143,7 +2143,7 @@ dependencies = [
 
 [[package]]
 name = "legarec-mail"
-version = "1.0.15"
+version = "1.0.16"
 dependencies = [
  "imap",
  "imap-proto",
