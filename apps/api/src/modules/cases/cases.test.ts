@@ -399,12 +399,20 @@ describe('who reads what', () => {
     expect((await detail('officerA', test.s.cases.ofA)).otherClaims).toEqual([]);
   });
 
-  it('notes once an hour that the Director read a case of someone else, and not their own', async () => {
+  it('notes once an hour in the journal, never in the history, that the Director read a case of someone else (30/12/2026)', async () => {
+    const viewed = (id: string) => rows("SELECT 1 FROM audit_log WHERE entity_id = $1 AND action = 'CASE_VIEWED'", [id]);
     const { id } = await open('manager');
     for (let i = 0; i < 3; i += 1) await detail('director', id);
-    expect((await detail('manager', id)).history.filter((entry) => entry.title === 'Dossier consulté')).toHaveLength(1);
+    expect(await viewed(id)).toHaveLength(1);
+    // A line of before stays in the table, and is shown no more.
+    await rows(
+      "INSERT INTO case_events (case_id, creditor_id, kind, title, actor_kind, actor_label) SELECT id, creditor_id, 'CASE_VIEWED', 'Dossier consulté', 'STAFF', 'Dora Test' FROM cases WHERE id = $1",
+      [id],
+    );
+    expect((await detail('manager', id)).history).toMatchObject([{ title: 'Dossier ouvert', topic: 'CASE' }]);
     const own = await open('director');
     await detail('director', own.id);
+    expect(await viewed(own.id)).toEqual([]);
     expect((await detail('director', own.id)).history.map((entry) => entry.title)).toEqual(['Dossier ouvert']);
     expect(await detail('director', id)).toMatchObject({ canAct: false });
   });

@@ -22433,6 +22433,18 @@
                           "id": {
                             "type": "string"
                           },
+                          "topic": {
+                            "type": "string",
+                            "enum": [
+                              "REMINDERS",
+                              "CALLS",
+                              "MESSAGES",
+                              "PAYMENTS",
+                              "DOCUMENTS",
+                              "NOTES",
+                              "CASE"
+                            ]
+                          },
                           "title": {
                             "type": "string"
                           },
@@ -22462,6 +22474,7 @@
                         },
                         "required": [
                           "id",
+                          "topic",
                           "title",
                           "detail",
                           "date",

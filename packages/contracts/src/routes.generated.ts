@@ -14932,6 +14932,8 @@ export interface operations {
                         };
                         history: {
                             id: string;
+                            /** @enum {string} */
+                            topic: "REMINDERS" | "CALLS" | "MESSAGES" | "PAYMENTS" | "DOCUMENTS" | "NOTES" | "CASE";
                             title: string;
                             detail: string;
                             date: string;

@@ -72,6 +72,8 @@ export const AUDIT_ACTIONS = {
   // Cases
   CASE_OPENED: 'Dossier ouvert',
   CASES_ASSIGNED: 'Dossiers attribués : {count}',
+  /** Written by `app.note_consultation`: the case of someone else, once an hour (30/12/2026). */
+  CASE_VIEWED: 'Dossier consulté sans y agir',
   REMINDERS_GROUPED: 'Relances groupées par e-mail mises en file : {count}',
   LETTERS_GROUPED: 'Courriers groupés mis en file (Rédaction) : {count}',
   SENDING_NOTED_SENT: 'Envoi incertain noté parti',
