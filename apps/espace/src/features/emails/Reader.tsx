@@ -7,6 +7,7 @@ import { soonAt } from '../../app/features';
 import { AiAnalysis } from './AiAnalysis';
 import css from './Emails.module.css';
 import { ForwardMessage } from './ForwardMessage';
+import { LinkToCase } from './LinkToCase';
 import { TONE, type ReplyKeeper, type Sender } from './mailbox';
 import { Address } from './parts';
 import { ReplyPanel } from './ReplyPanel';
@@ -61,6 +62,7 @@ export function Reader({ mail, sender, templates, drafting, onDraftAsked, onBack
           <Alerte tone="warning" compact text="Message envoyé sans code d’accès : « non vérifié ». Confirmez l’identité avant de répondre sur le dossier." />
         )}
         <LinkedCase mail={mail} />
+        <LinkToCase mail={mail} />
         <div className={css.body}>
           <TexteIdentifiants text={mail.body} />
         </div>
@@ -141,6 +143,7 @@ function LinkedCase({ mail }: { mail: EmailThread }) {
             </span>
           </Link>
           <span className={layout.hint}>Créancier : {companyName(mail.creditor)}</span>
+          <Link to={`/debiteurs/${mail.caseId}?onglet=echanges`}>Voir les échanges</Link>
         </span>
         <span className={css.caseDue}>
           <span className={layout.text}>

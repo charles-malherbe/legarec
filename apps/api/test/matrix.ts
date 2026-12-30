@@ -1174,6 +1174,13 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/emails/ai-subject': { body: () => ({ caseId: randomUUID(), text: 'Bonjour, voici votre proposition.' }), expect: withCases(404) },
   'GET /staff/emails/ai-subject/:askId': { path: () => `/staff/emails/ai-subject/${randomUUID()}`, expect: withCases(404) },
   'POST /staff/emails/:id/read': { path: conversation('/read'), expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }) },
+  // The cases an e-mail may concern: none for one that already has its case, for whoever reads it; linking it again is refused.
+  'GET /staff/emails/:id/cases': { path: conversation('/cases'), expect: withCases(404, { director: 200, manager: 200, managerAlone: 200 }) },
+  'POST /staff/emails/:id/link': {
+    path: conversation('/link'),
+    body: () => ({ caseId: randomUUID(), addContact: false }),
+    expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
+  },
   'PUT /staff/emails/:id/archive': {
     path: conversation('/archive'),
     body: () => ({ archived: true }),
@@ -2240,6 +2247,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'GET /staff/documents/compose': 200,
   'GET /staff/documents/trash': 200,
   'GET /staff/emails': 200,
+  'GET /staff/emails/:id/cases': 200,
   'GET /staff/emails/:id/forward-recipients': 200,
   'GET /staff/litigation': 200,
   'GET /staff/payment-plans': 200,
@@ -2295,6 +2303,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/documents/search': 200,
   'POST /staff/emails/:id/ai-draft': 409,
   'POST /staff/emails/:id/forward': 422,
+  'POST /staff/emails/:id/link': 409,
   'POST /staff/emails/:id/read': 204,
   'POST /staff/emails/:id/replies': 409,
   'POST /staff/emails/drafts': 200,

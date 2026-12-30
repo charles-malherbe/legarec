@@ -604,7 +604,7 @@ describe('rights of the roles inside', () => {
       'conversations SELECT (archived_at, case_id, category, counterpart, counterpart_name, creditor_id, id, kind, last_message_at, mailbox_id, read_at, subject, unread)',
       'conversations UPDATE (archived_at, last_message_at, unread)',
       'exchanges INSERT (attachment_name, case_id, channel, conversation_id, counterpart, creditor_id, direction, id, imap_uid, in_reply_to, mailbox_id, message_id, occurred_at, state, subject, text)',
-      'exchanges SELECT (author_id, billing_document_id, case_id, channel, conversation_id, counterpart, creditor_id, delivered_at, direction, id, in_reply_to, mailbox_id, message_id, occurred_at, state, subject, text, with_statement)',
+      'exchanges SELECT (attachment_name, author_id, billing_document_id, case_id, channel, conversation_id, counterpart, creditor_id, delivered_at, direction, id, in_reply_to, mailbox_id, message_id, occurred_at, state, subject, text, with_statement)',
       'exchanges UPDATE (delivered_at, error_code, message_id, state)',
       'phone_opt_outs INSERT (phone, stopped_at)',
       'phone_opt_outs SELECT (lifted_at, phone, stopped_at)',
@@ -1029,10 +1029,10 @@ describe('rights of the roles inside', () => {
       'plan_signatures UPDATE (seal)',
       'conversations INSERT (case_id, counterpart, counterpart_name, creditor_id, id, kind, mailbox_id, subject, unread)',
       'conversations SELECT (case_id, counterpart, creditor_id, id, kind, mailbox_id, subject)',
-      'conversations UPDATE (case_id, creditor_id, last_message_at, read_at, unread)',
+      'conversations UPDATE (case_id, creditor_id, last_message_at, read_at, subject, unread)',
       'exchanges INSERT (author_id, case_id, channel, conversation_id, counterpart, creditor_id, direction, id, in_reply_to, mailbox_id, on_behalf_of_id, state, subject, text)',
       'exchanges SELECT (author_id, cap_override_reason, case_id, channel, conversation_id, counterpart, direction, id, mailbox_id, message_id, occurred_at, state)',
-      'exchanges UPDATE (billing_document_id, cap_override_reason, case_id, creditor_id, text, with_statement)',
+      'exchanges UPDATE (attachment_name, billing_document_id, cap_override_reason, case_id, creditor_id, subject, text, with_statement)',
       // The contacts of a creditor, for an invoice or a credit note sent to them (lot S, V3).
       'creditor_contacts SELECT (creditor_id, email, id, is_main, name, title)',
       'phone_opt_outs SELECT (lifted_at, phone)',
@@ -1519,6 +1519,9 @@ describe('rights on the functions', () => {
     ['keep_letter_link', ['staff', 'worker']],
     // An SMS linked to a case by hand: read again by the worker without the code of its debtor (07/12/2026).
     ['mask_received_text', ['worker']],
+    // The same for an e-mail (30/12/2026).
+    ...['email_linkable', 'link_email'].map((name) => [name, ['staff']] as [string, string[]]),
+    ['mask_received_email', ['worker']],
     // The cap of contacts on the messages of the team (question 241): counted by the definer only, checked by the team.
     ['debtor_contacts', []],
     ['check_message_cap', ['staff']],
@@ -1633,7 +1636,7 @@ describe('rights on the functions', () => {
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end maintenance_state cents_separator legal_notice website receive_contact',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
-      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms keep_letter_link mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
+      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms keep_letter_link mask_received_text email_linkable link_email mask_received_email debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations copy_to_developers require_for_developer plain_name keep_account_history keep_catalogue_scenarios',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       // Questions 396, 430 and 431 (11/12/2026).

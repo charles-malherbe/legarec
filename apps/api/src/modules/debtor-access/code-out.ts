@@ -81,3 +81,30 @@ export async function maskLinkedSms(tx: Transaction, vault: Vault, conversationI
   }
   return changed;
 }
+
+/** The same for an e-mail (`app.link_email`, 30/12/2026): its subject and the name of its attachment too. */
+export async function maskLinkedEmail(tx: Transaction, vault: Vault, conversationId: string): Promise<number> {
+  const conversation = await tx.conversation.findFirst({
+    where: { id: conversationId, kind: 'EMAIL', caseId: { not: null } },
+    select: { caseId: true, counterpart: true, subject: true },
+  });
+  if (!conversation) return 0;
+  const received = await tx.exchange.findMany({
+    where: { conversationId, direction: 'IN' },
+    select: { id: true, subject: true, text: true, attachmentName: true },
+  });
+  if (!received.length) return 0;
+  const codes = await codesOfSender(tx, vault, { caseId: conversation.caseId, kind: 'EMAIL', value: conversation.counterpart.toLowerCase() });
+  const thread = withoutCodes(conversation.subject, codes);
+  let changed = 0;
+  for (const message of received) {
+    const subject = withoutCodes(message.subject, codes);
+    const text = withoutCodes(message.text, codes);
+    const name = message.attachmentName === null ? null : withoutCodes(message.attachmentName, codes);
+    if (subject === message.subject && text === message.text && name === message.attachmentName && thread === conversation.subject) continue;
+    const [row] = await tx.$queryRaw<{ done: boolean }[]>`
+      SELECT app.mask_received_email(${message.id}::uuid, ${subject}, ${text}, ${name}::text, ${thread}) AS done`;
+    if (row?.done) changed += 1;
+  }
+  return changed;
+}

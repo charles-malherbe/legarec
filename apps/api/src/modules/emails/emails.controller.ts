@@ -2,6 +2,7 @@ import {
   caseLabel,
   creditorRequestAsked,
   creditorRequestSuggestion,
+  emailCaseMatches,
   forwardRecipients,
   mailboxData,
   mailboxFound,
@@ -37,6 +38,7 @@ import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import { PortalMessages } from '../debtor-access/portal-messages';
+import { ContactsService } from '../cases/contacts.service';
 import { MessageCaps } from '../reminders/message-caps';
 import type { StaffActor } from '../account/account.service';
 import { SettingValues } from '../settings/values';
@@ -72,6 +74,18 @@ const threadFound = (word: string): Sql => sql`(${holds(word, sql`v.counterpart:
 /** The word, in what a case and the team wrote to each other in the space of the debtor. */
 const portalFound = (word: string): Sql => sql`(${ofCase(sql`c.id`, word)}
   OR EXISTS (SELECT 1 FROM portal_messages x WHERE x.case_id = c.id AND ${holds(word, sql`x.text`)}))`;
+/** The SIREN a text writes, alone or at the head of a SIRET: « 900 100 001 », « 90010000100014 ». */
+const sirensOf = (text: string): string[] => [
+  ...new Set(
+    [...text.matchAll(/(?<!\d)(\d{3})[ .\u00a0\u202f]?(\d{3})[ .\u00a0\u202f]?(\d{3})(?:[ .\u00a0\u202f]?\d{5})?(?!\d)/gu)].map((found) =>
+      found.slice(1, 4).join(''),
+    ),
+  ),
+];
+/** Is this number written whole in the text: « F-12 » is not in « F-123 ». A short number of digits alone (a year) says nothing. */
+const quotes = (text: string, number: string): boolean =>
+  (/^\d+$/u.test(number) ? number.length >= 5 : number.length >= 4) &&
+  new RegExp(`(?<![\\p{L}\\p{N}])${number.replace(/[.*+?^${}()|[\]\\/]/gu, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(text);
 /** Hourly quota of an MX Plan mailbox, kept under the 200 of OVH (`app.queue_staff_email`). */
 export const HOURLY_QUOTA = 180;
 const ZONE = 'Europe/Paris';
@@ -210,6 +224,7 @@ export class EmailsController {
     @Inject(PortalMessages) private readonly portal: PortalMessages,
     @Inject(RateLimits) private readonly limits: RateLimits,
     @Inject(Audit) private readonly audit: Audit,
+    @Inject(ContactsService) private readonly contacts: ContactsService,
   ) {}
 
   @Get()
@@ -694,6 +709,90 @@ export class EmailsController {
         where: { id: sorting.id, decision: 'PENDING' },
         data: { decision: proposed.data.category === body.category ? 'ACCEPTED' : 'MODIFIED' },
       });
+  }
+
+  /**
+   * The cases an e-mail without one may concern (30/12/2026): those that whoever asks acts on, open, whose invoice, reference or
+   * SIREN it writes, or whose contact its sender is (several cases know the address). A comparison, never the assistant
+   * (question 370); nothing is linked without a click.
+   */
+  @Get(':id/cases')
+  @ApiOkResponse({ standardSchema: emailCaseMatches })
+  async matches(@Param('id') id: string): Promise<z.infer<typeof emailCaseMatches>> {
+    const { tx } = this.database;
+    await this.thread(id);
+    const [state] = await tx.$queryRaw<{ linkable: boolean }[]>`SELECT app.email_linkable(${id}::uuid) AS linkable`;
+    if (!state?.linkable) return { linkable: false, items: [] };
+    const received = await tx.exchange.findMany({
+      where: { conversationId: id, direction: 'IN' },
+      orderBy: { occurredAt: 'desc' },
+      take: 10,
+      select: { subject: true, text: true, counterpart: true },
+    });
+    const said = received
+      .map((message) => `${message.subject}\n${message.text}`)
+      .join('\n')
+      .slice(0, 50_000);
+    const from = received[0]?.counterpart.toLowerCase() ?? '';
+    const rows = await tx.$queryRaw<
+      { id: string; debtor: string; creditor: string; reference: string; siret: string | null; numbers: string[]; by_siren: boolean; by_address: boolean }[]
+    >`
+      SELECT * FROM (
+        SELECT c.id, d.name AS debtor, k.name AS creditor, c.reference, c.debtor_siret AS siret,
+          ARRAY(SELECT i.number::text FROM case_invoices i WHERE i.case_id = c.id AND position(lower(i.number) IN lower(${said}::text)) > 0 ORDER BY 1) AS numbers,
+          coalesce(d.siren = ANY(${sirensOf(said)}::text[]), false) AS by_siren,
+          EXISTS (SELECT 1 FROM case_contacts x WHERE x.case_id = c.id AND x.kind = 'EMAIL' AND x.invalidated_at IS NULL AND x.value_normalized = ${from}) AS by_address
+        FROM cases c JOIN debtors d ON d.id = c.debtor_id JOIN creditors k ON k.id = c.creditor_id
+        WHERE c.closed_on IS NULL AND c.anonymized_at IS NULL AND app.can_act_on_case(c.officer_id)
+      ) f WHERE f.by_siren OR f.by_address OR cardinality(f.numbers) > 0 OR position(lower(f.reference) IN lower(${said}::text)) > 0`;
+    const items = rows.map((row) => ({
+      caseId: row.id,
+      debtor: row.debtor,
+      creditor: row.creditor,
+      reference: row.reference,
+      siret: row.siret,
+      invoices: row.numbers.filter((number) => quotes(said, number)),
+      byReference: quotes(said, row.reference),
+      bySiren: row.by_siren,
+      byAddress: row.by_address,
+    }));
+    const weight = (item: (typeof items)[number]) => item.invoices.length * 2 + (item.byReference ? 4 : 0) + (item.bySiren ? 2 : 0) + (item.byAddress ? 1 : 0);
+    return {
+      linkable: true,
+      items: items
+        .filter((item) => weight(item) > 0)
+        .sort((a, b) => weight(b) - weight(a) || a.debtor.localeCompare(b.debtor, 'fr'))
+        .slice(0, 5),
+    };
+  }
+
+  /** « Rattacher »: an e-mail without a case joins the one chosen, with its history; its sender becomes a contact when asked. */
+  @Post(':id/link')
+  @Commits()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async link(@Param('id') id: string, @Body({ schema: bodies['POST /emails/:id/link'] }) { caseId, addContact }: In<'POST /emails/:id/link'>) {
+    const { tx } = this.database;
+    const thread = await this.thread(id);
+    if (!thread.canAct) throw forbidden();
+    if (thread.caseId) throw conflict('CHANGED');
+    try {
+      await tx.$executeRaw`SELECT app.link_email(${id}::uuid, ${caseId}::uuid)`;
+    } catch (error) {
+      const code = databaseCode(error);
+      if (code === '42501') throw forbidden();
+      if (code === 'LG404' || code === '22P02') throw notFound();
+      if (code === 'LG409') throw conflict('CHANGED');
+      throw error;
+    }
+    // Its received messages are read again by the worker without the access code of the debtor of that case.
+    await this.outbox.add({ queue: 'maintenance', name: 'linked-email-codes', payload: { conversation: id }, dedupeKey: `linked-email-codes:${id}` });
+    await tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, 'EMAIL_LINKED', 'E-mail rattaché au dossier', NULL, 'info'::event_tone, false)`;
+    if (!addContact) return;
+    const { counterpart } = await tx.conversation.findUniqueOrThrow({ where: { id }, select: { counterpart: true } });
+    const known = await tx.caseContact.count({ where: { caseId, kind: 'EMAIL', valueNormalized: counterpart.toLowerCase(), status: { not: 'INVALID' } } });
+    if (!known)
+      await this.contacts.add(me(), caseId, { kind: 'EMAIL', value: counterpart, label: 'E-mail reçu', primary: false, replaces: null, source: 'DOCUMENT' });
   }
 
   /**

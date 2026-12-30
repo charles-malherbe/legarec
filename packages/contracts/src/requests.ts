@@ -307,6 +307,8 @@ export const smsBody = z.object({
   aiDraft: z.boolean().optional(),
 });
 export const linkBody = z.object({ caseId: id });
+/** An e-mail linked to a case by hand; `addContact`: its sender joins the contacts of the debtor. */
+export const emailLinkBody = linkBody.extend({ addContact: z.boolean() });
 /** Lifting a STOP: only once the debtor asked again for SMS, which the colleague confirms. */
 export const smsStopLiftBody = z.object({ debtorAsked: z.literal(true) });
 
@@ -552,6 +554,7 @@ export const REQUEST_BODIES = {
     'POST /emails/drafts': emailDraftBody,
     'PUT /emails/:id/archive': archiveBody,
     'PUT /emails/:id/category': emailCategoryBody,
+    'POST /emails/:id/link': emailLinkBody,
     'POST /emails/:id/replies': emailReplyBody,
     'POST /emails/:id/forward': emailForwardBody,
     'POST /sms/:id/messages': smsBody,

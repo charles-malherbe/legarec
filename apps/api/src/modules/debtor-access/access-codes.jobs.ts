@@ -5,7 +5,7 @@ import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { keysIn } from '../vault/internal-keys';
 import type { Vault } from '../vault/vault';
 import { bindingOf } from './access-codes';
-import { maskLinkedSms } from './code-out';
+import { maskLinkedEmail, maskLinkedSms } from './code-out';
 
 const BATCH = 200;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
@@ -72,6 +72,18 @@ export const accessCodeJobs = (vault: Vault): Record<string, JobDefinition> => (
       // Whoever linked it still reads the conversation, now on its case.
       const asApplication = await authorize(async (tx) => (await tx.conversation.count({ where: { id: conversation, caseId: { not: null } } })) === 1);
       await asApplication((tx) => maskLinkedSms(tx, vault, conversation));
+    },
+  },
+  // The same for an e-mail linked by hand (30/12/2026).
+  'linked-email-codes': {
+    from: ['STAFF'],
+    repeatable: true,
+    run: async ({ payload, authorize }) => {
+      const conversation = typeof payload.conversation === 'string' && UUID.test(payload.conversation) ? payload.conversation : null;
+      if (!conversation) throw new GiveUp('NO_IDENTIFIER');
+      // Whoever linked it still reads the conversation, now on its case.
+      const asApplication = await authorize(async (tx) => (await tx.conversation.count({ where: { id: conversation, caseId: { not: null } } })) === 1);
+      await asApplication((tx) => maskLinkedEmail(tx, vault, conversation));
     },
   },
 });
