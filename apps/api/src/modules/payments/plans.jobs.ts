@@ -65,7 +65,7 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
               totalCents: true,
               method: true,
               installments: { orderBy: { number: 'asc' }, select: { number: true, dueOn: true, amountCents: true } },
-              case: { select: { reference: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } } },
+              case: { select: { reference: true, debtor: { select: { name: true, siren: true } }, creditor: { select: { name: true, siren: true } } } },
             },
           });
           return plan && { plan, values: await SettingValues.read(tx) };
@@ -77,8 +77,8 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
         const count = plan.installments.length;
         const data = {
           firm: firmLine(values),
-          creditor: { name: plan.case.creditor.name },
-          debtor: { name: plan.case.debtor.name },
+          creditor: { name: plan.case.creditor.name, siren: plan.case.creditor.siren ?? undefined },
+          debtor: { name: plan.case.debtor.name, siren: plan.case.debtor.siren ?? undefined },
           case: { reference: plan.case.reference },
           date: day(plan.createdAt),
           plan: { total: euros(plan.totalCents), count, transfer: plan.method === 'TRANSFER' },
@@ -162,7 +162,7 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
                   totalCents: true,
                   method: true,
                   installments: { orderBy: { number: 'asc' }, select: { number: true, dueOn: true, amountCents: true } },
-                  case: { select: { reference: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } } },
+                  case: { select: { reference: true, debtor: { select: { name: true, siren: true } }, creditor: { select: { name: true, siren: true } } } },
                 },
               },
             },
@@ -181,8 +181,8 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
         const count = plan.installments.length;
         const data = {
           firm: firmLine(values),
-          creditor: { name: plan.case.creditor.name },
-          debtor: { name: plan.case.debtor.name },
+          creditor: { name: plan.case.creditor.name, siren: plan.case.creditor.siren ?? undefined },
+          debtor: { name: plan.case.debtor.name, siren: plan.case.debtor.siren ?? undefined },
           case: { reference: plan.case.reference },
           date: day(plan.createdAt),
           plan: { total: euros(plan.totalCents), count, transfer: plan.method === 'TRANSFER' },

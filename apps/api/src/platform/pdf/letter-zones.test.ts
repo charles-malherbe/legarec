@@ -171,7 +171,7 @@ describe('a letter in the window envelope', () => {
         // The logo and the return address in the sender window; nothing else around it.
         const sender = boxes.filter((box) => box.inSender);
         expect(sender.some((box) => box.what.startsWith('<img'))).toBe(true);
-        expect(sender.some((box) => box.what.startsWith('LEGAREC · 18 rue de la Paix'))).toBe(true);
+        expect(sender.some((box) => box.what.startsWith('18 rue de la Paix'))).toBe(true);
         for (const box of sender) expect(within(box, ENVELOPE.sender), JSON.stringify(box)).toBe(true);
         expect(boxes.filter((box) => !box.inSender && meets(box, AROUND_SENDER))).toEqual([]);
         // Nothing in the margin of 6 mm: on the sides of every page, at the top and the bottom of the first.
@@ -184,7 +184,10 @@ describe('a letter in the window envelope', () => {
         const pdf = await renderer.render(html);
         expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
         const pages = pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/gu)?.length ?? 0;
-        if (invoices <= 10) expect(pages).toBe(1);
+        expect(pages).toBe(invoices <= 10 ? 1 : 2);
+        // The law at the foot of a letter of one page, right above the identity of the firm (30/12/2026).
+        const law = boxes.find((box) => box.what === '<div class="frame law">')!;
+        if (invoices <= 10) expect(law.y2).toBeCloseTo(283, 0);
         const firstPage = boxes.filter((box) => box.y1 < FIRST_PAGE_BOTTOM);
         expect(firstPage.length).toBeGreaterThan(0);
       });
@@ -241,7 +244,7 @@ describe('a letter in the window envelope', () => {
       expect(missing).toEqual([]);
       expect(html).toContain('Détail des règlements reçus');
       // Neither an account, a QR code, a claim nor the legal reminder of a collection.
-      for (const said of ['Par virement', 'FR76', 'aria-label="QR code', 'Détail de la créance', 'L111-8']) expect(html, said).not.toContain(said);
+      for (const said of ['Par virement', 'FR76', 'aria-label="QR code', 'Détail de la créance', 'L. 111-8']) expect(html, said).not.toContain(said);
       expect(await pagesOf(html)).toBe(1);
     });
 

@@ -260,7 +260,6 @@ function RecoveryMentions({ data, sign }: { data: LetterData; sign: ReactElement
           {sign}
         </>
       )}
-      <Law />
     </div>
   );
 }
@@ -440,7 +439,6 @@ function Body({ data }: { data: LetterData }): ReactElement {
             <Acceptance data={data} plan={plan} />
             {sign}
           </div>
-          <Law />
         </div>
       ) : settlement ? (
         sign
@@ -523,9 +521,7 @@ function FirstHead({ data, assets }: { data: LetterData; assets: CharteAssets })
     <div className="first">
       <div className="sender-window">
         <img className="logo letter-logo" src={assets.logo} alt="Logo du cabinet" />
-        <p className="return">
-          {v('cabinet.nom')} · {v('cabinet.adresse')}
-        </p>
+        <p className="return">{v('cabinet.adresse')}</p>
       </div>
       {kind && (
         <div className="corner">
@@ -605,13 +601,17 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
     @bottom-right { content: none; }
   }
   body { padding: 0 18mm; font-size: ${text.size}pt; line-height: 1.5; }
+  /* The law stands at the foot of a letter of one page, right above the identity of the firm; after the text on a longer one. */
+  .sheet { display: flex; flex-direction: column; min-height: 283mm; }
+  .sheet > .law { margin-top: auto; break-inside: avoid; }
   p { margin: 0 0 2mm; text-align: justify; hyphens: auto; }
   /* The first page: its blocks at the places of the envelope, from the corner of the page. */
   .first { position: relative; height: 88mm; margin: 0 -18mm; }
   .first > * { position: absolute; margin: 0; text-align: left; hyphens: manual; }
   .sender-window { left: ${ENVELOPE.sender.left}mm; top: 9mm; width: ${ENVELOPE.sender.width}mm; }
   .letter-logo { width: 50mm; }
-  .return { margin: 1.4mm 0 0; font-weight: 500; font-size: 7pt; line-height: 1.25; color: var(--slate); text-align: left; }
+  /* The return address reads as the third line of the logo: under the first letter of the name (30/12/2026). */
+  .return { margin: -0.6mm 0 0 15.8mm; font-weight: 500; font-size: 7pt; line-height: 1.25; color: var(--navy); text-align: left; }
   .corner { right: 18mm; top: 9mm; width: 100mm; height: 15.9mm; display: flex; flex-direction: column; justify-content: center; text-align: right; }
   .corner p { margin: 0; text-align: right; }
   .corner .kind { font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--navy); white-space: nowrap; }
@@ -688,7 +688,7 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   .acceptance .scan { order: 2; width: 19mm; text-align: center; }
   .acceptance .qr { width: 19mm; height: 19mm; }
   .acceptance .scan span { display: block; font-weight: 500; font-size: 6.5pt; line-height: 1.3; color: var(--navy); white-space: nowrap; }
-  .mentions .frame { margin-top: 1mm; padding: ${text.dense ? '1.2mm' : '2mm'} 3.2mm; font-size: 6.8pt; line-height: ${text.dense ? 1.35 : 1.45}; text-align: justify; }
+  .law { padding: ${text.dense ? '1.2mm' : '2mm'} 3.2mm; font-size: 6.8pt; line-height: ${text.dense ? 1.35 : 1.45}; text-align: justify; }
   /* A dense letter: tighter spaces, so that a claim of up to 10 invoices keeps on one page. */
   ${text.dense ? 'p { margin-bottom: 1.3mm; } .payment { margin: 1.6mm 0; } .payment p { margin-bottom: 0.6mm; } .mentions .claim caption { margin-bottom: 1mm; } .subject::after { margin: 2mm 0 3mm; }' : ''}
 `;
@@ -711,11 +711,16 @@ export function Letter({ data, assets }: { data: LetterData; assets: CharteAsset
         <style dangerouslySetInnerHTML={{ __html: letterCss(assets.logo, reference, identityLine(data.values), text) }} />
       </head>
       <body>
-        <FirstHead data={data} assets={assets} />
-        <p className="subject">
-          <span>Objet :</span> {data.subject}
-        </p>
-        <Body data={data} />
+        <div className="sheet">
+          <div>
+            <FirstHead data={data} assets={assets} />
+            <p className="subject">
+              <span>Objet :</span> {data.subject}
+            </p>
+            <Body data={data} />
+          </div>
+          {!data.settlement && <Law />}
+        </div>
       </body>
     </html>
   );

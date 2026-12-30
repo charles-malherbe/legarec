@@ -167,10 +167,13 @@ export function Band({ items }: { items: readonly (readonly [label: string, valu
 export function CaseParties({
   creditor,
   debtor,
+  sirens = {},
   titles = ['Créancier', 'Débiteur'],
 }: {
   creditor: string;
   debtor: string;
+  /** Printed under each name; an individual has none (models of 30/12/2026). */
+  sirens?: { creditor?: string | undefined; debtor?: string | undefined };
   titles?: readonly [string, string];
 }): ReactElement {
   return (
@@ -178,10 +181,12 @@ export function CaseParties({
       <div className="party">
         <h3>{titles[0]}</h3>
         <div className="name">{creditor}</div>
+        {sirens.creditor && <>SIREN {sirenText(sirens.creditor)}</>}
       </div>
       <div className="party">
         <h3>{titles[1]}</h3>
         <div className="name">{debtor}</div>
+        {sirens.debtor && <>SIREN {sirenText(sirens.debtor)}</>}
       </div>
     </div>
   );
