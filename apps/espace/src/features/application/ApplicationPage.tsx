@@ -6,8 +6,8 @@ import css from './ApplicationPage.module.css';
 /** The page of the application in Google Play, for the button and for the QR code. */
 export const GOOGLE_PLAY = 'https://play.google.com/store/apps/details?id=fr.legarec.espace';
 /** The installers of the desktop application, in the version published on GitHub (docs/application-bureau.md). */
-const RELEASE = 'https://github.com/charles-malherbe/legarec/releases/download/bureau-v1.0.16';
-export const DESKTOP = { windows: `${RELEASE}/Legarec_1.0.16_x64-setup.exe`, mac: `${RELEASE}/Legarec_1.0.16_universal.dmg` };
+const RELEASE = 'https://github.com/charles-malherbe/legarec/releases/download/bureau-v1.0.17';
+export const DESKTOP = { windows: `${RELEASE}/Legarec_1.0.17_x64-setup.exe`, mac: `${RELEASE}/Legarec_1.0.17_universal.dmg` };
 const SUPPORT = 'support@legarec.fr';
 
 /**

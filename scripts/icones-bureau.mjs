@@ -40,6 +40,14 @@ const icon = (side, { small, scale, margin = 0, radius = 0.2 }) => {
   }</g>
 </svg>`;
 };
+/** A template picture of macOS: black on nothing, the system gives it the colour of the menu bar. The arrows alone, no square. */
+const template = (side, scale) => {
+  const [x, y, w, h] = ARROWS_BOX;
+  const k = (side * scale) / h;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}">
+  <path transform="translate(${(side - w * k) / 2} ${(side - h * k) / 2}) scale(${k}) translate(${-x} ${-y})" d="${path('ARROWS')}" fill-rule="evenodd" fill="#000000"/>
+</svg>`;
+};
 /** The grid of macOS: a square of 824 px in 1024, corners of 185 px. */
 const MAC = { margin: 100 / 1024, radius: 185 / 1024 };
 const windows = (side) => icon(side, side <= SMALL ? { small: true, scale: 0.76 } : { scale: 0.8 });
@@ -51,8 +59,8 @@ const count = (text) => `<svg xmlns="http://www.w3.org/2000/svg" width="32" heig
 
 const drawings = [
   ['source', 1024, icon(1024, { scale: 0.64, ...MAC })],
-  // The menu bar of macOS shows it at 18 points: a small picture, whatever its pixels.
-  ['barre', 64, icon(64, { small: true, scale: 0.74 })],
+  // Tauri shows it 22 points high in the menu bar of macOS: 44 px for its double density, the drawing on 16 points.
+  ['barre', 44, template(44, 32 / 44)],
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((number) => [`pastille-${number}`, 32, count(String(number))]),
   ['pastille-plus', 32, count('9+')],
 ];
@@ -70,8 +78,43 @@ for (const [name, side, svg] of drawings) writeFileSync(new URL(`${name}.png`, I
 /** The .ico: a header, one entry of 16 bytes per size, then the pictures (256 is written 0). */
 const pictures = [];
 for (const side of WINDOWS) pictures.push([side, await draw(side, windows(side))]);
-/** The same two smallest sizes of a Mac, at the double density of its screens: 16 and 32 points. */
+/** A picture of a usual screen in the .icns: the three colours one after the other, in plain runs of 128 bytes, and its mask apart. */
+const plainMac = async (side) => {
+  const page = await browser.newPage();
+  const png = await draw(side, icon(side, { small: true, scale: 0.62, ...MAC }));
+  const pixels = await page.evaluate(
+    async (url) => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0);
+      return [...context.getImageData(0, 0, image.width, image.height).data];
+    },
+    `data:image/png;base64,${png.toString('base64')}`,
+  );
+  await page.close();
+  const channel = (at) => Buffer.from(pixels.filter((_, index) => index % 4 === at));
+  const runs = [0, 1, 2].flatMap((at) => {
+    const bytes = channel(at);
+    const cut = [];
+    for (let from = 0; from < bytes.length; from += 128) {
+      const run = bytes.subarray(from, from + 128);
+      cut.push(Buffer.from([run.length - 1]), run);
+    }
+    return cut;
+  });
+  return [Buffer.concat(runs), channel(3)];
+};
+const [colours16, mask16] = await plainMac(16);
+const [colours32, mask32] = await plainMac(32);
+/** The two smallest sizes of a Mac, 16 and 32 points: on a usual screen (colours and mask), then at the double density. */
 const SMALL_MAC = {
+  is32: colours16,
+  s8mk: mask16,
+  il32: colours32,
+  l8mk: mask32,
   ic11: await draw(32, icon(32, { small: true, scale: 0.62, ...MAC })),
   ic12: await draw(64, icon(64, { small: true, scale: 0.62, ...MAC })),
 };
