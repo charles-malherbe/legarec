@@ -1499,8 +1499,8 @@ describe('rights on the functions', () => {
     ['receive_sms', ['hook']],
     // The access code asked again by SMS: read by the worker alone, sealed.
     ['access_code_sms', ['worker']],
-    // The personal link of a letter (30/12/2026).
-    ['keep_letter_link', ['worker']],
+    // The personal link of a letter, and of the card « Espace paiement » (30/12/2026).
+    ['keep_letter_link', ['staff', 'worker']],
     // An SMS linked to a case by hand: read again by the worker without the code of its debtor (07/12/2026).
     ['mask_received_text', ['worker']],
     // The cap of contacts on the messages of the team (question 241): counted by the definer only, checked by the team.

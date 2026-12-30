@@ -9,8 +9,8 @@ import css from './AccessCodeCard.module.css';
 
 /**
  * The code is shown in clear to those who may act on the case (decision of 24/11/2026).
- * With it, what the debtor types first and the address of the portal (21/12/2026), the same for all: neither the identifier
- * nor the code is ever in the link.
+ * With it, what the debtor types first and the address of the portal (21/12/2026): its personal link fills the identifier in
+ * (30/12/2026), without showing it, and never holds the code.
  * It is read on its own and leaves the cache with the card: no other answer ever holds it.
  */
 export function AccessCodeCard({ caseId }: { caseId: string }) {
