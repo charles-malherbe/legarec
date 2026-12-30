@@ -1,4 +1,4 @@
-import { contactHours, formatCents, reminderAmount, sirenGroups, type Zones } from '@legarec/contracts';
+import { contactHours, smsIdentifier, formatCents, reminderAmount, sirenGroups, type Zones } from '@legarec/contracts';
 import { ACCESS_CODE_FIELD, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import type { ClaimInvoice, LetterPlan, LetterSettlement } from '@legarec/documents';
 import { randomUUID } from 'node:crypto';
@@ -157,7 +157,7 @@ async function factsOf(
       calls: LAST_PROMISE,
       officer: { select: { firstName: true, lastName: true } },
       creditor: { select: { name: true, legalName: true, address: true, postalCode: true, city: true, siren: true } },
-      debtor: { select: { name: true } },
+      debtor: { select: { name: true, siren: true } },
       contacts: {
         where: { kind: { in: ['EMAIL', 'PHONE'] }, status: { not: 'INVALID' } },
         orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
@@ -265,6 +265,7 @@ async function factsOf(
       'debiteur.raison_sociale': found.debtor.name,
       'debiteur.adresse': [...street, `${found.debtorPostalCode} ${found.debtorCity.trim()}`].join(', '),
       'debiteur.siret': found.debtorSiret ?? '',
+      'debiteur.identifiant': smsIdentifier(found.debtor.siren, found.reference),
       'debiteur.contact': found.contactName ?? '',
       'debiteur.email': email,
       'debiteur.telephone': phone,

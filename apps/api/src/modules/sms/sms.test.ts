@@ -1,4 +1,4 @@
-import { measureSms, shellData, smsData } from '@legarec/contracts';
+import { smsIdentifier, measureSms, shellData, smsData, smsTemplates } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -144,6 +144,45 @@ describe('an answer by SMS', () => {
     const last = (await list('officerA')).threads.find((item) => item.id === id)!.messages.at(-1)!;
     expect(last).toMatchObject({ direction: 'OUT', failed: false });
     expect(last.meta).toContain('envoyé');
+  });
+
+  it('starts from a template filled with the case, for whoever acts on it (30/12/2026)', async () => {
+    const id = (await threadOf(PHONE_A))!;
+    expect((await call('officerB', 'GET', `/${id}/templates`)).status).toBe(404);
+    expect((await call('director', 'GET', `/${id}/templates`)).status).toBe(403);
+    const texts = async () => smsTemplates.parse((await call('officerA', 'GET', `/${id}/templates`)).body).items;
+    // Nothing to claim: every template asks for something, none is offered.
+    expect(await texts()).toEqual([]);
+    await rows(
+      `INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents)
+       SELECT id, creditor_id, 'F-2026-0712', '2026-08-15', '2026-09-14', 1860000, 1860000 FROM cases WHERE id = $1`,
+      [test.s.cases.ofA],
+    );
+    const items = await texts();
+    expect(items.map((item) => item.id)).toEqual([
+      'sms-premier',
+      'sms-rappel',
+      'sms-silence',
+      'sms-promesse',
+      'sms-echeance',
+      'sms-echeance-manquee',
+      'sms-appel',
+    ]);
+    const [debtor] = await rows<{ siren: string | null; reference: string }>(
+      'SELECT d.siren, c.reference FROM cases c JOIN debtors d ON d.id = c.debtor_id WHERE c.id = $1',
+      [test.s.cases.ofA],
+    );
+    const portal = test.config.DEBTOR_PORTAL_URL.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
+    for (const item of items) {
+      expect(item.text).toContain(smsIdentifier(debtor!.siren, debtor!.reference));
+      expect(item.text).not.toMatch(/\{\{|STOP/u);
+    }
+    expect(items[1]!.text).toContain(portal);
+    // Hidden in Paramètres › Modèles: no longer offered.
+    await rows("INSERT INTO hidden_templates (code, hidden_by) SELECT 'sms-rappel', id FROM users LIMIT 1");
+    expect((await texts()).map((item) => item.id)).not.toContain('sms-rappel');
+    await rows("DELETE FROM hidden_templates WHERE code = 'sms-rappel'");
+    await rows("DELETE FROM case_invoices WHERE case_id = $1 AND number = 'F-2026-0712'", [test.s.cases.ofA]);
   });
 
   it('gives the address of the payment portal to add, and never takes a value between brackets', async () => {

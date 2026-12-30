@@ -1,5 +1,7 @@
 import {
   canAccessBilling,
+  smsIdentifier,
+  fill,
   handlesAsManager,
   outgoingMessage,
   emailSubjectAsk,
@@ -13,6 +15,7 @@ import {
   type SmsThread,
   directs,
 } from '@legarec/contracts';
+import { TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { http, HttpResponse } from 'msw';
 import { ACCOUNTS } from '../accounts';
 import { done, forbidden, guarded, notFound, readsCases } from '../http';
@@ -864,6 +867,23 @@ export const messageHandlers = [
         stats: session.role === 'CLAIMS_OFFICER' ? null : { sent: 1284, delivered: 97.2, answerRate: 18, stops: 8, stopRate: 0.6 },
       });
     }),
+  ),
+  // As the API (30/12/2026): the templates of SMS filled with the case, none when nothing is claimed on it.
+  http.get(
+    '/api/sms/:id/templates',
+    onSms((item, _info, session) => {
+      const found = readable(session).find((entry) => entry.id === item.caseId);
+      const siren = siretOfCase(found)?.slice(0, 9);
+      const values = {
+        'debiteur.identifiant': smsIdentifier(siren, found?.reference ?? ''),
+        'dossier.gestionnaire': 'Camille Laurent',
+        'paiement.lien': 'paiement.legarec.fr',
+      };
+      const items = TEMPLATE_CATALOGUE.filter((entry) => entry.kind === 'SMS' && entry.id !== 'sms');
+      return HttpResponse.json({
+        items: item.due ? items.map((entry) => ({ id: entry.id, name: entry.name, text: fill(entry.zones[0]!.text, values).text })) : [],
+      });
+    }, true),
   ),
   http.post(
     '/api/sms/:id/read',
