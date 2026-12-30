@@ -542,6 +542,20 @@ describe('case file', () => {
     // Neither an officer.
     expect((await call('hb', '/cases/demo/debtor', { kind: 'COMPANY', name: 'X', seen: 'Bâti Plus Rénovation' }, 'PUT')).status).toBe(403);
   });
+  it('changes a debtor in a window that says what the change reaches, and loses nothing typed (30/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo');
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier le débiteur' }));
+    const form = within(await screen.findByRole('dialog', { name: 'Modifier le débiteur' }));
+    expect(form.getByRole('region', { name: 'Dans tous ses dossiers' })).toContainElement(form.getByLabelText(/^Nom du débiteur/));
+    expect(form.getByRole('region', { name: 'Dans ce dossier seulement' })).toContainElement(form.getByLabelText(/^Adresse/));
+    expect(form.getByRole('button', { name: 'Modifier le débiteur' })).toBeDisabled();
+    await userEvent.clear(form.getByLabelText(/^SIRET/));
+    await userEvent.click(form.getByRole('button', { name: 'Modifier le débiteur' }));
+    await waitFor(() => expect(form.getByLabelText(/^SIRET/)).toHaveFocus());
+    await userEvent.click(form.getByRole('button', { name: 'Fermer' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Quitter sans enregistrer' }));
+    await waitFor(() => expect(screen.queryByLabelText(/^Nom du débiteur/)).toBeNull());
+  });
   it('keeps a note in the team, or writes it for the creditor too once confirmed (21/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo?onglet=historique');
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une note' }));

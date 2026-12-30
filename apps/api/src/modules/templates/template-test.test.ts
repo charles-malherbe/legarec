@@ -56,7 +56,7 @@ describe('« M’envoyer un test » of a template (question 210)', () => {
     expect(worker.templateTests).toHaveLength(1);
     const [message] = worker.templateTests.splice(0);
     expect(message!.to).toBe(mine!.email);
-    expect(message!.subject).toBe('Test – Relance : facture(s) F-2026-0712, F-2026-0745 et F-2026-0790 impayée(s)');
+    expect(message!.subject).toBe('Test – Relance de paiement : facture(s) F-2026-0712, F-2026-0745 et F-2026-0790 en attente de règlement');
     expect(message!.html).toContain('M. Julien Garnier');
     expect(message!.html).toContain('FR7630001007941234567890185');
     expect(message!.html).not.toMatch(PLACEHOLDER);

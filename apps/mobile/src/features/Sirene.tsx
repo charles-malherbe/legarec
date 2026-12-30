@@ -7,7 +7,15 @@ import { Button, Card, Notice, Txt } from '../ui/kit';
  * The company typed, read in the Sirene register on a press only: the number of a sole trader names a person. What the
  * register says is offered, never written by itself (28/11/2026).
  */
-export function Sirene({ number, onUse }: { number: string; onUse: (record: CompanyRecord) => void }) {
+export function Sirene({
+  number,
+  onUse,
+  useLabel = 'Reprendre ces informations',
+}: {
+  number: string;
+  onUse: (record: CompanyRecord) => void;
+  useLabel?: string;
+}) {
   const typed = number.replace(/\s/gu, '');
   const [found, setFound] = useState<{ number: string; record: CompanyRecord | null } | null>(null);
   const [asking, setAsking] = useState(false);
@@ -32,7 +40,7 @@ export function Sirene({ number, onUse }: { number: string; onUse: (record: Comp
           .join('\n')}
       </Txt>
       {!record.active && <Notice tone="danger" text="Entreprise cessée selon le répertoire Sirene." />}
-      <Button look="secondary" label="Reprendre ces informations" onPress={() => onUse(record)} />
+      <Button look="secondary" label={useLabel} onPress={() => onUse(record)} />
     </Card>
   );
 }
