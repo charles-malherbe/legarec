@@ -32,8 +32,8 @@ const WHO = [
   { kind: 'REFERENCE', label: 'Un particulier' },
 ] as const;
 const SIREN: MotifCases = [3, 3, 3];
-/** LGR-AAAA-NNNNN, one box per character: « LGR- » and « - » filled in advance, the year and the number typed. */
-const REFERENCE: MotifCases = ['LGR-', 4, '-', 5];
+/** LGR-20AA-NNNNN, one box per character: « LGR-20 » and « - » filled in advance (30/12/2026), two digits of the year and the number typed. */
+const REFERENCE: MotifCases = ['LGR-20', 2, '-', 5];
 
 /** Where to go once signed in: the page of the space that was asked for, or its home. */
 const PAGES = new Set(['/espace', '/espace/messages', '/espace/demandes', '/espace/payer', '/espace/echeancier']);
@@ -67,7 +67,7 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
     SIREN: initial?.kind === 'SIREN' ? keptOf(initial.value, SIREN, 'digits') : '',
     REFERENCE: initial?.kind === 'REFERENCE' ? keptOf(initial.value, REFERENCE, 'digits') : '',
   }));
-  const value = kind === 'SIREN' ? typed.SIREN : `LGR-${typed.REFERENCE.slice(0, 4)}-${typed.REFERENCE.slice(4)}`;
+  const value = kind === 'SIREN' ? typed.SIREN : `LGR-20${typed.REFERENCE.slice(0, 2)}-${typed.REFERENCE.slice(2)}`;
   const [code, setCode] = useState('');
   const [remember, setRemember] = useState(false);
   const [errors, setErrors] = useState<{ value?: string; code?: string }>({});
@@ -109,13 +109,13 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
     setErrors({});
     confirm({
       title: 'Recevoir votre code par SMS ?',
-      body: 'Si un numéro est enregistré dans votre dossier, le code y est envoyé.',
+      body: 'Le code part vers le numéro de mobile confirmé de votre dossier, s’il y en a un. Par sécurité, ce numéro n’est pas affiché.',
       details: [{ k: kind === 'SIREN' ? 'SIREN' : 'Référence', v: kind === 'SIREN' ? sirenText(value) : value }],
       confirmLabel: 'Envoyer le SMS',
       onConfirm: async () => {
         try {
           await api(codeBySms, '/debtor/code-by-sms', { method: 'POST', body: parsed.data });
-          setSms('Si un numéro est enregistré dans votre dossier, le code vient d’être envoyé.');
+          setSms('Si votre dossier a un numéro de mobile confirmé, le code vient d’y être envoyé. Rien reçu ? Appelez le 01 87 88 02 98.');
         } catch (error) {
           report(error);
         }
@@ -161,9 +161,7 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
             key={kind}
             label={kind === 'SIREN' ? 'SIREN' : 'Référence du dossier'}
             help={
-              kind === 'SIREN'
-                ? '9 chiffres'
-                : 'LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS reçu : l’année (4 chiffres), puis le numéro (5 chiffres).'
+              kind === 'SIREN' ? '9 chiffres' : 'En haut du courrier, de l’e-mail ou du SMS reçu : complétez l’année (2 chiffres), puis le numéro (5 chiffres).'
             }
             motif={kind === 'SIREN' ? SIREN : REFERENCE}
             printedBoxes={kind === 'REFERENCE'}
@@ -189,9 +187,9 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
           {offline && <Alerte tone="danger" text="Le service ne répond pas. Réessayez dans quelques instants." />}
           {sms && <Alerte tone="success" text={sms} />}
           <Bouton type="submit" size="lg" full label="Accéder à mon dossier" loading={busy} disabled={blocked} />
-          {/* Without the code: two quiet links under the one button of the page (28/12/2026). */}
+          {/* Without the code: the SMS as a second button (30/12/2026), the limited access as a quiet link. */}
+          <Bouton variant="secondary" size="lg" full label="Recevoir mon code par SMS" disabled={failure?.code === 'BLOCKED'} onPress={askSms} />
           <div className={css.noCode}>
-            <Bouton variant="link" size="sm" label="Recevoir mon code par SMS" disabled={failure?.code === 'BLOCKED'} onPress={askSms} />
             <Bouton variant="link" size="sm" label="Je n’ai pas mon code : payer ou écrire au cabinet" href="/acces-limite" />
           </div>
         </form>
