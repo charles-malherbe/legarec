@@ -92,6 +92,7 @@ describe('the payments of the Developer, in his own name (19/12/2026)', () => {
     await userEvent.type(screen.getByLabelText(/Montant/), '250');
     await userEvent.type(screen.getByLabelText(/Numéro du chèque/), '7654321');
     await userEvent.type(screen.getByLabelText(/Banque/), 'Banque test');
+    await userEvent.clear(screen.getByLabelText(/Libellé reçu/));
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le paiement' }));
     await confirmWith('Enregistrer le paiement');
     expect(await screen.findByText('Paiement enregistré.')).toBeVisible();
@@ -346,6 +347,22 @@ describe('case list', () => {
 });
 
 describe('case file', () => {
+  it('records a payment in cash collected by the creditor, its label filled in with the SIRET', async () => {
+    openAs('cl', '/debiteurs/demo');
+    await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer un paiement' }));
+    expect(screen.getByLabelText(/Libellé reçu/)).toHaveValue('SIRET 512 334 871 00088');
+    await userEvent.click(screen.getByRole('tab', { name: 'Encaissé par le créancier' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Moyen de paiement/ }), 'Espèces');
+    expect(screen.queryByLabelText(/Numéro du chèque/)).toBeNull();
+    await userEvent.type(screen.getByLabelText(/Montant/), '100');
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le paiement' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(/sans être reversée. Aucune quittance/u);
+    await confirmWith('Enregistrer le paiement');
+    await userEvent.click(await screen.findByRole('tab', { name: /Factures/ }));
+    const row = (await screen.findByText('Espèces')).closest('tr')!;
+    expect(row).toHaveTextContent('Créancier');
+    expect(within(row).queryByText('Quittance')).toBeNull();
+  });
   it('records a cheque after confirmation, then cancels it when it bounces', async () => {
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('button', { name: 'Enregistrer un paiement' }));
@@ -359,12 +376,14 @@ describe('case file', () => {
     expect(dialog).toHaveTextContent(/1\s500\.50\s€/);
     await confirmWith('Enregistrer le paiement');
     await userEvent.click(await screen.findByRole('tab', { name: /Factures/ }));
-    const row = (await screen.findByText(wholeText('1234567 · Banque test'))).closest('tr')!;
+    const row = (await screen.findByText(wholeText('1234567 · Banque test · SIRET 512 334 871 00088'))).closest('tr')!;
     await userEvent.click(within(row).getByRole('button', { name: 'Impayé' }));
     const bounce = await screen.findByRole('alertdialog', { name: 'Déclarer ce chèque impayé ?' });
     await userEvent.type(within(bounce).getByLabelText('Motif du rejet'), 'Provision insuffisante');
     await confirmWith('Déclarer impayé');
-    await waitFor(() => expect(within(screen.getByText(wholeText('1234567 · Banque test')).closest('tr')!).getByText('Impayé')).toBeVisible());
+    await waitFor(() =>
+      expect(within(screen.getByText(wholeText('1234567 · Banque test · SIRET 512 334 871 00088')).closest('tr')!).getByText('Impayé')).toBeVisible(),
+    );
   });
   it('sends a reminder after a confirmation with its summary, as codes, and says why one is refused', async () => {
     openAs('cl', '/debiteurs/demo');

@@ -444,7 +444,7 @@ describe('rights of the roles inside', () => {
       'interest_rates SELECT (entered_by, id, kind, on_behalf_of_id, rate_bp, updated_at, valid_from)',
       'payment_allocations SELECT (amount_cents, case_id, component, created_at, creditor_id, id, invoice_id, payment_id, reverses_id)',
       'payment_plans SELECT (accepted_at, cancel_reason, cancelled_by, case_id, created_at, creditor_id, defaulted_at, document_id, ended_at, first_due_on, id, method, months, on_behalf_of_id, owned_by_director, proposed_at, replaces_id, requested_by, status, threshold_months, total_cents, version)',
-      'payments SELECT (amount_cents, bank, bounce_reason, bounced_at, case_id, cheque_number, created_at, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status, version)',
+      'payments SELECT (amount_cents, bank, bounce_reason, bounced_at, case_id, cheque_number, collected_by, created_at, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status, version)',
       'plan_approvals SELECT (case_id, creditor_id, decided_at, decided_by, decision, id, on_behalf_of_id, plan_id, reason, step)',
       'receipts SELECT (case_id, creditor_id, document_id, id, issued_at, number, payment_id)',
       'conversations SELECT (archived_at, case_id, category, counterpart, counterpart_name, created_at, creditor_id, id, kind, last_message_at, mailbox_id, read_at, recategorized, subject, unread)',
@@ -524,7 +524,7 @@ describe('rights of the roles inside', () => {
       'payment_allocations SELECT (amount_cents, case_id, component, creditor_id, id, invoice_id, payment_id, reverses_id)',
       'payment_plans SELECT (accepted_at, case_id, created_at, creditor_id, defaulted_at, document_id, ended_at, first_due_on, id, method, months, proposed_at, replaces_id, status, total_cents, version)',
       'payment_plans UPDATE (document_id, document_sha256)',
-      'payments SELECT (amount_cents, bounced_at, case_id, creditor_id, deposited_on, id, method, received_on, settled_at, status)',
+      'payments SELECT (amount_cents, bounced_at, case_id, collected_by, creditor_id, deposited_on, id, method, received_on, settled_at, status)',
       'plan_approvals SELECT (case_id, creditor_id, decided_at, decision, id, plan_id, step)',
       // The verdict of ClamAV, and the documents it generates.
       'documents INSERT (case_id, category, contains_access_code, creditor_id, id, kind, original_name, scan_status, scanned_at, sha256, size_bytes, source, storage_key, title, visible_to_debtor)',
@@ -1000,8 +1000,8 @@ describe('rights of the roles inside', () => {
       'payment_plans INSERT (case_id, creditor_id, first_due_on, id, method, months, on_behalf_of_id, owned_by_director, requested_by, status, threshold_months, total_cents)',
       'payment_plans SELECT (accepted_at, case_id, created_at, creditor_id, defaulted_at, document_id, document_sha256, ended_at, id, months, proposed_at, replaces_id, requested_by, status, total_cents, version)',
       'payment_plans UPDATE (accepted_at, accepted_ip, cancel_reason, cancelled_by, defaulted_at, ended_at, replaces_id, status, version)',
-      'payments INSERT (amount_cents, bank, case_id, cheque_number, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status)',
-      'payments SELECT (amount_cents, bounced_at, case_id, cheque_number, creditor_id, id, method, received_on, settled_at, settled_in_litigation, status, version)',
+      'payments INSERT (amount_cents, bank, case_id, cheque_number, collected_by, creditor_id, deposited_on, id, label, method, on_behalf_of_id, received_on, recorded_by, settled_at, status)',
+      'payments SELECT (amount_cents, bounced_at, case_id, cheque_number, collected_by, creditor_id, id, method, received_on, settled_at, settled_in_litigation, status, version)',
       'payments UPDATE (bounce_reason, bounced_at, settled_at, status, version)',
       'plan_approvals INSERT (case_id, creditor_id, plan_id, step)',
       'plan_approvals SELECT (decision, id, plan_id, step)',
@@ -1375,9 +1375,10 @@ describe('rights on the functions', () => {
     // The Developer reads for the Director with the administrative delegation (question 275).
     ['reads_as_delegate', ['staff']],
     ['real_role', ['staff']],
-    ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'record_payment', 'change_payment', 'ask_plan'].map(
-      (name) => [name, ['staff']] as [string, string[]],
-    ),
+    ...['save_interest_rate', 'remove_interest_rate', 'decide_plan', 'change_payment', 'ask_plan'].map((name) => [name, ['staff']] as [string, string[]]),
+    // Twice (30/12/2026): with who collected the payment, and as the version in service calls it during a deployment.
+    ['record_payment', ['staff', 'staff']],
+    ['payment_label', []],
     // Called by the functions of the money, and its triggers.
     ['share_document', ['staff']],
     ['file_document', ['staff']],
@@ -1619,7 +1620,7 @@ describe('rights on the functions', () => {
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       // Questions 396, 430 and 431 (11/12/2026).
       'call_transcript writes_creditor_reports queue_written_report_notices',
-      'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter may_trash trash_reader trash_refusal trash_document restore_document trashed_documents purge_trash forget_trash change_own_role',
+      'save_interest_rate remove_interest_rate decide_plan follow_allocation check_allocations record_payment record_payment payment_label change_payment change_debtor_details confirm_debtor_address address_changed taken_invoice_numbers ask_plan money_case issue_receipt keep_receipt share_document file_document sealed_letter may_trash trash_reader trash_refusal trash_document restore_document trashed_documents purge_trash forget_trash change_own_role',
       'import_template cancel_template submit_template review_template add_template remove_template hide_template template_editor',
       'debtor_sign_in resume_debtor_session close_debtor_session debtor_access_alert forget_debtor_access set_code_hmac',
       'own_access_code debtor_upload debtor_message note_debtor_visit read_portal_messages staff_message creditor_decide_plan creditor_upload creditor_deposit staff_deposit',

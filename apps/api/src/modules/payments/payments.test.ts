@@ -345,6 +345,40 @@ describe('the money, written straight into PostgreSQL by a colleague', () => {
   });
 });
 
+describe('the means of payment and who collected it (30/12/2026)', () => {
+  const receiptsOf = (id: string) => rows('SELECT 1 FROM receipts WHERE case_id = $1', [id]);
+  it.each(['CARD', 'DIRECT_DEBIT', 'CASH', 'UNSPECIFIED'])('records %s at the firm: final at once, with its receipt', async (method) => {
+    const id = await makeCase(test.s.officerA, [100_000], 'INDIVIDUAL', addDays(today, 5));
+    await pay('officerA', id, { method, amount: 20_000, receivedOn: today });
+    const [made] = (await detail('officerA', id)).payments;
+    expect(made).toMatchObject({ method, status: 'RECONCILED', collectedBy: 'FIRM', label: null });
+    expect(await receiptsOf(id)).toHaveLength(1);
+  });
+  it('records what the creditor collected: the debt goes down, no receipt of the firm, a cheque without its number', async () => {
+    const id = await makeCase(test.s.officerA, [100_000], 'INDIVIDUAL', addDays(today, 5));
+    const before = (await detail('officerA', id)).principal;
+    await pay('officerA', id, { method: 'CHEQUE', amount: 30_000, receivedOn: today, chequeNumber: '', bank: '', depositedOn: null, collectedBy: 'CREDITOR' });
+    await pay('officerA', id, { method: 'TRANSFER', amount: 10_000, receivedOn: today, reconciled: true, collectedBy: 'CREDITOR' });
+    const now = await detail('officerA', id);
+    expect(now.payments.map((item) => [item.status, item.collectedBy, item.receiptId])).toEqual([
+      ['CASHED', 'CREDITOR', null],
+      ['RECONCILED', 'CREDITOR', null],
+    ]);
+    expect(before - now.principal).toBe(40_000);
+    expect(await receiptsOf(id)).toEqual([]);
+  });
+  it('still asks the firm for the number of its cheque and the label of its transfer, and keeps the label of a cheque', async () => {
+    const id = await makeCase(test.s.officerA, [100_000]);
+    await pay('officerA', id, { ...cheque(1_000), chequeNumber: '' }, 422);
+    await pay('officerA', id, { method: 'TRANSFER', amount: 1_000, receivedOn: today, reconciled: true }, 422);
+    await pay('officerA', id, { ...cheque(1_000), label: 'SIRET 512 384 920 00027' });
+    expect((await detail('officerA', id)).payments[0]).toMatchObject({ label: 'SIRET 512 384 920 00027', status: 'RECEIVED' });
+  });
+  it('keeps a plan to a cheque or a transfer, in PostgreSQL too', async () => {
+    await expect(rows("UPDATE payment_plans SET method = 'CARD'")).rejects.toThrow(/payment_plans_method/u);
+  });
+});
+
 describe('interest rates', () => {
   it('typed by the Director or the manager on their behalf, and used for the ECB rate', async () => {
     const put = (as: string, body: object) => call(as, 'PUT', '/interest-rates', { kind: 'ECB', validFrom: '2026-07-01', ...body });

@@ -1,4 +1,4 @@
-import type { PortalCase } from '@legarec/contracts';
+import { planMethod, type PaymentMethod, type PortalCase } from '@legarec/contracts';
 import { dayOf } from '../../platform/format';
 import { dayText } from '../creditors/mandates';
 import { installmentStates } from '../payments/plans';
@@ -23,7 +23,7 @@ export const PORTAL_PLAN_SELECT = {
 interface PlanRow {
   status: string;
   totalCents: number;
-  method: NonNullable<PortalCase['plan']>['method'];
+  method: PaymentMethod;
   createdAt: Date;
   installments: { number: number; dueOn: Date; amountCents: number }[];
 }
@@ -44,5 +44,5 @@ export function portalPlan(plan: PlanRow, payments: readonly { status: string; r
     paid,
     dayOf(new Date()),
   );
-  return { state, total: plan.totalCents, method: plan.method, installments };
+  return { state, total: plan.totalCents, method: planMethod(plan.method), installments };
 }

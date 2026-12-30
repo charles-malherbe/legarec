@@ -1772,7 +1772,7 @@ export const ARTICLES: Article[] = [
     slug: 'enregistrer-un-paiement',
     category: 'payments',
     title: 'Enregistrer un paiement et le rapprocher',
-    summary: 'Chèque ou virement : de la réception à la quittance.',
+    summary: 'Moyen utilisé, lieu d’encaissement, puis la quittance.',
     audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers, Développeur',
     screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
     sections: [
@@ -1784,12 +1784,16 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Dans la fiche du dossier, cliquez sur « Enregistrer un paiement ».',
-              'Choisissez le moyen de paiement : Chèque (numéro, banque, date de réception) ou Virement (date, libellé reçu).',
+              'Dites qui a encaissé : « Encaissé par Legarec » ou « Encaissé par le créancier », quand le débiteur l’a payé directement.',
+              'Choisissez le moyen de paiement : chèque, virement, carte bancaire, prélèvement, espèces ou non spécifié. « Libellé reçu » est rempli d’avance avec le SIRET du débiteur (le numéro de dossier pour un particulier) : corrigez-le si la banque montre autre chose.',
               'Indiquez le montant : l’imputation prévue sur les factures s’affiche.',
               'Cliquez sur « Enregistrer le paiement » et confirmez.',
             ],
           },
-          { kind: 'note', text: 'Seuls le chèque et le virement sont acceptés : ni carte, ni prélèvement.' },
+          {
+            kind: 'note',
+            text: 'Une somme encaissée par le créancier réduit la dette et compte pour la commission, mais n’est jamais reversée, et aucune quittance n’est générée. Le numéro du chèque et la banque sont alors facultatifs. L’espace de paiement du débiteur ne propose toujours que le virement et le chèque, comme les échéanciers.',
+          },
           {
             kind: 'p',
             text: '« Enregistrer un paiement » s’affiche à qui agit sur le dossier : son gestionnaire, le Responsable du recouvrement, le Directeur sur ses dossiers, et le Développeur sur tous les dossiers. Le Développeur enregistre, encaisse, rapproche ou déclare impayé un paiement pour le compte du Directeur : le bandeau « Pour le compte du Directeur » s’affiche, et l’historique du dossier comme le journal d’audit gardent les deux noms. Les comptes bancaires des créanciers restent hors de sa délégation.',
@@ -1804,6 +1808,7 @@ export const ARTICLES: Article[] = [
             kind: 'table',
             head: ['Action', 'Effet'],
             rows: [
+              ['Carte, prélèvement, espèces, non spécifié', 'Le paiement est définitif dès l’enregistrement, avec sa quittance'],
               ['Encaissé (chèque)', 'Le paiement devient définitif et la quittance est générée'],
               ['Rapprocher (virement)', 'Le virement est rapproché du dossier : la quittance est générée immédiatement'],
               ['Impayé (chèque)', 'Avec un motif de rejet : le paiement est annulé, le montant dû est rétabli et le suivi du dossier reprend'],
@@ -1825,7 +1830,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'releve-de-reversement', 'comptabilite'],
-    updated: '21/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'lien-de-paiement',
@@ -2028,7 +2033,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: '« Détail », colonne Encaissements, liste sous le lot chaque paiement d’un créancier : date de réception, dossier, débiteur, chèque ou virement, montant et honoraires, et les frais d’ouverture d’un dossier, retenus une seule fois. Dans le lot à valider, les honoraires sont hors taxes (la TVA est celle de la facture, calculée à la validation) ; dans un lot validé, TVA comprise. « Fermer » ou « Masquer » referme le détail.',
+            text: '« Détail », colonne Encaissements, liste sous le lot chaque paiement d’un créancier : date de réception, dossier, débiteur, moyen de paiement, montant et honoraires, et les frais d’ouverture d’un dossier, retenus une seule fois. Dans le lot à valider, les honoraires sont hors taxes (la TVA est celle de la facture, calculée à la validation) ; dans un lot validé, TVA comprise. « Encaissé par le créancier » : montant à 0, seule la commission est retenue. « Fermer » ou « Masquer » referme le détail.',
           },
         ],
       },
@@ -2068,7 +2073,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['releve-de-reversement', 'factures-et-avoirs', 'comptabilite'],
-    updated: '22/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'comptabilite',

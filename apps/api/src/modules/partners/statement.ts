@@ -1,4 +1,4 @@
-import { monthlyReportName, PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
+import { PAYMENT_METHOD_LABELS, monthlyReportName, PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
 import { dayText } from '../creditors/mandates';
 import { payouts } from './payouts';
@@ -12,7 +12,7 @@ const STATUS: Record<string, PortalStatus> = {
   SETTLED: 'SETTLED',
   LOST: 'LOST',
 };
-const METHODS: Record<string, string> = { TRANSFER: 'Virement', CHEQUE: 'Chèque' };
+const METHODS: Record<string, string> = PAYMENT_METHOD_LABELS;
 const PAYMENT_STATES: Record<string, string> = { BOUNCED: 'Impayé' };
 
 /** A cell of the file: a text that a spreadsheet would read as a formula starts with an apostrophe. */

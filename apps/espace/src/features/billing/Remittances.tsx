@@ -8,7 +8,7 @@ import {
   remittanceBatches,
   remittanceClawbacks,
   remittanceDraft,
-  REMITTANCE_METHOD_LABELS,
+  remittanceNature,
   remittanceLines,
   type RemittanceClawback,
   type RemittanceLine,
@@ -222,8 +222,7 @@ function PaymentsDetail({ path, creditor, onClose }: { path: string; creditor: s
           {
             key: 'nature',
             label: 'Nature',
-            value: (line: RemittanceLine) =>
-              line.kind === 'OPENING_FEE' ? 'Frais d’ouverture' : `Encaissement${line.method ? ` · ${REMITTANCE_METHOD_LABELS[line.method]}` : ''}`,
+            value: (line: RemittanceLine) => remittanceNature(line),
           },
           {
             key: 'amount',

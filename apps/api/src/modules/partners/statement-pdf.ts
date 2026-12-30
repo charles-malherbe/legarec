@@ -1,4 +1,14 @@
-import { CASE_NOTE_KIND, formatCents, formatSiren, monthlyReportName, PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
+import {
+  type PaymentMethod,
+  remittanceNature,
+  PAYMENT_METHOD_LABELS,
+  CASE_NOTE_KIND,
+  formatCents,
+  formatSiren,
+  monthlyReportName,
+  PORTAL_STATUS_LABELS,
+  type PortalStatus,
+} from '@legarec/contracts';
 import { renderPage, Statement, type StatementData, type FirmLine } from '@legarec/documents';
 import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
@@ -50,7 +60,9 @@ export interface RemittancePrint {
     reference: string;
     externalReference: string | null;
     debtor: string | null;
-    method: string | null;
+    method: PaymentMethod | null;
+    /** Collected by the creditor itself (30/12/2026): nothing of it is transferred. */
+    direct?: boolean;
     amount: number;
     feeNet: number;
     feeVat: number;
@@ -63,7 +75,7 @@ const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
 /** And its e-mail, its legal form and its RCS, printed once typed, never required. */
 type Firm = Record<(typeof FIRM_FIELDS)[number], string> & Pick<FirmLine, 'email' | 'legalForm' | 'rcs'>;
 const STATUS: Record<string, PortalStatus> = { NEW: 'NEW', PLAN: 'PLAN', ON_HOLD: 'ON_HOLD', LITIGATION: 'LITIGATION', SETTLED: 'SETTLED', LOST: 'LOST' };
-const METHODS: Record<string, string> = { TRANSFER: 'Virement', CHEQUE: 'Chèque' };
+const METHODS: Record<string, string> = PAYMENT_METHOD_LABELS;
 /** The status of a case as the creditor reads it in its space. */
 export const portalStatusLabel = (status: string) => PORTAL_STATUS_LABELS[STATUS[status] ?? 'REMINDING'];
 const day = (value: string) => value.slice(0, 10).split('-').reverse().join('/');
@@ -99,7 +111,7 @@ function remittanceView(print: RemittancePrint) {
       reference: item.reference,
       externalReference: item.externalReference ?? '',
       debtor: debtorOf(item.debtor),
-      nature: item.kind === 'OPENING_FEE' ? 'Frais d’ouverture' : `Encaissement · ${METHODS[item.method ?? ''] ?? item.method ?? ''}`,
+      nature: remittanceNature(item),
       amount: item.kind === 'OPENING_FEE' ? '' : money(item.amount),
       feeNet: money(item.feeNet),
       feeVat: money(item.feeVat),

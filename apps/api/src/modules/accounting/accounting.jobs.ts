@@ -190,7 +190,14 @@ export const accountingJobs = (parts: AccountingParts): Record<string, JobDefini
             await parts.ledgers.change(pending.caseId, pending.paymentId, 'RECONCILED', '', pending.paymentVersion);
             paymentId = pending.paymentId;
           } else {
-            const transfer: NewPayment = { method: 'TRANSFER', amount: pending.amount, receivedOn: pending.bookedOn, label: pending.label, reconciled: true };
+            const transfer: NewPayment = {
+              method: 'TRANSFER',
+              amount: pending.amount,
+              receivedOn: pending.bookedOn,
+              label: pending.label,
+              reconciled: true,
+              collectedBy: 'FIRM',
+            };
             paymentId = await parts.ledgers.record(pending.caseId, transfer, dayOf(new Date()));
           }
           await tx.$executeRaw`SELECT app.bank_applied(${transactionId}::uuid, ${paymentId}::uuid, ${pending.version}::integer)`;
@@ -276,7 +283,9 @@ export async function pointByRules(parts: Pick<AccountingParts, 'asWorker'>): Pr
     if (decision.kind !== 'AUTO' || !decision.announced) continue;
     const [row] = await parts.asWorker(
       (tx) =>
-        tx.$queryRaw<{ done: boolean }[]>`SELECT app.bank_rule_match(${credit.id}::uuid, ${decision.caseId}::uuid, ${decision.invoiceIds}::uuid[], ${decision.rule}) AS done`,
+        tx.$queryRaw<
+          { done: boolean }[]
+        >`SELECT app.bank_rule_match(${credit.id}::uuid, ${decision.caseId}::uuid, ${decision.invoiceIds}::uuid[], ${decision.rule}) AS done`,
     );
     if (row?.done === true) pointed += 1;
   }

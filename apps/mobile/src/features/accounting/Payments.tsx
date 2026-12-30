@@ -1,4 +1,4 @@
-import { formatDate, formatExact, REMITTANCE_METHOD_LABELS, remittanceLines } from '@legarec/contracts';
+import { formatDate, formatExact, remittanceNature, remittanceLines } from '@legarec/contracts';
 import { View } from 'react-native';
 import { useApi } from '../../lib/data';
 import { counted } from '../../lib/groups';
@@ -27,10 +27,7 @@ export function Payments({ path }: { path: string }) {
                 <View key={`${line.kind}-${line.reference}-${line.on}-${line.amount}`} style={{ paddingVertical: 8, gap: 4 }}>
                   <Txt kind="strong">{debtorOf(line.debtor)}</Txt>
                   <Txt kind="small">{[line.reference, line.externalReference, line.on && `reçu le ${formatDate(line.on)}`].filter(Boolean).join(' · ')}</Txt>
-                  <Fact
-                    label={fee ? 'Frais d’ouverture' : `Encaissement${line.method ? ` · ${REMITTANCE_METHOD_LABELS[line.method]}` : ''}`}
-                    value={fee ? '—' : formatExact(line.amount)}
-                  />
+                  <Fact label={remittanceNature(line)} value={fee ? '—' : formatExact(line.amount)} />
                   {/* In the batch to validate, the tax is that of the invoice, computed at the validation. */}
                   <Fact
                     label={line.feeVat === null ? 'Honoraires HT' : 'Honoraires TTC'}

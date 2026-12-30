@@ -1,4 +1,4 @@
-import { contactHours, smsIdentifier, formatCents, reminderAmount, sirenGroups, type Zones } from '@legarec/contracts';
+import { PAYMENT_METHOD_LABELS, contactHours, smsIdentifier, formatCents, reminderAmount, sirenGroups, type Zones } from '@legarec/contracts';
 import { ACCESS_CODE_FIELD, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import type { ClaimInvoice, LetterPlan, LetterSettlement } from '@legarec/documents';
 import { randomUUID } from 'node:crypto';
@@ -84,7 +84,6 @@ export type LetterTemplate = keyof typeof LETTERS;
 const DEADLINE_DAYS = 8;
 export const LETTER_DELAYS: readonly number[] = [8, 15, 30];
 export const delayOf = (value: unknown) => (typeof value === 'number' && LETTER_DELAYS.includes(value) ? value : DEADLINE_DAYS);
-const METHODS = { TRANSFER: 'Virement', CHEQUE: 'Chèque' } as const;
 const portalLabel = (url: string) => url.replace(/^https?:\/\//u, '').replace(/\/$/u, '');
 
 export type Prepared =
@@ -244,7 +243,11 @@ async function factsOf(
           settlement: {
             total: money(received.reduce((sum, payment) => sum + payment.amount, 0)),
             settledOn: short(received.at(-1)!.receivedOn),
-            payments: received.map((payment) => ({ on: short(payment.receivedOn), method: METHODS[payment.method], amount: money(payment.amount) })),
+            payments: received.map((payment) => ({
+              on: short(payment.receivedOn),
+              method: PAYMENT_METHOD_LABELS[payment.method],
+              amount: money(payment.amount),
+            })),
           },
         }
       : {}),

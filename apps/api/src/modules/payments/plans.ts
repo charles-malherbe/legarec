@@ -1,4 +1,5 @@
 import {
+  planMethod,
   dayPlus,
   formatCents,
   pastTolerance,
@@ -237,7 +238,7 @@ export class Plans {
         creditor: creditor.name,
         total: plan.totalCents,
         state,
-        method: plan.method,
+        method: planMethod(plan.method),
         installments,
         canAct: acts.has(plan.caseId),
         // As app.discard_plan decides it: a plan signed or accepted is a proof, whatever became of it.

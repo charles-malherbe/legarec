@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paymentMethod } from './cases';
 import { accessCode } from './debtorAccess';
 import { isValidSiren } from './firm';
 import { atMost, EMAIL_MAX, ID_MAX, NUMBER_MAX } from './limits';
@@ -72,7 +73,7 @@ export const debtorCase = debtorCaseSummary.extend({
       id: z.string(),
       amount: cents,
       date: z.string(),
-      method: z.enum(['TRANSFER', 'CHEQUE']),
+      method: paymentMethod,
       receiptId: z.string().nullable(),
       /** The PDF of the receipt is written: it can be downloaded. */
       receiptFile: z.boolean(),

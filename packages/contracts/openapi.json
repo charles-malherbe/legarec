@@ -7901,9 +7901,16 @@
                             "nullable": true,
                             "type": "string",
                             "enum": [
+                              "CHEQUE",
                               "TRANSFER",
-                              "CHEQUE"
+                              "CARD",
+                              "DIRECT_DEBIT",
+                              "CASH",
+                              "UNSPECIFIED"
                             ]
+                          },
+                          "direct": {
+                            "type": "boolean"
                           },
                           "amount": {
                             "type": "integer",
@@ -8318,9 +8325,16 @@
                             "nullable": true,
                             "type": "string",
                             "enum": [
+                              "CHEQUE",
                               "TRANSFER",
-                              "CHEQUE"
+                              "CARD",
+                              "DIRECT_DEBIT",
+                              "CASH",
+                              "UNSPECIFIED"
                             ]
+                          },
+                          "direct": {
+                            "type": "boolean"
                           },
                           "amount": {
                             "type": "integer",
@@ -22703,7 +22717,11 @@
                             "type": "string",
                             "enum": [
                               "CHEQUE",
-                              "TRANSFER"
+                              "TRANSFER",
+                              "CARD",
+                              "DIRECT_DEBIT",
+                              "CASH",
+                              "UNSPECIFIED"
                             ]
                           },
                           "amount": {
@@ -22744,6 +22762,13 @@
                           "label": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "collectedBy": {
+                            "type": "string",
+                            "enum": [
+                              "FIRM",
+                              "CREDITOR"
+                            ]
                           },
                           "receiptId": {
                             "nullable": true,
@@ -22791,6 +22816,7 @@
                           "chequeNumber",
                           "bank",
                           "label",
+                          "collectedBy",
                           "receiptId",
                           "allocation",
                           "version"
@@ -29507,8 +29533,12 @@
                           "method": {
                             "type": "string",
                             "enum": [
+                              "CHEQUE",
                               "TRANSFER",
-                              "CHEQUE"
+                              "CARD",
+                              "DIRECT_DEBIT",
+                              "CASH",
+                              "UNSPECIFIED"
                             ]
                           },
                           "receiptId": {
