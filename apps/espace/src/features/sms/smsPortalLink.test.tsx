@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetMessages } from '../../mocks/routes/messages';
+import { wholeText } from '../../../../../packages/ui/src/testing';
 import { call, mockApi, openAs } from '../../testing';
 
 mockApi();
@@ -17,6 +18,24 @@ describe('a new SMS', () => {
     const dialog = await inDialog();
     expect(dialog.getByText('Bonjour, voici votre espace : paiement.legarec.fr STOP : répondez STOP')).toBeVisible();
     expect(dialog.queryByText(/\[LIEN/u)).toBeNull();
+  });
+
+  it('starts from a template filled with the case, its address said once, and gives back what was typed (30/12/2026)', async () => {
+    openAs('cl', '/sms');
+    const field = await screen.findByLabelText('Votre SMS');
+    await userEvent.type(field, 'Bonjour');
+    const choice = screen.getByRole('combobox', { name: 'Modèle' });
+    await waitFor(() => expect(choice).toBeEnabled());
+    await userEvent.click(choice);
+    await userEvent.click(await screen.findByRole('option', { name: /^SMS rappel/u }));
+    const text = (field as HTMLTextAreaElement).value;
+    expect(text).toMatch(/^Legarec : votre dossier, (SIREN \d{3} \d{3} \d{3}|réf\. \S+), reste à régler\. .* sur paiement\.legarec\.fr\.$/u);
+    expect(screen.getByRole('checkbox', { name: 'Ajouter le lien de l’espace paiement' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer' }));
+    expect((await inDialog()).getByText(wholeText(`${text} STOP : répondez STOP`))).toBeVisible();
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Annuler' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+    expect(field).toHaveValue('Bonjour');
   });
 
   it('waits for the value between brackets of a quick answer to be replaced', async () => {

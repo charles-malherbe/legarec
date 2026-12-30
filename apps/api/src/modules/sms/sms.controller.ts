@@ -1,4 +1,4 @@
-import { portalLabel, REQUEST_BODIES, smsData, type SmsThread } from '@legarec/contracts';
+import { portalLabel, REQUEST_BODIES, smsData, smsTemplates, type SmsThread } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -10,12 +10,14 @@ import { CONFIG, type Config } from '../../platform/config/config';
 import { databaseCode } from '../../platform/database/codes';
 import { Database } from '../../platform/database/database';
 import { ApiError, conflict, forbidden, notFound } from '../../platform/errors/api-error';
-import { daysAgo, timeOf } from '../../platform/format';
+import { dayOf, daysAgo, timeOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
 import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
+import { Ledgers } from '../payments/ledger';
 import { MessageCaps } from '../reminders/message-caps';
+import { smsTemplateTexts } from '../reminders/sms-reminder';
 import type { StaffActor } from '../account/account.service';
 import { readAiSetup } from '../settings/services';
 import { SettingValues } from '../settings/values';
@@ -98,6 +100,7 @@ export class SmsController {
     @Inject(MessageCaps) private readonly caps: MessageCaps,
     @Inject(CONFIG) private readonly config: Config,
     @Inject(RateLimits) private readonly limits: RateLimits,
+    @Inject(Ledgers) private readonly ledgers: Ledgers,
   ) {}
 
   @Get()
@@ -227,6 +230,17 @@ export class SmsController {
           }
         : null,
     };
+  }
+
+  /** « Modèle » (30/12/2026): the texts to start from, filled with the case; the colleague reads and sends one as any SMS. */
+  @Get(':id/templates')
+  @ApiOkResponse({ standardSchema: smsTemplates })
+  async templates(@Param('id') id: string): Promise<z.infer<typeof smsTemplates>> {
+    const thread = await this.thread(id);
+    if (!thread.canAct) throw forbidden();
+    if (!thread.caseId) return { items: [] };
+    const facts = { caseId: thread.caseId, today: dayOf(new Date()), portal: this.config.DEBTOR_PORTAL_URL };
+    return { items: await smsTemplateTexts(this.database.tx, this.ledgers, facts) };
   }
 
   @Post(':id/read')

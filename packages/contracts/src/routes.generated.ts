@@ -3176,6 +3176,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/sms/{id}/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsController_templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/sms/{id}/read": {
         parameters: {
             query?: never;
@@ -12926,6 +12942,31 @@ export interface operations {
                             stops: number;
                             stopRate: number;
                         } | null;
+                    };
+                };
+            };
+        };
+    };
+    SmsController_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            name: string;
+                            text: string;
+                        }[];
                     };
                 };
             };

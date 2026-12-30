@@ -120,6 +120,11 @@ export const sirenText = (value: string | null | undefined) => {
   return /^\d{9}$/u.test(digits) ? digits.replace(/^(\d{3})(\d{3})(\d{3})$/u, '$1 $2 $3') : (value ?? '').trim();
 };
 /**
+ * What names a debtor in a text message (30/12/2026): the SIREN a company signs in with, the reference of the case for a
+ * person. « réf. », never « dossier »: the sentence around it may already say it.
+ */
+export const smsIdentifier = (siren: string | null | undefined, reference: string) => (siren ? `SIREN ${sirenText(siren)}` : `réf. ${reference}`);
+/**
  * What tells a debtor's case on a screen of the espace (26/12/2026): « SIRET 512 384 920 00027 », « SIREN 512 384 920 » when
  * only that is known, and the number of the case for a person or a company whose SIRET is missing. `known` is the SIRET as it
  * is stored or as a list gives it (« SIRET … », « Particulier »).

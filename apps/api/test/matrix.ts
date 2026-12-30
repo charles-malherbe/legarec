@@ -1205,6 +1205,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
   },
   'GET /staff/sms': { expect: withCases(200) },
+  // The templates of SMS filled with the case of the conversation (30/12/2026): whoever acts on it.
+  'GET /staff/sms/:id/templates': { path: smsConversation('/templates'), expect: withCases(404, { director: 403, manager: 200, managerAlone: 200 }) },
   // The draft of the assistant for an SMS (question 376): whoever acts on the case of the conversation; off in the tests (409).
   'POST /staff/sms/:id/ai-draft': {
     path: smsConversation('/ai-draft'),
@@ -2241,6 +2243,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'GET /staff/reminders/targets': 200,
   'GET /staff/sendings/uncertain': 200,
   'GET /staff/sms': 200,
+  'GET /staff/sms/:id/templates': 200,
   'POST /staff/calls/:id/ai-decision': 404,
   'POST /staff/calls/:id/ai-summary': 409,
   'POST /staff/calls/:id/hangup': 204,
