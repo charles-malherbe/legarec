@@ -88,10 +88,8 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
     { label: 'Envoyer une relance', onPress: () => open('reminder') },
     { label: 'Envoyer un lien de paiement', onPress: () => open('link') },
   ];
-  // The letter page, on this debtor (27/12/2026): no detour by « Tous les documents ».
-  // Neither on a case held for its creditor nor on a closed one: no reminder leaves there.
-  const writable = ready('letters') && !['ON_HOLD', 'SETTLED', 'LOST'].includes(data.status);
-  const letter = writable ? [{ label: 'Rédiger un courrier', href: `/documents/rediger?dossier=${encodeURIComponent(data.id)}` }] : [];
+  // « Rédiger un courrier » left the head (30/12/2026), beside « Envoyer une relance »: « Nouveau courrier » of the tab
+  // « Documents » opens the same page.
   const hold = canHold(data) ? [{ label: 'Suspendre à la demande du créancier', onPress: () => open('hold') }] : [];
   // In the application, `CaseSituation` says them beside the section read.
   const compact = use(AffichageCompact);
@@ -135,15 +133,15 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
               title="Appeler le contact principal via 3CX"
               onPress={() => startCall(data.mainContact.phone, callCase(data))}
             />
-            {letter.length + hold.length > 0 && (
+            {hold.length > 0 && (
               <span className={css.wide}>
-                <MenuActions label="Autres actions" items={[...letter, ...hold]} />
+                <MenuActions label="Autres actions" items={hold} />
               </span>
             )}
             <span className={css.narrow}>
               <MenuActions
                 label="Plus d’actions"
-                items={[...secondary, ...letter, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : []), ...hold]}
+                items={[...secondary, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : []), ...hold]}
               />
             </span>
           </div>

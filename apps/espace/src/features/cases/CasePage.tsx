@@ -315,16 +315,15 @@ function CaseView({ data }: { data: CaseDetail }) {
                 </div>
                 <Faits items={data.mandate.terms.map((term) => [term.label, term.value])} />
                 {data.canAct && (
-                  <div>
-                    <Bouton
-                      variant="secondary"
-                      size="sm"
-                      icon="mail"
-                      label="Demander au créancier"
-                      onPress={() => setPanel('creditor')}
-                      expanded={panel === 'creditor'}
-                    />
-                  </div>
+                  <Bouton
+                    variant="secondary"
+                    size="sm"
+                    icon="mail"
+                    label="Demander au créancier"
+                    full
+                    onPress={() => setPanel('creditor')}
+                    expanded={panel === 'creditor'}
+                  />
                 )}
               </div>
             </Carte>
