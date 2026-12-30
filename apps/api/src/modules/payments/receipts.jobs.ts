@@ -1,4 +1,4 @@
-import { formatCents } from '@legarec/contracts';
+import { PAYMENT_METHOD_LABELS, formatCents } from '@legarec/contracts';
 import { Receipt, renderPage } from '@legarec/documents';
 import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
@@ -63,7 +63,7 @@ export const receiptJobs = (storage: Storage, pdf: PdfRenderer, templates: strin
           debtor: { name: receipt.case.debtor.name },
           case: { reference: receipt.case.reference },
           payment: {
-            method: receipt.payment.method === 'CHEQUE' ? 'Chèque' : 'Virement',
+            method: PAYMENT_METHOD_LABELS[receipt.payment.method],
             receivedOn: day(receipt.payment.receivedOn),
             amount: formatCents(receipt.payment.amountCents, { decimals: 'always' }),
           },

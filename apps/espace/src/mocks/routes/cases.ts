@@ -1,4 +1,5 @@
 import {
+  PAYMENT_METHOD_LABELS,
   CREDITOR_REQUEST_TOPICS,
   INVOICE_STATE_LABELS,
   invoiceStatesFor,
@@ -1324,6 +1325,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
               chequeNumber: '4581207',
               bank: 'Banque de démonstration',
               label: null,
+              collectedBy: 'FIRM',
               receiptId: null,
               allocation: { interest: 136600, principal: 113400, fees: 0 },
               version: 1,
@@ -2293,25 +2295,27 @@ export const caseHandlers = [
       const body = newPayment.parse(await request.json());
       const detail = detailOf(item, session);
       const { remainder: _remainder, ...allocation } = allocatePayment(body.amount, detail);
-      const definitive = body.method === 'TRANSFER' && body.reconciled;
+      const direct = body.collectedBy === 'CREDITOR';
+      const definitive = direct || (body.method === 'TRANSFER' ? body.reconciled : body.method !== 'CHEQUE');
       payments[item.id] = [
         ...detail.payments,
         {
           id: `pay${detail.payments.length + 1}`,
           method: body.method,
           amount: body.amount,
-          status: body.method === 'CHEQUE' ? (body.depositedOn ? 'DEPOSITED' : 'RECEIVED') : definitive ? 'RECONCILED' : 'TO_RECONCILE',
+          status: body.method === 'CHEQUE' ? (direct ? 'CASHED' : body.depositedOn ? 'DEPOSITED' : 'RECEIVED') : definitive ? 'RECONCILED' : 'TO_RECONCILE',
           receivedOn: body.receivedOn,
           depositedOn: body.method === 'CHEQUE' ? body.depositedOn : null,
-          chequeNumber: body.method === 'CHEQUE' ? body.chequeNumber : null,
-          bank: body.method === 'CHEQUE' ? body.bank : null,
-          label: body.method === 'TRANSFER' ? body.label : null,
-          receiptId: definitive ? `q-${item.id}` : null,
+          chequeNumber: body.method === 'CHEQUE' ? body.chequeNumber || null : null,
+          bank: body.method === 'CHEQUE' ? body.bank || null : null,
+          label: body.label || null,
+          collectedBy: body.collectedBy,
+          receiptId: definitive && !direct ? `q-${item.id}` : null,
           allocation,
           version: 1,
         },
       ];
-      log(item.id, session, 'Paiement enregistré', body.method === 'CHEQUE' ? 'Chèque' : 'Virement', 'success', forDirector(session));
+      log(item.id, session, 'Paiement enregistré', PAYMENT_METHOD_LABELS[body.method], 'success', forDirector(session));
       return done();
     }),
   ),

@@ -1,4 +1,4 @@
-import { PLAN_CODE_MINUTES, PLAN_CONSENT, type DebtorCase, type DebtorSession } from '@legarec/contracts';
+import { planMethod, PLAN_CODE_MINUTES, PLAN_CONSENT, type DebtorCase, type DebtorSession } from '@legarec/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { Database } from '../../platform/database/database';
 import { ApiError, conflict, notFound } from '../../platform/errors/api-error';
@@ -165,7 +165,7 @@ export class DebtorViews {
           ? {
               acceptedOn: plan.acceptedAt ? dayText(plan.acceptedAt) : null,
               total: plan.totalCents,
-              method: plan.method,
+              method: planMethod(plan.method),
               fingerprint: plan.documentSha256,
               signedAt: signature ? signature.signedAt.toISOString() : null,
               signer: signature?.signerName ?? null,

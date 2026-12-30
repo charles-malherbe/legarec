@@ -1,4 +1,4 @@
-import { companyName, formatCents, formatDate, fullName, todayInParis, invoiceReferenceText } from '@legarec/contracts';
+import { PAYMENT_METHOD_LABELS, companyName, formatCents, formatDate, fullName, todayInParis, invoiceReferenceText } from '@legarec/contracts';
 import { Badge, Bouton, Carte, Chiffre, ElementListe, Identifiant, LienTelephone, ListeElements, NonLus, Progression, TicketMontants } from '@legarec/ui';
 import css from '../app/Debtor.module.css';
 import { useDebtor } from '../app/data';
@@ -137,7 +137,7 @@ export function HomePage() {
                 <ElementListe
                   key={payment.id}
                   title={euros(payment.amount)}
-                  description={`${payment.method === 'TRANSFER' ? 'Virement' : 'Chèque'} reçu le ${formatDate(payment.date)}`}
+                  description={`${PAYMENT_METHOD_LABELS[payment.method]} reçu le ${formatDate(payment.date)}`}
                   actions={
                     payment.receiptFile &&
                     payment.receiptId && (

@@ -1,4 +1,5 @@
 import {
+  PAYMENT_METHOD_LABELS,
   formatDate,
   INVOICE_STATE_LABELS,
   invoiceStatesFor,
@@ -166,8 +167,10 @@ export function Payments({ data }: { data: CaseDetail }) {
             <Badge label={PAYMENT_STATUS_LABELS[item.status]} tone={PAYMENT_TONE[item.status]} />
           </View>
           <Txt kind="small">
-            {item.method === 'CHEQUE' ? `Chèque ${item.chequeNumber ?? ''} · ${item.bank ?? ''}` : `Virement · ${item.label ?? ''}`} · reçu le{' '}
-            {formatDate(item.receivedOn)}
+            {[PAYMENT_METHOD_LABELS[item.method], item.chequeNumber, item.bank, item.label, item.collectedBy === 'CREDITOR' && 'encaissé par le créancier']
+              .filter(Boolean)
+              .join(' · ')}{' '}
+            · reçu le {formatDate(item.receivedOn)}
           </Txt>
           {data.canAct && nextOf(item).length > 0 && (
             <View style={css.wrap}>

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PAYMENT_METHOD_LABELS, paymentMethod, type PaymentMethod } from './cases';
 import { cents } from './money';
 
 /**
@@ -74,7 +75,9 @@ export const remittanceLine = z.object({
   reference: z.string(),
   externalReference: z.string().nullable(),
   debtor: z.string().nullable(),
-  method: z.enum(['TRANSFER', 'CHEQUE']).nullable(),
+  method: paymentMethod.nullable(),
+  /** Collected by the creditor itself (30/12/2026): `amount` is 0, only its commission is withheld. */
+  direct: z.boolean().optional(),
   amount: cents,
   feeNet: cents,
   feeVat: cents.nullable(),
@@ -103,4 +106,8 @@ export const remittanceClawback = z.object({
 });
 export type RemittanceClawback = z.infer<typeof remittanceClawback>;
 export const remittanceClawbacks = z.object({ items: z.array(remittanceClawback) });
-export const REMITTANCE_METHOD_LABELS = { TRANSFER: 'Virement', CHEQUE: 'Chèque' } as const;
+/** « Encaissement · Virement », « Encaissé par le créancier · Espèces »: a payment in the detail of a remittance. */
+export const remittanceNature = (line: { kind: string; method: PaymentMethod | null; direct?: boolean | undefined }) =>
+  line.kind === 'OPENING_FEE'
+    ? 'Frais d’ouverture'
+    : `${line.direct ? 'Encaissé par le créancier' : 'Encaissement'}${line.method ? ` · ${PAYMENT_METHOD_LABELS[line.method]}` : ''}`;

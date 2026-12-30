@@ -8,8 +8,20 @@ enum InterestRateKind {
 enum PaymentMethod {
   CHEQUE
   TRANSFER
+  CARD
+  DIRECT_DEBIT
+  CASH
+  UNSPECIFIED
 
   @@map("payment_method")
+}
+
+/// Who collected a payment (30/12/2026): the firm, or the creditor directly.
+enum PaymentCollector {
+  FIRM
+  CREDITOR
+
+  @@map("payment_collector")
 }
 
 enum PaymentStatus {
@@ -92,6 +104,7 @@ model Payment {
   chequeNumber String?       @map("cheque_number")
   bank         String?
   label        String?
+  collectedBy  PaymentCollector @default(FIRM) @map("collected_by")
   recordedBy   String        @map("recorded_by") @db.Uuid
   onBehalfOfId String?       @map("on_behalf_of_id") @db.Uuid
   version      Int           @default(1)

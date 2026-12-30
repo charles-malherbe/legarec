@@ -61,7 +61,23 @@ export const caseList = z.object({
   }),
 });
 
-export const paymentMethod = z.enum(['CHEQUE', 'TRANSFER']);
+/** How a debtor paid (30/12/2026). The firm still asks for a cheque or a transfer: plans, promises and its invoices know these two alone. */
+export const paymentMethod = z.enum(['CHEQUE', 'TRANSFER', 'CARD', 'DIRECT_DEBIT', 'CASH', 'UNSPECIFIED']);
+export type PaymentMethod = z.infer<typeof paymentMethod>;
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  CHEQUE: 'Chèque',
+  TRANSFER: 'Virement',
+  CARD: 'Carte bancaire',
+  DIRECT_DEBIT: 'Prélèvement',
+  CASH: 'Espèces',
+  UNSPECIFIED: 'Non spécifié',
+};
+/** The means of a plan: a cheque or a transfer, as PostgreSQL holds it (`payment_plans_method`). */
+export const planMethod = (method: PaymentMethod): 'CHEQUE' | 'TRANSFER' => (method === 'CHEQUE' ? 'CHEQUE' : 'TRANSFER');
+/** Who collected it: what the creditor collected lowers the debt, bears the commission, and is never transferred to it again. */
+export const paymentCollector = z.enum(['FIRM', 'CREDITOR']);
+export type PaymentCollector = z.infer<typeof paymentCollector>;
+export const PAYMENT_COLLECTOR_LABELS: Record<PaymentCollector, string> = { FIRM: 'Legarec', CREDITOR: 'Créancier directement' };
 export const paymentStatus = z.enum(['RECEIVED', 'DEPOSITED', 'CASHED', 'BOUNCED', 'RECONCILED', 'TO_RECONCILE']);
 export const payment = z.object({
   id: z.string(),
@@ -73,6 +89,7 @@ export const payment = z.object({
   chequeNumber: z.string().nullable(),
   bank: z.string().nullable(),
   label: z.string().nullable(),
+  collectedBy: paymentCollector,
   receiptId: z.string().nullable(),
   allocation: z.object({ interest: cents, principal: cents, fees: cents }),
   /** Sent back with a change of status. */
@@ -89,23 +106,33 @@ export const PAYMENT_STATUS_LABELS: Record<z.infer<typeof paymentStatus>, string
 };
 
 const day = z.iso.date({ error: 'Indiquez une date.' });
-export const newPayment = z.discriminatedUnion('method', [
-  z.object({
-    method: z.literal('CHEQUE'),
-    amount: enteredAmount.positive({ error: 'Indiquez un montant.' }),
-    chequeNumber: z.string().regex(/^\d{7}$/, { error: 'Le numéro de chèque comporte 7 chiffres.' }),
-    bank: z.string().min(2, { error: 'Indiquez la banque.' }).max(80, atMost(80)),
-    receivedOn: day,
-    depositedOn: day.nullable(),
-  }),
-  z.object({
-    method: z.literal('TRANSFER'),
-    amount: enteredAmount.positive({ error: 'Indiquez un montant.' }),
-    receivedOn: day,
-    label: z.string().min(1, { error: 'Indiquez le libellé reçu.' }).max(140, atMost(140)),
-    reconciled: z.boolean(),
-  }),
-]);
+/** What any payment says. `collectedBy` missing: an application installed before 30/12/2026, which knew the firm alone. */
+const anyPayment = {
+  amount: enteredAmount.positive({ error: 'Indiquez un montant.' }),
+  receivedOn: day,
+  label: z.string().trim().max(140, atMost(140)).default(''),
+  collectedBy: paymentCollector.default('FIRM'),
+};
+export const newPayment = z
+  .discriminatedUnion('method', [
+    z.object({
+      method: z.literal('CHEQUE'),
+      ...anyPayment,
+      chequeNumber: z.string().regex(/^(\d{7})?$/, { error: 'Le numéro de chèque comporte 7 chiffres.' }),
+      bank: z.string().trim().max(80, atMost(80)),
+      depositedOn: day.nullable(),
+    }),
+    z.object({ method: z.literal('TRANSFER'), ...anyPayment, reconciled: z.boolean() }),
+    z.object({ method: z.enum(['CARD', 'DIRECT_DEBIT', 'CASH', 'UNSPECIFIED']), ...anyPayment }),
+  ])
+  .superRefine((given, context) => {
+    // The firm holds the cheque or reads the transfer; of what the creditor collected, only what is known is asked.
+    if (given.collectedBy === 'CREDITOR') return;
+    const missing = (path: string, message: string) => context.addIssue({ code: 'custom', path: [path], message });
+    if (given.method === 'CHEQUE' && given.chequeNumber === '') missing('chequeNumber', 'Le numéro de chèque comporte 7 chiffres.');
+    if (given.method === 'CHEQUE' && given.bank.length < 2) missing('bank', 'Indiquez la banque.');
+    if (given.method === 'TRANSFER' && given.label === '') missing('label', 'Indiquez le libellé reçu.');
+  });
 export type NewPayment = z.infer<typeof newPayment>;
 
 /**

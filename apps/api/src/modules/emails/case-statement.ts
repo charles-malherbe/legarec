@@ -1,4 +1,4 @@
-import { formatCents, formatSiren, PAYMENT_STATUS_LABELS } from '@legarec/contracts';
+import { PAYMENT_METHOD_LABELS, formatCents, formatSiren, PAYMENT_STATUS_LABELS } from '@legarec/contracts';
 import { CaseStatement, renderPage, type CaseStatementData, type FirmLine } from '@legarec/documents';
 import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
@@ -23,7 +23,7 @@ export const STATEMENT_FILE = 'releve-de-compte.pdf';
 const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
 /** And its e-mail, its legal form and its RCS, printed once typed, never required. */
 type Firm = Record<(typeof FIRM_FIELDS)[number], string> & Pick<FirmLine, 'email' | 'legalForm' | 'rcs'>;
-const METHODS: Record<string, string> = { TRANSFER: 'Virement', CHEQUE: 'Chèque' };
+const METHODS: Record<string, string> = PAYMENT_METHOD_LABELS;
 const day = (value: string) => value.slice(0, 10).split('-').reverse().join('/');
 const money = (cents: number) => formatCents(cents, { decimals: 'always' });
 

@@ -9678,7 +9678,8 @@ export interface operations {
                             externalReference: string | null;
                             debtor: string | null;
                             /** @enum {string|null} */
-                            method: "TRANSFER" | "CHEQUE" | null;
+                            method: "CHEQUE" | "TRANSFER" | "CARD" | "DIRECT_DEBIT" | "CASH" | "UNSPECIFIED" | null;
+                            direct?: boolean;
                             amount: number;
                             feeNet: number;
                             feeVat: number | null;
@@ -9816,7 +9817,8 @@ export interface operations {
                             externalReference: string | null;
                             debtor: string | null;
                             /** @enum {string|null} */
-                            method: "TRANSFER" | "CHEQUE" | null;
+                            method: "CHEQUE" | "TRANSFER" | "CARD" | "DIRECT_DEBIT" | "CASH" | "UNSPECIFIED" | null;
+                            direct?: boolean;
                             amount: number;
                             feeNet: number;
                             feeVat: number | null;
@@ -15058,7 +15060,7 @@ export interface operations {
                         payments: {
                             id: string;
                             /** @enum {string} */
-                            method: "CHEQUE" | "TRANSFER";
+                            method: "CHEQUE" | "TRANSFER" | "CARD" | "DIRECT_DEBIT" | "CASH" | "UNSPECIFIED";
                             amount: number;
                             /** @enum {string} */
                             status: "RECEIVED" | "DEPOSITED" | "CASHED" | "BOUNCED" | "RECONCILED" | "TO_RECONCILE";
@@ -15069,6 +15071,8 @@ export interface operations {
                             chequeNumber: string | null;
                             bank: string | null;
                             label: string | null;
+                            /** @enum {string} */
+                            collectedBy: "FIRM" | "CREDITOR";
                             receiptId: string | null;
                             allocation: {
                                 interest: number;
@@ -17842,7 +17846,7 @@ export interface operations {
                             amount: number;
                             date: string;
                             /** @enum {string} */
-                            method: "TRANSFER" | "CHEQUE";
+                            method: "CHEQUE" | "TRANSFER" | "CARD" | "DIRECT_DEBIT" | "CASH" | "UNSPECIFIED";
                             receiptId: string | null;
                             receiptFile: boolean;
                         }[];
