@@ -4008,6 +4008,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/notes/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CasesController_previewNotes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/notes/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CasesController_importNotes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/reminders/preview": {
         parameters: {
             query?: never;
@@ -14804,6 +14836,63 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CasesController_previewNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        notes: {
+                            line: number;
+                            caseId: string;
+                            debtor: string;
+                            creditor: string;
+                            invoice: string;
+                            on: string;
+                            text: string;
+                        }[];
+                        already: number;
+                        problems: {
+                            line: number;
+                            invoice: string;
+                            /** @enum {string} */
+                            reason: "INVOICE_UNKNOWN" | "INVOICE_SHARED" | "CASE_FORGOTTEN" | "DAY_INVALID" | "TEXT_MISSING";
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CasesController_importNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        imported: number;
+                    };
+                };
             };
         };
     };

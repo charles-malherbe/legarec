@@ -1224,6 +1224,21 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'notes',
+        title: 'Importer des notes',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans « Importer des factures », cliquez sur « Importer des notes », puis déposez un fichier CSV : « Numéro de facture », « Date de la note » et « Note visible du créancier ».',
+              'L’aperçu montre chaque note avec son débiteur et sa date. Une note déjà importée n’est pas ajoutée une seconde fois.',
+              'Les « Lignes à vérifier » sont laissées de côté : facture inconnue, date impossible ou note vide.',
+              'Relisez, puis confirmez : le créancier lira ces notes, et l’historique ne se corrige pas.',
+            ],
+          },
+        ],
+      },
     ],
     related: ['valider-un-depot', 'creer-un-dossier'],
     updated: UPDATED,
