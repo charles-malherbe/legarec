@@ -3,6 +3,13 @@ export const MERGE_FIELDS = [
   { code: 'debiteur.raison_sociale', label: 'Raison sociale', example: 'Bâtiplus SAS', group: 'Débiteur', scope: 'Recouvrement' },
   { code: 'debiteur.adresse', label: 'Adresse postale (plusieurs lignes)', example: '14 rue des Forges, 69007 Lyon', group: 'Débiteur', scope: 'Recouvrement' },
   { code: 'debiteur.siret', label: 'SIRET', example: '512 384 920 00027', group: 'Débiteur', scope: 'Recouvrement' },
+  {
+    code: 'debiteur.identifiant',
+    label: 'SIREN, ou référence du dossier d’un particulier',
+    example: 'SIREN 512 384 920',
+    group: 'Débiteur',
+    scope: 'Recouvrement',
+  },
   { code: 'debiteur.contact', label: 'Interlocuteur', example: 'M. Julien Garnier', group: 'Débiteur', scope: 'Recouvrement' },
   { code: 'debiteur.email', label: 'E-mail', example: 'compta@batiplus.fr', group: 'Débiteur', scope: 'Recouvrement' },
   { code: 'debiteur.telephone', label: 'Téléphone', example: '04 78 61 22 90', group: 'Débiteur', scope: 'Recouvrement' },
