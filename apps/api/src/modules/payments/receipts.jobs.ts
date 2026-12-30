@@ -9,6 +9,7 @@ import type { JobDefinition } from '../../platform/queue/jobs';
 import type { Storage } from '../../platform/storage/storage';
 import { firmLine } from '../settings/firm-line';
 import { SettingValues } from '../settings/values';
+import { PARTIES, partiesOf } from './parties';
 
 const day = (value: Date) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(value);
 const LABELS = { INTEREST: 'Intérêts de retard', PRINCIPAL: 'Principal', FEES: 'Indemnités forfaitaires', OVERPAYMENT: 'Trop-perçu' } as const;
@@ -45,7 +46,7 @@ export const receiptJobs = (storage: Storage, pdf: PdfRenderer, templates: strin
                   allocations: { select: { component: true, amountCents: true, reversesId: true } },
                 },
               },
-              case: { select: { reference: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } } },
+              case: { select: { reference: true, ...PARTIES } },
             },
           });
           return receipt && { receipt, values: await SettingValues.read(tx) };
@@ -59,8 +60,7 @@ export const receiptJobs = (storage: Storage, pdf: PdfRenderer, templates: strin
         const data = {
           firm: firmLine(values),
           receipt: { number: receipt.number, date: day(receipt.issuedAt) },
-          creditor: { name: receipt.case.creditor.name },
-          debtor: { name: receipt.case.debtor.name },
+          ...partiesOf(receipt.case),
           case: { reference: receipt.case.reference },
           payment: {
             method: receipt.payment.method === 'CHEQUE' ? 'Chèque' : 'Virement',

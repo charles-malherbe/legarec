@@ -1,13 +1,13 @@
 import type { ReactElement } from 'react';
 import type { CharteAssets } from './Charte';
-import { Band, CaseParties, FirmDocument, firmIdentity, Totals, type FirmLine } from './parts';
+import { Band, CaseParties, FirmDocument, firmIdentity, Totals, type DocumentParty, type FirmLine } from './parts';
 
 /** What a receipt prints, every value already written as the firm reads it. */
 export interface ReceiptData {
   firm: FirmLine;
   receipt: { number: string; date: string };
-  creditor: { name: string };
-  debtor: { name: string };
+  creditor: DocumentParty;
+  debtor: DocumentParty;
   case: { reference: string };
   payment: { method: string; receivedOn: string; amount: string };
   lines: { label: string; amount: string }[];
@@ -29,7 +29,7 @@ export function Receipt({ data, assets }: { data: ReceiptData; assets: CharteAss
           ['Moyen de paiement', data.payment.method],
         ]}
       />
-      <CaseParties titles={['Pour le compte de', 'Reçu de']} creditor={data.creditor.name} debtor={data.debtor.name} />
+      <CaseParties titles={['Pour le compte de', 'Reçu de']} creditor={data.creditor} debtor={data.debtor} />
       <p>
         Nous accusons réception du paiement de {data.debtor.name} au titre du dossier <span className="ref">{data.case.reference}</span> :
       </p>

@@ -163,25 +163,43 @@ export function Band({ items }: { items: readonly (readonly [label: string, valu
   );
 }
 
+/** A party of a document: its name, then its address and its SIREN once known (30/12/2026). */
+export interface DocumentParty {
+  name: string;
+  address?: string;
+  siren?: string;
+}
+
+function PartyIdentity({ party }: { party: string | DocumentParty }): ReactElement {
+  const { name, address, siren } = typeof party === 'string' ? ({ name: party } as DocumentParty) : party;
+  return (
+    <>
+      <div className="name">{name}</div>
+      {address && <div>{address}</div>}
+      {siren && <div>SIREN {siren}</div>}
+    </>
+  );
+}
+
 /** The creditor and the debtor of a case, side by side. */
 export function CaseParties({
   creditor,
   debtor,
   titles = ['Créancier', 'Débiteur'],
 }: {
-  creditor: string;
-  debtor: string;
+  creditor: string | DocumentParty;
+  debtor: string | DocumentParty;
   titles?: readonly [string, string];
 }): ReactElement {
   return (
     <div className="parties">
       <div className="party">
         <h3>{titles[0]}</h3>
-        <div className="name">{creditor}</div>
+        <PartyIdentity party={creditor} />
       </div>
       <div className="party">
         <h3>{titles[1]}</h3>
-        <div className="name">{debtor}</div>
+        <PartyIdentity party={debtor} />
       </div>
     </div>
   );

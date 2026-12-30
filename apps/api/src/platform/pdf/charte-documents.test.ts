@@ -98,6 +98,46 @@ describe('the other documents at the charte of the cabinet', () => {
     );
   });
 
+  it('names the creditor and the debtor with their address and their SIREN on a receipt, a plan and its certificate (30/12/2026)', () => {
+    const parties = {
+      creditor: { name: 'Matériaux Delta', address: '1 rue du Port, 69003 Lyon', siren: '732 829 007' },
+      debtor: { name: 'Jean Rivaud', address: '12 rue des Forges, 21000 Dijon', siren: '' },
+    };
+    const common = { firm: FIRM, ...parties, case: { reference: 'LGR-2026-00001' } };
+    const proposed = {
+      ...common,
+      date: '05/12/2026',
+      plan: { total: '300.00 €', count: 1, transfer: false },
+      installments: [{ number: '1/1', dueOn: '05/01/2027', amount: '300.00 €' }],
+      payment: { holder: '', iban: '', bic: '', chequePayee: 'LEGAREC', chequeAddress: '10 rue de la Paix, 75002 Paris' },
+    };
+    const signature = {
+      signer: 'Jean Rivaud',
+      signedAt: '05/12/2026 à 10:12',
+      signedAtUtc: '2026-12-05T09:12:00.000Z',
+      channelLabel: 'par SMS',
+      destination: '•• 78',
+      ip: '192.0.2.1',
+      userAgent: 'Firefox',
+      consentText: 'J’accepte',
+      consentVersion: '01/12/2026',
+      documentSha256: 'a'.repeat(64),
+      certificate: 'b'.repeat(64),
+      seal: 'c'.repeat(64),
+    };
+    const receiptData = {
+      ...common,
+      receipt: { number: 'Q-1', date: '05/12/2026' },
+      payment: { method: 'Chèque', receivedOn: '04/12/2026', amount: '1.00 €' },
+      lines: [],
+    };
+    const named = (first: string, second: string) =>
+      `${first} Matériaux Delta 1 rue du Port, 69003 Lyon SIREN 732 829 007 ${second} Jean Rivaud 12 rue des Forges, 21000 Dijon `;
+    expect(text(receipt(receiptData))).toContain(`${named('Pour le compte de', 'Reçu de')}Nous accusons`);
+    expect(text(plan(proposed))).toContain(`${named('Créancier', 'Débiteur')}Proposé à`);
+    expect(text(signedPlan({ ...proposed, signature })).split(named('Créancier', 'Débiteur'))).toHaveLength(3);
+  });
+
   it('prints a payment plan with its installments, its total and the means of payment in a box', () => {
     const page = (transfer: boolean) =>
       plan({

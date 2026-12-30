@@ -81,10 +81,12 @@ describe('the PDF of a receipt', () => {
         value,
         test.s.director,
       ]);
-    const [creditor] = await rows<{ id: string }>("INSERT INTO creditors (name) VALUES ('Crédit Délégué') RETURNING id");
+    const [creditor] = await rows<{ id: string }>(
+      "INSERT INTO creditors (name, siren, address, postal_code, city) VALUES ('Crédit Délégué', '552100554', '1 rue du Port', '69003', 'Lyon') RETURNING id",
+    );
     const [debtor] = await rows<{ id: string }>("INSERT INTO debtors (kind, name) VALUES ('INDIVIDUAL', 'Lucie Garnier') RETURNING id");
     const [made] = await rows<{ id: string }>(
-      "INSERT INTO cases (reference, creditor_id, debtor_id, officer_id) VALUES ('LGR-2026-90002', $1, $2, $3) RETURNING id",
+      "INSERT INTO cases (reference, creditor_id, debtor_id, officer_id, debtor_address, debtor_postal_code, debtor_city) VALUES ('LGR-2026-90002', $1, $2, $3, '12 rue des Forges', '21000', 'Dijon') RETURNING id",
       [creditor!.id, debtor!.id, test.s.officerA],
     );
     await rows(
@@ -100,7 +102,15 @@ describe('the PDF of a receipt', () => {
     // The address, the phone and the SIREN of the firm on both (26/12/2026), then its site or, on a plan, its e-mail (30/12/2026).
     expect(printed).toHaveBeenCalledTimes(2);
     for (const [html] of printed.mock.calls)
-      for (const mention of ['10 rue de la Paix, 75002 Paris', '01 87 88 02 98', '732 829 007'])
+      // The creditor and the debtor with their address, the creditor with its SIREN (30/12/2026).
+      for (const mention of [
+        '10 rue de la Paix, 75002 Paris',
+        '01 87 88 02 98',
+        '732 829 007',
+        '1 rue du Port, 69003 Lyon',
+        'SIREN 552 100 554',
+        '12 rue des Forges, 21000 Dijon',
+      ])
         // The foot of the page is a CSS string: its « @ » is escaped.
         expect(html.replace(/[\u00a0\u202f]/gu, ' ').replaceAll('\\40 ', '@')).toContain(mention);
     const feet = printed.mock.calls.map(([html]) => html.replaceAll('\\40 ', '@'));

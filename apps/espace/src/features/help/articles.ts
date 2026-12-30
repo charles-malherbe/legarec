@@ -1606,7 +1606,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '29/12/2026',
+    updated: '30/12/2026',
   },
   // Paiements
   {
@@ -1741,7 +1741,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Dans son espace de paiement, le débiteur lit l’échéancier proposé et peut télécharger son PDF.',
+              'Dans son espace de paiement, le débiteur lit l’échéancier proposé et peut télécharger son PDF, qui porte l’adresse et le SIREN du créancier et du débiteur (pas de SIREN pour un particulier).',
               'Il choisit de recevoir un code par SMS (mobile du dossier) ou par e-mail (adresse du dossier) : le code a 6 chiffres, vaut 10 minutes et ne sert qu’une fois. Un nouveau code remplace le précédent ; 5 codes par heure au plus.',
               'Il saisit son nom et le code, puis confirme en cochant « J’ai lu l’échéancier et j’accepte de le respecter ». Après 10 codes faux, le code est désactivé et il doit en demander un autre.',
               'L’échéancier passe « À jour » : la date et l’heure, le nom saisi, le numéro de téléphone qui a reçu le code (en entier, pour l’équipe seulement), l’adresse IP, le navigateur et l’empreinte du PDF lu sont conservés et scellés. Le gestionnaire du dossier (à défaut, le Responsable) est prévenu, et l’historique du dossier note « Échéancier signé par le débiteur ».',

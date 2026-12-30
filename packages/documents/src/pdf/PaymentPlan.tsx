@@ -1,12 +1,12 @@
 import type { ReactElement, ReactNode } from 'react';
 import type { CharteAssets } from './Charte';
-import { Band, DocHead, CaseParties, FirmDocument, firmIdentity, Totals, type FirmLine } from './parts';
+import { Band, DocHead, CaseParties, FirmDocument, firmIdentity, Totals, type DocumentParty, type FirmLine } from './parts';
 
 /** What a payment plan prints, every value already written as the firm reads it. */
 export interface PaymentPlanData {
   firm: FirmLine;
-  creditor: { name: string };
-  debtor: { name: string };
+  creditor: DocumentParty;
+  debtor: DocumentParty;
   case: { reference: string };
   /** The day the plan was written. */
   date: string;
@@ -72,7 +72,7 @@ function PlanBody({ data, mention }: { data: PaymentPlanData; mention: ReactNode
           ['Total', data.plan.total],
         ]}
       />
-      <CaseParties creditor={data.creditor.name} debtor={data.debtor.name} />
+      <CaseParties creditor={data.creditor} debtor={data.debtor} />
       <p>
         Proposé à <strong>{data.debtor.name}</strong> : {data.plan.total} en {data.plan.count} mensualité{data.plan.count > 1 ? 's' : ''}.
       </p>
@@ -161,7 +161,7 @@ export function SignedPlan({ data, assets }: { data: SignedPlanData; assets: Cha
             ['Signataire', signature.signer],
           ]}
         />
-        <CaseParties creditor={data.creditor.name} debtor={data.debtor.name} />
+        <CaseParties creditor={data.creditor} debtor={data.debtor} />
         <p>
           Échéancier du dossier <span className="ref">{data.case.reference}</span>, pour le compte de <strong>{data.creditor.name}</strong>, signé
           électroniquement par son débiteur dans l’espace de paiement de {data.firm.name}.
