@@ -34,7 +34,11 @@ const NOUN = { digits: 'chiffre', letters: 'lettre' };
 export function keptOf(text: string, motif: MotifCases, accept: ChampCasesProps['accept']) {
   let rest = text.toUpperCase();
   for (const part of motif) if (typeof part === 'string' && part.trim()) rest = rest.replace(part.toUpperCase(), ' ');
-  return rest.match(KEPT[accept])?.join('') ?? '';
+  const kept = rest.match(KEPT[accept])?.join('') ?? '';
+  // « 2026-00181 » pasted without its « LGR- » where « LGR-20 » is printed: the printed « 20 » is not typed twice.
+  const total = motif.reduce<number>((sum, part) => sum + (typeof part === 'number' ? part : 0), 0);
+  const printed = typeof motif[0] === 'string' ? (motif[0].toUpperCase().match(KEPT[accept])?.join('') ?? '') : '';
+  return printed && kept.length === total + printed.length && kept.startsWith(printed) ? kept.slice(printed.length) : kept;
 }
 
 /** One box per character: the next box takes the focus, Retour arrière goes back, a paste fills them all. */

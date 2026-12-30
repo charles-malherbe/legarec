@@ -897,6 +897,7 @@ describe('rights of the roles inside', () => {
       'creditor_request_attachments SELECT (document_id)',
       'plan_signatures SELECT (document_id, signed_document_id)',
       'portal_message_attachments SELECT (document_id)',
+      'debtor_links INSERT (case_id, channel, creditor_id, debtor_id, expires_at, token_hash)',
       'debtor_links SELECT (case_id, debtor_id, expires_at, id, revoked_at, token_hash, uses)',
       'ai_import_columns SELECT (asked_by, cost_micro, created_at, decided_by, decision, id, input_summary, input_tokens, model, outcome, output_tokens, prompt_version)',
       'ai_suggestions SELECT (asked_by, case_id, cost_micro, created_at, decided_by, decision, feature, id, input_summary, input_tokens, model, outcome, output, output_tokens, prompt_version)',
@@ -975,7 +976,7 @@ describe('rights of the roles inside', () => {
       'gdpr_requests INSERT (*)',
       'gdpr_requests SELECT (*)',
       'gdpr_requests UPDATE (answered_at, answered_by, reason, status)',
-      'debtor_links UPDATE (uses)',
+      'debtor_links UPDATE (expires_at, uses)',
       'limited_messages INSERT (claimed_reference, sender_email, sender_name, text)',
       // Deposits of the creditors: a case held by nobody, its invoices and the coordinates it gives.
       'case_contacts INSERT (case_id, creditor_id, is_primary, kind, label, source, status, value, value_normalized)',
@@ -1514,6 +1515,8 @@ describe('rights on the functions', () => {
     ['receive_sms', ['hook']],
     // The access code asked again by SMS: read by the worker alone, sealed.
     ['access_code_sms', ['worker']],
+    // The personal link of a letter, and of the card « Espace paiement » (30/12/2026).
+    ['keep_letter_link', ['staff', 'worker']],
     // An SMS linked to a case by hand: read again by the worker without the code of its debtor (07/12/2026).
     ['mask_received_text', ['worker']],
     // The cap of contacts on the messages of the team (question 241): counted by the definer only, checked by the team.
@@ -1630,7 +1633,7 @@ describe('rights on the functions', () => {
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end maintenance_state cents_separator legal_notice website receive_contact',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
-      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
+      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms keep_letter_link mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations copy_to_developers require_for_developer plain_name keep_account_history keep_catalogue_scenarios',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       // Questions 396, 430 and 431 (11/12/2026).

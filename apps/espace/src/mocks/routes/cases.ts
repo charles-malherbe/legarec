@@ -2027,7 +2027,7 @@ export const caseHandlers = [
             : sirenOf(item).length === 9
               ? { kind: 'SIREN', value: sirenOf(item) }
               : null,
-        portalUrl: 'https://paiement.legarec.fr',
+        portalUrl: item.identifier === 'Particulier' || sirenOf(item).length === 9 ? 'https://paiement.legarec.fr/demo' : 'https://paiement.legarec.fr',
       }),
     ),
   ),

@@ -878,7 +878,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET (la référence du dossier pour un particulier ou tant que le SIRET manque), Réf. créancier et Gestionnaire, chacun sous son libellé. Dessous, « Relances envoyées », « Score de risque », « Score BODACC » et « Prochaine action », avec sa date. Les montants de chaque facture sont dans l’onglet « Factures » : « Détail » ouvre une addition posée, montants alignés et toujours avec leurs centimes (Montant principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer). La carte « Espace paiement » (pour qui agit sur le dossier) donne ce que le débiteur saisit pour se connecter : son identifiant (SIREN d’une entreprise, référence du dossier d’un particulier) et son code d’accès, avec à côté le bouton qui le régénère après confirmation, puis « Ouvrir » et « Copier le lien » vers paiement.legarec.fr ; ni l’identifiant ni le code ne sont dans ce lien. Dans « Identité de l’entreprise », l’activité tient sur une ligne : le code et l’intitulé court de l’Insee, l’intitulé complet au survol. La carte « Contacts », à droite, réunit l’interlocuteur (ses initiales, son nom et sa fonction), puis les « Téléphones » et les « E-mails » du débiteur, chacun derrière son icône avec sa vérification ; une adresse écartée est barrée, avec « Adresse invalide » et sa raison ; enfin l’adresse postale. Dans l’onglet « Contacts », tout est réuni dans la liste et la carte ne s’affiche pas. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais. Sous « Relances envoyées », où en est le scénario de relance du dossier : étapes faites sur le total et la prochaine, ou « Aucun scénario de relance ».',
+            text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET (la référence du dossier pour un particulier ou tant que le SIRET manque), Réf. créancier et Gestionnaire, chacun sous son libellé. Dessous, « Relances envoyées », « Score de risque », « Score BODACC » et « Prochaine action », avec sa date. Les montants de chaque facture sont dans l’onglet « Factures » : « Détail » ouvre une addition posée, montants alignés et toujours avec leurs centimes (Montant principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer). La carte « Espace paiement » (pour qui agit sur le dossier) donne ce que le débiteur saisit pour se connecter : son identifiant (SIREN d’une entreprise, référence du dossier d’un particulier) et son code d’accès, avec à côté le bouton qui le régénère après confirmation, puis « Ouvrir » et « Copier le lien » vers son espace sur paiement.legarec.fr : une fois le premier courrier envoyé, l’identifiant y est déjà rempli et il ne reste que le code à saisir. Ni l’identifiant ni le code ne se lisent dans ce lien. Dans « Identité de l’entreprise », l’activité tient sur une ligne : le code et l’intitulé court de l’Insee, l’intitulé complet au survol. La carte « Contacts », à droite, réunit l’interlocuteur (ses initiales, son nom et sa fonction), puis les « Téléphones » et les « E-mails » du débiteur, chacun derrière son icône avec sa vérification ; une adresse écartée est barrée, avec « Adresse invalide » et sa raison ; enfin l’adresse postale. Dans l’onglet « Contacts », tout est réuni dans la liste et la carte ne s’affiche pas. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais. Sous « Relances envoyées », où en est le scénario de relance du dossier : étapes faites sur le total et la prochaine, ou « Aucun scénario de relance ».',
           },
           {
             kind: 'list',
@@ -1601,12 +1601,16 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Dans l’encadré du paiement, un QR code de virement reprend le titulaire, l’IBAN et le BIC du compte dédié, le montant que demande le courrier (pour une proposition d’échéancier, la première mensualité) et la référence du dossier : l’application de la banque du débiteur remplit le virement en le scannant. Il ne porte rien d’autre, ni le code d’accès ni le nom du débiteur. Il n’apparaît qu’une fois le titulaire, l’IBAN et le BIC saisis dans Paramètres › Cabinet ; sans lui, le virement reste écrit en toutes lettres.',
           },
+          {
+            kind: 'p',
+            text: 'Sous le paiement, « Votre dossier en ligne » donne un second QR code et une adresse courte, propres au dossier : ils ouvrent paiement.legarec.fr avec le SIREN (ou le numéro de dossier d’un particulier) déjà rempli, et le débiteur n’a plus qu’à saisir son code d’accès, imprimé juste à côté. Le code n’est imprimé que sur l’original envoyé à une entreprise, à l’adresse d’un établissement connu du répertoire ; sinon, le courrier invite à le demander par téléphone. Le lien ne contient jamais le code et sert un an ; il s’arrête à la clôture du dossier.',
+          },
           { kind: 'note', text: SOON },
         ],
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '29/12/2026',
+    updated: '30/12/2026',
   },
   // Paiements
   {
@@ -3887,8 +3891,8 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Le débiteur ouvre paiement.legarec.fr, ou le lien reçu par e-mail ou SMS.',
-              'Il choisit « Une entreprise » (avec son SIREN) ou « Un particulier » (avec la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS), puis saisit son code d’accès et clique sur « Accéder à mon dossier ». Le SIREN, la référence du dossier et le code d’accès se saisissent dans des cases centrées, une par caractère ; les 9 cases du SIREN sont groupées par trois, comme il s’écrit (« 512 384 920 »), et un SIREN collé, avec ou sans espaces, les remplit toutes.',
-              'Sans code, le lien « Recevoir mon code par SMS », sous le bouton, l’envoie au numéro enregistré dans le dossier, s’il y en a un.',
+              'Il choisit « Une entreprise » (avec son SIREN) ou « Un particulier » (avec la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS ; « LGR-20 » est déjà rempli, il reste sept chiffres), puis saisit son code d’accès et clique sur « Accéder à mon dossier ». Le SIREN, la référence du dossier et le code d’accès se saisissent dans des cases centrées, une par caractère ; les 9 cases du SIREN sont groupées par trois, comme il s’écrit (« 512 384 920 »), et un SIREN collé, avec ou sans espaces, les remplit toutes.',
+              'Sans code, le bouton « Recevoir mon code par SMS » l’envoie au numéro de mobile confirmé le plus récent de ses dossiers ouverts, retrouvé par le SIREN ou la référence saisis. Un numéro qu’aucun collaborateur n’a confirmé, ou qui a répondu STOP, ne reçoit rien ; la page répond la même chose dans tous les cas et ne montre jamais le numéro. Pour qu’il le reçoive, confirmez son mobile dans les contacts du dossier.',
             ],
           },
           {
@@ -3941,7 +3945,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'enregistrer-un-paiement', 'espace-creancier'],
-    updated: '28/12/2026',
+    updated: '30/12/2026',
   },
 ];
 

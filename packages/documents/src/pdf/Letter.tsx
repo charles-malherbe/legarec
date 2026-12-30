@@ -21,6 +21,20 @@ export interface LetterPlan {
   qr?: string;
 }
 
+/**
+ * « Votre dossier en ligne » (30/12/2026): the personal address of the case in the payment space and its QR code, drawn by
+ * the API. The identifier is filled in there; the access code is only ever printed beside it.
+ */
+export interface LetterSpace {
+  /** As it may be typed: « paiement.legarec.fr/k7m2x9q4tbcd », or the address of the space alone. */
+  label: string;
+  qr: string;
+  /** What the link fills in; none when it is the address of the space alone. */
+  filled: 'SIREN' | 'REFERENCE' | null;
+  /** The original carries the code, this copy does not (question 118). */
+  withheld?: boolean;
+}
+
 /** What a settled case has received, every value already written. */
 export interface LetterSettlement {
   total: string;
@@ -58,6 +72,7 @@ export interface LetterData extends RecoveryData {
   kind?: string;
   /** The image of the signature of the Directeur signataire (questions 308 and 378), a data URL; none: the service alone. */
   signature?: string;
+  space?: LetterSpace;
   /** « Proposition d'échéancier » (19/12/2026): its installments in place of the table of the claim, then how to sign it. */
   plan?: LetterPlan;
   /** « Attestation de solde » (19/12/2026): what was received; neither payment nor legal reminder, nothing is asked any more. */
@@ -134,13 +149,37 @@ function Payment({ data }: { data: LetterData }): ReactElement {
       <p>
         <b>Par chèque</b> à l&apos;ordre de {v('cabinet.ordre_cheques')}, adressé à {v('cabinet.adresse_cheques')}.
       </p>
-      {!data.plan && <p>Modalités en ligne : {v('paiement.lien')}.</p>}
-      {data.access && (
+      {!data.plan && !data.space && <p>Modalités en ligne : {v('paiement.lien')}.</p>}
+    </div>
+  );
+}
+
+/** Beyond, the signature stands beside « Votre dossier en ligne », so that the letter keeps on one page (up to 10 invoices). */
+const MANY_INVOICES = 3;
+const FILLED = { SIREN: 'votre SIREN est déjà rempli', REFERENCE: 'votre numéro de dossier est déjà rempli' };
+
+/** « Votre dossier en ligne »: the personal link, its QR code, and the access code right beside them. */
+function Space({ data, space }: { data: LetterData; space: LetterSpace }): ReactElement {
+  const v = (code: string) => data.values[code] ?? '';
+  const qr = safeQr(space.qr);
+  return (
+    <div className="box payment space">
+      {qr && <div className="qr" role="img" aria-label="QR code : ouvrir votre dossier en ligne" dangerouslySetInnerHTML={{ __html: qr }} />}
+      <div>
         <p>
-          Consultez votre dossier sur {v('paiement.lien')} en vous identifiant avec votre SIREN et votre code de paiement : SIREN {data.access.siren} · Code de
-          paiement {data.access.code}.
+          <b>Votre dossier en ligne</b> : scannez le code ci-contre ou ouvrez <b className="link">{space.label}</b>
+          {space.filled && <> ; {FILLED[space.filled]}</>}.
         </p>
-      )}
+        {data.access ? (
+          <p>
+            Il ne vous reste qu&apos;à saisir votre code d&apos;accès : <b className="code">{data.access.code}</b>
+          </p>
+        ) : space.withheld ? (
+          <p>Code d&apos;accès : imprimé sur l&apos;original seulement, jamais sur cette copie.</p>
+        ) : (
+          <p>Votre code d&apos;accès vous est donné par téléphone au {v('cabinet.telephone')}.</p>
+        )}
+      </div>
     </div>
   );
 }
@@ -210,7 +249,17 @@ function RecoveryMentions({ data, sign }: { data: LetterData; sign: ReactElement
         </tfoot>
       </table>
       <Payment data={data} />
-      {sign}
+      {data.space && data.invoices.length > MANY_INVOICES ? (
+        <div className="beside">
+          <Space data={data} space={data.space} />
+          {sign}
+        </div>
+      ) : (
+        <>
+          {data.space && <Space data={data} space={data.space} />}
+          {sign}
+        </>
+      )}
       <Law />
     </div>
   );
@@ -321,8 +370,8 @@ function Acceptance({ data, plan }: { data: LetterData; plan: LetterPlan }): Rea
       <div>
         <p className="heading">Acceptation en ligne, avant le {v('date.limite')}</p>
         <p>
-          Ouvrez {v('paiement.lien')}, identifiez-vous avec votre SIREN et votre code de paiement, puis choisissez « Signer l’échéancier » : un code à usage
-          unique vous est envoyé par SMS ou par e-mail. L’échéancier signé et son certificat de signature restent dans votre espace.
+          Ouvrez {v('paiement.lien')}, identifiez-vous avec votre code d’accès, puis choisissez « Signer l’échéancier » : un code à usage unique vous est envoyé
+          par SMS ou par e-mail. L’échéancier signé et son certificat de signature restent dans votre espace.
         </p>
       </div>
     </div>
@@ -599,6 +648,20 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   /* The transfer QR code (07/12/2026), beside the payment details. */
   .payment .qr { float: right; width: 19mm; height: 19mm; margin: 0 0 1mm 3mm; }
   .payment .qr svg, .acceptance .qr svg { display: block; width: 100%; height: 100%; }
+  /* The personal link of the case (30/12/2026): its QR code and the access code side by side. */
+  .space { display: flex; gap: 3.6mm; align-items: center; break-inside: avoid; }
+  .space .qr { float: none; flex: none; order: 2; width: 17mm; height: 17mm; margin: 0; }
+  .space > div:last-child { flex: 1; }
+  .space p { margin: 0.4mm 0; }
+  .beside { display: flex; gap: 5mm; align-items: center; break-inside: avoid; }
+  .mentions .beside .space { flex: 1; margin: 0; padding: 0.7mm 3.6mm; line-height: 1.35; }
+  .beside .space .qr { width: 14.5mm; height: 14.5mm; }
+  .beside .space p { margin: 0; }
+  .beside .signature .signed { max-height: 6.5mm; margin-top: 0; }
+  .beside .signature .who, .beside .signature .signed + .who { margin-top: 0.4mm; }
+  .beside .signature { flex: none; width: 48mm; margin: 0; }
+  .space .link { white-space: nowrap; }
+  .space .code { font-size: 1.35em; letter-spacing: 0.18em; color: var(--navy); white-space: nowrap; }
   .payment::after { content: ''; display: block; clear: both; }
   /* Never a BIC, a reference nor a web address cut by a hyphen. */
   .payment p, .acceptance p { text-align: left; hyphens: manual; }

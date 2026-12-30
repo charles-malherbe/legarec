@@ -68,6 +68,15 @@ it('checks the SIREN key and the code', async () => {
   expect(screen.getByText('Ce SIREN n’est pas valide (9 chiffres).')).toBeVisible();
   expect(screen.getByText('Le code comporte 4 lettres, sans I ni O.')).toBeVisible();
 });
+it('opens the plan from the QR code of its letter, the identifier filled in and the code alone to type (30/12/2026)', async () => {
+  open('/demo/echeancier');
+  await first('SIREN');
+  expect(boxes('SIREN')).toBe('732829320');
+  expect(boxes('Code d’accès')).toBe('');
+  await userEvent.type(await first('Code d’accès'), 'kxpm');
+  await userEvent.click(screen.getByRole('button', { name: 'Accéder à mon dossier' }));
+  expect(await screen.findByText('Aucun échéancier')).toBeVisible();
+});
 it('pre-fills the identifier from an opaque link, never the code', async () => {
   open('/demo');
   await first('SIREN');
@@ -85,15 +94,15 @@ it('takes only digits in the SIREN boxes and only letters in the code boxes', as
   expect(screen.getAllByLabelText(/^SIREN, chiffre \d sur 9$/u)).toHaveLength(9);
   expect(within(screen.getByRole('group', { name: 'Code d’accès' })).getAllByRole('textbox', { name: /^Lettre \d sur 4$/u })).toHaveLength(4);
 });
-it('opens the file of an individual: one box per character, « LGR- » and « - » filled in advance', async () => {
+it('opens the file of an individual: one box per character, « LGR-20 » and « - » filled in advance', async () => {
   open();
   await userEvent.click(await screen.findByRole('radio', { name: /Un particulier/u }));
   const row = screen.getByRole('group', { name: 'Référence du dossier' });
-  // L, G, R, - then 4 boxes, -, 5 boxes: only the 9 digits are typed.
-  expect([...row.querySelectorAll('[aria-hidden] span')].map((box) => box.textContent).join('')).toBe('LGR--');
-  expect(screen.getAllByLabelText(/^Référence du dossier, chiffre \d sur 9$/u)).toHaveLength(9);
-  await userEvent.type(await first('Référence du dossier'), '2a0 2-6x00220');
-  expect(boxes('Référence du dossier')).toBe('202600220');
+  // L, G, R, -, 2, 0 then 2 boxes, -, 5 boxes: only the 7 digits are typed (30/12/2026).
+  expect([...row.querySelectorAll('[aria-hidden] span')].map((box) => box.textContent).join('')).toBe('LGR-20-');
+  expect(screen.getAllByLabelText(/^Référence du dossier, chiffre \d sur 7$/u)).toHaveLength(7);
+  await userEvent.type(await first('Référence du dossier'), '2a 6-x00220');
+  expect(boxes('Référence du dossier')).toBe('2600220');
   await userEvent.type(await first('Code d’accès'), 'brtv');
   await userEvent.click(screen.getByRole('button', { name: 'Accéder à mon dossier' }));
   expect(await screen.findByRole('heading', { name: /^Bonjour/u })).toBeVisible();
@@ -127,12 +136,16 @@ it('keeps the page short (28/12/2026): one sentence under the title, one button,
   // The telephone number stays in the header and the footer of the page.
   expect(within(form).queryByRole('link', { name: /01 87 88 02 98/u })).toBeNull();
 });
-it('takes a whole reference pasted into its 9 boxes', async () => {
+it('takes a whole reference pasted into its 7 boxes', async () => {
   open();
   await userEvent.click(await screen.findByRole('radio', { name: /Un particulier/u }));
   await userEvent.click(await first('Référence du dossier'));
   await userEvent.paste('lgr-2026-00181');
-  expect(boxes('Référence du dossier')).toBe('202600181');
+  expect(boxes('Référence du dossier')).toBe('2600181');
+  // Without its « LGR- » too: the « 20 » printed is not taken for the year.
+  await userEvent.click(await first('Référence du dossier'));
+  await userEvent.paste('2026-00182');
+  expect(boxes('Référence du dossier')).toBe('2600182');
 });
 it('locks after 5 failures, blocks after 10', async () => {
   const codes: string[] = [];
@@ -158,7 +171,7 @@ it('sends the code by SMS after confirmation, with a limit', async () => {
   await userEvent.type(await first('SIREN'), '732829320');
   await userEvent.click(screen.getByRole('button', { name: 'Recevoir mon code par SMS' }));
   await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer le SMS' }));
-  expect(await screen.findByText(/Si un numéro est enregistré/)).toBeVisible();
+  expect(await screen.findByText(/Si votre dossier a un numéro de mobile confirmé/)).toBeVisible();
   expect(document.body.textContent).not.toMatch(/06 ••/);
   const unknown = await (await call('/code-by-sms', { kind: 'SIREN', value: '552081317' })).json();
   expect(unknown).toEqual({ requested: true });

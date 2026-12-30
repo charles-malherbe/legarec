@@ -61,6 +61,7 @@ export function App() {
                   <Route path="/" element={<AccessPage />} />
                   {/* The link of a letter, an e-mail or an SMS; anything longer is not a link and finds no page. */}
                   <Route path="/:token" element={<AccessPage />} />
+                  <Route path="/:token/echeancier" element={<AccessPage next="/espace/echeancier" />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </LimiteErreurs>

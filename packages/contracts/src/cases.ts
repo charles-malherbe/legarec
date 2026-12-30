@@ -457,7 +457,8 @@ export type CaseDetail = z.infer<typeof caseDetail>;
 /** `closed`: shown read only, never renewed from a closed case (question 140). */
 /**
  * `identifier`: what the debtor types with the code (21/12/2026), the SIREN of a company or a sole trader, the reference of
- * the case for an individual; null when the SIREN is unknown. `portalUrl`: the address of the payment portal, the same for all.
+ * the case for an individual; null when the SIREN is unknown. `portalUrl`: the address of the payment portal, by the
+ * personal link that fills the identifier in, never the code (30/12/2026); the address alone while the space does not open.
  */
 export const accessCodeResponse = z.object({
   code: z.string().nullable(),

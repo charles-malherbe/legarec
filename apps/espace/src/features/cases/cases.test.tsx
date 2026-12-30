@@ -516,19 +516,19 @@ describe('case file', () => {
     openAs('cl', '/debiteurs/demo');
     expect(await screen.findByText('KXPM')).toBeVisible();
     expect(await (await call('cl', '/cases/demo')).text()).not.toContain('KXPM');
-    // With what the debtor types first, and the link of the portal, which holds neither (21/12/2026).
+    // With what the debtor types first, and the link of the portal, which shows neither (21/12/2026) and fills the first in (30/12/2026).
     const access = within(screen.getByRole('heading', { name: 'Espace paiement' }).closest<HTMLElement>('section')!);
     expect(access.getByText('Identifiant (SIREN)')).toBeVisible();
     expect(access.getByText('512 334 871')).toBeVisible();
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     await userEvent.click(access.getByRole('button', { name: 'Ouvrir l’espace paiement' }));
-    expect(opened).toHaveBeenCalledWith('https://paiement.legarec.fr', '_blank', 'noopener,noreferrer');
+    expect(opened).toHaveBeenCalledWith('https://paiement.legarec.fr/demo', '_blank', 'noopener,noreferrer');
     opened.mockRestore();
     // `setup` puts the clipboard of the tests on `navigator`.
     const user = userEvent.setup();
     const copied = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
     await user.click(access.getByRole('button', { name: 'Copier le lien' }));
-    expect(copied).toHaveBeenCalledWith('https://paiement.legarec.fr');
+    expect(copied).toHaveBeenCalledWith('https://paiement.legarec.fr/demo');
     expect(await screen.findByText('Lien copié.')).toBeVisible();
     copied.mockRestore();
     await userEvent.click(screen.getByRole('button', { name: 'Régénérer le code d’accès' }));
