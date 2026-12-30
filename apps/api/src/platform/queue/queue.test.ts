@@ -769,7 +769,7 @@ describe('purge', () => {
     // The purge, the sweep of the files without a row, and the copy of the files of the hour (13/12/2026).
     expect(await valkey.zcard(`${prefix}:maintenance:repeat`)).toBe(3);
     await queue().add('purge', {});
-    await until(() => logged('purge done') === 42);
+    await until(() => logged('purge done') === 43);
   });
 
   it('forgets the schedule of a task that no longer exists, as often as asked, and leaves the others', async () => {
