@@ -27,6 +27,25 @@ const reminderCase = z.object({
   fees: optional,
   interest: optional,
 });
+/**
+ * The invoices of a reminder, each with what the level claims of it (30/12/2026): the amount billed, what was already paid,
+ * the penalties, the indemnity, and its total. Their totals add up to `case.total_due`.
+ */
+const reminderInvoices = z
+  .array(
+    z.object({
+      due_date: text,
+      indemnity: optional,
+      interest: optional,
+      issue_date: text,
+      late_fees: optional,
+      number: text,
+      paid: optional,
+      principal: text,
+      total: text,
+    }),
+  )
+  .min(1);
 
 export const emailSchemas = {
   'case-closed': z.object({
@@ -181,25 +200,19 @@ export const emailSchemas = {
     case: reminderCase,
     creditor: z.object({ establishment: optional, name: text }),
     debtor: z.object({ company_name: text, contact_name: optional, siren }),
-    invoices: z
-      .array(z.object({ due_date: text, interest: optional, issue_date: text, late_fees: optional, number: text, principal: text, total: text }))
-      .min(1),
+    invoices: reminderInvoices,
   }),
   'reminder-2': z.object({
     case: reminderCase,
     creditor: z.object({ establishment: optional, name: text }),
     debtor: z.object({ company_name: text, contact_name: optional, siren }),
-    invoices: z
-      .array(z.object({ due_date: text, interest: optional, issue_date: text, late_fees: optional, number: text, principal: text, total: text }))
-      .min(1),
+    invoices: reminderInvoices,
   }),
   'reminder-3': z.object({
     case: reminderCase,
     creditor: z.object({ establishment: optional, name: text }),
     debtor: z.object({ company_name: text, contact_name: optional, siren }),
-    invoices: z
-      .array(z.object({ due_date: text, interest: optional, issue_date: text, late_fees: optional, number: text, principal: text, total: text }))
-      .min(1),
+    invoices: reminderInvoices,
   }),
   'remittance-invoice': z.object({
     creditor: z.object({ name: text }),
@@ -405,6 +418,6 @@ export const reminderBeforeDueEmail = z.object({
   case: z.object({ deadline: optional, reference: text, total_due: text }),
   creditor: z.object({ name: text }),
   debtor: z.object({ company_name: text, contact_name: optional }),
-  invoices: z.array(z.object({ due_date: text, issue_date: text, number: text, total: text })).min(1),
+  invoices: z.array(z.object({ due_date: text, issue_date: text, number: text, principal: optional, total: text })).min(1),
 });
 export type ReminderBeforeDueEmailData = z.infer<typeof reminderBeforeDueEmail>;

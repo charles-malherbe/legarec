@@ -1,4 +1,4 @@
-import { composeData, composeQuery, letterPreview, letterRecipients, REQUEST_BODIES, sendingOutcome } from '@legarec/contracts';
+import { composeData, composeQuery, letterPreview, letterRecipients, reminderEmail, REQUEST_BODIES, sendingOutcome } from '@legarec/contracts';
 import { Body, Controller, Get, HttpCode, Inject, Post, Query } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
@@ -47,6 +47,15 @@ export class ComposeController {
   async preview(@Body({ schema: bodies['POST /documents/compose/preview'] }) body: In<'POST /documents/compose/preview'>) {
     await this.limits.take(PREVIEWS, (currentActor() as StaffActor).userId);
     return this.service.preview(body);
+  }
+
+  /** The e-mail of a reminder as this debtor would receive it (30/12/2026), the access code masked; nothing is kept nor sent. */
+  @Post('email')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: reminderEmail })
+  async email(@Body({ schema: bodies['POST /documents/compose/email'] }) body: In<'POST /documents/compose/email'>) {
+    await this.limits.take(PREVIEWS, (currentActor() as StaffActor).userId);
+    return this.service.email(body);
   }
 
   /** The debtors found by their words, among all the cases one acts on, or the one of a case (26/12/2026). */

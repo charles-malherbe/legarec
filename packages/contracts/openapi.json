@@ -6104,6 +6104,101 @@
         }
       }
     },
+    "/staff/documents/compose/email": {
+      "post": {
+        "operationId": "ComposeController_email",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "html": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "text": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "refusal": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "NO_FIRST_LETTER",
+                            "CONTACT_CAP",
+                            "OUTSIDE_HOURS",
+                            "NO_EMAIL",
+                            "NO_ADDRESS",
+                            "INDIVIDUAL",
+                            "NOT_SETTLED",
+                            "CASE_CLOSED",
+                            "FIRM_INCOMPLETE",
+                            "NOT_AVAILABLE",
+                            "UNKNOWN_RECIPIENT",
+                            "CASE_DISPUTED",
+                            "CASE_ON_HOLD",
+                            "DEBTOR_INSOLVENT",
+                            "PLAN_RESPECTED",
+                            "PROMISE_PENDING",
+                            "SERVICE_NOT_READY",
+                            "NO_NEXT_REMINDER",
+                            "REMINDER_PENDING",
+                            "TOO_SOON",
+                            "LEVEL_CHANGED",
+                            "NO_NEXT_INSTALLMENT",
+                            "INSTALLMENT_CHANGED",
+                            "NO_PLAN_PROPOSED",
+                            "ADDRESS_TO_CHECK",
+                            "NOTHING_DUE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "UNREADABLE_MESSAGE"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "subject",
+                    "html",
+                    "text",
+                    "refusal"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/documents/compose/recipients": {
       "post": {
         "operationId": "ComposeController_recipients",

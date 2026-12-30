@@ -4,7 +4,7 @@ import { Badge, Callout, DetailsTable, InfoCard, PaymentMethods, TotalRow } from
 import { RecoveryLogo } from './header';
 import { Block, EmailLayout, presentation } from './layout';
 import { RecoveryFooter } from './signoffs';
-import { A, Eyebrow, H1, NoWrap, P } from './text';
+import { A, Eyebrow, H1, P } from './text';
 import { has } from './utils';
 
 /**
@@ -17,6 +17,8 @@ export interface RecoveryData {
     /** Adresse d'envoi des chèques, après le nom (ex. 42 rue Monge, 75005 Paris). */
     adresse: string;
     telephone: string;
+    /** Le même, au format international : les numéros du message s'appellent d'un clic. */
+    telephone_lien: string;
     /** Adresse de réponse des relances. */
     email: string;
     siren?: string | null;
@@ -26,7 +28,7 @@ export interface RecoveryData {
     /** Personne à l'attention de laquelle la relance est envoyée. */
     contact?: string | null;
   };
-  creancier: { nom: string };
+  creancier: { nom: string; etablissement?: string | null };
   dossier: { reference: string };
   date?: {
     /** Date limite de règlement ; à défaut, délai standard du niveau. */
@@ -42,16 +44,16 @@ export interface RecoveryData {
         date: string;
         /** Date d'échéance. */
         echeance: string;
-        /** Montant restant dû. */
-        montant: string;
+        /** Montant initial, en principal. */
+        initial?: string | null;
+        deja_regle?: string | null;
+        penalites?: string | null;
+        indemnite?: string | null;
+        interets?: string | null;
+        /** Ce que la relance réclame pour cette facture : la somme des factures est le total. */
+        total: string;
       };
     }[];
-    /** Relances 1 à 3 : montant en principal. */
-    principal?: string | null;
-    interets?: string | null;
-    indemnites?: string | null;
-    frais?: string | null;
-    deja_paye?: string | null;
   };
   paiement: {
     iban: string;
@@ -67,7 +69,7 @@ export interface RecoveryData {
   header?: ReactNode;
   /** Legarec: « Moyens de paiement » with every bank detail of the settings (`FirmPaymentMethods`), in place of the one built from `cabinet` and `paiement`. */
   paymentMethods?: ReactNode;
-  /** Legarec: « VOTRE DOSSIER EN LIGNE » (debtor space, SIREN and access code) of the reminders 1 to 3, after the means of payment. */
+  /** Legarec: « VOTRE ESPACE DE PAIEMENT » (debtor space, SIREN and access code) of the reminders 1 to 3, after the means of payment. */
   portal?: ReactNode;
 }
 
@@ -84,18 +86,12 @@ interface RecoveryEmailProps {
   title: ReactNode;
   /** Paragraphe qui suit « Nous intervenons en qualité de mandataire… ». */
   intro: ReactNode;
-  /** Surtitre des factures (« DÉTAIL DE LA CRÉANCE »…). */
-  detailLabel: string;
-  /** Libellé du montant de chaque facture. */
-  amountLabel: string;
-  /** Carte « Récapitulatif » (principal, intérêts, indemnités, frais, déjà réglé). */
-  summary: boolean;
+  /** Libellé de la ligne de total (« Total à régler » par défaut). */
+  totalLabel?: string;
   calloutTitle: ReactNode;
   calloutBody: ReactNode;
   /** Paragraphe de contact (téléphone et e-mail du cabinet). */
   contact: ReactNode;
-  /** Paragraphe « déjà réglé ». */
-  alreadyPaid: ReactNode;
   /** Service signataire. */
   team: string;
 }
@@ -126,7 +122,12 @@ export function RecoveryEmail(props: RecoveryEmailProps) {
         <H1 color={color}>{props.title}</H1>
         <P>Madame, Monsieur,</P>
         <P>
-          Nous intervenons en qualité de mandataire de la société <strong>{creancier.nom}</strong>.
+          Nous intervenons en qualité de mandataire de la société{' '}
+          <strong>
+            {creancier.nom}
+            {has(creancier.etablissement) ? ` pour l'établissement ${creancier.etablissement}` : ''}
+          </strong>
+          .
         </P>
         <P>{props.intro}</P>
       </Block>
@@ -140,9 +141,10 @@ export function RecoveryEmail(props: RecoveryEmailProps) {
             { label: "À l'attention de", value: debiteur.contact, show: has(debiteur.contact) },
             { label: 'Référence dossier', value: dossier.reference },
             { label: 'Créancier', value: creancier.nom },
+            { label: 'Établissement', value: creancier.etablissement, show: has(creancier.etablissement) },
           ]}
         />
-        <Eyebrow>{props.detailLabel}</Eyebrow>
+        <Eyebrow>DÉTAIL DE LA CRÉANCE</Eyebrow>
         {creance.factures.map(({ facture }, i) => (
           <InfoCard
             key={i}
@@ -150,23 +152,16 @@ export function RecoveryEmail(props: RecoveryEmailProps) {
             rows={[
               { label: "Date d'émission", value: facture.date },
               { label: "Date d'échéance", value: facture.echeance },
-              { label: props.amountLabel, value: facture.montant, total: true },
+              { label: 'Montant initial', value: facture.initial, show: has(facture.initial) },
+              { label: 'Déjà réglé', value: facture.deja_regle, show: has(facture.deja_regle) },
+              { label: 'Pénalités de retard', value: facture.penalites, show: has(facture.penalites) },
+              { label: 'Indemnité forfaitaire de recouvrement', value: facture.indemnite, show: has(facture.indemnite) },
+              { label: 'Intérêts légaux', value: facture.interets, show: has(facture.interets) },
+              { label: 'Total facture', value: facture.total, total: true },
             ]}
           />
         ))}
-        {props.summary ? (
-          <InfoCard
-            title="Récapitulatif"
-            rows={[
-              { label: 'Principal', value: creance.principal },
-              { label: 'Intérêts de retard', value: creance.interets, show: has(creance.interets) },
-              { label: 'Indemnités forfaitaires de recouvrement', value: creance.indemnites, show: has(creance.indemnites) },
-              { label: 'Frais de procédure', value: creance.frais, show: has(creance.frais) },
-              { label: 'Déjà réglé', value: creance.deja_paye, show: has(creance.deja_paye) },
-            ]}
-          />
-        ) : null}
-        <TotalRow label="Total à régler" value={creance.total} color={color} />
+        <TotalRow label={props.totalLabel ?? 'Total à régler'} value={creance.total} color={color} />
       </Block>
       <Block top={24} bottom={8}>
         <Callout accent={accent} title={props.calloutTitle}>
@@ -223,7 +218,7 @@ export function RecoveryEmail(props: RecoveryEmailProps) {
       ) : null}
       <Block top={28} bottom={36}>
         <P>{props.contact}</P>
-        <P>{props.alreadyPaid}</P>
+        <P>Vous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.</P>
         <P mb={20}>Veuillez agréer, Madame, Monsieur, l'expression de nos salutations distinguées.</P>
         <p style={{ ...margin(0, 0, 0, 0), fontFamily: font, fontSize: 15, lineHeight: 1.6, color: colors.ink }}>
           <strong>{props.team}</strong>
@@ -231,7 +226,10 @@ export function RecoveryEmail(props: RecoveryEmailProps) {
           <span style={{ color: colors.muted }}>
             {cabinet.nom}
             <br />
-            <NoWrap>{cabinet.telephone}</NoWrap> | {cabinet.email}
+            <a href={`tel:${cabinet.telephone_lien}`} style={{ color: colors.muted, textDecoration: 'underline', whiteSpace: 'nowrap' }}>
+              {cabinet.telephone}
+            </a>{' '}
+            | {cabinet.email}
           </span>
         </p>
       </Block>
@@ -239,13 +237,28 @@ export function RecoveryEmail(props: RecoveryEmailProps) {
   );
 }
 
-/** Téléphone (sans lien d'appel) et e-mail du cabinet, pour les phrases de contact. */
+/** Téléphone et e-mail du cabinet, pour les phrases de contact. */
 export function CabinetContact({ cabinet }: { cabinet: RecoveryData['cabinet'] }) {
   return (
     <>
-      <NoWrap>{cabinet.telephone}</NoWrap> ou à <A href={`mailto:${cabinet.email}`}>{cabinet.email}</A>
+      <A href={`tel:${cabinet.telephone_lien}`} variant="phone">
+        {cabinet.telephone}
+      </A>{' '}
+      ou à <A href={`mailto:${cabinet.email}`}>{cabinet.email}</A>
     </>
   );
+}
+
+type Factures = RecoveryData['creance']['factures'];
+/** « s » au pluriel. */
+export const plural = (factures: Factures) => (factures.length > 1 ? 's' : '');
+/** Legarec: au-delà, l'objet compte les factures au lieu de les citer. */
+const CITED = 5;
+/** « facture 92225 », « factures 1, 2 et 3 » ou « 12 factures ». */
+export function invoiceList(factures: Factures): string {
+  const numbers = factures.map(({ facture }) => facture.numero);
+  if (numbers.length > CITED) return `${numbers.length} factures`;
+  return numbers.length > 1 ? `factures ${numbers.slice(0, -1).join(', ')} et ${numbers.at(-1)}` : `facture ${numbers.join('')}`;
 }
 
 /** Adresse de réponse des relances : l'e-mail du cabinet. */
@@ -256,6 +269,7 @@ export const previewCabinet: RecoveryData['cabinet'] = {
   nom: 'LEGAREC',
   adresse: '42 rue Monge, 75005 Paris',
   telephone: '01 87 88 02 98',
+  telephone_lien: '+33187880298',
   email: 'recouvrement@legarec.fr',
   siren: '107 794 018',
 };

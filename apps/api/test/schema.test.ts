@@ -1365,6 +1365,8 @@ describe('rights on the functions', () => {
     // « Confirmer l'adresse » after a letter came back (lot 7): the function asks who again; its trigger, nobody.
     ['confirm_debtor_address', ['staff']],
     ['firm_signer', ['staff', 'worker']],
+    // The one image in use, for a letter and for its preview (30/12/2026).
+    ['firm_signature_file', ['staff', 'worker']],
     ['address_changed', []],
     ['address_parts', []],
     ['separate_address', []],
@@ -1655,7 +1657,7 @@ describe('rights on the functions', () => {
       'dispute_by_call undo_call_dispute lift_dispute hold_case resume_case end_hold',
       'partner_file partner_agreement',
       // « Directeur signataire » (question 378).
-      'firm_signer',
+      'firm_signer firm_signature_file',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',

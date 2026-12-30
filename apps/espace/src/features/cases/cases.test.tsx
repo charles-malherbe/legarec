@@ -396,9 +396,21 @@ describe('case file', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     // By e-mail, to an address of the case.
     await userEvent.selectOptions(screen.getByLabelText('Canal'), 'EMAIL');
+    expect(screen.getByLabelText('Modèle')).toHaveDisplayValue('Niveau 2 : deuxième rappel');
+    // What the debtor will read, before it leaves (30/12/2026): the subject, then the whole message, its code masked.
+    expect(await screen.findByText('Deuxième rappel : dossier en voie de contentieux')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Aperçu de l’e-mail' }));
+    const seen = await screen.findByRole('dialog', { name: 'Aperçu de l’e-mail' });
+    expect(
+      within(seen)
+        .getByTitle(/^E-mail de relance à /u)
+        .getAttribute('srcdoc'),
+    ).toMatch(/Total facture[\s\S]*••••/u);
+    await userEvent.click(within(seen).getByRole('button', { name: 'Fermer' }));
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer la relance' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Envoyer cette relance ?' });
-    expect(within(dialog).getByText('Relance ferme (niveau 3)')).toBeVisible();
+    expect(within(dialog).getByText('Niveau 2 : deuxième rappel')).toBeVisible();
+    expect(within(dialog).getByText('Deuxième rappel : dossier en voie de contentieux')).toBeVisible();
     expect(within(dialog).getByText('E-mail')).toBeVisible();
     // What the e-mail of this level announces: the principal and the indemnities, without the interest of a formal notice.
     const shown = (await (await call('cl', '/cases/demo')).json()) as { principal: number; fees: number; interest: number };

@@ -40,6 +40,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
+import { useReminderEmail } from '../cases/ReminderEmail';
 import { registerLine, sireneQuery } from '../cases/RegisterCard';
 import css from './Compose.module.css';
 import { ComposeChoices } from './ComposeChoices';
@@ -172,6 +173,9 @@ function Sheet({ data, filters, onFilters, count }: SheetProps) {
   /** The letter itself, as the API writes it: what is shown is what leaves (26/12/2026). */
   const letter = useLetter(recipient && model ? { template, caseId: recipient.caseId, channel, delay, highlight: marked } : null);
   const seen = letter.isPlaceholderData || letter.error ? undefined : letter.data;
+  /** « E-mail avec PDF joint »: the message of the same level, to the main address of the case. */
+  const mailed = channel === 'EMAIL_PDF' && template !== 'CLEARANCE' ? template : null;
+  const email = useReminderEmail(mailed && recipient ? { template: mailed, caseId: recipient.caseId } : null);
   const amount = recipient ? (seen?.amount ?? letterAmount(template, recipient, true)) : 0;
 
   /** In a batch, whoever has no first letter is left out of what waits for it: the API counts the same. */
@@ -268,6 +272,7 @@ function Sheet({ data, filters, onFilters, count }: SheetProps) {
             ]
           : []),
         { k: 'Envoi', v: COMPOSE_CHANNELS[target] },
+        ...(target === 'EMAIL_PDF' && !batch && email.data?.subject ? [{ k: 'Objet de l’e-mail', v: email.data.subject }] : []),
         ...(price ? [{ k: 'Prix de l’envoi', v: price }] : []),
         ...(!only && chosen && !batch ? [{ k: 'Dernier envoi', v: lastSendingText(chosen) }] : []),
         ...(!only && batch && isReminder(template)
@@ -467,6 +472,7 @@ function Sheet({ data, filters, onFilters, count }: SheetProps) {
           model={model}
           name={recipient && debtorName(recipient)}
           letter={letter}
+          email={mailed && email}
           examples={batch ? { position, total: examples.length, onMove: (step) => setIndex((position + step + examples.length) % examples.length) } : null}
           marked={marked}
           onMark={setMarked}
