@@ -135,7 +135,7 @@ function Payment({ data }: { data: LetterData }): ReactElement {
       <p>
         <b>Par virement</b> sur le compte dédié {v('paiement.iban')} (titulaire {v('cabinet.titulaire')}
         {v('cabinet.banque') && <>, {v('cabinet.banque')}</>}
-        {v('cabinet.bic') && <>, BIC {v('cabinet.bic')}</>}), en indiquant la référence {v('dossier.reference')}.
+        {v('cabinet.bic') && <>, BIC {v('cabinet.bic')}</>}), en indiquant la référence <span className="whole">{v('dossier.reference')}</span>.
       </p>
       <p>
         <b>Par chèque</b> à l&apos;ordre de {v('cabinet.ordre_cheques')}, adressé à {v('cabinet.adresse_cheques')}.
@@ -621,6 +621,7 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   .mentions .claim .sums .num { margin-left: 1.6mm; font-weight: 700; color: var(--navy); }
   .payment { margin: 2.4mm 0; padding: 2mm 3.6mm; font-size: 0.9em; line-height: 1.45; }
   .mentions .payment { font-size: 1em; }
+  .payment .whole { white-space: nowrap; }
   /* The access code is read at a glance (30/12/2026). */
   .payment .access-code, .acceptance .access-code { margin-top: 1mm; font-weight: 700; font-size: 11pt; line-height: 1.3; letter-spacing: 0.02em; color: var(--navy); }
   /* The QR code of the case online, beside the payment details. */
