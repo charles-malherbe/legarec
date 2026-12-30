@@ -40,11 +40,11 @@ export function AccessCode({ caseId }: { caseId: string }) {
         value={identifier ? (identifier.kind === 'SIREN' ? sirenText(identifier.value) : identifier.value) : data.closed ? '—' : 'SIREN à compléter'}
       />
       <Fact strong label="Code d’accès" value={data.code ?? (data.closed ? 'Illisible' : 'Illisible : régénérez-le')} />
-      <Button look="secondary" icon="link" label="Partager le lien" onPress={() => void Share.share({ message: data.portalUrl })} />
+      <Button look="secondary" label="Partager le lien" onPress={() => void Share.share({ message: data.portalUrl })} />
       {data.closed ? (
         <Txt kind="small">Dossier clos : le code ne peut plus être régénéré d’ici.</Txt>
       ) : (
-        <Button look="danger" icon="refresh" label="Régénérer le code" onPress={regenerate} />
+        <Button look="danger" label="Régénérer le code" onPress={regenerate} />
       )}
     </Card>
   );

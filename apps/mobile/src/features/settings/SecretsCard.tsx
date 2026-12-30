@@ -4,6 +4,7 @@ import { useApi } from '../../lib/data';
 import { open } from '../../lib/open';
 import { Badge, Button, Card, css, Failure, Loading, Notice, Row, Txt } from '../../ui/kit';
 import { secretRows, SECRET_STATUS } from './secrets';
+import { Even } from '../../ui/even';
 
 /**
  * The state of each key, and nothing else: typing, renewing and revoking a key stay on the web portal (24/12/2026). The API
@@ -21,12 +22,7 @@ export function SecretsCard() {
       />
       <Card title="Secrets enregistrés">
         <Txt kind="small">{`${active} secrets actifs · ${missing} non saisis · ${expiring} à renouveler bientôt`}</Txt>
-        <Button
-          look="secondary"
-          icon="external"
-          label="Saisir ou renouveler dans l’espace web"
-          onPress={() => open('/parametres/techniques/secrets', { onWeb: true })}
-        />
+        <Button look="secondary" label="Saisir ou renouveler dans l’application web" onPress={() => open('/parametres/techniques/secrets', { onWeb: true })} />
         <View>
           {rows.map(({ id, name, service, item }, index) => (
             <Row key={id} last={index === rows.length - 1}>
@@ -56,7 +52,7 @@ export function ServiceAccountsCard() {
       </Txt>
       {data.items.length === 0 && <Txt color="text-2">Aucun compte de service : n8n n’a pas encore d’accès à l’API.</Txt>}
       {data.items.map((item) => (
-        <View key={item.id} accessible style={{ gap: 4 }}>
+        <Even key={item.id} accessible style={{ gap: 4 }}>
           <Txt kind="strong">{item.name}</Txt>
           <Txt kind="small">
             Créé le {item.created} par {item.createdBy} · utilisé {item.used}
@@ -64,13 +60,12 @@ export function ServiceAccountsCard() {
           <Txt kind="small">Portées : {item.scopes.map((scope) => SERVICE_SCOPES[scope]).join(', ')}</Txt>
           <Txt kind="small">Dernier renouvellement : {item.renewed}</Txt>
           <Badge label="Actif" tone="success" />
-        </View>
+        </Even>
       ))}
       <Button
         look="secondary"
-        icon="external"
-        label="Gérer dans l’espace web"
-        spoken="Gérer dans l’espace web : comptes de service"
+        label="Gérer dans l’application web"
+        spoken="Gérer dans l’application web : comptes de service"
         onPress={() => open('/parametres/techniques/integrations', { onWeb: true })}
       />
     </Card>

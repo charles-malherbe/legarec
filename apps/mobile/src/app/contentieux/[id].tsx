@@ -7,14 +7,14 @@ import { EditProcedure } from '../../features/litigation/EditProcedure';
 import { CONSENT, nameOf, nextStage, stageLabel } from '../../features/litigation/procedure';
 import { useProcedure } from '../../features/litigation/useProcedure';
 import { useApi } from '../../lib/data';
-import { Button, Card, css, Empty, Fact, Failure, Loading, Txt } from '../../ui/kit';
+import { Button, Card, css, Empty, Fact, Failure, PageOutline, Txt } from '../../ui/kit';
 
 export default function Procedure() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, isPending, refetch } = useApi(litigationData, '/litigation');
   const { advance, close, consent } = useProcedure();
   const [editing, setEditing] = useState(false);
-  if (isPending) return <Loading />;
+  if (isPending) return <PageOutline />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   const item = data.cases.find((entry) => entry.id === id);
   if (!item) return <Empty title="Procédure introuvable" text="Ce dossier n’est plus en contentieux." />;
@@ -33,8 +33,8 @@ export default function Procedure() {
       </Card>
       {item.canAct && (
         <View style={{ gap: 8 }}>
-          {item.consent === 'WAITING' && <Button icon="check" label="Noter l’accord du créancier" onPress={() => consent(item)} />}
-          {next && <Button icon="next" label={`Passer à : ${next.label}`} onPress={() => advance(item)} />}
+          {item.consent === 'WAITING' && <Button label="Noter l’accord du créancier" onPress={() => consent(item)} />}
+          {next && <Button label={`Passer à : ${next.label}`} onPress={() => advance(item)} />}
           <Button look="secondary" label="Clore la procédure" onPress={() => close(item)} />
         </View>
       )}
@@ -43,9 +43,7 @@ export default function Procedure() {
           <Fact label="Juridiction" value={item.court || '—'} />
           <Fact label="Intervenant" value={item.partnerName || '—'} />
         </View>
-        {item.canAct && (
-          <Button look="secondary" icon="edit" label="Modifier" spoken="Modifier la juridiction et l’intervenant" onPress={() => setEditing(true)} />
-        )}
+        {item.canAct && <Button look="secondary" label="Modifier" spoken="Modifier la juridiction et l’intervenant" onPress={() => setEditing(true)} />}
       </Card>
       <Card title="Historique de la procédure">
         {item.events.map((event, index) => (

@@ -2,12 +2,15 @@ import { callsData, companyName, type CallTarget } from '@legarec/contracts';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useTcx } from '../../features/calls/CallsWith';
 import { CampaignSheet } from '../../features/calls/CampaignSheet';
-import { KIND, outcomeLabel, PRIORITY } from '../../features/calls/sheet';
+import { Dialler } from '../../features/calls/Dialler';
+import { KIND, outcomeLabel, phoneOf, PRIORITY } from '../../features/calls/sheet';
 import { Line } from '../../features/Line';
 import { PagedList } from '../../features/PagedList';
 import { count, euros, late } from '../../lib/cases';
 import { useApi } from '../../lib/data';
+import { call, openTcx } from '../../lib/links';
 import { matches } from '../../lib/text';
 import { Badge, Button, Chips, css, Notice, SearchField, Stat, Txt } from '../../ui/kit';
 
@@ -25,6 +28,7 @@ export default function Calls() {
   const [tab, setTab] = useState<Tab>('all');
   const [query, setQuery] = useState('');
   const { data, error, isPending, isRefetching, refetch } = useApi(callsData, campaign ? `/calls?campaign=${encodeURIComponent(campaign)}` : '/calls');
+  const tcx = useTcx();
   const targets = data?.targets ?? [];
   // Without the API of 3CX, no missed call is known.
   const tabs = (Object.keys(TABS) as Tab[]).filter((id) => id !== 'missed' || data?.licence !== 'WITHOUT_API');
@@ -59,11 +63,15 @@ export default function Calls() {
                   <Notice
                     tone="info"
                     title="Téléphonie simulée"
-                    text="La téléphonie est en mode « Simulé » (Paramètres techniques › Téléphonie) : la file d’appels n’est pas tenue. L’espace web n’en montre que des exemples."
+                    text="La téléphonie est en mode « Simulé » (Paramètres techniques › Téléphonie) : la file d’appels n’est pas tenue. L’application web n’en montre que des exemples."
                   />
                 )}
-                <Button look="secondary" label="Changer de campagne" onPress={() => setChoosing(true)} />
+                <View style={css.wrap}>
+                  <Button look="secondary" label="Changer de campagne" onPress={() => setChoosing(true)} />
+                  {tcx && <Button look="secondary" label="Ouvrir 3CX" onPress={() => void openTcx()} />}
+                </View>
                 {!!data.campaignId && <Button look="link" label="Revenir aux appels du jour" onPress={() => setCampaign(null)} />}
+                {!data.demo && targets.length === 0 && <Dialler />}
                 <SearchField value={query} onChange={setQuery} placeholder="Débiteur, SIRET, numéro…" />
               </View>
             )}
@@ -96,6 +104,8 @@ function CallLine({ target, campaign }: { target: CallTarget; campaign: string |
   const debtor = companyName(target.debtor);
   const kind = KIND[target.kind];
   const done = target.doneOutcome && outcomeLabel(target.doneOutcome);
+  const phone = phoneOf(target)?.value;
+  const open = () => router.push({ pathname: '/appels/[id]', params: { id: target.caseId, ...(campaign ? { campagne: campaign } : {}) } });
   return (
     <Line
       label={[
@@ -110,16 +120,31 @@ function CallLine({ target, campaign }: { target: CallTarget; campaign: string |
         .filter(Boolean)
         .join(', ')}
       hint="Ouvre l’appel et sa fiche"
-      onPress={() => router.push({ pathname: '/appels/[id]', params: { id: target.caseId, ...(campaign ? { campagne: campaign } : {}) } })}
+      onPress={open}
+      // The sheet opens under 3CX: it is there to be filled in once the call is over.
+      shortcut={
+        phone && !done
+          ? {
+              label: 'Appeler',
+
+              onPress: () => {
+                open();
+                void call(phone);
+              },
+            }
+          : undefined
+      }
     >
       <View style={css.between}>
-        <Txt kind="strong" style={css.grow}>
+        <Txt kind="strong" short style={css.grow}>
           {debtor}
         </Txt>
         <Txt kind="strong">{euros(target.amount)}</Txt>
       </View>
-      <Txt kind="small">{[companyName(target.creditor), late(target.daysLate)].filter(Boolean).join(' · ')}</Txt>
-      <Txt>
+      <Txt kind="small" short>
+        {[companyName(target.creditor), late(target.daysLate)].filter(Boolean).join(' · ')}
+      </Txt>
+      <Txt short>
         {target.slot} · {target.reason}
       </Txt>
       <View style={css.wrap}>

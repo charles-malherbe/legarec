@@ -5,25 +5,38 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Arrivals } from '../features/Arrivals';
 import { ProofOfIdentity } from '../features/ProofOfIdentity';
+import { Offline } from '../features/Offline';
+import { WithoutTcx } from '../features/calls/WithoutTcx';
+import { WidgetFeed } from '../features/HomeWidget';
 import { LockScreen } from '../features/LockScreen';
 import { SignIn } from '../features/SignIn';
 import { isLocked, queryClient, SessionProvider, useSession } from '../lib/session';
 import { FeedbackProvider } from '../ui/feedback';
 import { css, Failure } from '../ui/kit';
+import { Mark } from '../ui/Mark';
+import { useCardEdge } from '../ui/bar';
 import { useGutter } from '../ui/gutter';
-import { ThemeProvider, useColors } from '../ui/theme';
+import { TabletBar } from '../ui/TabletBar';
+import { ThemeProvider, useColors, useFamily } from '../ui/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
+/** Opened by a link or a shortcut, a page has the home page under it: « Retour » leads there. */
+export const unstable_settings = { initialRouteName: '(tabs)' };
+
 export default function Root() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <SafeAreaProvider>
-        <Gate />
-      </SafeAreaProvider>
-    </QueryClientProvider>
+    <GestureHandlerRootView>
+      <QueryClientProvider client={queryClient}>
+        <SafeAreaProvider>
+          <Gate />
+        </SafeAreaProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -41,12 +54,16 @@ function Gate() {
   const locked = isLocked(data) ? data : null;
   const session = data && !isLocked(data) ? data : null;
   return (
-    <ThemeProvider choice={session?.preferences.theme}>
+    <ThemeProvider choice={session?.preferences.theme} font={session?.preferences.display.font}>
       <StatusBar style="light" />
       {session ? (
         <SessionProvider session={session}>
           <FeedbackProvider key={session.userId}>
             <Pages />
+            <Offline />
+            <Arrivals />
+            <WidgetFeed />
+            <WithoutTcx />
             <ProofOfIdentity />
           </FeedbackProvider>
         </SessionProvider>
@@ -83,32 +100,42 @@ function Unreachable({ error, retry }: { error: unknown; retry: () => void }) {
 
 function Pages() {
   const colors = useColors();
+  const fontFamily = useFamily();
+  const edge = useCardEdge();
   const gutter = useGutter();
   return (
     <Stack
+      // The page keeps to the middle of a large screen, never the bar above it. The tabs see to it by themselves.
+      screenLayout={({ route, children }) => (route.name === '(tabs)' ? children : <View style={[css.grow, { paddingHorizontal: gutter }]}>{children}</View>)}
       screenOptions={{
         headerStyle: { backgroundColor: colors.nuit },
         headerTintColor: '#FFFFFF',
-        headerTitleStyle: { fontWeight: '700' },
+        headerTitleStyle: { fontFamily, fontWeight: '700' },
         headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: colors['surface-2'], paddingHorizontal: gutter },
+        headerRight: Mark,
+        // Android draws the bar of a phone; it cannot move its arrow and its title in line with the cards of a tablet.
+        ...(edge !== null && {
+          header: ({ options, back, navigation }) => <TabletBar title={options.title ?? ''} edge={edge} onBack={back && (() => navigation.goBack())} />,
+        }),
+        contentStyle: { backgroundColor: colors['surface-2'] },
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: { backgroundColor: colors['surface-2'] } }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="recherche" options={{ title: 'Rechercher' }} />
       <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
       <Stack.Screen name="debiteurs/[id]" options={{ title: 'Débiteur' }} />
       <Stack.Screen name="debiteurs/nouveau" options={{ title: 'Nouveau débiteur' }} />
       <Stack.Screen name="debiteurs/import" options={{ title: 'Importer des factures' }} />
       <Stack.Screen name="documents/index" options={{ title: 'Documents' }} />
+      <Stack.Screen name="documents/ajouter" options={{ title: 'Ajouter un document' }} />
       <Stack.Screen name="documents/rediger" options={{ title: 'Rédiger un courrier' }} />
       <Stack.Screen name="documents/courriers" options={{ title: 'Suivi des courriers' }} />
       <Stack.Screen name="documents/corbeille" options={{ title: 'Corbeille' }} />
       <Stack.Screen name="depots" options={{ title: 'Dépôts à valider' }} />
+      <Stack.Screen name="creanciers/index" options={{ title: 'Créanciers' }} />
       <Stack.Screen name="creanciers/[id]" options={{ title: 'Créancier' }} />
       <Stack.Screen name="creanciers/nouveau" options={{ title: 'Nouveau créancier' }} />
       <Stack.Screen name="creanciers/modifier" options={{ title: 'Modifier le créancier' }} />
-      <Stack.Screen name="relances" options={{ title: 'Relances' }} />
       <Stack.Screen name="echeanciers/index" options={{ title: 'Échéanciers' }} />
       <Stack.Screen name="echeanciers/[id]" options={{ title: 'Échéancier' }} />
       <Stack.Screen name="appels/index" options={{ title: 'Appels' }} />

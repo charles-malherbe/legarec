@@ -411,8 +411,21 @@ Demande de l'utilisateur : une application Android reliée au serveur, puis iPho
 - [x] Lot 4, portefeuille (`lot/mobile-portefeuille`) : filtres et actions groupées des débiteurs, nouveau débiteur, import, dépôts à valider, créer et modifier un créancier, convention, Documents, Rédiger, Courriers
 - [x] Lot 5, pilotage (`lot/mobile-pilotage`) : Rapports (sections, rapport créancier, modèles, commentaire), Équipe (activité, comptes, invitations), Facturation (statistiques, documents, avoirs, envoi), Trésorerie (reversements, banque, pointage, commission), Enrichissement
 - [x] Lot 6, réglages (`lot/mobile-reglages`) : Mon compte, Aide, Paramètres du cabinet, Paramètres techniques (sans les clés ni les mots de passe), modèles, e-mails transactionnels, champs de fusion
-- [ ] Lot 7, téléphone (`lot/mobile-telephone`) : empreinte ou visage, liens des e-mails (côté application) et tablette faits ; restent les notifications (projet Firebase du cabinet)
-- [ ] Lot 8, Google Play (`lot/mobile-play`) : fichier `.aab`, signature hors de GitHub et textes de la fiche préparés ; restent le compte Google Play et la clé du cabinet (questions 530 et 531), le test interne, `assetlinks.json`, puis l'iPhone
+- [ ] Lot 7, téléphone (`lot/mobile-telephone`) : empreinte ou visage, liens des e-mails (côté application), tablette et notifications (`lot/mobile-notifications`) faits ; reste le projet Firebase du cabinet, sans lequel rien n'arrive
+- [ ] Fluidité et gestes (`lot/mobile-fluidite`) : React Compiler, fiche affichée dès l'ouverture, ligne et fenêtre à glisser, forme des pages pendant la lecture, mesure avant et après ; reste l'essai sur un vrai téléphone
+- [ ] Widget de l'écran d'accueil (`lot/mobile-widget`) : relances du jour et dépôts à valider, compteur « relances aujourd'hui » réparé dans l'API ; à mettre en ligne avant l'application ; reste l'essai sur un vrai téléphone
+- [ ] Lot 8, Google Play (`lot/mobile-play`) : fichier `.aab`, signature hors de GitHub et textes de la fiche préparés ; nom, identifiant et test interne validés le 24/12/2026 ; restent le compte Google Play et la clé du cabinet, le test interne, `assetlinks.json`, puis l'iPhone
+
+### Refonte des écrans de l'application Android (27/12/2026)
+Demande de l'utilisateur : « Tout, dans l'ordre », six lots proposés le 27/12/2026, une PR par lot, empilées sur `lot/mobile-relance-reelle` (PR 776). Les règles des gestes restent celles de `docs/application-mobile.md` : glisser ne déclenche rien, un raccourci n'est jamais un envoi, un paiement ni un changement d'état.
+- [x] Refonte 1, dossier (`lot/mobile-refonte-dossier`) : reste à payer et prochaine action en tête, quatre onglets fixes (Synthèse, Argent, Fil, Documents) au lieu de huit à faire défiler, barre Appeler, Paiement, Relancer, Plus en bas de l'écran
+- [x] Refonte 2, relances (`lot/mobile-refonte-relances`) : recherche et « Filtres » sur une rangée, un bouton par carte, « Reporter » au glissement, le reste dans une liste, « Planifier une relance » en bouton flottant
+- [x] Refonte 3, barre du bas (`lot/mobile-refonte-barre`) : Accueil, Débiteurs, Relances, Messages (e-mails et SMS), Menu ; Créanciers dans le menu ; point or sur ce qui attend une action, marine sur les messages non lus
+- [x] Refonte 4, accueil (`lot/mobile-refonte-accueil`) : « À traiter » en lignes, priorités avec leur action juste dessous, chiffres dans une carte compacte (deux par rangée : quatre montants en euros entiers ne tiennent pas sur un téléphone), activité puis plus gros débiteurs
+- [x] Refonte 5, liste des débiteurs (`lot/mobile-refonte-debiteurs`) : recherche, « Filtres » et actions sur une rangée, dépôts à valider en une bande, « Relancer » en glissant vers la droite, retard de plus de 30 jours en rouge
+- [x] Refonte 6, menu (`lot/mobile-refonte-menu`) : pages et « Créer » sur une ligne chacune, deux par rangée ; « Rechercher » retiré ; « Session » reste en bas du menu, pour verrouiller d'un toucher
+- [x] Refonte 7, fenêtres d'actions (`lot/mobile-refonte-fenetres`, sur `lot/mobile-polices`) : les fenêtres qui empilaient des boutons de même poids (actions de la liste des débiteurs, des documents, de leurs sélections, d'un contact) passent en lignes avec icône, par `Choices` ; « Noter l'appel ? » garde ses boutons
+- [x] Refonte 8, activité récente (`lot/mobile-refonte-activite`) : sur l'accueil, une ligne d'activité ouvre son dossier ; l'API ajoute `href` (facultatif) à chaque ligne de `feed` du tableau de bord, l'application web ne change pas
 
 ## Application de bureau Windows et Mac (24/12/2026)
 Demande de l'utilisateur, d'après la maquette Tauri. Détail et règles : `docs/application-bureau.md`.

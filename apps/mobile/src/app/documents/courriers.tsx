@@ -117,10 +117,10 @@ export default function Letters() {
               )}
               <SearchField value={query} onChange={setQuery} placeholder="Débiteur, référence, n° de suivi…" />
               <View style={css.wrap}>
-                <Button look="secondary" icon="settings" label="Filtres" style={css.grow} onPress={() => setPanel('filters')} />
-                <Button look="secondary" icon="download" label="Exporter" busy={exporting} style={css.grow} onPress={() => void exportList()} />
+                <Button look="secondary" label="Filtres" style={css.grow} onPress={() => setPanel('filters')} />
+                <Button look="secondary" label="Exporter" busy={exporting} style={css.grow} onPress={() => void exportList()} />
               </View>
-              {imports && <Button look="secondary" icon="inbox" label="Courriers de MySendingBox" onPress={() => setPanel('imports')} />}
+              {imports && <Button look="secondary" label="Courriers de MySendingBox" onPress={() => setPanel('imports')} />}
             </View>
             <Chips label="Type de courrier" value={channel} onChange={setChannel} choices={KINDS} />
             {first?.limited && (

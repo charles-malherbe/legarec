@@ -22,6 +22,7 @@ import { Shortened } from '../Shortened';
 import { Payments } from './Payments';
 import { RemittanceFacts, RemittanceRowLine } from './RemittanceLines';
 import { batchTotals, type Batch, type Retained } from './treasury';
+import { Even } from '../../ui/even';
 
 type Step = 'draft' | 'todo' | 'paid';
 const STEPS = [
@@ -190,7 +191,7 @@ function ToValidate(props: {
             .filter(Boolean)
             .join(' ')}
         </Txt>
-        {ready.length > 0 && <Button icon="check" label="Valider le lot" onPress={validate} />}
+        {ready.length > 0 && <Button label="Valider le lot" onPress={validate} />}
       </Card>
       {open && (
         <Sheet
@@ -220,7 +221,7 @@ function Clawbacks() {
     return (
       <Card title="Reprises">
         <Problem text="La liste des chèques impayés après reversement n’a pas pu être lue." />
-        <Button look="secondary" icon="refresh" label="Réessayer" onPress={() => void refetch()} />
+        <Button look="secondary" label="Réessayer" onPress={() => void refetch()} />
       </Card>
     );
   const items = data?.items ?? [];
@@ -239,7 +240,7 @@ function Clawbacks() {
     <Card title="Reprises" action={waiting > 0 && <Badge label={`${waiting} à reprendre`} tone="warning" />}>
       <Txt kind="small">Chèques impayés après reversement : repris sur le prochain reversement du créancier. Leur commission se corrige par un avoir.</Txt>
       {items.map((item) => (
-        <View key={item.id} style={{ gap: 4 }}>
+        <Even key={item.id} style={{ gap: 4 }}>
           <View style={[css.wrap, { justifyContent: 'space-between' }]}>
             <Txt kind="strong">{companyName(item.creditor)}</Txt>
             <Badge label={item.takenOn ? `Repris le ${formatDate(item.takenOn)}` : 'À reprendre'} tone={item.takenOn ? 'neutral' : 'warning'} />
@@ -256,7 +257,7 @@ function Clawbacks() {
               onPress={() => prepare(item)}
             />
           )}
-        </View>
+        </Even>
       ))}
     </Card>
   );

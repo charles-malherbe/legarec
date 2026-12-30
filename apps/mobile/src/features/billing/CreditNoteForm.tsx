@@ -151,7 +151,6 @@ export function CreditNoteForm(props: {
           />
           <Button
             look="secondary"
-            icon="refresh"
             label="Recharger"
             onPress={() => {
               setChanged(false);

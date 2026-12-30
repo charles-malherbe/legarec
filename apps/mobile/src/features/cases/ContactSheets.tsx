@@ -156,7 +156,7 @@ export function CreditorRequestSheet({ data, onClose }: SheetProps) {
       title="Demander au créancier"
       description={`${companyName(data.creditor)} · dossier ${data.reference}`}
       onClose={onClose}
-      foot={<Button icon="send" label="Envoyer la demande" onPress={send} />}
+      foot={<Button label="Envoyer la demande" onPress={send} />}
     >
       <Select
         label="Demande"

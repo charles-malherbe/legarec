@@ -125,7 +125,7 @@ function Faq({ items }: { items: [string, string][] }) {
 const local = StyleSheet.create({
   line: { flexDirection: 'row', gap: 10 },
   bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 9 },
-  number: { minWidth: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  number: { minWidth: 28, minHeight: 28, paddingHorizontal: 4, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   box: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, overflow: 'hidden' },
   cell: { padding: 14, gap: 4 },
 });

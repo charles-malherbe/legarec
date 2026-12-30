@@ -22,14 +22,17 @@ import { DocumentSheet } from '../../features/documents/DocumentSheet';
 import { CATEGORY_TONE, useDocumentActions, useImportDocuments } from '../../features/documents/useDocuments';
 import { PagedList } from '../../features/PagedList';
 import { count } from '../../lib/cases';
+import { feel } from '../../lib/feel';
 import { useApi, usePages } from '../../lib/data';
 import { counted } from '../../lib/groups';
 import { useUser } from '../../lib/session';
 import { useDebounced } from '../../lib/useDebounced';
+import { Choices } from '../../ui/Choices';
 import { Sheet } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
-import { Badge, Button, Chips, css, Icon, SearchField, Txt } from '../../ui/kit';
+import { Badge, Button, Chips, CARD_PADDING, css, Icon, SearchField, Txt } from '../../ui/kit';
 import { useColors } from '../../ui/theme';
+import { useEvenCard } from '../../ui/even';
 
 /** `total` is what the search found; `readable`, every document the person may read. */
 const found = documentList.transform(({ total, found: matching, ...rest }) => ({ ...rest, readable: total, total: matching }));
@@ -63,7 +66,7 @@ export default function Documents() {
     setSelected(null);
   };
   const active = (filters.state === 'all' ? 0 : 1) + (filters.creditor === 'all' ? 0 : 1);
-  const leave = (path: '/documents/rediger' | '/documents/courriers' | '/documents/corbeille') => {
+  const leave = (path: '/documents/ajouter' | '/documents/rediger' | '/documents/courriers' | '/documents/corbeille') => {
     setPanel(null);
     router.push(path);
   };
@@ -100,14 +103,8 @@ export default function Documents() {
             <View style={{ paddingHorizontal: 16, gap: 10 }}>
               <SearchField value={query} onChange={(value) => narrow(() => setQuery(value))} placeholder="Nom, débiteur, n° de facture…" />
               <View style={css.wrap}>
-                <Button
-                  look="secondary"
-                  icon="settings"
-                  label={active ? `Filtres · ${active}` : 'Filtres'}
-                  style={css.grow}
-                  onPress={() => setPanel('filters')}
-                />
-                <Button look="secondary" icon="more" label="Actions" busy={imports.sending} style={css.grow} onPress={() => setPanel('more')} />
+                <Button look="secondary" label={active ? `Filtres · ${active}` : 'Filtres'} style={css.grow} onPress={() => setPanel('filters')} />
+                <Button look="secondary" label="Actions" busy={imports.sending} style={css.grow} onPress={() => setPanel('more')} />
               </View>
             </View>
             <Chips
@@ -153,59 +150,70 @@ export default function Documents() {
       )}
       {panel === 'more' && (
         <Sheet title="Documents" onClose={() => setPanel(null)}>
-          <Button icon="edit" label="Nouveau" onPress={() => leave('/documents/rediger')} />
-          <Button look="secondary" icon="mail" label="Suivi des courriers" onPress={() => leave('/documents/courriers')} />
-          <Button
-            look="secondary"
-            icon="upload"
-            label="Importer"
-            hint="PDF, Word, images, 25 Mo au plus"
-            onPress={() => {
-              setPanel(null);
-              void imports.start();
-            }}
+          <Choices
+            items={[
+              { label: 'Nouveau courrier', icon: 'edit', onPress: () => leave('/documents/rediger') },
+              { label: 'Suivi des courriers', icon: 'mail', onPress: () => leave('/documents/courriers') },
+              { label: 'Ajouter un document à un dossier', icon: 'folder', onPress: () => leave('/documents/ajouter') },
+              {
+                label: 'Importer des fichiers',
+                icon: 'upload',
+                hint: 'PDF, Word, images, 25 Mo au plus',
+                onPress: () => {
+                  setPanel(null);
+                  void imports.start();
+                },
+              },
+              groups && {
+                label: 'Sélectionner des documents',
+                icon: 'list',
+                onPress: () => {
+                  setPanel(null);
+                  setSelected([]);
+                },
+              },
+              trashes && { label: 'Corbeille', icon: 'trash', onPress: () => leave('/documents/corbeille') },
+            ]}
           />
-          {groups && (
-            <Button
-              look="secondary"
-              icon="check"
-              label="Sélectionner des documents"
-              onPress={() => {
-                setPanel(null);
-                setSelected([]);
-              }}
-            />
-          )}
-          {trashes && <Button look="secondary" icon="trash" label="Corbeille" onPress={() => leave('/documents/corbeille')} />}
         </Sheet>
       )}
       {panel === 'group' && (
         <Sheet title={counted(chosen.length, 'document')} onClose={() => setPanel(null)}>
-          <Button
-            look="secondary"
-            icon="users"
-            label="Partager au créancier"
-            onPress={() => {
-              setPanel(null);
-              actions.share(chosen, failed);
-            }}
+          <Choices
+            items={[
+              {
+                label: 'Partager au créancier',
+                icon: 'building',
+                onPress: () => {
+                  setPanel(null);
+                  actions.share(chosen, failed);
+                },
+              },
+              chosen.some((item) => item.trash === 'ALLOWED') && {
+                label: 'Supprimer',
+                icon: 'trash',
+                danger: true,
+                onPress: () => {
+                  setPanel(null);
+                  actions.trash(chosen, failed);
+                },
+              },
+            ]}
           />
-          {chosen.some((item) => item.trash === 'ALLOWED') && (
-            <Button
-              look="danger"
-              icon="trash"
-              label="Supprimer"
-              onPress={() => {
-                setPanel(null);
-                actions.trash(chosen, failed);
-              }}
-            />
-          )}
         </Sheet>
       )}
     </View>
   );
 }
+
+/**
+ * « Lettre recommandée n° … · avisée le 14/11/2026, en instance au bureau de poste »: here « Avisée le 14/11/2026 », on
+ * one row, so that one letter does not make every line higher. The whole of it is in the window of the document.
+ */
+const stateOf = (tracking: string) => {
+  const [state = ''] = (tracking.split(' · ').at(-1) ?? '').split(/, | \(/u);
+  return state.charAt(0).toUpperCase() + state.slice(1);
+};
 
 const DocumentLine = memo(function DocumentLine(props: {
   item: DocumentItem;
@@ -216,33 +224,41 @@ const DocumentLine = memo(function DocumentLine(props: {
 }) {
   const { item, selected, onPress, onSelect } = props;
   const colors = useColors();
+  const { outer, inner } = useEvenCard(2 * CARD_PADDING);
   return (
     <Pressable
       accessibilityRole={selected === null ? 'button' : 'checkbox'}
       accessibilityState={selected === null ? undefined : { checked: selected }}
       accessibilityLabel={[item.name, DOCUMENT_CATEGORIES[item.category], companyName(item.debtor), item.status].join(', ')}
       onPress={() => onPress(item.id)}
-      onLongPress={onSelect && (() => onSelect(item.id))}
+      onLongPress={
+        onSelect &&
+        (() => {
+          feel('held');
+          onSelect(item.id);
+        })
+      }
       android_ripple={{ color: colors['surface-3'] }}
-      style={[css.card, { gap: 6, backgroundColor: colors[selected ? 'info-bg' : 'surface'], borderColor: colors[selected ? 'marine-text' : 'border'] }]}
+      style={[css.card, { backgroundColor: colors[selected ? 'info-bg' : 'surface'], borderColor: colors[selected ? 'marine-text' : 'border'] }, outer]}
     >
-      <View style={css.between}>
-        {selected && <Icon name="check" size={20} color="marine-text" />}
-        <Txt kind="strong" style={css.grow}>
-          {item.name}
+      <View {...inner} style={{ gap: 6 }}>
+        <View style={css.between}>
+          {selected && <Icon name="check" size={20} color="marine-text" />}
+          <Txt kind="strong" short style={css.grow}>
+            {item.name}
+          </Txt>
+          <Badge label={item.kind} tone={CATEGORY_TONE[item.category]} />
+        </View>
+        <Txt kind="small" short>
+          {item.caseId ? companyName(item.debtor) : item.debtor} · {companyName(item.creditor)}
         </Txt>
-        <Badge label={item.kind} tone={CATEGORY_TONE[item.category]} />
+        <View style={css.wrap}>
+          <Badge label={item.status} tone={item.tone} />
+          <Txt kind="small" short style={css.fit}>
+            {item.tracking === '—' ? `${formatDate(item.date)} · ${item.size}` : stateOf(item.tracking)}
+          </Txt>
+        </View>
       </View>
-      <Txt kind="small">
-        {item.caseId ? companyName(item.debtor) : item.debtor} · {companyName(item.creditor)}
-      </Txt>
-      <View style={css.wrap}>
-        <Badge label={item.status} tone={item.tone} />
-        <Txt kind="small">
-          {formatDate(item.date)} · {item.size}
-        </Txt>
-      </View>
-      {item.tracking !== '—' && <Txt kind="small">{item.tracking}</Txt>}
     </Pressable>
   );
 });

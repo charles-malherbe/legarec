@@ -57,7 +57,7 @@ export default function Trash() {
           <Txt kind="small">
             Mis à la corbeille le {formatDate(item.trashedOn)} par {item.trashedBy} · effacé le {formatDate(item.erasedOn)}
           </Txt>
-          <Button look="secondary" icon="reply" label="Restaurer" busy={busy === item.id} onPress={() => void restore(item)} />
+          <Button look="secondary" label="Restaurer" busy={busy === item.id} onPress={() => void restore(item)} />
         </Card>
       )}
     />

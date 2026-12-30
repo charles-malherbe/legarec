@@ -1,5 +1,5 @@
 # Written by `expo prebuild` from app.config.ts: never by hand, never committed.
-android/
-ios/
+/android/
+/ios/
 .expo/
 expo-env.d.ts

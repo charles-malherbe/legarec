@@ -1,11 +1,11 @@
-import { searchHit, shellData, type SearchResult } from '@legarec/contracts';
+import { searchHit, type SearchResult } from '@legarec/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { z } from 'zod';
 import { screensFor } from '../lib/access';
 import { api } from '../lib/api';
-import { useApi } from '../lib/data';
+import { useShell } from '../lib/data';
 import { open } from '../lib/open';
 import { useUser } from '../lib/session';
 import { useDebounced } from '../lib/useDebounced';
@@ -29,7 +29,7 @@ export default function Search() {
     enabled: asked,
   });
   const screens = screensFor(useUser(), query);
-  const recent = useApi(shellData, '/shell').data?.recentCases ?? [];
+  const recent = useShell().data?.recentCases ?? [];
   return (
     <ScrollView contentContainerStyle={css.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       <SearchField autoFocus value={typed} onChange={setTyped} placeholder="Débiteur, SIRET, n° de facture…" />
@@ -48,14 +48,20 @@ export default function Search() {
         recent.length > 0 ? (
           <Hits title="Derniers dossiers ouverts" items={recent} />
         ) : (
-          <Empty icon="search" title="Que cherchez-vous ?" text="Un nom, un SIRET, un SIREN, une référence de dossier ou un numéro de facture." />
+          <Empty
+            icon="search"
+            title="Que cherchez-vous ?"
+            text="Un nom, un SIRET, un SIREN, une référence de dossier, un numéro de facture, ou le numéro de téléphone de la personne qui vous appelle."
+          />
         )
       ) : error ? (
         <Failure error={error} onRetry={() => void refetch()} />
       ) : !data ? (
         isFetching && <Loading />
       ) : data.length === 0 ? (
-        screens.length === 0 && <Empty title="Aucun résultat" text="Vérifiez l’orthographe, ou cherchez par SIRET ou numéro de facture." />
+        screens.length === 0 && (
+          <Empty title="Aucun résultat" text="Vérifiez l’orthographe, ou cherchez par SIRET, numéro de facture ou numéro de téléphone entier." />
+        )
       ) : (
         (Object.keys(KINDS) as SearchResult['kind'][]).map((kind) => {
           const items = data.filter((hit) => hit.kind === kind);

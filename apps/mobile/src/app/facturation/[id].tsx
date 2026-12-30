@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { CreditNoteDetail, DocumentDetail } from '../../features/billing/DocumentDetail';
 import { Allowed, Page } from '../../features/Page';
 import { useApi } from '../../lib/data';
-import { Empty, Failure, Loading } from '../../ui/kit';
+import { Empty, Failure, PageOutline } from '../../ui/kit';
 
 export default function BillingDocumentPage() {
   return (
@@ -26,7 +26,7 @@ function Document() {
   if (!document && !note) {
     const error = billing.error ?? credits.error;
     if (error) return <Failure error={error} onRetry={refresh} />;
-    if (billing.isPending || credits.isPending) return <Loading />;
+    if (billing.isPending || credits.isPending) return <PageOutline />;
   }
   return (
     <Page director refreshing={billing.isRefetching} onRefresh={refresh}>

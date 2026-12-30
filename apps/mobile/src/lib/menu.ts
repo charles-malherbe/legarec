@@ -26,9 +26,10 @@ const item = (label: string, path: string, icon: IconName, waiting: Pick<MenuIte
   outside: routeOf(path) === null,
 });
 
-/** The menu of the web portal (Shell.tsx), same groups, names and order, without what the bar at the bottom already opens. */
+/** The menu of the web portal (Shell.tsx), same groups, names and order, without the home page nor the debtors. */
 export function menuOf(user: Actor, counts?: ShellData['counts']): MenuGroup[] {
   return [
+    { title: 'Portefeuille', items: [item('Créanciers', '/creanciers', 'building')] },
     {
       title: 'Recouvrement',
       items: [
@@ -54,6 +55,12 @@ export function menuOf(user: Actor, counts?: ShellData['counts']): MenuGroup[] {
   ];
 }
 
+/** What the bar at the bottom opens by itself (27/12/2026): « Relances », and the two boxes of « Messages ». */
+const IN_BAR = new Set(['/relances', '/e-mails', '/sms']);
+/** The page « Menu »: what the bar does not already open. */
+export const beyondBar = (groups: MenuGroup[]): MenuGroup[] =>
+  groups.map(({ title, items }) => ({ title, items: items.filter((entry) => !IN_BAR.has(entry.path)) })).filter(({ items }) => items.length > 0);
+
 /** « Créer » of the web portal: what the role may open. */
 export function creationsOf(user: Actor): MenuItem[] {
   const opens = directs(user.role) || user.role === 'COLLECTION_MANAGER';
@@ -67,4 +74,4 @@ export function creationsOf(user: Actor): MenuItem[] {
 export const hasActions = (groups: MenuGroup[]) => groups.some(({ items }) => items.some((entry) => entry.action && entry.count));
 export const shownCount = (value: number) => (value > 99 ? '99+' : String(value));
 export const spoken = ({ label, count, countLabel, outside }: MenuItem) =>
-  [label, count && `${count} ${countLabel}`, outside && 'ouvre l’espace web'].filter(Boolean).join(', ');
+  [label, count && `${count} ${countLabel}`, outside && 'ouvre l’application web'].filter(Boolean).join(', ');

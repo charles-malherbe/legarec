@@ -8,7 +8,7 @@ import { PlanSheet } from '../../features/plans/PlanSheet';
 import { Signature } from '../../features/plans/SignatureProof';
 import { usePlanActions } from '../../features/plans/usePlanActions';
 import { useApi } from '../../lib/data';
-import { Badge, Button, Card, css, Empty, Fact, Failure, Loading, Row, Txt } from '../../ui/kit';
+import { Badge, Button, Card, css, Empty, Fact, Failure, PageOutline, Row, Txt } from '../../ui/kit';
 
 /** What a plan says of its life: the version it replaced, its expiry before signature, its end. */
 const factsOf = (plan: PaymentPlan) =>
@@ -26,7 +26,7 @@ export default function Plan() {
   const { data, error, isPending, isRefetching, refetch } = useApi(plansData, '/payment-plans');
   const { remind, notify, cancel, discard } = usePlanActions();
   const [revising, setRevising] = useState(false);
-  if (isPending) return <Loading />;
+  if (isPending) return <PageOutline />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   const plan = data.plans.find((item) => item.id === id);
   if (!plan) return <Empty title="Échéancier introuvable" text="Il a été supprimé ou n’est plus suivi par vous." />;
@@ -73,19 +73,13 @@ export default function Plan() {
           })}
         </View>
       </Card>
-      {acts && plan.state === 'WAITING_DEBTOR' && <Button icon="send" label="Prévenir le débiteur" onPress={() => notify(plan)} />}
+      {acts && plan.state === 'WAITING_DEBTOR' && <Button label="Prévenir le débiteur" onPress={() => notify(plan)} />}
       {acts && plan.state !== 'WAITING_DEBTOR' && (
-        <Button
-          icon="send"
-          label="Envoyer un rappel"
-          disabled={!remindable(plan)}
-          hint={next(plan) ? undefined : 'Aucune échéance à venir'}
-          onPress={() => remind(plan)}
-        />
+        <Button label="Envoyer un rappel" disabled={!remindable(plan)} hint={next(plan) ? undefined : 'Aucune échéance à venir'} onPress={() => remind(plan)} />
       )}
-      {acts && <Button look="secondary" icon="edit" label="Modifier le plan" onPress={() => setRevising(true)} />}
+      {acts && <Button look="secondary" label="Modifier le plan" onPress={() => setRevising(true)} />}
       {acts && !plan.canDelete && <Button look="danger" label="Annuler le plan" onPress={() => cancel(plan)} />}
-      {plan.canDelete && <Button look="danger" icon="trash" label="Supprimer l’échéancier" onPress={() => discard(plan, () => router.back())} />}
+      {plan.canDelete && <Button look="danger" label="Supprimer l’échéancier" onPress={() => discard(plan, () => router.back())} />}
       {/* A plan revised is cancelled: the new one is in the list. */}
       {revising && <PlanSheet caseId={plan.caseId} onClose={() => setRevising(false)} onDone={() => router.back()} />}
     </ScrollView>

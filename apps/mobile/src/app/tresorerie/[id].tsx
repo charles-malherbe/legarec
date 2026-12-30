@@ -11,17 +11,17 @@ import {
 } from '@legarec/contracts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 import { Payments } from '../../features/accounting/Payments';
 import { RemittanceFacts, RemittanceRowLine } from '../../features/accounting/RemittanceLines';
 import { dayOfBatch, isMade } from '../../features/accounting/treasury';
 import { handOver } from '../../features/billing/handOver';
 import { Allowed, Page } from '../../features/Page';
+import { Shortened } from '../../features/Shortened';
 import { useApi, useChange } from '../../lib/data';
 import { counted } from '../../lib/groups';
 import { usePreparedPdf } from '../../lib/usePreparedPdf';
 import { Sheet, useConfirm, useToast } from '../../ui/feedback';
-import { Badge, Button, Card, Fact, Failure, Loading } from '../../ui/kit';
+import { Badge, Button, Card, Fact, Failure, PageOutline } from '../../ui/kit';
 
 export default function BatchPage() {
   return (
@@ -41,7 +41,7 @@ function Batch() {
   const toast = useToast();
   const { prepare, pending } = usePreparedPdf();
   const [opened, setOpened] = useState('');
-  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   const open = data.rows.find((row) => row.creditorId === opened);
   const index = all.findIndex((item) => item.id === id);
   const statement = (row: RemittanceRow) => {
@@ -91,14 +91,13 @@ function Batch() {
         <Fact label="Paiements jusqu’au" value={formatDate(data.until)} />
         <Fact label="Validé par" value={data.validatedBy} />
         <Fact strong label={counted(data.transfers, 'virement')} value={formatExact(data.total)} />
-        {!paid && <Button icon="check" label="Marquer comme versés" onPress={markPaid} />}
+        {!paid && <Button label="Marquer comme versés" onPress={markPaid} />}
       </Card>
       <Card title="Créanciers">
-        <View>
-          {data.rows.map((row, position) => (
-            <RemittanceRowLine key={row.creditorId} row={row} last={position === data.rows.length - 1} onPress={() => setOpened(row.creditorId)} />
-          ))}
-        </View>
+        <Shortened
+          items={data.rows}
+          row={(row, last) => <RemittanceRowLine key={row.creditorId} row={row} last={last} onPress={() => setOpened(row.creditorId)} />}
+        />
       </Card>
       {open && (
         <Sheet
@@ -111,7 +110,6 @@ function Batch() {
                 {index >= 0 && (
                   <Button
                     look="secondary"
-                    icon="file"
                     label="Relevé en PDF"
                     spoken={`Relevé en PDF : reversement de ${companyName(open.creditor)}`}
                     busy={pending === open.creditorId}
@@ -119,13 +117,7 @@ function Batch() {
                   />
                 )}
                 {!!open.invoice && (
-                  <Button
-                    look="secondary"
-                    icon="edit"
-                    label="Préparer l’avoir"
-                    spoken={`Préparer l’avoir sur ${open.invoice}`}
-                    onPress={() => creditNote(open)}
-                  />
+                  <Button look="secondary" label="Préparer l’avoir" spoken={`Préparer l’avoir sur ${open.invoice}`} onPress={() => creditNote(open)} />
                 )}
               </>
             )

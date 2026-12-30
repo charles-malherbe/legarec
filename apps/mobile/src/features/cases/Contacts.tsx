@@ -10,7 +10,7 @@ import {
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useChange } from '../../lib/data';
-import { call } from '../../lib/links';
+import { Choices } from '../../ui/Choices';
 import { Sheet, useConfirm, useToast } from '../../ui/feedback';
 import { Badge, Button, Card, css, Icon, Row, Txt } from '../../ui/kit';
 import { caseOf } from './shared';
@@ -18,7 +18,7 @@ import { caseOf } from './shared';
 type Contact = CaseDetail['contacts'][number];
 const written = (item: Pick<Contact, 'kind' | 'value'>) => (item.kind === 'PHONE' ? formatPhone(item.value) : item.value);
 
-export function Contacts({ data }: { data: CaseDetail }) {
+export function Contacts({ data, dial }: { data: CaseDetail; dial: (phone: string) => void }) {
   const [chosen, setChosen] = useState<Contact | null>(null);
   const { mainContact } = data;
   return (
@@ -67,12 +67,13 @@ export function Contacts({ data }: { data: CaseDetail }) {
           </Txt>
         ))}
       </Card>
-      {chosen && <ContactActions caseId={data.id} contact={chosen} onClose={() => setChosen(null)} />}
+      {chosen && <ContactActions caseId={data.id} contact={chosen} dial={dial} onClose={() => setChosen(null)} />}
     </>
   );
 }
 
-function ContactActions({ caseId, contact, onClose }: { caseId: string; contact: Contact; onClose: () => void }) {
+function ContactActions(props: { caseId: string; contact: Contact; dial: (phone: string) => void; onClose: () => void }) {
+  const { caseId, contact, dial, onClose } = props;
   const change = useChange();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -89,26 +90,27 @@ function ContactActions({ caseId, contact, onClose }: { caseId: string; contact:
   };
   return (
     <Sheet title={written(contact)} description={contact.label} busy={busy} onClose={onClose}>
-      <Button
-        icon={phone ? 'phone' : 'mail'}
-        label={phone ? 'Appeler' : 'Écrire avec l’application du téléphone'}
+      <Choices
         disabled={busy}
-        onPress={() => {
-          onClose();
-          void (phone ? call(contact.value) : Linking.openURL(`mailto:${contact.value}`));
-        }}
-      />
-      {!contact.primary && (
-        <Button look="secondary" disabled={busy} label="Définir par défaut" onPress={() => void patch({ primary: true }, 'Contact par défaut modifié.')} />
-      )}
-      {!contact.verified && (
-        <Button look="secondary" disabled={busy} label="Marquer vérifié" onPress={() => void patch({ status: 'VERIFIED' }, 'Contact vérifié.')} />
-      )}
-      <Button
-        look="danger"
-        disabled={busy}
-        label="Marquer invalide"
-        onPress={() => void patch({ status: 'INVALID', primary: false }, 'Contact marqué invalide : il ne sert plus aux relances.')}
+        items={[
+          {
+            label: phone ? 'Appeler' : 'Écrire avec l’application du téléphone',
+            icon: phone ? 'phone' : 'mail',
+            onPress: () => {
+              onClose();
+              if (phone) dial(contact.value);
+              else void Linking.openURL(`mailto:${contact.value}`);
+            },
+          },
+          !contact.primary && { label: 'Définir par défaut', icon: 'pin', onPress: () => void patch({ primary: true }, 'Contact par défaut modifié.') },
+          !contact.verified && { label: 'Marquer vérifié', icon: 'check', onPress: () => void patch({ status: 'VERIFIED' }, 'Contact vérifié.') },
+          {
+            label: 'Marquer invalide',
+            icon: 'close',
+            danger: true,
+            onPress: () => void patch({ status: 'INVALID', primary: false }, 'Contact marqué invalide : il ne sert plus aux relances.'),
+          },
+        ]}
       />
     </Sheet>
   );

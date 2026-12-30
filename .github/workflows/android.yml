@@ -7,15 +7,17 @@ on:
       - 'infra/ci/android*'
 permissions:
   contents: read
+  # The applications built by another job, or by the last run of the branch this one starts from.
+  actions: read
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  # The real application and the demonstration, each built then walked through on an emulator. No secret here: they are signed
+  # The real application and the demonstration, each built, then walked through on an emulator. No secret here: they are signed
   # with the public key of the trials, and Google Play gets its own file (docs/application-mobile.md). Actions are named by
   # their digest, as in verifier.yml.
-  phone:
-    name: ${{ matrix.kind }}
+  build:
+    name: construire-${{ matrix.kind }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -54,6 +56,27 @@ jobs:
           name: legarec-${{ matrix.kind }}
           path: legarec-${{ matrix.kind }}.apk
           retention-days: 14
+
+  # The names of these jobs are the ones of the pull requests: `demo` and `real`.
+  phone:
+    name: ${{ matrix.kind }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [real, demo]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: gh run download "$GITHUB_RUN_ID" -n legarec-${{ matrix.kind }}
       - run: infra/ci/android.sh ${{ matrix.kind }} legarec-${{ matrix.kind }}.apk
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -61,3 +84,24 @@ jobs:
           name: ecrans-${{ matrix.kind }}
           path: /tmp/ecrans/
           retention-days: 14
+
+  # The demonstration, turn by turn with the one of the branch it starts from: the table is on the page of the run.
+  mesures:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: gh run download "$GITHUB_RUN_ID" -n legarec-demo -D nouvelle
+      - name: The one before, when it was built less than 14 days ago
+        run: |
+          run=$(gh run list --workflow android --branch "$GITHUB_BASE_REF" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run" ] || ! gh run download "$run" -n legarec-demo -D avant; then echo 'None: measured alone.'; fi
+      - run: infra/ci/android.sh mesures nouvelle/legarec-demo.apk $(ls avant/legarec-demo.apk 2>/dev/null)

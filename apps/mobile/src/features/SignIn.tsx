@@ -7,6 +7,7 @@ import { ApiError, troubleOf } from '../lib/client';
 import { useAuth } from '../lib/session';
 import { Button, css, Field, Icon, Problem, Txt } from '../ui/kit';
 import { Emblem } from '../ui/Emblem';
+import { brandName } from '../ui/fonts';
 import { useColors } from '../ui/theme';
 
 const PORTAL = 'https://espace.legarec.fr';
@@ -34,7 +35,7 @@ export function Entrance({ children }: { children: ReactNode }) {
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 16, gap: 24 }}>
             <View style={{ alignItems: 'center', gap: 8 }}>
               <Emblem height={84} />
-              <Txt kind="title" color="on-primary">
+              <Txt kind="title" color="on-primary" style={brandName(24)}>
                 Legarec
               </Txt>
             </View>
@@ -59,9 +60,9 @@ export function SignIn() {
       return setNotice({ text: 'Ce compte est celui d’un créancier : il s’ouvre dans l’espace partenaires.', url: answer.url });
     setNotice(
       answer.status === 'SETUP_REQUIRED'
-        ? { text: 'Votre compte demande une double authentification. Installez-la une fois dans l’espace web, puis revenez ici.', url: PORTAL }
+        ? { text: 'Votre compte demande une double authentification. Installez-la une fois dans l’application web, puis revenez ici.', url: PORTAL }
         : {
-            text: 'Votre compte n’a qu’une clé de sécurité, que l’application ne lit pas encore. Ajoutez une application d’authentification dans l’espace web.',
+            text: 'Votre compte n’a qu’une clé de sécurité, que l’application ne lit pas encore. Ajoutez une application d’authentification dans l’application web.',
             url: PORTAL,
           },
     );
@@ -72,7 +73,7 @@ export function SignIn() {
       {notice && (
         <View style={{ gap: 8 }}>
           <Problem text={notice.text} />
-          <Button look="secondary" icon="external" label="Ouvrir dans le navigateur" onPress={() => void Linking.openURL(notice.url)} />
+          <Button look="secondary" label="Ouvrir dans le navigateur" onPress={() => void Linking.openURL(notice.url)} />
         </View>
       )}
     </Entrance>

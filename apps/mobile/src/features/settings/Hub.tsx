@@ -97,9 +97,7 @@ export function Hub({ scope }: { scope: Scope }) {
               </View>
             </Card>
           ))}
-          {scope === 'firm' && directs(user.role) && (
-            <Button look="secondary" icon="sliders" label="Paramètres techniques" onPress={() => open('/parametres/techniques')} />
-          )}
+          {scope === 'firm' && directs(user.role) && <Button look="secondary" label="Paramètres techniques" onPress={() => open('/parametres/techniques')} />}
         </>
       )}
     </FormPage>

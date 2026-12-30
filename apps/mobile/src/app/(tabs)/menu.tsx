@@ -1,12 +1,12 @@
-import { personName, ROLE_LABELS, shellData } from '@legarec/contracts';
+import { personName, ROLE_LABELS } from '@legarec/contracts';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, RefreshControl, ScrollView, View } from 'react-native';
 import { VERSION } from '../../lib/api';
 import * as biometrics from '../../lib/biometrics';
 import { troubleOf } from '../../lib/client';
-import { useApi } from '../../lib/data';
-import { creationsOf, menuOf } from '../../lib/menu';
+import { useShell } from '../../lib/data';
+import { beyondBar, creationsOf, menuOf } from '../../lib/menu';
 import { open } from '../../lib/open';
 import { useAuth, useUser } from '../../lib/session';
 import { useToast } from '../../ui/feedback';
@@ -18,9 +18,9 @@ export default function Menu() {
   const user = useUser();
   const auth = useAuth();
   const toast = useToast();
-  const shell = useApi(shellData, '/shell');
+  const shell = useShell();
   const unread = shell.data?.notifications.filter((item) => item.unread).length ?? 0;
-  const groups = menuOf(user, shell.data?.counts);
+  const groups = beyondBar(menuOf(user, shell.data?.counts));
   const creations = creationsOf(user);
   const name = personName(user.firstName, user.lastName);
   const [finger, setFinger] = useState(false);
@@ -49,7 +49,7 @@ export default function Menu() {
     >
       <Card>
         <View>
-          <Row onPress={() => open('/compte')} label={`Mon compte, ${name}, ${ROLE_LABELS[user.role]}`}>
+          <Row alone onPress={() => open('/compte')} label={`Mon compte, ${name}, ${ROLE_LABELS[user.role]}`}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <Initials name={name} />
               <View style={css.grow}>
@@ -59,7 +59,6 @@ export default function Menu() {
               </View>
             </View>
           </Row>
-          <Line icon="search" label="Rechercher" onPress={() => router.push('/recherche')} />
           <Line icon="bell" label="Notifications" count={unread} countLabel="non lues" onPress={() => router.push('/notifications')} last />
         </View>
       </Card>
@@ -68,14 +67,9 @@ export default function Menu() {
           <Tiles items={items} />
         </Section>
       ))}
+      {/* What is created, as the pages above: two to a row. Locking and signing out stay a touch away. */}
       <Section title="Créer">
-        <Card style={{ paddingVertical: 4 }}>
-          <View>
-            {creations.map((item, index) => (
-              <Line key={item.path} icon={item.icon} label={item.label} last={index === creations.length - 1} onPress={() => open(item.path)} />
-            ))}
-          </View>
-        </Card>
+        <Tiles items={creations} />
       </Section>
       <Section title="Session">
         <Card style={{ paddingVertical: 4 }}>

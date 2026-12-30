@@ -8,7 +8,7 @@ import { TONE } from '../../features/emails/mailbox';
 import { ReplyPanel } from '../../features/emails/ReplyPanel';
 import { useAct } from '../../features/useAct';
 import { useApi, useChange } from '../../lib/data';
-import { Badge, Button, Card, css, Empty, Fact, Failure, Icon, Loading, Notice, Txt } from '../../ui/kit';
+import { Badge, Button, Card, css, Empty, Fact, Failure, Icon, Notice, PageOutline, Txt } from '../../ui/kit';
 
 export default function Email() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,7 +16,7 @@ export default function Email() {
   const change = useChange();
   const { act, busy } = useAct();
   const [forwarding, setForwarding] = useState(false);
-  if (isPending) return <Loading />;
+  if (isPending) return <PageOutline />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   const mail = data.threads.find((item) => item.id === id);
   if (!mail) return <Empty title="Message introuvable" text="Il ne fait plus partie des conversations récentes." />;
@@ -53,8 +53,8 @@ export default function Email() {
           {/* The space of the debtor keeps its messages with the case: neither forwarded nor archived from here. */}
           {mail.canAct !== false && !portal && (
             <View style={css.wrap}>
-              <Button look="secondary" icon="send" label="Transférer" onPress={() => setForwarding(true)} />
-              <Button look="secondary" icon="archive" label={mail.archived ? 'Désarchiver' : 'Archiver'} disabled={busy} onPress={() => void archive()} />
+              <Button look="secondary" label="Transférer" onPress={() => setForwarding(true)} />
+              <Button look="secondary" label={mail.archived ? 'Désarchiver' : 'Archiver'} disabled={busy} onPress={() => void archive()} />
             </View>
           )}
         </Card>
@@ -82,7 +82,6 @@ function LinkedCase({ mail }: { mail: EmailThread }) {
       <Card title="Créancier lié" action={category}>
         <Button
           look="secondary"
-          icon="building"
           label={companyName(mail.creditor)}
           hint="Ouvre la fiche du créancier"
           onPress={() => router.push({ pathname: '/creanciers/[id]', params: { id: mail.creditorId } })}

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { newApiKey, openCaseSearch } from './apiKeys';
 import { changedReminderScenario, newReminderScenario, reminderScenarioVisibility } from './scenarios';
-import { absenceForm, passwordForm, profileForm, supportTicket } from './account';
+import { absenceForm, passwordForm, profileForm, pushDeviceForm, supportTicket } from './account';
 import { vaultEntryBody } from './personalVault';
 import { loginRequest, newPassword, PASSWORD_MAX, signInIdentifier, staffLoginRequest, unlockBody, unlockCodeBody } from './auth';
 import { callQualification } from './calls';
@@ -442,6 +442,7 @@ export const REQUEST_BODIES = {
     'POST /account/vault': vaultEntryBody,
     'PUT /account/vault/:id': vaultEntryBody,
     'PUT /account/notifications': accountPreferencesBody,
+    'PUT /account/push': pushDeviceForm,
     'POST /account/two-factor/totp/verify': oneTimeCodeBody,
     'POST /account/two-factor/webauthn/verify': webauthnAnswer,
     'PUT /delegations/:holder/:kind': activeBody,

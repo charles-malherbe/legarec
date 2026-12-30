@@ -7,7 +7,7 @@ import { takeOver } from '../../features/billing/handOver';
 import { Allowed } from '../../features/Page';
 import { useApi } from '../../lib/data';
 import { Select } from '../../ui/forms';
-import { css, Empty, Failure, Loading, Notice } from '../../ui/kit';
+import { css, Empty, Failure, Notice, PageOutline } from '../../ui/kit';
 import { View } from 'react-native';
 
 export default function CreditNotePage() {
@@ -26,7 +26,7 @@ function Loaded() {
   const found = data?.drafts.find((item) => item.id === brouillon);
   const [draft, setDraft] = useState(found);
   if (found && !draft) setDraft(found);
-  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   if (!data.invoices.length)
     return <Empty title="Aucune facture à corriger" text="Seules les factures émises, pas encore annulées, peuvent recevoir un avoir." />;
   const wanted = draft?.invoice ?? facture ?? prefill?.invoice;

@@ -56,7 +56,7 @@ export function ForwardSheet({ mail, sender, onClose }: { mail: EmailThread; sen
   };
   const ready = target === 'COLLEAGUE' ? !!colleague : outside !== '' && !wrong;
   return (
-    <Sheet title="Transférer le message" onClose={onClose} foot={<Button icon="send" label="Transférer" disabled={!ready} onPress={forward} />}>
+    <Sheet title="Transférer le message" onClose={onClose} foot={<Button label="Transférer" disabled={!ready} onPress={forward} />}>
       <Select
         label="Destinataire"
         value={target}

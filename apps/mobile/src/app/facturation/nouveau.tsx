@@ -5,7 +5,7 @@ import { isKind, type Kind } from '../../features/billing/billing';
 import { DocumentForm } from '../../features/billing/DocumentForm';
 import { Allowed } from '../../features/Page';
 import { useApi } from '../../lib/data';
-import { Empty, Failure, Loading } from '../../ui/kit';
+import { Empty, Failure, PageOutline } from '../../ui/kit';
 
 export default function NewDocumentPage() {
   return (
@@ -23,7 +23,7 @@ function Loaded() {
   const found = data?.drafts?.find((item) => item.id === brouillon);
   const [kept, setKept] = useState(found);
   if (found && !kept) setKept(found);
-  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   const resume = kept ?? found;
   if (brouillon && !resume) return <Empty title="Brouillon introuvable" text="Il a été émis ou supprimé." />;
   const pick = (kind: Kind) => {

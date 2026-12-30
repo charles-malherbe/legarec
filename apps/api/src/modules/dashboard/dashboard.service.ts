@@ -120,7 +120,7 @@ export class DashboardService {
       where: creditor === 'all' ? {} : { creditorId: creditor },
       orderBy: { occurredAt: 'desc' },
       take: 8,
-      select: { id: true, kind: true, title: true, actorLabel: true, occurredAt: true, case: { select: { reference: true } } },
+      select: { id: true, kind: true, title: true, actorLabel: true, occurredAt: true, caseId: true, case: { select: { reference: true } } },
     });
     const now = new Date(`${today}T12:00:00Z`);
     const months = Array.from({ length: 6 }, (_, index) => {
@@ -178,6 +178,8 @@ export class DashboardService {
         text: event.title,
         meta: `${event.case.reference} · ${event.actorLabel}`,
         time: dayOf(event.occurredAt) === today ? timeOf(event.occurredAt) : `${dayOf(event.occurredAt).slice(8, 10)}/${dayOf(event.occurredAt).slice(5, 7)}`,
+        // The same address as a priority: only the events of the cases this account reads are listed.
+        href: `/debiteurs/${event.caseId}`,
       })),
       monthlyTarget,
       months,

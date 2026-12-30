@@ -40,6 +40,8 @@ jobs:
       - run: ./gradlew --no-daemon :app:bundleRelease -Dorg.gradle.jvmargs=-Xmx4g
         working-directory: apps/mobile/android
       - run: mv apps/mobile/android/app/build/outputs/bundle/release/app-release.aab legarec-play.aab
+      # Without the public key of the trials, that Google Play refuses: `jarsigner` alone then signs it, on Windows too.
+      - run: zip -q -d legarec-play.aab 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF'
       # The signing, tried with a key made for this run and thrown away with it.
       - name: Try the signing
         run: |

@@ -87,12 +87,7 @@ function Email({ item, onRefresh }: { item: TransactionalEmailDetail; onRefresh:
           <Fact label="Validation" value={item.validator} />
           <PendingVersion item={item} words={words} versions={versions} />
           {item.canImport && item.status !== 'WAITING' && (
-            <Button
-              look="secondary"
-              icon="external"
-              label="Modifier dans l’espace web"
-              onPress={() => open(`/parametres/modeles/e-mails/${item.id}`, { onWeb: true })}
-            />
+            <Button look="secondary" label="Modifier dans l’application web" onPress={() => open(`/parametres/modeles/e-mails/${item.id}`, { onWeb: true })} />
           )}
         </Card>
       )}

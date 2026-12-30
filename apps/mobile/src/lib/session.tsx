@@ -4,9 +4,12 @@ import { createContext, use, useEffect, useMemo, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { z } from 'zod';
 import { api, onCentsSeparator, onSessionLocked, onSessionLost } from './api';
+import { takeAsked } from './asked';
 import { forget } from './biometrics';
 import { ApiError, OfflineError } from './client';
 import { forgetFiles } from './files';
+import { clear } from './push';
+import { clearWidget } from './widget';
 
 const SESSION = ['session'];
 type Known = Session | LockedSession | null;
@@ -58,7 +61,10 @@ export function useSession() {
   // The code kept for the finger goes with the session it opened.
   const signedOut = query.data === null;
   useEffect(() => {
-    if (signedOut) void forget();
+    if (!signedOut) return;
+    void forget();
+    void clear();
+    clearWidget();
   }, [signedOut]);
   return query;
 }
@@ -105,6 +111,8 @@ export function useAuth() {
         } catch (error) {
           if (!(error instanceof ApiError && error.status === 401)) throw error;
         }
+        // The next person starts from the home page, not from the last page that a link or the widget opened for this one.
+        takeAsked();
         client.removeQueries(everythingElse);
         client.setQueryData(SESSION, null);
       },

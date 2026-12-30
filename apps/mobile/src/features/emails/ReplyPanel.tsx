@@ -82,7 +82,7 @@ export function ReplyPanel({ mail, sender, templates }: { mail: EmailThread; sen
               title="Échec de l’envoi par OVH"
               text={`${item.text}\n\nLe message n’est pas parti ; il n’est pas envoyé par un autre service.`}
             />
-            {way !== 'locked' && <Button look="secondary" icon="refresh" label="Nouvelle tentative" onPress={() => send(item.text)} />}
+            {way !== 'locked' && <Button look="secondary" label="Nouvelle tentative" onPress={() => send(item.text)} />}
           </Card>
         ),
       )}
@@ -100,7 +100,7 @@ export function ReplyPanel({ mail, sender, templates }: { mail: EmailThread; sen
           {offered && <Toggle label="Joindre le relevé de compte" value={statement} onChange={setStatement} />}
           {capped !== null && <ContactCap what="Cet e-mail" details={details} onOverride={(reason) => post(capped, reason)} />}
           {!inSpace && !!quota.text && <Notice tone={quota.left <= 0 ? 'danger' : 'warning'} text={quota.text} />}
-          <Button icon="send" label="Envoyer" disabled={!text.trim() || (!inSpace && quota.left <= 0)} onPress={() => send(text)} />
+          <Button label="Envoyer" disabled={!text.trim() || (!inSpace && quota.left <= 0)} onPress={() => send(text)} />
         </Card>
       )}
     </>

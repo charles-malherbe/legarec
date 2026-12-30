@@ -37,7 +37,7 @@ import { useDebounced } from '../../lib/useDebounced';
 import { useConfirm, useToast } from '../../ui/feedback';
 import { FormPage } from '../../ui/FormPage';
 import { DateField, Select, Toggle } from '../../ui/forms';
-import { Button, Card, Empty, Fact, Failure, Field, Loading, Notice, Problem, Txt } from '../../ui/kit';
+import { Button, Card, Empty, Fact, Failure, Field, Notice, PageOutline, Problem, Txt } from '../../ui/kit';
 
 type Kind = NewCase['kind'];
 type Errors = Record<string, string | undefined>;
@@ -78,7 +78,7 @@ const errorsOf = (issues: readonly { path: readonly PropertyKey[]; message: stri
 /** Opens a case: a debtor, their coordinates and their unpaid invoices (validated proposal 2). */
 export default function NewCasePage() {
   const { data, error, refetch } = useApi(caseChoices, '/cases/choices');
-  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!data) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   if (!data.creditors.length) return <Empty icon="building" title="Aucun créancier" text="Ajoutez un créancier pour lui confier des dossiers." />;
   return <Form choices={data} />;
 }
@@ -404,17 +404,12 @@ function Form({ choices }: { choices: z.infer<typeof caseChoices> }) {
                   onChange={(label) => changeContact(index, { label })}
                 />
                 <Toggle label="Principal" value={contact.primary} disabled={contact.primary} onChange={() => changeContact(index, { primary: true })} />
-                <Button
-                  look="link"
-                  icon="trash"
-                  label={`Retirer : ${name.toLowerCase()}`}
-                  onPress={() => setContacts(contacts.filter((_, at) => at !== index))}
-                />
+                <Button look="link" label={`Retirer : ${name.toLowerCase()}`} onPress={() => setContacts(contacts.filter((_, at) => at !== index))} />
               </View>
             );
           })}
-          <Button look="secondary" icon="phone" label="Ajouter un numéro" disabled={contacts.length >= 20} onPress={() => addContact('PHONE')} />
-          <Button look="secondary" icon="mail" label="Ajouter une adresse e-mail" disabled={contacts.length >= 20} onPress={() => addContact('EMAIL')} />
+          <Button look="secondary" label="Ajouter un numéro" disabled={contacts.length >= 20} onPress={() => addContact('PHONE')} />
+          <Button look="secondary" label="Ajouter une adresse e-mail" disabled={contacts.length >= 20} onPress={() => addContact('EMAIL')} />
         </Card>
       )}
       <Card title="4. Factures impayées">
@@ -443,12 +438,7 @@ function Form({ choices }: { choices: z.infer<typeof caseChoices> }) {
               <Field {...cell('amount', 'Montant TTC (€)')} keyboardType="decimal-pad" onChangeText={typed('amount')} />
               <Field {...cell('left', 'Reste dû (€)')} keyboardType="decimal-pad" onChangeText={typed('left')} />
               {invoices.length > 1 && (
-                <Button
-                  look="link"
-                  icon="trash"
-                  label={`Retirer la facture ${index + 1}`}
-                  onPress={() => setInvoices(invoices.filter((_, at) => at !== index))}
-                />
+                <Button look="link" label={`Retirer la facture ${index + 1}`} onPress={() => setInvoices(invoices.filter((_, at) => at !== index))} />
               )}
             </View>
           );
@@ -460,7 +450,7 @@ function Form({ choices }: { choices: z.infer<typeof caseChoices> }) {
             text={`${invoice.number || 'Une facture'} est due le ${formatDate(invoice.dueOn)} : acceptée et signalée, sans intérêts ni indemnité avant cette date.`}
           />
         ))}
-        <Button look="secondary" icon="plus" label="Ajouter une facture" disabled={invoices.length >= 50} onPress={() => setInvoices([...invoices, INVOICE])} />
+        <Button look="secondary" label="Ajouter une facture" disabled={invoices.length >= 50} onPress={() => setInvoices([...invoices, INVOICE])} />
       </Card>
       {!open && (
         <Card title="5. Suivi">

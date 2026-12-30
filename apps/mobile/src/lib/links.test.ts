@@ -6,6 +6,7 @@ describe('links from outside', () => {
     ['https://espace.legarec.fr/debiteurs/demo?onglet=factures', '/debiteurs/demo'],
     ['legarec-demo:///debiteurs/demo', '/debiteurs/demo'],
     ['legarec://relances', '/relances'],
+    ['legarec-demo://depots', '/depots'],
     ['https://espace.legarec.fr/compte?onglet=securite', '/compte'],
     ['/creanciers/md', '/creanciers/md'],
     ['https://espace.legarec.fr/reinitialisation/abc', '/'],

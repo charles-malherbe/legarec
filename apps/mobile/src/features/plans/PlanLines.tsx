@@ -29,8 +29,10 @@ export function PlanLine({ plan, today }: { plan: PaymentPlan; today: string }) 
       label={[name, companyName(plan.creditor), PLAN_STATE_LABELS[plan.state], awaitedText(plan, today), delay, left, progress].filter(Boolean).join(', ')}
       onPress={() => show(plan)}
     >
-      <Txt kind="strong">{name}</Txt>
-      <Txt kind="small">
+      <Txt kind="strong" short>
+        {name}
+      </Txt>
+      <Txt kind="small" short>
         {companyName(plan.creditor)} · {plan.identifier}
       </Txt>
       <Txt>{awaitedText(plan, today)}</Txt>
@@ -56,7 +58,7 @@ export function InstallmentLine({ plan, item, today }: { plan: PaymentPlan; item
   return (
     <Line label={`${nameOf(plan)}, ${place}, ${euros(item.amount)}, ${badge.label}`} onPress={() => show(plan)}>
       <View style={css.between}>
-        <Txt kind="strong" style={css.grow}>
+        <Txt kind="strong" short style={css.grow}>
           {nameOf(plan)}
         </Txt>
         <Txt kind="strong">{euros(item.amount)}</Txt>

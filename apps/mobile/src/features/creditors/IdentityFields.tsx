@@ -122,11 +122,11 @@ export function ContactFields({ value, onChange, errors }: { value: ContactText[
               disabled={contact.isMain}
               onChange={() => onChange(value.map((item, at) => ({ ...item, isMain: at === index })))}
             />
-            {value.length > 1 && <Button look="link" icon="trash" label={`Retirer l’interlocuteur ${index + 1}`} onPress={() => remove(index)} />}
+            {value.length > 1 && <Button look="link" label={`Retirer l’interlocuteur ${index + 1}`} onPress={() => remove(index)} />}
           </View>
         );
       })}
-      <Button look="secondary" icon="plus" label="Ajouter un interlocuteur" disabled={value.length >= 20} onPress={() => onChange([...value, EMPTY_CONTACT])} />
+      <Button look="secondary" label="Ajouter un interlocuteur" disabled={value.length >= 20} onPress={() => onChange([...value, EMPTY_CONTACT])} />
     </>
   );
 }

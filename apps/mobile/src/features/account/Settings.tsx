@@ -1,11 +1,14 @@
-import { themeChoice, type AccountData, type ThemeChoice } from '@legarec/contracts';
+import { displaySettings, themeChoice, type AccountData, type DisplaySettings, type ThemeChoice } from '@legarec/contracts';
 import { View } from 'react-native';
 import { useChange } from '../../lib/data';
 import { useAuth, useUser } from '../../lib/session';
 import { Select, Toggle } from '../../ui/forms';
 import { Button, Card, Empty, Fact, Txt } from '../../ui/kit';
 import { open } from '../../lib/open';
+import { CallsWithCard } from '../calls/CallsWith';
+import { FirmWidgetCard, HomeWidgetCard } from '../HomeWidget';
 import { useAct } from '../useAct';
+import { PhoneNotices } from './PhoneNotices';
 
 export function Notifications({ data }: { data: AccountData }) {
   const change = useChange();
@@ -21,6 +24,7 @@ export function Notifications({ data }: { data: AccountData }) {
     save({ notifications: data.notifications.map((item) => (item.id === id ? { ...item, [key]: !item[key] } : item)) }, { notifications: data.notifications });
   return (
     <>
+      <PhoneNotices />
       <Txt color="text-2">Choisissez comment être prévenu pour chaque événement. Seuls vos créanciers sont concernés.</Txt>
       {data.notifications.length === 0 ? (
         <Card>
@@ -56,7 +60,8 @@ export function Notifications({ data }: { data: AccountData }) {
 }
 
 const THEMES: Record<ThemeChoice, string> = { light: 'Clair', dark: 'Sombre', system: 'Système' };
-/** The theme is that of the account, here as on the web portal. The other settings of the display are those of a browser. */
+const FONTS: Record<DisplaySettings['font'], string> = { roboto: 'Standard', legible: 'Très lisible' };
+/** The theme and the font are those of the account, here as on the web portal. The other settings of the display are those of a browser. */
 export function Preferences() {
   const { preferences } = useUser();
   const { savePreferences } = useAuth();
@@ -76,17 +81,33 @@ export function Preferences() {
             )
           }
         />
+        <Select
+          label="Police"
+          help="La police très lisible distingue mieux I, l et 1, O et 0. Ce choix vaut aussi pour l’application web."
+          value={preferences.display.font}
+          options={displaySettings.shape.font.options.map((value) => ({ value, label: FONTS[value] }))}
+          onChange={(font) =>
+            void act(
+              () => savePreferences({ ...preferences, display: { ...preferences.display, font } }),
+              'Préférence enregistrée.',
+              () => savePreferences(preferences),
+            )
+          }
+        />
         <View style={{ gap: 8 }}>
           <Fact label="Langue" value="Français" />
           <Fact label="Fuseau horaire" value="Europe/Paris" />
         </View>
       </Card>
-      <Card title="Affichage">
+      <CallsWithCard />
+      <HomeWidgetCard />
+      <FirmWidgetCard />
+      <Card title="Affichage de l’application web">
         <Txt color="text-2">
           Ici, la taille du texte, le contraste et les animations suivent les réglages d’accessibilité de votre téléphone. La densité des tableaux et les autres
-          réglages de l’espace web se règlent dans l’espace web.
+          réglages de l’application web se règlent dans l’application web.
         </Txt>
-        <Button look="secondary" icon="external" label="Ouvrir l’espace web" onPress={() => open('/compte?onglet=preferences', { onWeb: true })} />
+        <Button look="secondary" label="Ouvrir l’application web" onPress={() => open('/compte?onglet=preferences', { onWeb: true })} />
       </Card>
     </>
   );

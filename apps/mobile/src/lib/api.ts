@@ -10,6 +10,8 @@ import { client } from './client';
 const API = 'https://api.legarec.fr/staff';
 /** The portal whose rights this application has: the API refuses any change that does not come from it. */
 const ORIGIN = 'https://espace.legarec.fr';
+/** The demonstration, whose server is simulated. */
+export const DEMO = Boolean(demoFetch);
 export const VERSION = Constants.expoConfig?.version ?? '0';
 const AGENT = `LegarecApp/${VERSION} (${Platform.OS === 'ios' ? 'iPhone' : 'Android'} ${Platform.Version})`;
 

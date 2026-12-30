@@ -1,20 +1,25 @@
 import { canAccessBilling, caseChoices, caseList, depositsData, directs, fullName, personName, type CaseFilter, type CaseListItem } from '@legarec/contracts';
 import { router, useLocalSearchParams } from 'expo-router';
-import { memo, useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { openCase } from '../../features/cases/open';
 import { Chosen } from '../../features/Chosen';
 import { PagedList } from '../../features/PagedList';
 import { useGroupActions } from '../../features/portfolio/useGroupActions';
 import { count, debtorName, euros, late, STATUS_TONE } from '../../lib/cases';
+import { feel } from '../../lib/feel';
 import { useApi, usePages } from '../../lib/data';
 import { openFile } from '../../lib/files';
 import { counted } from '../../lib/groups';
 import { useUser } from '../../lib/session';
 import { useDebounced } from '../../lib/useDebounced';
+import { Choices } from '../../ui/Choices';
 import { failureText, Sheet, useToast } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
-import { Badge, Button, Chips, css, Icon, Notice, SearchField, Txt } from '../../ui/kit';
+import { Badge, Button, Chips, CARD_PADDING, css, Icon, SearchField, Txt } from '../../ui/kit';
+import { spokenShortcut, SwipeRow, type Shortcut } from '../../ui/SwipeRow';
 import { useColors } from '../../ui/theme';
+import { useEvenCard } from '../../ui/even';
 
 const FILTERS: { value: CaseFilter; label: string }[] = [
   { value: 'all', label: 'Tous' },
@@ -71,6 +76,7 @@ export default function Cases() {
   /** Null as long as nobody is choosing cases. */
   const [selected, setSelected] = useState<string[] | null>(null);
   const [exporting, setExporting] = useState(false);
+  const colors = useColors();
   const search = useDebounced(query.trim());
   const { score, ...others } = filters;
   const asked = { creditor: 'all', status, ...others, ...(score === 'all' ? {} : { score }) };
@@ -86,7 +92,11 @@ export default function Cases() {
   const group = useGroupActions(chosen, (ids) => setSelected(ids.length ? ids : null));
   /** The Director chooses the cases they act on; the manager with the delegation, the ones they read, to assign them. */
   const selectable = (item: CaseListItem) => (groups ? item.canAct : mayAssign);
-  const toggle = (id: string) => setSelected((current) => (current?.includes(id) ? current.filter((other) => other !== id) : [...(current ?? []), id]));
+  // The same one from a keystroke to the next: the lines already on the screen are not drawn again.
+  const toggle = useCallback(
+    (id: string) => setSelected((current) => (current?.includes(id) ? current.filter((other) => other !== id) : [...(current ?? []), id])),
+    [],
+  );
   const tabs = manages && first?.counts.unassigned ? [...FILTERS, { value: 'unassigned' as const, label: 'Sans gestionnaire' }] : FILTERS;
   const active = Object.values(filters).filter((value) => value !== 'all').length;
   const narrow = (apply: () => void) => {
@@ -96,13 +106,9 @@ export default function Cases() {
   const exportList = async (format: 'xlsx' | 'csv') => {
     setPanel(null);
     setExporting(true);
-    try {
-      await openFile(`/cases/export?${new URLSearchParams(asked).toString()}${format === 'csv' ? '&format=csv' : ''}`, { query: search });
-    } catch (error) {
-      toast({ tone: 'danger', message: failureText(error) });
-    } finally {
-      setExporting(false);
-    }
+    const path = `/cases/export?${new URLSearchParams(asked).toString()}${format === 'csv' ? '&format=csv' : ''}`;
+    await openFile(path, { query: search }).catch((error: unknown) => toast({ tone: 'danger', message: failureText(error) }));
+    setExporting(false);
   };
   const go = (path: '/debiteurs/nouveau' | '/debiteurs/import' | '/depots') => {
     setPanel(null);
@@ -136,22 +142,45 @@ export default function Cases() {
         header={
           <View style={{ paddingTop: 12, paddingBottom: 12, gap: 10 }}>
             <View style={{ paddingHorizontal: 16, gap: 10 }}>
-              <SearchField value={query} onChange={(value) => narrow(() => setQuery(value))} placeholder="Débiteur, SIRET, n° de facture…" />
-              <View style={css.wrap}>
+              {/* The search, what narrows the list and what is done with it on one row (27/12/2026): two wide buttons stood under the search. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={css.grow}>
+                  <SearchField value={query} onChange={(value) => narrow(() => setQuery(value))} placeholder="Débiteur, SIRET, n° de facture…" />
+                </View>
                 <Button
+                  compact
                   look="secondary"
-                  icon="settings"
                   label={active ? `Filtres · ${active}` : 'Filtres'}
-                  style={css.grow}
+                  spoken={active ? `Filtres, ${active} en cours` : undefined}
+                  style={{ flexGrow: 0 }}
                   onPress={() => setPanel('filters')}
                 />
-                <Button look="secondary" icon="more" label="Actions" busy={exporting} style={css.grow} onPress={() => setPanel('more')} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Actions sur la liste"
+                  accessibilityState={{ busy: exporting }}
+                  disabled={exporting}
+                  onPress={() => setPanel('more')}
+                  style={css.eye}
+                >
+                  {exporting ? <ActivityIndicator size="small" color={colors['marine-text']} /> : <Icon name="more" color="marine-text" />}
+                </Pressable>
               </View>
+              {/* One band that is pressed, where a notice stood above its button. */}
               {!!deposits.data?.count && (
-                <>
-                  <Notice tone="warning" text={`${counted(deposits.data.count, 'créance')} déposée${deposits.data.count > 1 ? 's' : ''} à valider.`} />
-                  <Button look="secondary" icon="inbox" label="Voir les dépôts à valider" onPress={() => go('/depots')} />
-                </>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${depositsText(deposits.data.count)} Voir les dépôts à valider`}
+                  onPress={() => go('/depots')}
+                  android_ripple={{ color: colors['surface-3'] }}
+                  style={[css.notice, { alignItems: 'center', overflow: 'hidden', backgroundColor: colors['warning-bg'] }]}
+                >
+                  <Icon name="alert" size={20} color="warning-fg" />
+                  <Txt color="warning-fg" style={css.grow}>
+                    {depositsText(deposits.data.count)}
+                  </Txt>
+                  <Icon name="next" size={18} color="warning-fg" />
+                </Pressable>
               )}
             </View>
             <Chips
@@ -194,69 +223,70 @@ export default function Cases() {
       )}
       {panel === 'more' && (
         <Sheet title="Débiteurs" onClose={() => setPanel(null)}>
-          {validates && <Button icon="plus" label="Nouveau" onPress={() => go('/debiteurs/nouveau')} />}
-          {groups && <Button look="secondary" icon="upload" label="Importer des factures" onPress={() => go('/debiteurs/import')} />}
-          {(groups || mayAssign) && (
-            <Button
-              look="secondary"
-              icon="check"
-              label="Sélectionner des dossiers"
-              onPress={() => {
-                setPanel(null);
-                setSelected([]);
-              }}
-            />
-          )}
-          <Button look="secondary" icon="download" label="Exporter en Excel" onPress={() => void exportList('xlsx')} />
-          <Button look="secondary" icon="download" label="Exporter en CSV" onPress={() => void exportList('csv')} />
+          <Choices
+            items={[
+              validates && { label: 'Nouveau débiteur', icon: 'plus', onPress: () => go('/debiteurs/nouveau') },
+              groups && { label: 'Importer des factures', icon: 'upload', onPress: () => go('/debiteurs/import') },
+              (groups || mayAssign) && {
+                label: 'Sélectionner des dossiers',
+                icon: 'list',
+                onPress: () => {
+                  setPanel(null);
+                  setSelected([]);
+                },
+              },
+              { label: 'Exporter en Excel', icon: 'download', onPress: () => void exportList('xlsx') },
+              { label: 'Exporter en CSV', icon: 'file', onPress: () => void exportList('csv') },
+            ]}
+          />
           <Txt kind="small">L’export reprend toute la liste, avec la recherche et les filtres en cours.</Txt>
         </Sheet>
       )}
       {panel === 'group' && (
         <Sheet title={counted(chosen.length, 'dossier')} description={euros(group.total)} onClose={() => setPanel(null)}>
-          {groups && (
-            <Button
-              look="secondary"
-              icon="send"
-              label="Envoyer une relance"
-              onPress={() => {
-                setPanel(null);
-                void group.remind();
-              }}
-            />
-          )}
-          {mayAssign && <Button look="secondary" icon="user" label="Attribuer à…" onPress={() => setPanel('assign')} />}
-          {groups && (
-            <Button
-              look="danger"
-              icon="scale"
-              label="Passer en contentieux"
-              onPress={() => {
-                setPanel(null);
-                group.litigate();
-              }}
-            />
-          )}
+          <Choices
+            items={[
+              groups && {
+                label: 'Envoyer une relance',
+                icon: 'send',
+                onPress: () => {
+                  setPanel(null);
+                  void group.remind();
+                },
+              },
+              mayAssign && { label: 'Attribuer à…', icon: 'users', onPress: () => setPanel('assign') },
+              groups && {
+                label: 'Passer en contentieux',
+                icon: 'scale',
+                danger: true,
+                onPress: () => {
+                  setPanel(null);
+                  group.litigate();
+                },
+              },
+            ]}
+          />
         </Sheet>
       )}
       {panel === 'assign' && (
         <Sheet title="Attribuer à…" description={counted(chosen.length, 'dossier')} onClose={() => setPanel(null)}>
-          {[{ value: user.userId, label: 'Moi-même', name: me }, ...officers.map((person) => ({ ...person, name: person.label }))].map((person) => (
-            <Button
-              key={person.value}
-              look="secondary"
-              label={person.label}
-              onPress={() => {
+          <Choices
+            items={[{ value: user.userId, label: 'Moi-même', name: me }, ...officers.map((person) => ({ ...person, name: person.label }))].map((person) => ({
+              label: person.label,
+              icon: 'user' as const,
+              onPress: () => {
                 setPanel(null);
                 group.assign(person.value, person.name);
-              }}
-            />
-          ))}
+              },
+            }))}
+          />
         </Sheet>
       )}
     </View>
   );
 }
+
+const depositsText = (many: number) => `${counted(many, 'créance')} déposée${many > 1 ? 's' : ''} à valider.`;
 
 const CaseLine = memo(function CaseLine(props: {
   item: CaseListItem;
@@ -267,43 +297,74 @@ const CaseLine = memo(function CaseLine(props: {
 }) {
   const { item, selected, disabled, onSelect } = props;
   const colors = useColors();
+  const { outer, inner } = useEvenCard(2 * CARD_PADDING);
   const name = debtorName(item);
   const delay = late(item.daysLate);
-  return (
+  const shortcut: Shortcut | undefined = selected === null && item.canAct ? { label: 'Appeler', onPress: () => openCase(item.id, { call: true }) } : undefined;
+  /** Pulled the other way: its case opens on the window of a reminder, where it is written, then confirmed. Nothing leaves from here. */
+  const remind: Shortcut = { label: 'Relancer', onPress: () => openCase(item.id, { remind: 'EMAIL' }) };
+  const line = (
     <Pressable
+      {...spokenShortcut(shortcut, remind)}
       accessibilityRole={selected === null ? 'button' : 'checkbox'}
       accessibilityState={selected === null ? undefined : { checked: selected, disabled }}
-      accessibilityLabel={[name, euros(item.amount), item.statusLabel, delay].filter(Boolean).join(', ')}
+      accessibilityLabel={[name, euros(item.amount), item.statusLabel, item.companyCeased && 'Entreprise cessée', delay].filter(Boolean).join(', ')}
       disabled={disabled}
-      onPress={() => (selected === null ? router.push({ pathname: '/debiteurs/[id]', params: { id: item.id } }) : onSelect?.(item.id))}
-      onLongPress={onSelect && (() => onSelect(item.id))}
+      onPress={() => (selected === null ? openCase(item.id) : onSelect?.(item.id))}
+      onLongPress={
+        onSelect &&
+        (() => {
+          feel('held');
+          onSelect(item.id);
+        })
+      }
       android_ripple={{ color: colors['surface-3'] }}
       style={[
         css.card,
         {
-          gap: 6,
           opacity: disabled ? 0.5 : 1,
           backgroundColor: colors[selected ? 'info-bg' : 'surface'],
           borderColor: colors[selected ? 'marine-text' : 'border'],
         },
+        outer,
       ]}
     >
-      <View style={css.between}>
-        {selected && <Icon name="check" size={20} color="marine-text" />}
-        <Txt kind="strong" lines={2} style={css.grow}>
-          {name}
-        </Txt>
-        <Txt kind="strong">{euros(item.amount)}</Txt>
-      </View>
-      <Txt kind="small">
-        {item.reference} · {item.creditor}
-      </Txt>
-      <View style={css.wrap}>
-        <Badge label={item.statusLabel} tone={STATUS_TONE[item.status]} />
-        {item.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
-        {delay && <Txt kind="small">{delay}</Txt>}
-        <Txt kind="small">{item.officer ? fullName(item.officer) : 'À attribuer'}</Txt>
+      <View {...inner} style={{ gap: 6 }}>
+        <View style={css.between}>
+          {selected && <Icon name="check" size={20} color="marine-text" />}
+          <Txt kind="strong" short style={css.grow}>
+            {name}
+          </Txt>
+          <Txt kind="strong">{euros(item.amount)}</Txt>
+        </View>
+        <View style={css.between}>
+          <Txt kind="small" short style={css.grow}>
+            {item.reference} · {item.creditor}
+          </Txt>
+          {/* Beyond a month, the delay is said in red as well. */}
+          {delay && (
+            <Txt kind="small" color={(item.daysLate ?? 0) > 30 ? 'danger-fg' : undefined}>
+              {delay}
+            </Txt>
+          )}
+        </View>
+        <View style={css.wrap}>
+          <Badge label={item.statusLabel} tone={STATUS_TONE[item.status]} />
+          {/* One or the other, both on the page: a ceased company does not make every line of the list higher. */}
+          {item.companyCeased ? (
+            <Badge label="Entreprise cessée" tone="danger" />
+          ) : (
+            <Txt kind="small">{item.officer ? fullName(item.officer) : 'À attribuer'}</Txt>
+          )}
+        </View>
       </View>
     </Pressable>
+  );
+  return shortcut ? (
+    <SwipeRow shortcut={shortcut} other={remind}>
+      {line}
+    </SwipeRow>
+  ) : (
+    line
   );
 });

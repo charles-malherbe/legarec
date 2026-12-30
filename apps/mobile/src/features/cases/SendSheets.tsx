@@ -70,7 +70,7 @@ const first = (data: CaseDetail, channel: ReminderChannel) => {
 };
 const written = (channel: ReminderChannel, value: string) => (channel === 'EMAIL' ? emailText(value) : channel === 'SMS' ? phoneText(value) : value);
 
-export function ReminderSheet({ data, onClose }: SheetProps) {
+export function ReminderSheet({ data, asked, onClose }: SheetProps & { asked?: ReminderChannel }) {
   const change = useChange();
   const confirm = useConfirm();
   const override = useOverride();
@@ -78,7 +78,7 @@ export function ReminderSheet({ data, onClose }: SheetProps) {
   const user = useUser();
   // Before the first letter, the only reminder is the friendly one by registered letter (question 83).
   const [comparing, setComparing] = useState(false);
-  const [channel, setChannel] = useState<ReminderChannel>(data.firstLetter ? 'EMAIL' : 'REGISTERED_LETTER');
+  const [channel, setChannel] = useState<ReminderChannel>(asked ?? (data.firstLetter ? 'EMAIL' : 'REGISTERED_LETTER'));
   const [template, setTemplate] = useState<Template>(data.firstLetter ? 'FIRM' : 'FRIENDLY');
   const [recipient, setRecipient] = useState(() => first(data, channel));
   const [refusal, setRefusal] = useState<Refusal | null>(null);
@@ -87,11 +87,11 @@ export function ReminderSheet({ data, onClose }: SheetProps) {
   const blocked = !data.firstLetter && !(registered && template === 'FRIENDLY');
   const choices = reached(data, channel);
   /** The message as the debtor would receive it, the access code masked; without it, the reminder may still leave. */
-  const asked = channel === 'EMAIL' && !blocked && recipient ? { template, caseId: data.id, recipient } : null;
+  const wanted = channel === 'EMAIL' && !blocked && recipient ? { template, caseId: data.id, recipient } : null;
   const email = useQuery({
-    queryKey: ['reminder-email', asked],
-    queryFn: () => api(reminderEmail, '/documents/compose/email', { method: 'POST', body: asked }),
-    enabled: asked !== null,
+    queryKey: ['reminder-email', wanted],
+    queryFn: () => api(reminderEmail, '/documents/compose/email', { method: 'POST', body: wanted }),
+    enabled: wanted !== null,
     gcTime: 60_000,
     retry: false,
   }).data;
@@ -141,7 +141,7 @@ export function ReminderSheet({ data, onClose }: SheetProps) {
           {refusal?.code === 'CONTACT_CAP' && !registered && mayOverride(user.role) && (
             <Button look="secondary" label="Déroger au plafond" onPress={() => override('Cette relance', details, post)} />
           )}
-          <Button icon="send" label="Envoyer la relance" busy={comparing} disabled={blocked || smsNotice || !recipient} onPress={() => void send()} />
+          <Button label="Envoyer la relance" busy={comparing} disabled={blocked || smsNotice || !recipient} onPress={() => void send()} />
         </>
       }
     >
@@ -254,7 +254,7 @@ export function PaymentLinkSheet({ data, onClose }: SheetProps) {
           {refusal?.code === 'CONTACT_CAP' && mayOverride(user.role) && (
             <Button look="secondary" label="Déroger au plafond" onPress={() => override(channel === 'SMS' ? 'Ce SMS' : 'Cet e-mail', details, post)} />
           )}
-          <Button icon="send" label="Envoyer le lien" disabled={!recipient} onPress={send} />
+          <Button label="Envoyer le lien" disabled={!recipient} onPress={send} />
         </>
       }
     >
@@ -300,11 +300,7 @@ export function PortalMessageSheet({ data, onClose }: SheetProps) {
       },
     });
   return (
-    <Sheet
-      title="Répondre dans l’espace paiement"
-      onClose={onClose}
-      foot={<Button icon="send" label="Envoyer la réponse" disabled={!text.trim()} onPress={send} />}
-    >
+    <Sheet title="Répondre dans l’espace paiement" onClose={onClose} foot={<Button label="Envoyer la réponse" disabled={!text.trim()} onPress={send} />}>
       <Field label="Message" multiline autoFocus value={text} onChangeText={setText} />
     </Sheet>
   );

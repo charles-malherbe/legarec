@@ -3,11 +3,13 @@ import IconAdjustments from '@tabler/icons-react-native/IconAdjustments';
 import IconAlertTriangle from '@tabler/icons-react-native/IconAlertTriangle';
 import IconArchive from '@tabler/icons-react-native/IconArchive';
 import IconArrowBackUp from '@tabler/icons-react-native/IconArrowBackUp';
+import IconArrowLeft from '@tabler/icons-react-native/IconArrowLeft';
 import IconBell from '@tabler/icons-react-native/IconBell';
 import IconBook from '@tabler/icons-react-native/IconBook';
 import IconBuilding from '@tabler/icons-react-native/IconBuilding';
 import IconBuildingBank from '@tabler/icons-react-native/IconBuildingBank';
 import IconCalendar from '@tabler/icons-react-native/IconCalendar';
+import IconCamera from '@tabler/icons-react-native/IconCamera';
 import IconChartBar from '@tabler/icons-react-native/IconChartBar';
 import IconCheck from '@tabler/icons-react-native/IconCheck';
 import IconChevronDown from '@tabler/icons-react-native/IconChevronDown';
@@ -66,11 +68,13 @@ import IconX from '@tabler/icons-react-native/IconX';
 export const ICONS = {
   alert: IconAlertTriangle,
   archive: IconArchive,
+  back: IconArrowLeft,
   bank: IconBuildingBank,
   bell: IconBell,
   book: IconBook,
   building: IconBuilding,
   calendar: IconCalendar,
+  camera: IconCamera,
   chart: IconChartBar,
   check: IconCheck,
   clock: IconClock,

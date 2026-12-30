@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Since Android 11, an application is seen only when it is named here. -->
+  <queries>
+    <package android:name="com.tcx.sipphone14" />
+  </queries>
+</manifest>

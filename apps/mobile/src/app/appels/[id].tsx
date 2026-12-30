@@ -8,12 +8,12 @@ import { outcomeLabel, phoneOf, scriptOf } from '../../features/calls/sheet';
 import { CaseName } from '../../features/CaseName';
 import { late } from '../../lib/cases';
 import { useApi } from '../../lib/data';
-import { Button, Card, css, Empty, Fact, Failure, Loading, Notice, Txt } from '../../ui/kit';
+import { Button, Card, css, Empty, Fact, Failure, Notice, PageOutline, Txt } from '../../ui/kit';
 
 export default function Call() {
   const { id, campagne } = useLocalSearchParams<{ id: string; campagne?: string }>();
   const { data, error, isPending, refetch } = useApi(callsData, campagne ? `/calls?campaign=${encodeURIComponent(campagne)}` : '/calls');
-  if (isPending) return <Loading />;
+  if (isPending) return <PageOutline />;
   if (!data) return <Failure error={error} onRetry={() => void refetch()} />;
   const target = data.targets.find((item) => item.caseId === id);
   if (!target) return <Empty title="Appel sorti de la file" text="Ce débiteur n’est plus à appeler aujourd’hui." />;
@@ -50,13 +50,7 @@ function Help({ target }: { target: CallTarget }) {
   const [open, setOpen] = useState<'script' | 'invoices' | 'history' | null>(null);
   const part = (id: NonNullable<typeof open>, title: string, lines: { key: string; title: string; text: string }[]) => (
     <Card>
-      <Button
-        look="link"
-        icon={open === id ? 'minus' : 'plus'}
-        label={title}
-        spoken={`${title}, ${open === id ? 'affiché' : 'masqué'}`}
-        onPress={() => setOpen(open === id ? null : id)}
-      />
+      <Button look="link" label={`${title} · ${open === id ? 'Masquer' : 'Afficher'}`} onPress={() => setOpen(open === id ? null : id)} />
       {open === id &&
         (lines.length ? (
           lines.map((line) => (

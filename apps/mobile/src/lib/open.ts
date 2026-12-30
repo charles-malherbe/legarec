@@ -10,8 +10,8 @@ const PORTAL = 'https://espace.legarec.fr';
 export function open(href: string, { onWeb = false } = {}) {
   const route = onWeb ? null : routeOf(href);
   if (route) return router.push(route as Href);
-  const why = onWeb ? 'Cette action se fait dans l’espace web.' : 'Cette page n’est pas encore dans l’application.';
-  Alert.alert('Page de l’espace web', `${why} L’ouvrir dans le navigateur ?`, [
+  const why = onWeb ? 'Cette action se fait dans l’application web.' : 'Cette page n’est pas encore dans l’application.';
+  Alert.alert('Page de l’application web', `${why} L’ouvrir dans le navigateur ?`, [
     { text: 'Annuler', style: 'cancel' },
     { text: 'Ouvrir', onPress: () => void Linking.openURL(PORTAL + href) },
   ]);

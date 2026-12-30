@@ -669,6 +669,10 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: '« Thème » (clair, sombre ou celui de l’appareil) reste visible en tête. À 150 %, la plus grande taille de texte, les tableaux s’affichent en fiches : tout reste lisible sans défilement horizontal. « Réinitialiser » revient à l’affichage standard.',
           },
+          {
+            kind: 'p',
+            text: 'Dans l’application Android : Menu › Mon compte › Préférences, « Police » propose « Standard » et « Très lisible ». Le choix est celui de votre compte : il vaut aussi pour l’application web. Les textes de l’application sont écrits en Roboto, comme l’application web, quelle que soit la police du téléphone.',
+          },
         ],
       },
       {

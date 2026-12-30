@@ -8,8 +8,9 @@ import { count, euros } from '../../lib/cases';
 import { useApi } from '../../lib/data';
 import { useUser } from '../../lib/session';
 import { matches } from '../../lib/text';
-import { Button, Chips, css, SearchField, Txt } from '../../ui/kit';
+import { Button, Chips, CARD_PADDING, css, SearchField, Txt } from '../../ui/kit';
 import { useColors } from '../../ui/theme';
+import { useEvenCard } from '../../ui/even';
 
 const creditorList = z.array(creditorListItem);
 type Sort = 'outstanding' | 'rate' | 'name';
@@ -44,7 +45,7 @@ export default function Creditors() {
         <View style={{ paddingVertical: 12, gap: 10 }}>
           <View style={{ paddingHorizontal: 16, gap: 10 }}>
             <SearchField value={query} onChange={setQuery} placeholder="Créancier, SIREN, secteur…" />
-            {canCreate && <Button look="secondary" icon="plus" label="Nouveau" onPress={() => router.push('/creanciers/nouveau')} />}
+            {canCreate && <Button look="secondary" label="Nouveau" onPress={() => router.push('/creanciers/nouveau')} />}
           </View>
           <Chips label="Trier les créanciers" value={sort} onChange={setSort} choices={SORTS} />
           {data && (
@@ -60,26 +61,29 @@ export default function Creditors() {
 
 function CreditorLine({ item }: { item: CreditorListItem }) {
   const colors = useColors();
+  const { outer, inner } = useEvenCard(2 * CARD_PADDING);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${companyName(item.name)}, encours ${euros(item.outstanding)}`}
       onPress={() => router.push({ pathname: '/creanciers/[id]', params: { id: item.id } })}
       android_ripple={{ color: colors['surface-3'] }}
-      style={[css.card, { gap: 6, backgroundColor: colors.surface, borderColor: colors.border }]}
+      style={[css.card, { backgroundColor: colors.surface, borderColor: colors.border }, outer]}
     >
-      <View style={css.between}>
-        <Txt kind="strong" lines={2} style={css.grow}>
-          {companyName(item.name)}
+      <View {...inner} style={{ gap: 6 }}>
+        <View style={css.between}>
+          <Txt kind="strong" short style={css.grow}>
+            {companyName(item.name)}
+          </Txt>
+          <Txt kind="strong">{euros(item.outstanding)}</Txt>
+        </View>
+        <Txt kind="small" short>
+          {item.sector} · {count(item.debtors)} débiteurs · {count(item.invoices)} factures
         </Txt>
-        <Txt kind="strong">{euros(item.outstanding)}</Txt>
+        <Txt kind="small" short>
+          Recouvré {euros(item.recovered)} · {item.rate} %
+        </Txt>
       </View>
-      <Txt kind="small">
-        {item.sector} · {count(item.debtors)} débiteurs · {count(item.invoices)} factures
-      </Txt>
-      <Txt kind="small">
-        Recouvré {euros(item.recovered)} · {item.rate} %
-      </Txt>
     </Pressable>
   );
 }

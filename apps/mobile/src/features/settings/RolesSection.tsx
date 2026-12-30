@@ -69,7 +69,7 @@ export function RolesSection() {
             </View>
           );
         })}
-        {members && <Button look="link" icon="users" label="Comptes utilisateurs" onPress={() => open('/equipe')} />}
+        {members && <Button look="link" label="Comptes utilisateurs" onPress={() => open('/equipe')} />}
       </Card>
       <Delegation />
       <Permissions />
@@ -121,7 +121,7 @@ function Delegation() {
         </Txt>
       )}
       <BlockView block={{ kind: 'list', items: [...DELEGATION_RULES] }} />
-      {director && <Button look="secondary" icon="key" label="Gérer les délégations" onPress={() => open('/compte?onglet=profil')} />}
+      {director && <Button look="secondary" label="Gérer les délégations" onPress={() => open('/compte?onglet=profil')} />}
     </Card>
   );
 }

@@ -16,6 +16,7 @@ import { Select } from '../../ui/forms';
 import { Badge, Button, Card, css, Fact, Txt } from '../../ui/kit';
 import type { Tone } from '../../ui/theme';
 import { exact, nameOf } from './shared';
+import { EvenCards } from '../../ui/even';
 
 type Invoice = CaseDetail['invoices'][number];
 /** The tones of the web portal (invoiceStates.ts). */
@@ -73,33 +74,35 @@ export function Invoices({ data }: { data: CaseDetail }) {
   };
   return (
     <>
-      {data.invoices.map((item) => (
-        <Card key={item.id}>
-          <View style={css.between}>
-            <Txt kind="strong" selectable style={css.grow}>
-              {item.number}
+      <EvenCards>
+        {data.invoices.map((item) => (
+          <Card key={item.id}>
+            <View style={css.between}>
+              <Txt kind="strong" selectable style={css.grow}>
+                {item.number}
+              </Txt>
+              <Badge label={INVOICE_STATE_LABELS[item.state]} tone={INVOICE_TONE[item.state]} />
+            </View>
+            <Txt kind="small">
+              Émise le {formatDate(item.issued)} · échéance le {formatDate(item.due)}
             </Txt>
-            <Badge label={INVOICE_STATE_LABELS[item.state]} tone={INVOICE_TONE[item.state]} />
-          </View>
-          <Txt kind="small">
-            Émise le {formatDate(item.issued)} · échéance le {formatDate(item.due)}
-          </Txt>
-          <Fact label="Total à payer" value={exact(item.figures.total)} />
-          <Fact label="Payé" value={exact(item.figures.paid)} />
-          <Fact strong label="Reste à payer" value={exact(item.figures.left)} />
-          {data.canAct && (
-            <Select
-              label={`Statut de la facture ${item.number}`}
-              value={item.state}
-              options={invoiceStatesFor({ state: item.state, left: item.amount, paid: item.figures.principal - item.amount }).map((value) => ({
-                value,
-                label: INVOICE_STATE_LABELS[value],
-              }))}
-              onChange={(state) => choose(item, state)}
-            />
-          )}
-        </Card>
-      ))}
+            <Fact label="Total à payer" value={exact(item.figures.total)} />
+            <Fact label="Payé" value={exact(item.figures.paid)} />
+            <Fact strong label="Reste à payer" value={exact(item.figures.left)} />
+            {data.canAct && (
+              <Select
+                label={`Statut de la facture ${item.number}`}
+                value={item.state}
+                options={invoiceStatesFor({ state: item.state, left: item.amount, paid: item.figures.principal - item.amount }).map((value) => ({
+                  value,
+                  label: INVOICE_STATE_LABELS[value],
+                }))}
+                onChange={(state) => choose(item, state)}
+              />
+            )}
+          </Card>
+        ))}
+      </EvenCards>
     </>
   );
 }
@@ -159,31 +162,33 @@ export function Payments({ data }: { data: CaseDetail }) {
   return (
     <>
       <Txt kind="heading">Paiements</Txt>
-      {data.payments.map((item) => (
-        <Card key={item.id}>
-          <View style={css.between}>
-            <Txt kind="strong">{exact(item.amount)}</Txt>
-            <Badge label={PAYMENT_STATUS_LABELS[item.status]} tone={PAYMENT_TONE[item.status]} />
-          </View>
-          <Txt kind="small">
-            {item.method === 'CHEQUE' ? `Chèque ${item.chequeNumber ?? ''} · ${item.bank ?? ''}` : `Virement · ${item.label ?? ''}`} · reçu le{' '}
-            {formatDate(item.receivedOn)}
-          </Txt>
-          {data.canAct && nextOf(item).length > 0 && (
-            <View style={css.wrap}>
-              {nextOf(item).map((status) => (
-                <Button
-                  key={status}
-                  look={status === 'BOUNCED' ? 'danger' : 'secondary'}
-                  label={NEXT_LABELS[status]}
-                  style={css.grow}
-                  onPress={() => settle(item, status)}
-                />
-              ))}
+      <EvenCards>
+        {data.payments.map((item) => (
+          <Card key={item.id}>
+            <View style={css.between}>
+              <Txt kind="strong">{exact(item.amount)}</Txt>
+              <Badge label={PAYMENT_STATUS_LABELS[item.status]} tone={PAYMENT_TONE[item.status]} />
             </View>
-          )}
-        </Card>
-      ))}
+            <Txt kind="small">
+              {item.method === 'CHEQUE' ? `Chèque ${item.chequeNumber ?? ''} · ${item.bank ?? ''}` : `Virement · ${item.label ?? ''}`} · reçu le{' '}
+              {formatDate(item.receivedOn)}
+            </Txt>
+            {data.canAct && nextOf(item).length > 0 && (
+              <View style={css.wrap}>
+                {nextOf(item).map((status) => (
+                  <Button
+                    key={status}
+                    look={status === 'BOUNCED' ? 'danger' : 'secondary'}
+                    label={NEXT_LABELS[status]}
+                    style={css.grow}
+                    onPress={() => settle(item, status)}
+                  />
+                ))}
+              </View>
+            )}
+          </Card>
+        ))}
+      </EvenCards>
     </>
   );
 }

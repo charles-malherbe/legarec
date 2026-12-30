@@ -133,7 +133,6 @@ function Template({ item, onRefresh }: { item: TemplateDetail; onRefresh: () => 
         <Preview item={item} version={item.pending?.accepted ? 'pending' : 'current'} sampleId={sampleId} />
         <Button
           look="secondary"
-          icon="download"
           label="Télécharger l’aperçu (PDF)"
           busy={preparing !== null}
           onPress={() =>
@@ -143,7 +142,7 @@ function Template({ item, onRefresh }: { item: TemplateDetail; onRefresh: () => 
             })
           }
         />
-        {(item.kind === 'SMS' || item.kind === 'EMAIL') && item.canImport && <Button look="secondary" icon="send" label="M’envoyer un test" onPress={test} />}
+        {(item.kind === 'SMS' || item.kind === 'EMAIL') && item.canImport && <Button look="secondary" label="M’envoyer un test" onPress={test} />}
       </Card>
       <Card title="Texte du modèle">
         <Txt kind="small">Le cabinet écrit le texte, partie par partie ; la mise en page, les listes et les mentions imposées sont ajoutées par Legarec.</Txt>
@@ -152,15 +151,10 @@ function Template({ item, onRefresh }: { item: TemplateDetail; onRefresh: () => 
         <Fact label="Validation" value={item.validator} />
         <PendingVersion item={item} words={words} versions={versions} />
         {editable && (
-          <Button
-            look={refused ? 'primary' : 'secondary'}
-            icon="edit"
-            label={refused ? 'Corriger le texte' : 'Modifier le texte'}
-            onPress={() => setEditing(true)}
-          />
+          <Button look={refused ? 'primary' : 'secondary'} label={refused ? 'Corriger le texte' : 'Modifier le texte'} onPress={() => setEditing(true)} />
         )}
         {item.pending && <Button look="secondary" label="Voir les changements" onPress={() => setComparing(true)} />}
-        <Button look="link" icon="download" label="Télécharger le fichier texte" onPress={() => void shareFile(item.fileName, 'text/plain', item.source)} />
+        <Button look="link" label="Télécharger le fichier texte" onPress={() => void shareFile(item.fileName, 'text/plain', item.source)} />
       </Card>
       <Card title={`Champs utilisés dans ce modèle (${used.length})`}>
         {used.map((code) => (
@@ -169,7 +163,7 @@ function Template({ item, onRefresh }: { item: TemplateDetail; onRefresh: () => 
             {!!values[code] && <Txt kind="small">{withCentsMark(values[code])}</Txt>}
           </View>
         ))}
-        <Button look="link" icon="list" label="Liste complète des champs de fusion" onPress={() => open('/parametres/champs-de-fusion')} />
+        <Button look="link" label="Liste complète des champs de fusion" onPress={() => open('/parametres/champs-de-fusion')} />
       </Card>
       <Card title="Mentions imposées">
         <Txt kind="small">{`${mandatory.where} Le texte du modèle ne les contient pas : Legarec les place.`}</Txt>
@@ -231,8 +225,8 @@ function Visibility({ item }: { item: TemplateDetail }) {
     });
   return (
     <Card title="Dans la liste">
-      <Button look="secondary" icon={hide ? 'eyeOff' : 'eye'} label={hide ? 'Masquer' : 'Réafficher'} disabled={busy} onPress={() => void toggle()} />
-      {item.custom && <Button look="danger" icon="trash" label="Supprimer" onPress={remove} />}
+      <Button look="secondary" label={hide ? 'Masquer' : 'Réafficher'} disabled={busy} onPress={() => void toggle()} />
+      {item.custom && <Button look="danger" label="Supprimer" onPress={remove} />}
     </Card>
   );
 }

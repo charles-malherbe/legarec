@@ -72,9 +72,9 @@ export function Support({ message, setMessage }: { message: string; setMessage: 
           if (error && supportTicket.safeParse({ subject, message: value }).success) setError(undefined);
         }}
       />
-      <Button icon="send" label="Envoyer la demande" onPress={send} />
+      <Button label="Envoyer la demande" onPress={send} />
       <Txt kind="small">Ou directement</Txt>
-      <Button look="link" icon="mail" label={ADDRESS} onPress={write} />
+      <Button look="link" label={ADDRESS} onPress={write} />
     </Card>
   );
 }

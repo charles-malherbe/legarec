@@ -6,11 +6,11 @@
   "debtors": 248,
   "invoices": 1942,
   "overdue30": 41230000,
-  "overdue30Sub": "▲ 6,2 % vs mois dernier",
+  "overdue30Sub": "86 dossiers",
   "periods": {
-    "week": { "note": "Semaine du 16 au 22 novembre", "recovered": 4186000, "recoveredSub": "24 % de l’objectif mensuel", "targetRatio": 24 },
-    "month": { "note": "Novembre 2026, au 21", "recovered": 18642000, "recoveredSub": "107 % de l’objectif · ▲ 12,4 % vs oct.", "targetRatio": 100 },
-    "year": { "note": "Depuis le 1er janvier 2026", "recovered": 157800000, "recoveredSub": "90 % de l’objectif annuel", "targetRatio": 90 }
+    "week": { "note": "Semaine du 16 au 22 novembre", "recovered": 4186000, "recoveredSub": "14 paiements", "targetRatio": 24 },
+    "month": { "note": "Novembre 2026, au 21", "recovered": 18642000, "recoveredSub": "41 paiements", "targetRatio": 100 },
+    "year": { "note": "Depuis le 1er janvier 2026", "recovered": 157800000, "recoveredSub": "372 paiements", "targetRatio": 90 }
   },
   "invoicesRecovered": 1236,
   "invoicesEntrusted": 3178,
@@ -85,21 +85,37 @@
     }
   ],
   "feed": [
-    { "id": "f1", "kind": "PAYMENT", "text": "Nordis Logistique a versé 12 500 € (promesse tenue)", "meta": "Énergies Rhône · virement", "time": "11:38" },
+    {
+      "id": "f1",
+      "kind": "PAYMENT",
+      "text": "Nordis Logistique a versé 12 500 € (promesse tenue)",
+      "meta": "Énergies Rhône · virement",
+      "time": "11:38",
+      "href": "/debiteurs/nordis"
+    },
     {
       "id": "f2",
       "kind": "CALL",
       "text": "Hugo Benali a obtenu une demande d’échéancier de Groupe Hélio",
       "meta": "Médiatel · appel de 6 min",
-      "time": "11:42"
+      "time": "11:42",
+      "href": "/debiteurs/helio"
     },
-    { "id": "f3", "kind": "MESSAGE", "text": "Julien Ferrand (Bâtiplus SAS) demande un échéancier", "meta": "Matériaux Delta · e-mail", "time": "10:24" },
+    {
+      "id": "f3",
+      "kind": "MESSAGE",
+      "text": "Julien Ferrand (Bâtiplus SAS) demande un échéancier",
+      "meta": "Matériaux Delta · e-mail",
+      "time": "10:24",
+      "href": "/debiteurs/demo"
+    },
     {
       "id": "f4",
       "kind": "APPROVAL",
       "text": "Matériaux Delta a validé l’échéancier de 8 mois de Bâtiplus SAS",
       "meta": "Espace créancier · Claire Besson",
-      "time": "09:51"
+      "time": "09:51",
+      "href": "/debiteurs/demo"
     },
     { "id": "f5", "kind": "ALERT", "text": "E-mail non remis à j.ferrand@batiplus.fr", "meta": "Resend · adresse à corriger", "time": "09:12" },
     { "id": "f6", "kind": "SYSTEM", "text": "1 196 SMS et e-mails automatiques envoyés ce mois", "meta": "Scénarios de relance", "time": "08:00" }

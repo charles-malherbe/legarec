@@ -36,7 +36,7 @@ export function Comments({ caseId }: { caseId: string }) {
   };
   return (
     <>
-      {data.canWrite && <Button look="secondary" icon="plus" label="Ajouter un commentaire" onPress={() => setWriting('new')} />}
+      {data.canWrite && <Button look="secondary" label="Ajouter un commentaire" onPress={() => setWriting('new')} />}
       {data.items.length === 0 && <Empty icon="note" title="Aucun commentaire" text={HELP} />}
       {data.items.map((item) => (
         <Card key={item.id}>
@@ -56,8 +56,8 @@ export function Comments({ caseId }: { caseId: string }) {
           <Txt selectable>{item.text}</Txt>
           {item.mine && (
             <View style={css.wrap}>
-              <Button look="link" icon="edit" label="Modifier" onPress={() => setWriting(item)} />
-              <Button look="link" icon="trash" label="Supprimer" onPress={() => void setDeleted(item, true)} />
+              <Button look="link" label="Modifier" onPress={() => setWriting(item)} />
+              <Button look="link" label="Supprimer" onPress={() => void setDeleted(item, true)} />
             </View>
           )}
         </Card>

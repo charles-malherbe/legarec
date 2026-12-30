@@ -8,6 +8,8 @@ import { environmentOf } from './emails/resend-webhook';
 import { SimulatedTransport } from './emails/transport';
 import { accountMail } from './modules/auth/account-mail';
 import { accountJobs, queueDirectorAlerts } from './modules/auth/auth.jobs';
+import { pushNotices, type PushParts } from './modules/push/push.jobs';
+import { FcmGateway } from './push/fcm';
 import { AuthKeys } from './modules/auth/keys';
 import { accessCodeJobs, reseal } from './modules/debtor-access/access-codes.jobs';
 import { SettingValues } from './modules/settings/values';
@@ -220,6 +222,14 @@ const accounting: AccountingParts = {
   ibanDigest: ibanDigester(config),
   redirect: `${config.STAFF_PORTAL_URL}/comptabilite?onglet=banque`,
   asWorker: (work) => database.run({ kind: 'worker', job: 'accounting' }, work),
+  logger,
+};
+// The phones of the team (24/12/2026), through Firebase, in production once its key is in the vault; never redirected.
+const push: PushParts = {
+  asWorker: (work) => database.run({ kind: 'worker', job: 'push-notices' }, work),
+  vault,
+  gateway: new FcmGateway((url, init) => fetch(url, { ...init, redirect: 'error' })),
+  real: config.NODE_ENV === 'production',
   logger,
 };
 const readAllMailboxes = () => readMailboxes((work) => database.run({ kind: 'worker', job: 'imap-read' }, work), { ...mail, logger });
@@ -480,6 +490,11 @@ async function main() {
         const queued = await queueDirectorAlerts((work) => database.run({ kind: 'worker', job: 'director-alerts' }, work));
         if (queued) logger.info({ count: queued }, 'director alerts queued');
       },
+      // What is new, on the phones of whoever it is for.
+      'push-notices': async () => {
+        const told = await pushNotices(push);
+        if (told) logger.info({ count: told }, 'phones told');
+      },
       // The monthly reports of the creditors whose reporting day has come, from 8:00: one notice per active account, once.
       // Comptabilité › Commission: the drafts of the month before, one by creditor, each morning (a day missed is caught up).
       'commission-drafts': async () => {
@@ -650,6 +665,9 @@ async function main() {
       ),
       scheduleRepeated(connection, { queue: 'maintenance', name: 'director-alerts', pattern: '* * * * *', attempts: 1 }).catch(() =>
         logger.warn('alerts of the director not scheduled'),
+      ),
+      scheduleRepeated(connection, { queue: 'maintenance', name: 'push-notices', pattern: '* * * * *', attempts: 1 }).catch(() =>
+        logger.warn('notifications of the phones not scheduled'),
       ),
       scheduleRepeated(connection, { queue: 'ai', name: 'case-events', pattern: '*/5 * * * *', attempts: 1 }).catch(() =>
         logger.warn('case events of the assistant not scheduled'),

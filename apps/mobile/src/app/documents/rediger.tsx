@@ -21,10 +21,11 @@ import {
   type ComposedTemplate,
   type SendingOutcome,
 } from '@legarec/contracts';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { z } from 'zod';
+import { openCase } from '../../features/cases/open';
 import { contactName, letterText, recipientName } from '../../features/documents/letter';
 import { useApi, useChange } from '../../lib/data';
 import { registerLine } from '../../lib/register';
@@ -32,7 +33,7 @@ import { matches } from '../../lib/text';
 import { Sheet, failureText, useConfirm, useToast } from '../../ui/feedback';
 import { FormPage } from '../../ui/FormPage';
 import { Select, Toggle } from '../../ui/forms';
-import { Button, Card, Chips, Empty, Fact, Failure, Loading, Notice, Row, SearchField, Txt, css } from '../../ui/kit';
+import { Button, Card, Chips, css, Empty, Fact, Failure, Notice, PageOutline, Row, SearchField, Txt } from '../../ui/kit';
 
 type Data = z.infer<typeof composeData>;
 const HINTS: Record<ComposedChannel, string> = {
@@ -52,20 +53,31 @@ const withSkipped = (outcome: SendingOutcome, done: string) => [done, skippedTex
 
 /** « Rédiger un courrier »: a template, a debtor or a group, then how it leaves (ComposePage.tsx of the web portal). */
 export default function Compose() {
+  // Opened from a reminder of the agenda: on its debtor (27/12/2026).
+  const { dossier } = useLocalSearchParams<{ dossier?: string }>();
   const [group, setGroup] = useState({ creditor: 'all', age: '31-60' });
   const { data, error, refetch } = useApi(composeData, `/documents/compose?${new URLSearchParams(group).toString()}`);
   // The form stays in place while the API recounts the selection.
   const [last, setLast] = useState(data);
   if (data && data !== last) setLast(data);
   const shown = data ?? last;
-  if (!shown) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <Loading />;
+  if (!shown) return error ? <Failure error={error} onRetry={() => void refetch()} /> : <PageOutline />;
   if (!shown.recipients.length)
     return <Empty icon="file" title="Aucun dossier à traiter" text="Les courriers se rédigent depuis les dossiers qui vous sont attribués." />;
-  return <Editor data={shown} group={group} onGroup={setGroup} fresh={!!data} failed={!!error} retry={() => void refetch()} />;
+  // The list stops at fifty debtors: never another one in its place.
+  if (dossier && !shown.recipients.some((item) => item.caseId === dossier))
+    return (
+      <Empty icon="file" title="Ce débiteur n’est pas dans la liste" text="Le courrier recommandé s’envoie aussi depuis sa fiche.">
+        <Button label="Ouvrir la fiche" onPress={() => openCase(dossier, { remind: 'REGISTERED_LETTER' })} />
+      </Empty>
+    );
+  return <Editor data={shown} asked={dossier ?? null} group={group} onGroup={setGroup} fresh={!!data} failed={!!error} retry={() => void refetch()} />;
 }
 
 function Editor(props: {
   data: Data;
+  /** The case whose debtor is chosen on opening. */
+  asked: string | null;
   group: { creditor: string; age: string };
   onGroup: (group: { creditor: string; age: string }) => void;
   /** False while the API recounts: no batch may leave on an old count. */
@@ -73,7 +85,7 @@ function Editor(props: {
   failed: boolean;
   retry: () => void;
 }) {
-  const { data, group, onGroup, fresh, failed, retry } = props;
+  const { data, asked, group, onGroup, fresh, failed, retry } = props;
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
@@ -84,7 +96,7 @@ function Editor(props: {
     (id) => id === 'FORMAL_NOTICE' || !list || list.some((item) => item.id === LETTER_TEMPLATES[id].slug && !item.hidden),
   );
   const [mode, setMode] = useState<'single' | 'batch'>('single');
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState(asked);
   const [query, setQuery] = useState('');
   const [channel, setChannel] = useState<ComposedChannel>('REGISTERED_LETTER');
   const [delay, setDelay] = useState('8');
@@ -203,13 +215,12 @@ function Editor(props: {
         ) : (
           <>
             <Button
-              icon={channel === 'DOWNLOAD' ? 'file' : 'send'}
               label={channel === 'DOWNLOAD' ? 'Générer' : batch ? `Générer et envoyer (${Math.max(0, countFor(channel))})` : 'Générer et envoyer'}
               busy={comparing}
               disabled={blocked(channel)}
               onPress={() => void compose(channel)}
             />
-            <Button look="secondary" icon="eye" label="Voir le texte" onPress={() => setPreviewing(true)} />
+            <Button look="secondary" label="Voir le texte" onPress={() => setPreviewing(true)} />
           </>
         )
       }

@@ -4,6 +4,7 @@ import { useApi, useChange } from '../../lib/data';
 import { useConfirm, useToast } from '../../ui/feedback';
 import { Button, Card, css, Txt } from '../../ui/kit';
 import { CaseName } from '../CaseName';
+import { Even } from '../../ui/even';
 
 type Item = Items['items'][number];
 const LETTERS = { FRIENDLY: 'relance amiable', FIRM: 'relance ferme', FORMAL_NOTICE: 'mise en demeure' } as const;
@@ -54,7 +55,7 @@ export function UncertainSendings() {
         Sans décision, un e-mail est noté parti {UNCERTAIN_SETTLE_DAYS} jours après la demande.
       </Txt>
       {data.items.map((item) => (
-        <View key={item.id}>
+        <Even key={item.id}>
           <CaseName
             caseId={item.caseId}
             name={item.debtor}
@@ -69,7 +70,7 @@ export function UncertainSendings() {
               onPress={() => settle(item, false)}
             />
           </View>
-        </View>
+        </Even>
       ))}
     </Card>
   );
