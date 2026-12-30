@@ -16,7 +16,22 @@ import {
   type SettingTable,
 } from '@legarec/contracts';
 import { api, ApiError, saveFile } from '@legarec/platform';
-import { Badge, Bouton, Carte, Champ, ChampDateHeure, EtatListe, PAGE_SIZES, Pagination, Reglage, Statut, Tableau, useConfirm, useToast } from '@legarec/ui';
+import {
+  Badge,
+  Bouton,
+  Carte,
+  Champ,
+  ChampDateHeure,
+  EtatListe,
+  PAGE_SIZES,
+  Pagination,
+  Reglage,
+  Statut,
+  Tableau,
+  useConfirm,
+  useToast,
+  explained,
+} from '@legarec/ui';
 import { Fragment, useState } from 'react';
 import { useApi, useChange } from '../../app/data';
 import { toCsv } from '../../shared/csv';
@@ -38,6 +53,7 @@ import { RolesSection } from './RolesSection';
 import { SecretsCard } from './SecretsCard';
 import { MailboxesState, isServicePage, ServiceGuide, ServiceState } from './ServiceCards';
 import { TelephonyChoices } from './TelephonyChoices';
+import { ApiKeysCard } from './ApiKeysCard';
 import { ServiceAccountsCard } from './ServiceAccountsCard';
 import { SignatureCard } from './SignatureCard';
 import css from './Settings.module.css';
@@ -54,6 +70,9 @@ const PLACEHOLDERS: Record<string, string> = {
   'price-transcription': '0.01',
   bucket: 'legarec-documents',
   message: 'Par exemple : mise à jour annuelle, merci de votre patience.',
+  insurance: 'Assureur, numéro de contrat',
+  mediator: 'Nom du médiateur, adresse de son site',
+  retention: 'Par exemple : un an après notre dernier échange.',
 };
 /** Mode maintenance (17/12/2026): its dates are picked in a calendar. */
 const DATE_FIELDS = ['startsAt', 'endsAt'];
@@ -70,9 +89,9 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
   const confirm = useConfirm();
   if (!data)
     return (
-      <div className={layout.card}>
+      <Carte padding="none">
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-      </div>
+      </Carte>
     );
   const fields = data.blocks.flatMap((item) => item.fields);
   const before = Object.fromEntries(fields.filter((item) => item.id in draft).map((item) => [item.id, item.kind === 'switch' ? item.checked : item.value]));
@@ -211,7 +230,12 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
       {scope === 'firm' && id === 'roles' && <RolesSection />}
       {id === 'modeles' && <TemplatesCard />}
       {id === 'secrets' && <SecretsCard canEdit={data.canEdit} />}
-      {id === 'integrations' && <ServiceAccountsCard canEdit={data.canEdit} />}
+      {id === 'integrations' && (
+        <>
+          <ApiKeysCard canEdit={data.canEdit} />
+          <ServiceAccountsCard canEdit={data.canEdit} />
+        </>
+      )}
       {id === 'boites' && (
         <>
           <MailboxesState />
@@ -264,7 +288,7 @@ export function SectionBody({ scope, id, label }: { scope: string; id: string; l
             {telephony && (
               <TelephonyChoices fields={item.fields} valueOf={(fieldId, saved) => String(draft[fieldId] ?? saved)} disabled={!data.canEdit} onChange={set} />
             )}
-            <Carte title={item.title} description={item.description} padding="none">
+            <Carte title={item.title} {...explained(item.description)} padding="none">
               {(telephony ? item.fields.filter((field) => field.kind === 'value') : item.fields).map((field, index) =>
                 scope === 'techniques' && id === 'maintenance' && DATE_FIELDS.includes(field.id) ? (
                   <Reglage key={field.id} first={index === 0} kind="custom" wide label={field.label} description={field.description}>

@@ -15,8 +15,8 @@ import {
   type RemittanceRow,
   type RemittanceState,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, EtatListe, Onglets, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { AffichageCompact, Alerte, Avis, Badge, Bouton, Carte, EtatListe, Onglets, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
+import { use, useState, type Dispatch, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import { useApi, useChange } from '../../app/data';
@@ -49,11 +49,32 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/P
 
 const isMade = (row: RemittanceRow) => row.state === 'READY' || row.state === 'PAID';
 
+interface Detail {
+  onPress: (row: RemittanceRow) => void;
+  open: (row: RemittanceRow) => boolean;
+  when: (row: RemittanceRow) => boolean;
+}
+/** Opens the payments behind a row, under the batch. */
+function DetailButton({ row, detail }: { row: RemittanceRow; detail: Detail }) {
+  if (!detail.when(row) || row.payments === 0) return null;
+  const label = detail.open(row) ? 'Masquer' : 'Détail';
+  return (
+    <Bouton
+      label={label}
+      variant="secondary"
+      size="sm"
+      ariaLabel={`${label} : encaissements de ${companyName(row.creditor)}`}
+      expanded={detail.open(row)}
+      onPress={() => detail.onPress(row)}
+    />
+  );
+}
+
 /** The columns of a batch, the same whether it waits or was validated: nothing is typed by hand. */
 function columns(
   onRetain?: (row: RemittanceRow) => void,
   statement?: { onPress: (row: RemittanceRow) => void; pending: (row: RemittanceRow) => boolean },
-  detail?: { onPress: (row: RemittanceRow) => void; open: (row: RemittanceRow) => boolean; when: (row: RemittanceRow) => boolean },
+  detail?: Detail,
   onCreditNote?: (row: RemittanceRow) => void,
 ) {
   return [
@@ -89,32 +110,27 @@ function columns(
       label: 'Contrôle',
       render: (row: RemittanceRow) => <Badge label={REMITTANCE_STATE_LABELS[row.state]} tone={TONES[row.state]} />,
     },
-    ...(detail
-      ? [
-          {
-            key: 'detail',
-            label: 'Encaissements',
-            render: (row: RemittanceRow) =>
-              detail.when(row) && row.payments > 0 ? (
-                <Bouton
-                  label={detail.open(row) ? 'Masquer' : 'Détail'}
-                  variant="secondary"
-                  size="sm"
-                  ariaLabel={`${detail.open(row) ? 'Masquer' : 'Détail'} : encaissements de ${companyName(row.creditor)}`}
-                  expanded={detail.open(row)}
-                  onPress={() => detail.onPress(row)}
-                />
-              ) : null,
-          },
-        ]
-      : []),
+    ...(detail && !onRetain ? [{ key: 'detail', label: 'Encaissements', render: (row: RemittanceRow) => <DetailButton row={row} detail={detail} /> }] : []),
     ...(onRetain
       ? [
           {
             key: 'action',
-            label: 'Action',
-            render: (row: RemittanceRow) =>
-              row.state === 'READY' ? <Bouton label="Retenir" variant="secondary" size="sm" onPress={() => onRetain(row)} /> : null,
+            label: 'Actions',
+            // One column for both (27/12/2026): a creditor with nothing to keep back no longer leaves a hole.
+            render: (row: RemittanceRow) => (
+              <span className={css.actions}>
+                {detail && <DetailButton row={row} detail={detail} />}
+                {row.state === 'READY' && (
+                  <Bouton
+                    label="Retenir"
+                    variant="secondary"
+                    size="sm"
+                    ariaLabel={`Retenir ${companyName(row.creditor)} de ce lot`}
+                    onPress={() => onRetain(row)}
+                  />
+                )}
+              </span>
+            ),
           },
         ]
       : [
@@ -184,8 +200,10 @@ function PaymentsDetail({ path, creditor, onClose }: { path: string; creditor: s
       <Tableau
         caption={`Encaissements de ${creditor}`}
         hideCaption
+        bordered={false}
         dense
         tight
+        narrowCards="wide"
         rows={lines.map((line, index) => ({ ...line, key: `${index}` }))}
         rowId={(line) => line.key}
         state={
@@ -252,14 +270,16 @@ function Clawbacks() {
       title="Reprises"
       badge={waiting.length ? `${waiting.length} à reprendre` : undefined}
       badgeTone="warning"
-      description="Chèques impayés après reversement : repris sur le prochain reversement du créancier. Leur commission se corrige par un avoir."
+      info="Chèques impayés après reversement : repris sur le prochain reversement du créancier. Leur commission se corrige par un avoir."
       padding="none"
     >
       <Tableau
         caption="Reprises sur les reversements"
         hideCaption
+        bordered={false}
         dense
         tight
+        narrowCards="wide"
         rows={items}
         rowId={(item) => item.id}
         columns={[
@@ -329,6 +349,7 @@ export type Retained = { creditorId: string; reason: string }[];
  * manager acting for them. `retained`: held by the page, so that another section opened meanwhile does not lose it.
  */
 export function Remittances({ retained, setRetained }: { retained: Retained; setRetained: Dispatch<SetStateAction<Retained>> }) {
+  const compact = use(AffichageCompact);
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
@@ -418,6 +439,7 @@ export function Remittances({ retained, setRetained }: { retained: Retained; set
       },
     });
 
+  const Notice = compact ? Avis : Alerte;
   return (
     <>
       <Onglets
@@ -431,7 +453,12 @@ export function Remittances({ retained, setRetained }: { retained: Retained; set
       />
       <ol className={css.steps} aria-label="Déroulement d’un lot">
         {STEPS.map(([title, text], index) => (
-          <li key={title} className={css.step} aria-current={(tab === 'draft' ? 1 : tab === 'todo' ? 2 : 3) === index ? 'step' : undefined}>
+          <li
+            key={title}
+            className={css.step}
+            title={compact ? text : undefined}
+            aria-current={(tab === 'draft' ? 1 : tab === 'todo' ? 2 : 3) === index ? 'step' : undefined}
+          >
             <span className={css.number} aria-hidden="true">
               {index + 1}
             </span>
@@ -445,7 +472,7 @@ export function Remittances({ retained, setRetained }: { retained: Retained; set
       {tab === 'draft' && (
         <>
           {blocked.map((row) => (
-            <Alerte
+            <Notice
               key={row.creditorId}
               tone="warning"
               title={`${companyName(row.creditor)} : ${REMITTANCE_STATE_LABELS[row.state].toLowerCase()}`}
@@ -460,25 +487,32 @@ export function Remittances({ retained, setRetained }: { retained: Retained; set
           ))}
           <Carte
             title="Lot à valider"
-            badge="À valider"
-            badgeTone="warning"
             description={
               data
                 ? `Paiements définitifs jusqu’au ${formatDate(data.until)}, calculé par l’application, non modifiable à la main.`
                 : 'Calculé par l’application, non modifiable à la main.'
             }
             padding="none"
+            // What the button commits to stands beside it (27/12/2026).
             footer={
-              ready.length > 0 && (
-                <div className={layout.end}>
-                  <Bouton label="Valider le lot" kbd="N" onPress={validate} />
-                </div>
-              )
+              <div className={css.foot}>
+                <p className={css.note}>
+                  <strong>
+                    {ready.length} virement{ready.length > 1 ? 's' : ''} · {formatExact(total)} à verser.
+                  </strong>{' '}
+                  {ready.length > 0 && `Encaissé ${formatExact(sum((row) => row.collected))}, honoraires ${formatExact(sum((row) => row.feesGross))} TTC. `}
+                  {deferred.length > 0 &&
+                    `${formatExact(deferred.reduce((all, row) => all + row.collected, 0))} reportés : ${deferred.length} créancier${deferred.length > 1 ? 's' : ''} sous le seuil. `}
+                  Seuls comptent les chèques encaissés et les virements rapprochés. Honoraires retenus TVA comprise ; frais refacturés jamais déduits.
+                </p>
+                {ready.length > 0 && <Bouton label="Valider le lot" kbd="N" onPress={validate} />}
+              </div>
             }
           >
             <Tableau
               caption="Reversements du lot à valider"
               hideCaption
+              bordered={false}
               columns={columns(retain, undefined, {
                 onPress: (row) => setDetailOf(detailOf === row.creditorId ? null : row.creditorId),
                 open: (row) => detailOf === row.creditorId,
@@ -488,6 +522,7 @@ export function Remittances({ retained, setRetained }: { retained: Retained; set
               rowId={(row) => row.creditorId}
               dense
               tight
+              narrowCards="wide"
               state={
                 draft.error
                   ? { kind: 'error', onAction: () => void draft.refetch() }
@@ -498,15 +533,6 @@ export function Remittances({ retained, setRetained }: { retained: Retained; set
                       : { kind: 'empty', title: 'Rien à reverser', text: 'Aucun chèque encaissé ni virement rapproché depuis le dernier lot.' }
               }
             />
-            <p className={css.note}>
-              <strong>
-                {ready.length} virement{ready.length > 1 ? 's' : ''} · {formatExact(total)} à verser.
-              </strong>{' '}
-              {ready.length > 0 && `Encaissé ${formatExact(sum((row) => row.collected))}, honoraires ${formatExact(sum((row) => row.feesGross))} TTC. `}
-              {deferred.length > 0 &&
-                `${formatExact(deferred.reduce((all, row) => all + row.collected, 0))} reportés : ${deferred.length} créancier${deferred.length > 1 ? 's' : ''} sous le seuil. `}
-              Seuls comptent les chèques encaissés et les virements rapprochés. Honoraires retenus TVA comprise ; frais refacturés jamais déduits.
-            </p>
           </Carte>
           {detailOf && rows.some((row) => row.creditorId === detailOf) && (
             <PaymentsDetail
@@ -582,10 +608,18 @@ function BatchCard({ id, period, onPaid }: { id: string; period: { from: string;
         badgeTone={data.status === 'PAID' ? 'success' : 'warning'}
         description={`Paiements jusqu’au ${formatDate(data.until)} · validé par ${data.validatedBy} · ${formatExact(data.total)} en ${data.transfers} virement${data.transfers > 1 ? 's' : ''}`}
         padding="none"
-        footer={onPaid ? <Bouton label="Marquer comme versés" variant="primary" onPress={onPaid} /> : undefined}
+        footer={
+          onPaid && (
+            <div className={layout.end}>
+              <Bouton label="Marquer comme versés" variant="primary" onPress={onPaid} />
+            </div>
+          )
+        }
       >
         <Tableau
           caption={`Reversements du lot du ${formatDate(data.validatedAt.slice(0, 10))}`}
+          hideCaption
+          bordered={false}
           columns={columns(
             undefined,
             {
@@ -613,6 +647,7 @@ function BatchCard({ id, period, onPaid }: { id: string; period: { from: string;
           rowId={(row) => row.creditorId}
           dense
           tight
+          narrowCards="wide"
         />
       </Carte>
       {detailOf && data.rows.some((row) => row.creditorId === detailOf) && (

@@ -24,19 +24,19 @@ const simulated = () => vi.stubEnv('VITE_FEATURES', undefined);
 
 const SCREENS = ['/appels', '/e-mails', '/sms', '/documents/rediger', '/parametres/techniques/boites', '/enrichissement'];
 /** The entries of the menu of these parts. */
-const WAITING = ['/appels', '/e-mails', '/sms'];
-/** The order of 19/12/2026: the overview, Portefeuille, Recouvrement, Communication, Finances. */
+const WAITING = ['/appels', '/e-mails', '/sms', '/documents/rediger'];
+/** The order of 19/12/2026 in the sections of 28/12/2026: the overview, Recouvrement, Messages, Documents, Finances. */
 const MENU = [
   '/',
   '/rapports',
   '/debiteurs',
-  '/creanciers',
   '/relances',
   '/appels',
   '/echeanciers',
   '/contentieux',
   '/e-mails',
   '/sms',
+  '/documents/rediger',
   '/documents/courriers',
   '/documents',
   '/facturation',
@@ -127,7 +127,7 @@ describe('without the API of these parts', () => {
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
     expect(soonLinks(nav)).toEqual(WAITING);
     expect(within(nav).getByRole('link', { name: /^Appels.*Bientôt.*disponible/ })).toHaveAttribute('href', '/appels');
-    expect(within(nav).getByRole('button', { name: 'Communication' })).toBeVisible();
+    expect(within(nav).getByRole('button', { name: 'Messages' })).toBeVisible();
     expect(nav).not.toHaveTextContent(/appels en file|e-mails non lus|SMS non lus/);
     expect(await screen.findByRole('heading', { name: 'Bonjour Camille' })).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
@@ -135,8 +135,8 @@ describe('without the API of these parts', () => {
   it.each([
     ['cl', '/appels', 'Appels'],
     ['cl', '/e-mails', 'E-mails'],
-    ['cl', '/sms', 'Conversations SMS'],
-    ['cl', '/documents/rediger?dossier=demo', 'Rédiger un courrier'],
+    ['cl', '/sms', 'SMS'],
+    ['cl', '/documents/rediger?dossier=demo', 'Rédaction'],
     ['dev', '/parametres/techniques/boites', /Boîtes e-mail/],
   ])('opens for %s %s on « Bientôt disponible », never on a screen in error', async (account, path, title) => {
     withoutApi();
@@ -154,7 +154,7 @@ describe('without the API of these parts', () => {
     for (const [key, page] of [
       ['a', 'Appels'],
       ['m', 'E-mails'],
-      ['s', 'Conversations SMS'],
+      ['s', 'SMS'],
     ]) {
       await userEvent.keyboard(`g${key}`);
       // Asked again as a whole: the page of the calls draws its title anew once its data has come.
@@ -165,7 +165,7 @@ describe('without the API of these parts', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Raccourcis clavier' });
     const goTo = within(dialog).getByRole('heading', { name: 'Aller à' }).closest('section');
     expect(goTo).toHaveTextContent('Débiteurs');
-    expect(goTo).toHaveTextContent(/Appels \(bientôt\).*E-mails \(bientôt\).*Conversations SMS \(bientôt\)/);
+    expect(goTo).toHaveTextContent(/Appels \(bientôt\).*E-mails \(bientôt\).*SMS \(bientôt\)/);
     expect(within(dialog).queryByRole('heading', { name: 'Téléphone' })).toBeNull();
   });
   it('offers their pages in the search, and the letter in « Créer », marked as to come', async () => {
@@ -178,14 +178,14 @@ describe('without the API of these parts', () => {
     const letter = within(create).getByRole('link', { name: /^Courrier.*Bientôt.*disponible/ });
     expect(letter).toHaveAttribute('href', '/documents/rediger');
     await userEvent.click(letter);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Rédiger un courrier' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rédaction' })).toBeVisible();
     await userEvent.keyboard('/');
     const input = await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…');
     for (const [query, page] of [
       ['appels', /^Appels/],
       ['e-mail', /^E-mails/],
-      ['sms', /^Conversations SMS/],
-      ['courrier', /^Rédiger un courrier/],
+      ['conversations', /^SMS/],
+      ['courrier', /^Rédaction/],
     ] as const) {
       await userEvent.clear(input);
       await userEvent.type(input, query);
@@ -255,7 +255,7 @@ describe('without the API of these parts', () => {
     await userEvent.click(send);
     expect(await toast(says('document-sending'))).toBeVisible();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByText('Nouveau courrier').closest('a')).toHaveAccessibleDescription(says('letters'));
+    expect(screen.getByText('Nouveau').closest('a')).toHaveAccessibleDescription(says('letters'));
     documents.unmount();
     const plans = openAs('cl', '/echeanciers');
     await userEvent.click(await screen.findByRole('button', { name: /^SCI Les Tilleuls/u }));
@@ -312,9 +312,9 @@ describe('with the API of these parts, or in development', () => {
     openAs('cl', '/');
     await userEvent.click(await screen.findByRole('button', { name: 'Créer' }));
     const create = within(screen.getByRole('navigation', { name: 'Créer' }));
-    expect(create.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Portefeuille', 'Recouvrement', 'Communication']);
+    expect(create.getAllByRole('group').map((group) => group.getAttribute('aria-label'))).toEqual(['Recouvrement', 'Documents']);
     await userEvent.keyboard('c');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Rédiger un courrier' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rédaction' })).toBeVisible();
     expect(screen.queryByRole('navigation', { name: 'Créer' })).toBeNull();
   });
   it('shows the whole menu without « Bientôt », and every page', async () => {
@@ -323,12 +323,12 @@ describe('with the API of these parts, or in development', () => {
     expect(await menu()).toEqual(MENU);
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
     expect(soonLinks(nav)).toEqual([]);
-    expect(within(nav).getByRole('button', { name: 'Communication' })).toBeVisible();
+    expect(within(nav).getByRole('button', { name: 'Messages' })).toBeVisible();
     expect(await screen.findByRole('link', { name: 'Démarrer ma session d’appels' })).not.toHaveAttribute('data-soon');
     for (const [key, page] of [
       ['a', 'Appels'],
       ['m', 'E-mails'],
-      ['s', 'Conversations SMS'],
+      ['s', 'SMS'],
     ]) {
       await userEvent.keyboard(`g${key}`);
       // Asked again as a whole: the page of the calls draws its title anew once its data has come.
@@ -341,7 +341,7 @@ describe('with the API of these parts, or in development', () => {
     expect(dialog).not.toHaveTextContent('bientôt');
     await userEvent.keyboard('{Escape}/');
     await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…'), 'courrier');
-    expect(await screen.findByRole('option', { name: /^Rédiger un courrier/ })).not.toHaveTextContent('bientôt');
+    expect(await screen.findByRole('option', { name: /^Rédaction/ })).not.toHaveTextContent('bientôt');
   });
   it('makes a part ready as soon as the setting names it', async () => {
     vi.stubEnv('DEV', false);
@@ -368,7 +368,7 @@ describe('with the API of these parts, or in development', () => {
     // A PDF of a case: the first document of the list is a Word file, which is never posted.
     await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
     expect(await screen.findByRole('button', { name: 'Envoyer' })).not.toHaveAttribute('data-soon');
-    expect(screen.getByText('Nouveau courrier').closest('a')).not.toHaveAttribute('data-soon');
+    expect(screen.getByText('Nouveau').closest('a')).not.toHaveAttribute('data-soon');
     documents.unmount();
     const plans = openAs('cl', '/echeanciers');
     await userEvent.click(await screen.findByRole('button', { name: /^SCI Les Tilleuls/u }));

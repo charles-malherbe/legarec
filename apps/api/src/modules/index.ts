@@ -19,6 +19,7 @@ import { CallCampaigns } from './calls/campaigns';
 import { CasesController } from './cases/cases.controller';
 import { CaseCommentsController } from './cases/case-comments';
 import { CreditorFilesController } from './cases/creditor-files';
+import { CaseNoteDraftsController } from './cases/case-notes';
 import { CreditorRequestsController } from './cases/creditor-requests';
 import { DisputeLiftController } from './cases/dispute-lift';
 import { CaseHoldController } from './cases/hold';
@@ -99,15 +100,21 @@ import { Ledgers } from './payments/ledger';
 import { InterestRatesController, PaymentsController, PlansController } from './payments/payments.controller';
 import { Plans } from './payments/plans';
 import { PlanSignatureProofs } from './payments/plan-signatures';
+import { LEGAL_NOTICE_CONTROLLERS } from './settings/legal-notice.controller';
 import { SettingsController } from './settings/settings.controller';
 import { AccountingController } from './accounting/accounting.controller';
+import { SiteController } from './site/site.controller';
 import { FirmSignatureController, FirmSignatures } from './settings/signature';
 import { ShellController } from './shell/shell.controller';
 import { ServicesStatusController } from './support/services-status.controller';
 import { SupportController } from './support/support.controller';
 import { SecretsController } from './vault/secrets.controller';
 import { ServiceAccountsController, ServiceController } from './service-accounts/service-accounts.controller';
+import { ApiKeys } from './auth/api-keys';
 import { ServiceTokens } from './auth/service-tokens';
+import { ApiKeysController } from './open/api-keys.controller';
+import { ApiDescription, DocsController } from './open/docs.controller';
+import { OpenController } from './open/open.controller';
 import { MailboxesController } from './mailboxes/mailboxes.controller';
 import { EmailsController } from './emails/emails.controller';
 import { SmsController } from './sms/sms.controller';
@@ -137,6 +144,7 @@ export const controllers: Type[] = [
   LetterImportsController,
   ComposeController,
   HooksController,
+  SiteController,
   LitigationController,
   DepositsController,
   StaffImportsController,
@@ -152,11 +160,15 @@ export const controllers: Type[] = [
   TeamController,
   SecretsController,
   ServiceAccountsController,
+  ApiKeysController,
+  OpenController,
+  DocsController,
   ServiceController,
   MailboxesController,
   EmailsController,
   SmsController,
   SettingsController,
+  ...LEGAL_NOTICE_CONTROLLERS,
   AccountingController,
   ServicesStatusController,
   FirmSignatureController,
@@ -164,6 +176,7 @@ export const controllers: Type[] = [
   CasesController,
   CaseCommentsController,
   CreditorFilesController,
+  CaseNoteDraftsController,
   CreditorRequestsController,
   DisputeLiftController,
   CaseHoldController,
@@ -192,6 +205,8 @@ export const providers: Provider[] = [
   Sessions,
   SessionResolver,
   ServiceTokens,
+  ApiKeys,
+  ApiDescription,
   SecondFactors,
   SessionViews,
   SignIn,

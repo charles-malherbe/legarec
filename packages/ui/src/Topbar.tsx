@@ -1,14 +1,16 @@
 import { emailText, fullName } from '@legarec/contracts';
-import { Portal } from 'radix-ui';
-import { PiegeFocus } from './hooks';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { Button } from './shadcn/button';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import type { Affichage } from './affichage';
 import { Badge } from './Badge';
+import { BandeauDelegation } from './BandeauDelegation';
 import { Bouton } from './Bouton';
+import { CadreFenetre } from './CadreFenetre';
 import { Icone } from './Icone';
+import { lignesEgales } from './lignesEgales';
+import { NonLus, unreadText } from './NonLus';
 import { PaletteRecherche, type SearchHit } from './PaletteRecherche';
-import { toggledLowVision } from './BoutonMalvoyant';
 import type { IconName } from './icons';
 import { isShortcutBlocked } from './shortcuts';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './shadcn/tooltip';
@@ -24,6 +26,10 @@ export interface TopbarNotification {
   icon: IconName;
   tone: Tone;
   unread: boolean;
+}
+/** The notification centre of the application, in place of the list under the bell. */
+export interface CentreProps {
+  onClose: () => void;
 }
 export interface TopbarProps {
   trail: { label: string; href?: string }[];
@@ -61,6 +67,8 @@ export interface TopbarProps {
   onLock?: () => void;
   /** Without a code yet, the same entry leads where it is chosen (13/12/2026). */
   lockHref?: string;
+  /** The title bar of the desktop application (26/12/2026): on navy, where one is on the left, the search in the middle, the tools on the right. */
+  desktop?: { lead: ReactNode; searchKeys: string; Centre?: ComponentType<CentreProps> };
 }
 const PRESENCE = {
   dispo: ['Disponible', 'Reçoit les appels de la file'],
@@ -82,7 +90,9 @@ export function Topbar(props: TopbarProps) {
   const root = useRef<HTMLDivElement>(null);
   const accountButton = useRef<HTMLButtonElement>(null);
   const accountPanel = useRef<HTMLElement>(null);
+  const bell = useRef<HTMLButtonElement>(null);
   const goAt = useRef(0);
+  const Centre = props.desktop?.Centre;
   const { account, presence, display, notifications, search } = props;
   const unread = notifications.items.filter((item) => item.unread).length;
   const shown = notifications.items.filter((item) => !onlyUnread || item.unread);
@@ -196,32 +206,36 @@ export function Topbar(props: TopbarProps) {
   }, [onGoTo, openPalette]);
 
   return (
-    <div ref={root} className={css.wrap}>
+    <div ref={root} className={css.wrap} data-desktop={props.desktop ? '' : undefined}>
       <header className={css.root}>
-        <nav aria-label="Fil d'Ariane" className={css.crumbs}>
-          <ol>
-            {props.trail.map((step, index) => {
-              const last = index === props.trail.length - 1;
-              return (
-                <li key={step.label} data-last={last || undefined}>
-                  {index > 0 && <Icone icon="chevron-right" size={14} color="var(--text-3)" />}
-                  {!last && step.href ? (
-                    <Link to={step.href} title={step.label}>
-                      {step.label}
-                    </Link>
-                  ) : (
-                    <span aria-current={last ? 'page' : undefined} title={step.label}>
-                      {step.label}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
+        <div className={css.start}>
+          {props.desktop?.lead}
+          <nav aria-label="Fil d'Ariane" className={css.crumbs}>
+            <ol>
+              {props.trail.map((step, index) => {
+                const last = index === props.trail.length - 1;
+                return (
+                  <li key={step.label} data-last={last || undefined}>
+                    {index > 0 && <Icone icon="chevron-right" size={14} color="var(--text-3)" />}
+                    {!last && step.href ? (
+                      <Link to={step.href} title={step.label}>
+                        {step.label}
+                      </Link>
+                    ) : (
+                      <span aria-current={last ? 'page' : undefined} title={step.label}>
+                        {step.label}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </div>
         <div role="search" className={css.searchBox}>
-          <button
-            type="button"
+          <Button
+            variant="bare"
+
             className={css.search}
             aria-haspopup="dialog"
             aria-label="Débiteur, SIRET, SIREN, facture… Rechercher dans Legarec"
@@ -231,12 +245,12 @@ export function Topbar(props: TopbarProps) {
             <span className={css.searchText}>
               Débiteur, SIRET<span className={css.searchMore}>, SIREN, facture…</span>
             </span>
-            <kbd aria-hidden className={css.searchKbd} />
-          </button>
+            <kbd aria-hidden className={css.searchKbd} data-keys={props.desktop?.searchKeys} />
+          </Button>
         </div>
         <div className={css.tools}>
           <div className={css.anchor} onKeyDown={createByKey}>
-            <button type="button" className={css.create} aria-expanded={panel === 'create'} aria-label="Créer" onClick={toggle('create')}>
+            <Button variant="bare" className={css.create} aria-expanded={panel === 'create'} aria-label="Créer" onClick={toggle('create')}>
               {/* The text alone (22/12/2026); the plus takes its place where there is no room for it. */}
               <span className={css.createIcon}>
                 <Icone icon="plus" size={18} />
@@ -245,7 +259,7 @@ export function Topbar(props: TopbarProps) {
               <span className={css.chevron}>
                 <Icone icon="chevron-down" size={14} />
               </span>
-            </button>
+            </Button>
             {panel === 'create' && (
               <nav aria-label="Créer" className={css.panel} data-width="create">
                 {[...new Set(props.createItems.map((item) => item.group))].map((group) => (
@@ -281,11 +295,13 @@ export function Topbar(props: TopbarProps) {
           </Named>
           <div className={css.anchor}>
             <Named name="Notifications" keys="Maj N">
-              <button
-                type="button"
+              <Button
+                ref={bell}
+                variant="bare"
+
                 className={css.iconButton}
                 aria-expanded={panel === 'notif'}
-                aria-label={`Notifications, ${unread} non lues`}
+                aria-label={unread ? `Notifications, ${unreadText(unread)} non lue${unread > 1 ? 's' : ''}` : 'Notifications'}
                 onClick={toggle('notif')}
               >
                 {/* Two words in the text of the button, in this order: « Notifications 4 », found as such at the start of its
@@ -297,23 +313,31 @@ export function Topbar(props: TopbarProps) {
                 {/* The count of the unread on the bell (17/12/2026), hidden at 0, « 99+ » beyond. */}
                 <span className={css.indicator}>
                   <Icone icon="bell" size={20} />
-                  {unread > 0 && <span className={css.unread}>{unread > 99 ? '99+' : unread}</span>}
+                  <NonLus count={unread} tone="alert" corner />
                 </span>
-              </button>
+              </Button>
             </Named>
-            {panel === 'notif' && (
+            {panel === 'notif' && Centre && (
+              <Centre
+                onClose={() => {
+                  close();
+                  bell.current?.focus();
+                }}
+              />
+            )}
+            {panel === 'notif' && !Centre && (
               <section aria-label="Notifications" className={css.panel} data-width="notif">
                 <div className={css.notifHead}>
                   <span className={css.strong}>Notifications</span>
                   {unread > 0 && <Bouton variant="link" size="sm" label="Tout marquer comme lu" onPress={notifications.onReadAll} />}
                 </div>
                 <div role="group" aria-label="Filtrer" className={css.notifTabs}>
-                  <button type="button" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>
+                  <Button variant="bare" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>
                     Toutes
-                  </button>
-                  <button type="button" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>
-                    Non lues ({unread})
-                  </button>
+                  </Button>
+                  <Button variant="bare" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>
+                    Non lues <NonLus count={unread} tone="alert" />
+                  </Button>
                 </div>
                 {shown.length === 0 && (
                   <p className={css.noNotif}>
@@ -321,7 +345,7 @@ export function Topbar(props: TopbarProps) {
                     {onlyUnread ? 'Aucune notification non lue' : 'Aucune notification'}
                   </p>
                 )}
-                <ul className={css.notifs}>
+                <ul ref={lignesEgales} className={css.notifs}>
                   {shown.map((item) => (
                     <li key={item.id}>
                       <Link
@@ -361,9 +385,9 @@ export function Topbar(props: TopbarProps) {
             )}
           </div>
           <div className={css.anchor}>
-            <button
+            <Button
+              variant="bare"
               ref={accountButton}
-              type="button"
               className={css.account}
               aria-haspopup="true"
               aria-expanded={panel === 'account'}
@@ -380,7 +404,7 @@ export function Topbar(props: TopbarProps) {
               <span className={css.chevron}>
                 <Icone icon="chevron-down" size={14} />
               </span>
-            </button>
+            </Button>
             {panel === 'account' && (
               <section ref={accountPanel} aria-label="Compte" className={css.panel} data-width="account" onKeyDown={moveInAccount}>
                 {/* « Voir mon profil », a button at the top right of the identity (14/12/2026): the profile, where the name is changed. */}
@@ -406,9 +430,9 @@ export function Topbar(props: TopbarProps) {
                         l'avatar »): the menu stays open, as for the theme. */}
                     <div role="radiogroup" aria-label="Statut téléphonique" className={css.themes}>
                       {(Object.keys(PRESENCE) as (keyof typeof PRESENCE)[]).map((value) => (
-                        <button
+                        <Button
+                          variant="bare"
                           key={value}
-                          type="button"
                           role="radio"
                           aria-checked={presence.value === value}
                           aria-describedby={presence.value === value ? 'statut-3cx-detail' : undefined}
@@ -416,7 +440,7 @@ export function Topbar(props: TopbarProps) {
                         >
                           <span aria-hidden className={css.presence} data-value={value} />
                           {PRESENCE[value][0]}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                     <span id="statut-3cx-detail" className={`${css.hint} ${css.detail}`}>
@@ -438,39 +462,25 @@ export function Topbar(props: TopbarProps) {
                 )}
                 <div className={css.section}>
                   <span className={css.panelTitle}>Affichage</span>
-                  <button
-                    type="button"
-                    className={css.entry}
-                    aria-pressed={display.value.display.lowVision}
-                    onClick={() => display.onChange(toggledLowVision(display.value))}
-                  >
-                    <Icone icon="eye" size={18} color="var(--text-3)" />
-                    <span className={css.grow}>
-                      <span>Mode malvoyant</span>
-                      <span className={css.hint}>
-                        {display.value.display.lowVision ? 'Activé : un clic revient à l’affichage standard' : 'Contraste renforcé, police très lisible'}
-                      </span>
-                    </span>
-                    {display.value.display.lowVision && <Icone icon="check" size={16} stroke={2.5} color="var(--marine-text)" />}
-                  </button>
                   <div role="radiogroup" aria-label="Thème" className={css.themes}>
                     {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((theme) => (
-                      <button
+                      <Button
+                        variant="bare"
                         key={theme}
-                        type="button"
                         role="radio"
                         aria-checked={display.value.theme === theme}
                         onClick={() => display.onChange({ ...display.value, theme })}
                       >
                         <Icone icon={THEMES[theme][1]} size={14} />
                         {THEMES[theme][0]}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
                 <div className={css.section}>
-                  <button
-                    type="button"
+                  <Button
+                    variant="bare"
+
                     className={css.entry}
                     onClick={() => {
                       close();
@@ -480,15 +490,16 @@ export function Topbar(props: TopbarProps) {
                     <Icone icon="keyboard" size={18} color="var(--text-3)" />
                     <span className={css.grow}>Raccourcis clavier</span>
                     <kbd className={css.kbd}>?</kbd>
-                  </button>
+                  </Button>
                 </div>
                 {/* The session last: « Verrouiller » keeps it, « Se déconnecter » ends it (14/12/2026). */}
                 <div className={css.section}>
                   {(props.onLock || props.lockHref) && (
                     <>
                       {props.onLock ? (
-                        <button
-                          type="button"
+                        <Button
+                          variant="bare"
+
                           className={css.entry}
                           onClick={() => {
                             close();
@@ -500,7 +511,7 @@ export function Topbar(props: TopbarProps) {
                             <span>Verrouiller</span>
                             <span className={css.hint}>Votre code à 4 chiffres rouvre l’espace</span>
                           </span>
-                        </button>
+                        </Button>
                       ) : (
                         <Link to={props.lockHref ?? '/compte'} className={css.entry} onClick={close}>
                           <Icone icon="lock" size={18} color="var(--text-3)" />
@@ -512,25 +523,17 @@ export function Topbar(props: TopbarProps) {
                       )}
                     </>
                   )}
-                  <button type="button" className={css.entry} data-danger onClick={props.onLogout}>
+                  <Button variant="bare" className={css.entry} data-danger onClick={props.onLogout}>
                     <Icone icon="logout" size={18} />
                     Se déconnecter
-                  </button>
+                  </Button>
                 </div>
               </section>
             )}
           </div>
         </div>
       </header>
-      {props.delegation && (
-        <div role="status" className={css.delegation}>
-          <Icone icon="users" size={16} />
-          <strong>Pour le compte du Directeur</strong>
-          <span>
-            {fullName(props.delegation.directorName)} · délégation {props.delegation.kinds}. Vos deux noms sont notés dans l’historique.
-          </span>
-        </div>
-      )}
+      {props.delegation && <BandeauDelegation {...props.delegation} />}
       {props.offline && (
         <div role="status" className={css.offline}>
           <strong>Connexion perdue.</strong>
@@ -608,38 +611,10 @@ function Dialog({
   onClose?: () => void;
   children: ReactNode;
 }) {
-  const [opener] = useState(() => document.activeElement as HTMLElement | null);
-  useEffect(() => () => void setTimeout(() => opener?.focus?.(), 0), [opener]);
   return (
-    <Portal.Root>
-      <div
-        role="presentation"
-        data-modal-open="true"
-        className={css.overlay}
-        onMouseDown={(event) => {
-          if (event.target === event.currentTarget) onClose?.();
-        }}
-      >
-        <PiegeFocus>
-          <div
-            role={role}
-            aria-modal="true"
-            aria-label={label}
-            tabIndex={-1}
-            className={css.dialog}
-            data-wide={wide || undefined}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && onClose) {
-                event.stopPropagation();
-                onClose();
-              }
-            }}
-          >
-            {children}
-          </div>
-        </PiegeFocus>
-      </div>
-    </Portal.Root>
+    <CadreFenetre role={role} label={label} wide={wide} overlayClass={css.overlay} className={css.dialog} onEscape={onClose} onOutside={onClose}>
+      {children}
+    </CadreFenetre>
   );
 }
 

@@ -1,6 +1,7 @@
 import { centsMark } from '@legarec/contracts';
 import { useId } from 'react';
 import { CadreChamp, describedByOf } from './CadreChamp';
+import { Input } from './shadcn/input';
 import css from './Champ.module.css';
 import type { LayoutProps } from './types';
 
@@ -106,7 +107,7 @@ export function ChampNombre(props: ChampNombreProps) {
       <div className={css.row}>
         {props.prefix && <span className={css.affix}>{props.prefix}</span>}
         <div className={css.wrapper}>
-          <input
+          <Input
             id={id}
             className={css.input}
             type="text"

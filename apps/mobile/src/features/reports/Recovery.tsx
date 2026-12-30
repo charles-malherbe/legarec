@@ -123,7 +123,7 @@ export function Recovery(props: {
               onChange={pickTemplate}
             />
             <Button
-              label="Générer le PDF"
+              label="Générer"
               busy={pdf.pending === 'report'}
               onPress={() =>
                 void pdf.prepare(
@@ -137,7 +137,7 @@ export function Recovery(props: {
             />
             <Button
               look="secondary"
-              label="Exporter Excel"
+              label="Exporter"
               busy={exporting}
               onPress={() =>
                 void exportFile(`/reports/export?${new URLSearchParams({ creditor, period, ...(template ? { template: template.id } : {}) }).toString()}`)

@@ -1,6 +1,6 @@
 import { COMMERCIAL_SUBJECTS, formatCents, formatSiren } from '@legarec/contracts';
 import type { Transaction } from '../../platform/database/database';
-import { vatRate, type PinnedTemplate } from './billing-fields';
+import { lineView, onModels, vatRate, type PinnedTemplate, type PrintedLine } from './billing-fields';
 
 /** What `app.commercial_print` reads of an issued quote or contract (question 300): amounts in cents, days as `2026-12-05`. */
 export interface CommercialPrint {
@@ -33,7 +33,7 @@ export interface CommercialPrint {
   decision: 'ACCEPTED' | 'REFUSED' | 'SIGNED' | null;
   decidedOn: string | null;
   creditorId: string | null;
-  lines: { label: string; detail?: string; net: number; vat: number; gross: number }[];
+  lines: PrintedLine[];
   /** The version of its template kept at its issuance (13/12/2026); null: the catalogue's. */
   template: PinnedTemplate | null;
 }
@@ -57,7 +57,9 @@ const money = (cents: number) => formatCents(cents, { decimals: 'always' });
  */
 export function commercialView(print: CommercialPrint, current: Record<string, string>) {
   const quote = print.kind === 'QUOTE';
-  const firm = { ...current, ...print.snapshot.firm };
+  // Its e-mail is the one kept at the issuance (since 26/12/2026): a document of before had none. An example keeps no firm.
+  const kept = print.snapshot.firm;
+  const firm: Record<string, string> = { ...current, email: Object.keys(kept).length > 0 ? '' : (current.email ?? ''), ...kept };
   const client = print.snapshot.client;
   const term = (id: string) => print.terms.find((item) => item.id === id)?.value ?? '';
   const identity = `${firm.name}, ${current.legalForm}. ${firm.rcs}`;
@@ -83,7 +85,7 @@ export function commercialView(print: CommercialPrint, current: Record<string, s
     },
     // What it is about, by its template: « Recouvrement amiable », « Convention de recouvrement amiable ».
     topic: print.topic ?? COMMERCIAL_SUBJECTS[print.templateId] ?? '',
-    lines: print.lines.map((line) => ({ label: line.label, detail: line.detail ?? '', net: money(line.net), vat: money(line.vat), gross: money(line.gross) })),
+    lines: print.lines.map(lineView),
     totals: quote
       ? { net: money(print.net ?? 0), vat: money(print.vat ?? 0), vatRate: vatRate(print.net ?? 0, print.vat ?? 0), gross: money(print.gross ?? 0) }
       : null,
@@ -93,6 +95,7 @@ export function commercialView(print: CommercialPrint, current: Record<string, s
       string
     >,
     notes,
+    onModels: onModels(print),
     // The conditions of a quote; a contract has its own in its template.
     conditions: quote
       ? `Devis valable 30 jours, jusqu’au ${print.validUntil ? day(print.validUntil) : ''}. Bon pour accord : retour du devis daté et signé. Les frais de procédure réels sont refacturés sur justificatif.`

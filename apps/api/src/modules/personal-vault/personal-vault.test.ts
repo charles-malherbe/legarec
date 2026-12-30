@@ -34,11 +34,11 @@ describe('Mon compte › Coffre', () => {
     const { id, browser } = await colleague();
     expect((await browser.post('/account/vault', ENTRY)).status).toBe(204);
     const [entry] = await list(browser);
-    expect(entry).toMatchObject({ name: 'Impôts', site: ENTRY.site, login: 'cabinet-test' });
+    expect(entry).toMatchObject({ kind: 'LOGIN', name: 'Impôts', site: ENTRY.site, login: 'cabinet-test' });
     expect(JSON.stringify(entry)).not.toContain('fictive');
     const answer = await browser.post(`/account/vault/${entry!.id}/reveal`);
     expect(answer.status).toBe(200);
-    expect(vaultSecret.parse(answer.body)).toEqual({ password: ENTRY.password, note: ENTRY.note });
+    expect(vaultSecret.parse(answer.body)).toEqual({ password: ENTRY.password, note: ENTRY.note, totp: '' });
     // Who and what, never which site.
     const told = await rows<{ action: string; params: unknown }>(
       "SELECT action, params FROM audit_log WHERE actor_id = $1 AND action LIKE 'VAULT_ENTRY_%' ORDER BY occurred_at, id",
@@ -92,9 +92,53 @@ describe('Mon compte › Coffre', () => {
     expect((await browser.change(`/account/vault/${entry!.id}`, { ...ENTRY, site: 'javascript:alert(1)' })).status).toBe(422);
     expect((await browser.change(`/account/vault/${entry!.id}`, { ...ENTRY, name: 'Taxes', password: 'autre-fictive', note: '' })).status).toBe(204);
     expect((await list(browser))[0]!.name).toBe('Taxes');
-    expect((await browser.post(`/account/vault/${entry!.id}/reveal`)).body).toEqual({ password: 'autre-fictive', note: '' });
+    expect((await browser.post(`/account/vault/${entry!.id}/reveal`)).body).toEqual({ password: 'autre-fictive', note: '', totp: '' });
     expect((await browser.delete(`/account/vault/${entry!.id}`)).status).toBe(204);
     expect(await kept(id)).toEqual([]);
+  });
+
+  it('keeps a note as a note when an application that knows no kind changes it, and the longest one', async () => {
+    const { browser } = await colleague();
+    const note = '\u{1F512}'.repeat(1000);
+    expect((await browser.post('/account/vault', { ...ENTRY, kind: 'NOTE', site: '', login: '', password: '', note: '' })).status).toBe(422);
+    expect((await browser.post('/account/vault', { ...ENTRY, kind: 'NOTE', site: '', login: '', password: '', note })).status).toBe(204);
+    const [entry] = await list(browser);
+    expect(entry!.kind).toBe('NOTE');
+    expect((await browser.post(`/account/vault/${entry!.id}/reveal`)).body).toEqual({ password: '', note, totp: '' });
+    expect((await browser.change(`/account/vault/${entry!.id}`, ENTRY)).status).toBe(204);
+    expect((await list(browser))[0]).toMatchObject({ kind: 'NOTE', name: ENTRY.name });
+    expect((await browser.change(`/account/vault/${entry!.id}`, { ...ENTRY, kind: 'CODE' })).status).toBe(204);
+    expect((await list(browser))[0]!.kind).toBe('CODE');
+  });
+
+  it('keeps the key of the codes of a site, says only that there is one, and loses it neither to an older application', async () => {
+    const { id, browser } = await colleague();
+    const totp = 'otpauth://totp/Exemple:cabinet-test?secret=gezdgnbvgy3tqojq&issuer=Exemple';
+    expect((await browser.post('/account/vault', { ...ENTRY, totp: '123 456' })).status).toBe(422);
+    expect((await browser.post('/account/vault', { ...ENTRY, totp })).status).toBe(204);
+    const [entry] = await list(browser);
+    expect(entry!.twoFactor).toBe(true);
+    expect(JSON.stringify(entry)).not.toMatch(/gezd/iu);
+    const [row] = await rows<{ kept: string }>(
+      "SELECT encode(details_cipher, 'escape') || encode(secret_cipher, 'escape') AS kept FROM personal_vault_entries WHERE user_id = $1",
+      [id],
+    );
+    expect(row!.kept).not.toMatch(/gezd|otpauth/iu);
+    const opened = async () => (await browser.post(`/account/vault/${entry!.id}/reveal`)).body;
+    expect(await opened()).toMatchObject({ totp: 'GEZDGNBVGY3TQOJQ' });
+    // Changed by an application that does not know the codes.
+    await browser.change(`/account/vault/${entry!.id}`, { ...ENTRY, name: 'Taxes' });
+    expect(await opened()).toMatchObject({ totp: 'GEZDGNBVGY3TQOJQ' });
+    expect((await list(browser))[0]).toMatchObject({ name: 'Taxes', twoFactor: true });
+    await browser.change(`/account/vault/${entry!.id}`, { ...ENTRY, totp: '' });
+    expect(await opened()).toMatchObject({ totp: '' });
+    expect((await list(browser))[0]!.twoFactor).toBe(false);
+  });
+
+  it('has room for the longest entry, its key included', async () => {
+    const { browser } = await colleague();
+    const long = { ...ENTRY, password: '\u0001'.repeat(500), note: `a${'\u0001'.repeat(1998)}a`, totp: 'A'.repeat(256) };
+    expect((await browser.post('/account/vault', long)).status).toBe(204);
   });
 
   it('stops at the most entries a vault holds', async () => {

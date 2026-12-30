@@ -9,7 +9,7 @@ import {
   type PaymentPlan,
   type SendingOutcome,
 } from '@legarec/contracts';
-import { Badge, Bouton, Icone, Pagination, Progression, Tableau, TexteIdentifiants, useConfirm, useToast, type EtatListeProps } from '@legarec/ui';
+import { Badge, Bouton, Icone, Pagination, Progression, Tableau, TexteIdentifiants, useConfirm, useToast, type EtatListeProps, BoutonLibre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useChange } from '../../app/data';
@@ -17,7 +17,7 @@ import { useCurrentUser } from '../../app/session';
 import { counted, eachOf, namesOf } from '../../shared/groupAction';
 import { pageOf } from '../../shared/paging';
 import { refusalOf } from '../cases/ReminderForm';
-import { withSkipped } from '../documents/ComposePage';
+import { withSkipped } from '../documents/composition';
 import { debtorName, next, overdue, paid, paidAmount, PLAN_TONE, PlanDetail, remindable, useDiscardPlan } from './PlanCard';
 import css from './Plans.module.css';
 
@@ -41,6 +41,7 @@ export function PlansList({
   onRevise,
   refusals,
   onRefusal,
+  beside,
 }: {
   plans: PaymentPlan[];
   state?: Pick<EtatListeProps, 'kind' | 'title' | 'text' | 'actionLabel' | 'onAction'>;
@@ -49,6 +50,8 @@ export function PlansList({
   onRevise: (plan: PaymentPlan) => void;
   refusals: Record<string, string | null>;
   onRefusal: (id: string, text: string | null) => void;
+  /** The detail stands beside the list, not under its row (desktop application, 27/12/2026). */
+  beside?: boolean;
 }) {
   const change = useChange();
   const confirm = useConfirm();
@@ -119,6 +122,7 @@ export function PlansList({
         opens="debtor"
         activeRowId={open ?? undefined}
         detail={(row) =>
+          !beside &&
           open === row.id && (
             <PlanDetail plan={row} inList onRevise={onRevise} refusal={refusals[row.id] ?? null} onRefusal={(text) => onRefusal(row.id, text)} />
           )
@@ -134,21 +138,21 @@ export function PlansList({
             key: 'debtor',
             label: 'Débiteur',
             render: (row) => (
-              <button
-                type="button"
+              <BoutonLibre
                 className={css.debtor}
-                aria-expanded={row.id === open}
-                aria-controls={row.id === open ? `plan-${row.id}` : undefined}
+                {...(beside
+                  ? { 'aria-pressed': row.id === open }
+                  : { 'aria-expanded': row.id === open, 'aria-controls': row.id === open ? `plan-${row.id}` : undefined })}
                 onClick={() => onOpen(row.id === open ? null : row.id)}
               >
-                <Icone icon="chevron-right" size={16} />
+                {!beside && <Icone icon="chevron-right" size={16} />}
                 <span className={layout.text}>
                   <span className={layout.strong}>{debtorName(row)}</span>
                   <span className={layout.hint}>
                     {companyName(row.creditor)} · <TexteIdentifiants text={row.identifier} />
                   </span>
                 </span>
-              </button>
+              </BoutonLibre>
             ),
           },
           {
@@ -236,12 +240,16 @@ function Awaited({ plan, today }: { plan: PaymentPlan; today: string }) {
   const amount = late.length ? late.reduce((sum, each) => sum + each.amount, 0) : item.amount;
   return (
     <span className={layout.text}>
-      <span>{formatDate(item.date)}</span>
+      {/* The delay beside the date: two lines, as the other cells (27/12/2026). */}
+      <span className={css.due}>
+        {formatDate(item.date)}
+        {/* The space is for a screen reader and for a copy. */}{' '}
+        {late.length > 0 && <span className={`${layout.hint} ${css.late}`}>{daysSince(item.date, today)} j de retard</span>}
+      </span>
       <span className={layout.hint}>
         {late.length > 1 ? `${late.length} échéances · ` : ''}
         {euros(amount)}
       </span>
-      {late.length > 0 && <span className={`${layout.hint} ${css.late}`}>{daysSince(item.date, today)} j de retard</span>}
     </span>
   );
 }

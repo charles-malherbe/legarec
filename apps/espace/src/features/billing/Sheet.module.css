@@ -1,0 +1,413 @@
+/* The sheet and, beside it, what is done with it. */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 960px) 300px;
+  justify-content: center;
+  align-items: start;
+  gap: var(--sp-6);
+}
+.side {
+  position: sticky;
+  top: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.info:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-3);
+}
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.barTotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.barTotal strong {
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text);
+}
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+@media (max-width: 1199px) {
+  .workspace {
+    grid-template-columns: minmax(0, 960px);
+  }
+  /* The bar belongs to the whole workspace, so that it stays in sight along the sheet. */
+  .side {
+    display: contents;
+  }
+  /* One row at the very foot, so that it hides little of the sheet: the amount, what is missing, the buttons. */
+  .bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-2) var(--sp-3);
+    padding-bottom: max(var(--sp-2), env(safe-area-inset-bottom));
+    border-radius: var(--r-md) var(--r-md) 0 0;
+    box-shadow: var(--shadow-md);
+  }
+  .barTotal {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .barTotal strong {
+    line-height: 1.2;
+  }
+  .buttons {
+    flex-direction: row;
+    margin-left: auto;
+  }
+}
+/* On a phone, what is missing goes under the amount and the button. */
+@media (max-width: 639px) {
+  .bar {
+    flex-wrap: wrap;
+    row-gap: var(--sp-1);
+  }
+  .reason {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+/* On the sheet. */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3) var(--sp-6);
+}
+.kind {
+  display: flex;
+  flex-direction: column;
+  color: var(--text-3);
+}
+.kind h2 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  line-height: 1.2;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-8);
+  margin: 0;
+  padding: var(--sp-3) 0;
+  border-block: 1px solid var(--border);
+}
+.meta dt {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.meta dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* The number in red, as on a printed receipt book (request of the user, 27/12/2026). */
+.meta .number {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--danger-fg);
+}
+.meta .note {
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--text-3);
+}
+.parties {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-6);
+}
+.party {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+  overflow-wrap: anywhere;
+}
+.party h3,
+.words h3,
+.fields h3 {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--marine-text);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.terms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--sp-4) var(--sp-6);
+}
+
+/* The lines: one row each, two on a narrow sheet. */
+.lines {
+  display: flex;
+  flex-direction: column;
+}
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 128px 48px minmax(96px, auto) auto;
+  align-items: start;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.lineHead {
+  align-items: end;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-3);
+  border-bottom-color: var(--border-strong);
+}
+.lineHead > :nth-child(n + 2),
+.line [data-cell='quantity'] input,
+.line [data-cell='price'] input,
+.line [data-cell='credit'] input {
+  text-align: right;
+}
+.amount {
+  align-self: start;
+  min-height: var(--control-md);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.caption {
+  display: none;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+/* As wide as the button that removes a line, so that the names stand over their columns. */
+.gap {
+  width: var(--control-md);
+}
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+}
+.credit {
+  grid-template-columns: minmax(0, 1fr) minmax(112px, auto) 168px;
+}
+.credit > :first-child {
+  align-self: center;
+}
+@container feuille (max-width: 560px) {
+  .parties,
+  .terms {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-4);
+  }
+  .lineHead {
+    display: none;
+  }
+  .caption {
+    display: block;
+  }
+  .line {
+    grid-template-columns: 56px minmax(0, 1fr) minmax(var(--target), auto);
+    padding: var(--sp-3) 0;
+  }
+  .line [data-cell='label'] {
+    grid-column: 1 / 3;
+    grid-row: 1;
+  }
+  /* Beside the name of the line, above its amounts. */
+  .remove {
+    grid-area: 1 / 3;
+    justify-self: end;
+  }
+  .rate {
+    display: none;
+  }
+  .amount {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+  /* At the height of the fields beside it. */
+  .amount > :last-child {
+    min-height: var(--target);
+    display: flex;
+    align-items: center;
+  }
+  .credit {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .credit > :first-child {
+    grid-column: 1 / -1;
+  }
+  .credit .amount {
+    align-items: flex-start;
+  }
+}
+/* A price of six figures is never cut: the total of the line goes under it. */
+@container feuille (max-width: 300px) {
+  .line:not(.credit) {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .line [data-cell='label'] {
+    padding-right: var(--target);
+  }
+  .remove {
+    grid-area: 1 / 2;
+  }
+  .line:not(.credit) .amount {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+@media (hover: none) {
+  .keys {
+    display: none;
+  }
+}
+
+.totals {
+  align-self: flex-end;
+  width: min(320px, 100%);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.totals dt {
+  color: var(--text-3);
+}
+.totals dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.totals .grand {
+  padding-top: var(--sp-2);
+  border-top: 2px solid var(--marine-text);
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+.grand dt {
+  color: var(--text);
+}
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  color: var(--text-2);
+}
+.words p {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+/* The title of the lines, close to them. */
+.words + .editor {
+  margin-top: calc(-1 * var(--sp-4));
+}
+.words h3:not(:first-child) {
+  padding-top: var(--sp-2);
+}
+.signatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+.signatures > div {
+  min-height: 112px;
+  padding: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+}
+/* The page of the PDF, in its window. */
+.page {
+  min-width: 0;
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--surface-3);
+}
+.model {
+  width: 100%;
+  max-width: 960px;
+  margin-inline: auto;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--sp-2);
+}
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+  padding: var(--sp-2h) var(--sp-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+.choice[data-on] {
+  border-color: var(--marine);
+  box-shadow: inset 0 0 0 1px var(--marine);
+}

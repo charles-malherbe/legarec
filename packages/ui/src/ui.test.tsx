@@ -1,5 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { legalNoticeOf } from '@legarec/contracts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -28,6 +30,7 @@ import {
   PiedDePage,
   PortailContext,
   Progression,
+  RechercheUnique,
   Reglage,
   Statut,
   Sidebar,
@@ -261,6 +264,64 @@ describe('Champ, password', () => {
 });
 
 describe('PageLegale', () => {
+  const notice = (answer: () => Response, path?: string) => {
+    const asked = vi.fn((_url: string) => Promise.resolve(answer()));
+    vi.stubGlobal('fetch', asked);
+    return {
+      asked,
+      ...renderUi(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <PageLegale page="mentions" noticePath={path} />
+        </QueryClientProvider>,
+      ),
+    };
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('says who publishes the site from the settings of the firm, and keeps between brackets what is missing', async () => {
+    const { container, asked } = notice(
+      () =>
+        Response.json(
+          legalNoticeOf({
+            name: 'EXEMPLE',
+            legalForm: 'SARL au capital de [MONTANT DU CAPITAL] €',
+            address: '1 rue de l’Exemple, 75001 Paris',
+            siren: '732829320',
+            rcs: 'RCS Paris 732 829 320',
+            vat: 'FR44732829320',
+            publisher: 'Camille Exemple, gérant',
+            host: '[NOM DE L’HÉBERGEUR]',
+          }),
+        ),
+      '/debtor/legal-notice',
+    );
+    expect(await screen.findByText('Camille Exemple, gérant.')).toBeVisible();
+    expect(asked.mock.calls[0]?.[0]).toMatch(/\/debtor\/legal-notice$/u);
+    const text = container.textContent;
+    expect(text).toContain('EXEMPLE, SARL au capital de [MONTANT DU CAPITAL] €, cabinet de recouvrement amiable');
+    expect(text).toContain('Siège : 1 rue de l’Exemple, 75001 Paris. SIREN : 732 829 320. RCS Paris 732 829 320. TVA intracommunautaire : FR 44 732 829 320.');
+    expect(text).toContain('[NOM DE L’HÉBERGEUR], [ADRESSE DE L’HÉBERGEUR]. Téléphone : [TÉLÉPHONE DE L’HÉBERGEUR].');
+    // Out of reach of the click-to-call extension of the firm.
+    expect(container.querySelectorAll('code')).toHaveLength(3);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('says so when the notice cannot be read, instead of an empty one', async () => {
+    notice(() => Response.json({ code: 'UNAVAILABLE' }, { status: 503 }));
+    expect(await screen.findByText(/Ces informations ne peuvent pas être affichées pour le moment/u)).toBeVisible();
+    expect(screen.queryByText(/\[SIREN\]/u)).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Activité' })).toBeVisible();
+  });
+
+  it('credits the maker of the sites on « Mentions légales » only (26/12/2026)', () => {
+    const { unmount } = notice(() => Response.json(legalNoticeOf({})));
+    expect(screen.getByText(/^© \d{4} Tous droits réservés\. Application web réalisée par Charles MALHERBE$/)).toBeVisible();
+    // No link while the address does not answer.
+    expect(screen.queryByRole('link', { name: 'Charles MALHERBE' })).toBeNull();
+    unmount();
+    renderUi(<PageLegale page="cookies" />);
+    expect(screen.queryByText(/Charles MALHERBE/)).toBeNull();
+  });
   it('lays out a legal page like the sign-in help, in the frame of the sign-in pages', () => {
     renderUi(<PageLegale page="confidentialite" connexion />);
     expect(screen.getByRole('region', { name: 'Présentation' })).toBeVisible();
@@ -494,8 +555,23 @@ it('ignores shortcuts while typing', async () => {
   expect(pick).toHaveBeenCalledOnce();
 });
 
+it('draws no search field under « RechercheUnique », and no bar that held its field alone (28/12/2026)', () => {
+  const { container } = renderUi(
+    <RechercheUnique value>
+      <Toolbar label="Filtrer les débiteurs" tabs={[{ label: 'Tous', selected: true, pick: noop }]} query="" onQuery={noop} />
+      <Toolbar label="Recherche" placeholder="Champ, description…" query="" onQuery={noop} />
+    </RechercheUnique>,
+  );
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  expect(container.querySelector('kbd')).toBeNull();
+  // The tabs stay; the bar that had nothing else is not drawn at all.
+  expect(screen.getAllByRole('toolbar').map((bar) => bar.getAttribute('aria-label'))).toEqual(['Filtrer les débiteurs']);
+});
+
 it('only names the creditor in the footer when it is given', () => {
   renderUi(<PiedDePage />);
+  // The credit of the maker of the sites is on « Mentions légales » only (26/12/2026).
+  expect(screen.queryByText(/Charles MALHERBE/)).toBeNull();
   expect(screen.queryByText(/pour le compte de/)).toBeNull();
   expect(document.body.textContent).not.toMatch(/carte/i);
 });
@@ -589,10 +665,13 @@ describe('Sidebar', () => {
     ];
     renderUi(<Menu groups={[{ id: 'rec', label: 'Recouvrement', items }]} />);
     // The figure is part of the name of the link, whatever its look.
-    const badge = (name: RegExp) => within(nav()).getByRole('link', { name }).querySelector('[data-slot="sidebar-menu-badge"]');
+    const badge = (name: RegExp) => within(nav()).getByRole('link', { name }).querySelector('[data-slot="sidebar-menu-badge"] > [data-tone]');
     expect(badge(/^Relances\s*7\s*relances aujourd’hui$/u)).toHaveAttribute('data-tone', 'action');
-    expect(badge(/^Appels\s*24\s*appels en file$/u)).toHaveAttribute('data-tone', 'plain');
+    expect(badge(/^Appels\s*24\s*appels en file$/u)).toBeNull();
     await userEvent.click(within(nav()).getByRole('button', { name: 'Réduire le menu' }));
+    // Folded, the number stays over the icon (26/12/2026); a plain figure leaves.
+    expect(within(nav()).getByRole('link', { name: 'Relances, 7 relances aujourd’hui' })).toHaveTextContent('7');
+    expect(within(nav()).getByRole('link', { name: 'Appels, 24 appels en file' })).not.toHaveTextContent('24');
     // The same button, still with the focus, now unfolds.
     expect(within(nav()).getByRole('button', { name: 'Agrandir le menu' })).toHaveFocus();
     await userEvent.hover(within(nav()).getByRole('link', { name: 'Appels, 24 appels en file' }));

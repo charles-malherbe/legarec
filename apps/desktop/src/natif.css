@@ -1,0 +1,58 @@
+/* What makes the screens those of an application (24/12/2026, request of the user): nothing to select in what is pressed,
+   the arrow of the system, thin scroll bars, and no page that bounces. The amounts, names and texts stay selectable. */
+/* The sizes chosen for the application on 26/12/2026 (request of the user), with calmer titles; those of the web
+   application are smaller since 29/12/2026. In rem, as styles.css writes them: « Taille du texte » of the preferences still
+   applies on top. */
+html:root {
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-base: 0.9375rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.5rem;
+  --fs-3xl: 1.875rem;
+  /* What floats over the work, the widget and the notifications: white tiles on a true light grey, those of the theme
+     leaning to blue (request of the user, 26/12/2026). */
+  --ground: color-mix(in srgb, var(--surface) 95%, var(--text));
+  --line: color-mix(in srgb, var(--surface) 88%, var(--text));
+}
+html:root[data-theme='dark'] {
+  --ground: var(--surface-2);
+  --line: var(--border);
+}
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  cursor: default;
+}
+:is(nav, header, footer, thead, label, button, summary, h1, h2, h3, [role='tab'], [role='tablist'], [role='menu'], [role='listbox'], [role='search']) {
+  user-select: none;
+  -webkit-user-select: none;
+}
+:is(button, summary, select, label, [role='button'], [role='tab'], [role='menuitem'], [role='option'], nav a, tr a):not(:disabled) {
+  cursor: default;
+}
+a,
+img {
+  -webkit-user-drag: none;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+/* The small windows draw their own edges: the system shows nothing around them. */
+html[data-window='small'],
+html[data-window='small'] body {
+  background: transparent !important;
+}
+/* A long list ends with its page numbers in sight, above the status bar, on a screen 768 px high too: under the bars and a
+   toolbar of two rows (27/12/2026), the table takes what is left (tokens.css gives it 68 % of the window wherever it stands). */
+html [data-table-scroll] {
+  max-height: min(68vh, 45rem, max(14rem, 100dvh - 16rem));
+}

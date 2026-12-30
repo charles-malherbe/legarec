@@ -9,7 +9,7 @@ import { dayOf, timeOf } from '../../platform/format';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
 import { bindingOf } from '../debtor-access/access-codes';
-import { claimableOf, Ledgers, nothingToClaim, owedOf } from '../payments/ledger';
+import { claimableOf, claimedOf, Ledgers, nothingToClaim, owedOf } from '../payments/ledger';
 import { installmentStates, nextInstallment, PLAN_INSTALLMENTS, planDaysFrom, respectedOf } from '../payments/plans';
 import { SettingValues } from '../settings/values';
 import { isInsolvent } from '../insolvency/insolvency';
@@ -40,7 +40,7 @@ interface Parts {
   /** The hour it is; set by the tests, which run at any hour. */
   now?: () => Date;
   /**
-   * « E-mail avec PDF joint » of Rédiger un courrier: the letter of the same level, written as for the post, kept in the
+   * « E-mail avec PDF joint » of Rédaction: the letter of the same level, written as for the post, kept in the
    * case and joined to the validated e-mail. Without it, such a line fails `NOT_AVAILABLE`.
    */
   letters?: { prepare: LetterPreparer; storage: Storage };
@@ -65,11 +65,32 @@ const CODE = /^[A-Z][A-Z0-9_]{2,63}$/u;
 /** What a sending says once its case has been read again: a refusal, or the address and the data of its template. */
 type Facts = { refusal: string; to?: undefined; data?: undefined } | { refusal: undefined; to: string; data: unknown };
 
+/** The access code of a case, out of the vault: undefined when it cannot be read, and the message leaves without it. */
+const sealedCodeOf = (vault: Vault) => async (tx: Transaction, caseId: string) => {
+  const [row] = await tx.$queryRaw<{ debtor_id: string; code_cipher: Uint8Array }[]>`SELECT debtor_id, code_cipher FROM app.access_code(${caseId}::uuid)`;
+  if (!row) return undefined;
+  const [current, ...previous] = await keysIn(tx, vault, 'ACCESS_CODE_KEY');
+  try {
+    return new Keyring(current!, previous).decrypt(row.code_cipher, bindingOf(row.debtor_id)).toString();
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * What the reminder says, read with the rights of the colleague who sent it, on `today` (a day of Paris). Null: the case no
  * longer allows it.
  */
-async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId: string, contactId: string, level: number, today: string) {
+export async function reminderFactsOf(
+  ledgers: Pick<Ledgers, 'read'>,
+  /** The access code of the case, asked for a confirmed address only; the preview of the espace gives a stand-in. */
+  codeOf: (tx: Transaction, caseId: string) => Promise<string | undefined>,
+  tx: Transaction,
+  caseId: string,
+  contactId: string,
+  level: number,
+  today: string,
+) {
   const found = await tx.case.findFirst({
     where: { id: caseId, closedOn: null, anonymizedAt: null },
     select: {
@@ -96,7 +117,7 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
     await isInsolvent(tx, caseId),
   );
   if (suspended) return { refusal: suspended } as const;
-  const whole = await new Ledgers(database, new Audit(database)).read(caseId, dayOf(new Date()));
+  const whole = await ledgers.read(caseId, dayOf(new Date()));
   const ledger = whole && claimableOf(whole);
   const unpaid = ledger?.invoices.filter((invoice) => invoice.principalLeft > 0) ?? [];
   if (!ledger || unpaid.length === 0) return { refusal: nothingToClaim(whole) } as const;
@@ -104,18 +125,7 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
   // As the letters of the same name (`letterAmount`): the indemnities from the firm reminder on, interest in the last one only (question 213).
   const total = reminderAmount(level, owed);
   // The code only goes to an address a colleague has confirmed (question 112); otherwise the message leaves without it.
-  let code: string | undefined;
-  if (contact.status === 'VERIFIED') {
-    const [row] = await tx.$queryRaw<{ debtor_id: string; code_cipher: Uint8Array }[]>`SELECT debtor_id, code_cipher FROM app.access_code(${caseId}::uuid)`;
-    if (row) {
-      const [current, ...previous] = await keysIn(tx, vault, 'ACCESS_CODE_KEY');
-      try {
-        code = new Keyring(current!, previous).decrypt(row.code_cipher, bindingOf(row.debtor_id)).toString();
-      } catch {
-        code = undefined;
-      }
-    }
-  }
+  const code = contact.status === 'VERIFIED' ? await codeOf(tx, caseId) : undefined;
   const issued = new Map(found.invoices.map((invoice) => [invoice.id, invoice.issuedOn]));
   return {
     refusal: undefined,
@@ -124,7 +134,7 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
       case: {
         reference: found.reference,
         total_due: money(total),
-        // What the total is made of, for the « Récapitulatif » of the firm's templates (17/12/2026): as `reminderAmount` counts it.
+        // What the total is made of, as `reminderAmount` counts it: for the versions published by the firm.
         principal: money(owed.principal),
         ...(level >= 2 && owed.fees > 0 ? { fees: money(owed.fees) } : {}),
         ...(level >= 3 && owed.interest > 0 ? { interest: money(owed.interest) } : {}),
@@ -136,13 +146,19 @@ async function factsOf(database: Database, vault: Vault, tx: Transaction, caseId
         siren: sirenGroups(found.debtor.siren ?? ''),
         ...(found.contactName ? { contact_name: found.contactName } : {}),
       },
-      invoices: unpaid.map((invoice) => ({
-        number: invoice.number,
-        issue_date: day(issued.get(invoice.id) ?? invoice.dueOn),
-        due_date: day(invoice.dueOn),
-        principal: money(invoice.principal),
-        total: money(invoice.principalLeft),
-      })),
+      invoices: claimedOf(ledger, level).map((claimed) => {
+        const invoice = ledger.invoices.find((item) => item.id === claimed.id)!;
+        return {
+          number: invoice.number,
+          issue_date: day(issued.get(invoice.id) ?? invoice.dueOn),
+          due_date: day(invoice.dueOn),
+          principal: money(claimed.principal),
+          ...(claimed.paid > 0 ? { paid: money(claimed.paid) } : {}),
+          ...(claimed.interest > 0 ? { late_fees: money(claimed.interest) } : {}),
+          ...(claimed.fees > 0 ? { indemnity: money(claimed.fees) } : {}),
+          total: money(claimed.total),
+        };
+      }),
     },
   };
 }
@@ -592,7 +608,7 @@ export function sendingJobs({
           return fail(asApplication, sending, caseId, 'NOT_AVAILABLE');
         const { contactId } = line;
         const level = installment ? null : line.level!;
-        // A delay in the task: the letter of the level goes with the e-mail (Rédiger un courrier).
+        // A delay in the task: the letter of the level goes with the e-mail (Rédaction).
         const joined = clearance ? 'CLEARANCE' : typeof payload.delay === 'number' && level !== null ? LETTER_OF_LEVEL[level] : undefined;
         if (typeof payload.delay === 'number' && (!joined || !letters)) return fail(asApplication, sending, caseId, 'NOT_AVAILABLE');
         const settings = await asApplication((tx) => SettingValues.read(tx));
@@ -611,7 +627,7 @@ export function sendingJobs({
                   ? noticeFactsOf(tx, caseId, contactId, portal!)
                   : level === null
                     ? installmentFactsOf(database, tx, caseId, contactId, dayOf(moment))
-                    : factsOf(database, vault, tx, caseId, contactId, level, dayOf(moment)),
+                    : reminderFactsOf(new Ledgers(database, new Audit(database)), sealedCodeOf(vault), tx, caseId, contactId, level, dayOf(moment)),
         );
         if (facts.refusal !== undefined) return fail(asApplication, sending, caseId, facts.refusal);
         // A value of the firm still between brackets: it waits until the Director has typed it. Asked of the settings,

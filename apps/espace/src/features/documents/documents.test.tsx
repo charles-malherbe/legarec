@@ -1,7 +1,7 @@
 import { letterAmount, letterTotals, type LetterRecipient } from '@legarec/contracts';
-import { PUBLIC_DATA } from '@legarec/platform';
+import { PUBLIC_DATA, setNativeHost, type MenuEntry, type NativeHost } from '@legarec/platform';
 import { http, HttpResponse } from 'msw';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { axeViolations, wholeText } from '../../../../../packages/ui/src/testing';
@@ -28,6 +28,13 @@ afterEach(() => {
 /** As a browser that draws: jsdom gives no canvas context. */
 const drawing = () => vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never);
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
+const model = (name: RegExp) => screen.findByRole('radio', { name });
+/** « Rédaction » of Bâtiplus SAS, whose first letter left, with its formal notice: nobody and no such letter is chosen before. */
+const formalNotice = async () => {
+  openAs('cl', '/documents/rediger?dossier=demo');
+  await screen.findByLabelText('Destinataire choisi');
+  await userEvent.click(await model(/^Mise en demeure/));
+};
 
 it('never adds the 40 € indemnity for an individual', () => {
   const recipient = { isIndividual: false, interest: 100, invoices: [{ amount: 1000 }, { amount: 2000 }] } as LetterRecipient;
@@ -39,13 +46,35 @@ it('confirms the very amount of the letter', async () => {
   expect(letterAmount('FORMAL_NOTICE', recipient, true)).toBe(5100);
   expect(letterAmount('FIRM', recipient, true)).toBe(5000);
   for (const template of ['FRIENDLY', 'PAYMENT_PLAN', 'CLEARANCE'] as const) expect(letterAmount(template, recipient, true)).toBe(1000);
-  openAs('cl', '/documents/rediger');
-  await screen.findByRole('radio', { name: /Relance amiable/ });
+  openAs('cl', '/documents/rediger?dossier=demo');
+  await screen.findByLabelText('Destinataire choisi');
   // A plan is proposed, and its debtor told of it, from the plan (24/12/2026).
   expect(screen.queryByRole('radio', { name: /échéancier|espace paiement/i })).toBeNull();
   await userEvent.click(screen.getByRole('radio', { name: /Relance amiable/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   expect((await inDialog()).getByText(/^48.200.€$/)).toBeVisible();
+});
+it('says what a paid sending costs and when the last one left, with amounts to the euro (29/12/2026)', async () => {
+  openAs('cl', '/documents/rediger?dossier=demo');
+  const facts = within(await screen.findByLabelText('Destinataire choisi'));
+  expect(facts.getByText('12/11/2026, e-mail')).toBeVisible();
+  expect(screen.getByRole('radio', { name: /^Lettre recommandée.*à partir de 7\.00.€/ })).toBeVisible();
+  expect(screen.getByRole('radio', { name: /^Courrier simple.*à partir de 1\.50.€/ })).toBeVisible();
+  expect(screen.getByRole('radio', { name: /^E-mail/ })).not.toHaveTextContent('à partir de');
+  await userEvent.click(screen.getByRole('radio', { name: /^Lettre recommandée/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
+  expect((await inDialog()).getByText(/^À partir de 7\.00.€ \(MySendingBox, prix du 27\/11\/2026\)$/)).toBeVisible();
+});
+it('holds a reminder after a recent sending, not its PDF, and never makes a price up (29/12/2026)', async () => {
+  const data = (await (await call('cl', '/documents/compose', undefined, 'GET')).json()) as { recipients: LetterRecipient[] };
+  const recipients = data.recipients.map((item) => ({ ...item, lastSending: { channel: 'LETTER', on: '2026-12-27', freeOn: '2027-01-03' } }));
+  server.use(http.get('/api/documents/compose', () => HttpResponse.json({ ...data, recipients, postage: { LETTER: null, REGISTERED_LETTER: null } })));
+  openAs('cl', '/documents/rediger?dossier=demo');
+  expect(await screen.findByText(/Dernier envoi le 27\/12\/2026 \(courrier simple\).*peut partir le 03\/01\/2027\./)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Générer' })).toBeEnabled();
+  expect(screen.getByRole('radio', { name: /^Lettre recommandée.*payant/ })).toBeVisible();
+  expect(await axeViolations(document.body)).toEqual([]);
 });
 it('finds the debtor by name, creditor, reference or invoice (19/12/2026)', async () => {
   openAs('cl', '/documents/rediger');
@@ -55,34 +84,38 @@ it('finds the debtor by name, creditor, reference or invoice (19/12/2026)', asyn
   expect(screen.queryByRole('button', { name: /Bâtiplus SAS/ })).toBeNull();
   await userEvent.clear(search);
   await userEvent.type(search, 'personne');
-  expect(screen.getByText('Aucun débiteur ne correspond à cette recherche.')).toBeVisible();
+  expect(await screen.findByText('Aucun débiteur ne correspond à cette recherche.')).toBeVisible();
 });
-it('keeps the 40 € option of a batch whatever the example shown', async () => {
+it('goes through the examples of a batch, without any draft', async () => {
   openAs('cl', '/documents/rediger');
   await userEvent.click(await screen.findByRole('tab', { name: 'Envoi groupé' }));
   for (let index = 0; index < 4; index += 1) await userEvent.click(screen.getByRole('button', { name: 'Destinataire suivant' }));
   expect(screen.getByText('Exemple 5 sur 5')).toBeVisible();
-  expect(screen.getByRole('switch', { name: /indemnité/ })).toBeChecked();
   expect(screen.queryByRole('button', { name: 'Enregistrer le brouillon' })).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: /Générer et envoyer/ }));
-  expect((await inDialog()).getByText('Oui, professionnels seulement')).toBeVisible();
+  expect((await inDialog()).getByText(/débiteurs sélectionnés$/)).toBeVisible();
 });
 it('never sends a clearance certificate for an unpaid case', async () => {
-  openAs('cl', '/documents/rediger');
-  await userEvent.click(await screen.findByRole('radio', { name: /Attestation de solde/ }));
-  expect(screen.getByText(/n’est pas soldé/)).toBeVisible();
+  openAs('cl', '/documents/rediger?dossier=demo');
+  await userEvent.click(await model(/^Attestation de solde/));
+  // Never registered: the API refuses it.
+  expect(screen.queryByRole('radio', { name: /^Lettre recommandée/ })).toBeNull();
+  expect(screen.getAllByText(/n’est pas soldé/)[0]).toBeVisible();
   expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
   expect((await call('cl', '/documents/compose', { caseIds: ['demo'], template: 'CLEARANCE' })).status).toBe(422);
 });
 it('confirms a registered letter and recalls the first letter', async () => {
-  openAs('cl', '/documents/rediger');
-  expect((await screen.findAllByText('LR-2026-0142'))[0]).toBeVisible();
+  await formalNotice();
+  expect(screen.getAllByText('LR-2026-0142')[0]).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   const dialog = await inDialog();
   expect(dialog.getByText(/ne peut plus être annulée/)).toBeVisible();
   expect(dialog.queryByText(/refacturable/)).toBeNull();
   await userEvent.click(dialog.getByRole('button', { name: 'Envoyer' }));
   expect(await screen.findByText('Document généré et envoyé à Bâtiplus SAS.')).toBeVisible();
+  // The sheet waits for the next debtor: a second click never sends the same letter again.
+  expect(screen.queryByLabelText('Destinataire choisi')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
 });
 it('compares the address with the Sirene register in the confirmation of a registered letter to one debtor (question 342)', async () => {
   const asked: string[] = [];
@@ -103,8 +136,7 @@ it('compares the address with the Sirene register in the confirmation of a regis
       });
     }),
   );
-  openAs('cl', '/documents/rediger');
-  await screen.findAllByText('LR-2026-0142');
+  await formalNotice();
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   const dialog = await inDialog();
   expect(dialog.getByText('Répertoire Sirene').parentElement?.textContent).toMatch(
@@ -117,12 +149,16 @@ it('compares the address with the Sirene register in the confirmation of a regis
   await userEvent.click(screen.getByRole('button', { name: 'Générer et envoyer' }));
   expect((await inDialog()).queryByText('Répertoire Sirene')).toBeNull();
 });
-it('blocks a reminder without a first letter and hides the indemnity for an individual', async () => {
+it('blocks a reminder without a first letter', async () => {
   openAs('cl', '/documents/rediger');
   await userEvent.click(await screen.findByRole('button', { name: /Paul MEUNIER/ }));
+  // What the case asks for is chosen: the friendly reminder, registered.
+  expect(await model(/^Relance amiable/)).toBeChecked();
+  expect(screen.getByRole('radio', { name: /^Lettre recommandée avec AR/ })).toBeChecked();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeEnabled();
+  await userEvent.click(await model(/^Mise en demeure/));
   expect(screen.getByText(/Aucun premier courrier/)).toBeVisible();
   expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
-  expect(screen.queryByRole('switch', { name: /indemnité/ })).toBeNull();
   await userEvent.click(screen.getByRole('radio', { name: /Relance amiable/ }));
   // Before the first letter, the friendly reminder leaves by registered letter only (question 83).
   await userEvent.click(screen.getByRole('radio', { name: /^Lettre recommandée avec AR/ }));
@@ -134,19 +170,108 @@ it('shows where the letter goes and sums it up before sending', async () => {
   const chosen = screen.getByLabelText('Destinataire choisi');
   expect(within(chosen).getByText('Adressé à')).toBeVisible();
   expect(within(chosen).getByText('Aucun enregistré')).toBeVisible();
-  const recap = screen.getByLabelText('Récapitulatif');
-  expect(within(recap).getByText('Mise en demeure')).toBeVisible();
-  expect(within(recap).getByText('Paul MEUNIER')).toBeVisible();
-  // The channel advised for the model is marked, and choosing another one shows in the summary.
+  const bar = within(screen.getByRole('region', { name: 'Envoi du courrier' }));
+  expect(bar.getByText('Relance amiable · Paul MEUNIER')).toBeVisible();
+  // The channel advised is marked, and choosing another one shows in the bar.
   expect(screen.getByRole('radio', { name: /^Lettre recommandée avec AR.*conseillé/ })).toBeChecked();
   await userEvent.click(screen.getByRole('radio', { name: /^Télécharger seulement/ }));
-  expect(within(recap).getByText('Télécharger seulement')).toBeVisible();
+  expect(bar.getByText(/^Télécharger seulement/)).toBeVisible();
+  // « Changer » gives the list back, and the keyboard with it.
+  await userEvent.click(screen.getByRole('button', { name: 'Changer de débiteur' }));
+  expect(screen.getByRole('searchbox', { name: 'Rechercher un débiteur' })).toHaveFocus();
+});
+it('chooses nobody for the user, and shows the template until then (28/12/2026)', async () => {
+  openAs('cl', '/documents/rediger');
+  expect(await model(/^Relance amiable/)).toBeChecked();
+  expect(screen.queryByLabelText('Destinataire choisi')).toBeNull();
+  expect(screen.getByText(/débiteur à choisir/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Générer' })).toBeDisabled();
+  expect(await screen.findByTitle('Aperçu de « Relance amiable »')).toBeVisible();
+  await userEvent.keyboard('{Control>}{Enter}{/Control}');
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+});
+it('takes its templates from « Modèles de documents »: their names and channels, none hidden (28/12/2026)', async () => {
+  const list = (await (await call('cl', '/templates')).json()) as { items: { id: string; name: string; hidden: boolean }[] };
+  const items = list.items.map((item) =>
+    item.id === 'ferme' ? { ...item, name: 'Relance ferme du cabinet' } : item.id === 'attestation' ? { ...item, hidden: true } : item,
+  );
+  server.use(http.get('/api/templates', () => HttpResponse.json({ ...list, items })));
+  openAs('cl', '/documents/rediger?dossier=demo');
+  // The first letter of the case left: the firm reminder is proposed.
+  expect(await model(/^Relance ferme du cabinet.*Courrier/)).toBeChecked();
+  const models = within(screen.getByRole('radiogroup', { name: 'Modèle' }));
+  expect(models.getAllByRole('radio')).toHaveLength(3);
+  expect(models.getByRole('radio', { name: /^Mise en demeure.*LRAR/ })).toBeVisible();
+  // A grouped sending takes the two first reminders alone.
+  await userEvent.click(screen.getByRole('tab', { name: 'Envoi groupé' }));
+  expect(models.getAllByRole('radio')).toHaveLength(2);
 });
 it('keeps the access code and bank details as placeholders', async () => {
+  await formalNotice();
+  const page = await letterShown();
+  expect(page).toContain('[IBAN DU COMPTE DÉDIÉ]');
+  expect(page).not.toMatch(/KXPM|FR76/);
+});
+/** The page of the letter, as the frame receives it. */
+const letterShown = async () => (await screen.findByTitle<HTMLIFrameElement>(/^Courrier «/)).srcdoc;
+it('shows the very letter written by the API, asked again at each choice, its words never in the address (26/12/2026)', async () => {
+  const asked: Record<string, unknown>[] = [];
+  const addresses: string[] = [];
+  server.events.on('request:start', ({ request }) => {
+    addresses.push(request.url);
+    if (request.url.endsWith('/documents/compose/preview'))
+      void request
+        .clone()
+        .json()
+        .then((body) => asked.push(body as Record<string, unknown>));
+  });
+  await formalNotice();
+  expect(await letterShown()).toContain('Bâtiplus SAS');
+  await userEvent.click(screen.getByRole('button', { name: 'Changer de débiteur' }));
+  await userEvent.click(screen.getByRole('button', { name: /Groupe Hélio/ }));
+  await waitFor(async () => expect(await letterShown()).toContain('F-2026-0655'));
+  await userEvent.click(screen.getByRole('button', { name: '15 j' }));
+  await waitFor(() => expect(asked.at(-1)).toMatchObject({ caseId: 'helio', delay: 15, template: 'FORMAL_NOTICE', channel: 'REGISTERED_LETTER' }));
+  expect(addresses.join(' ')).not.toMatch(/helio|H%C3%A9lio/u);
+  server.events.removeAllListeners();
+});
+it('stops a letter the API says cannot leave, with its reason (26/12/2026)', async () => {
+  server.use(http.post('/api/documents/compose/preview', () => HttpResponse.json({ html: null, refusal: 'PROMISE_PENDING', amount: null })));
+  openAs('cl', '/documents/rediger?dossier=demo');
+  expect((await screen.findAllByText(/Ce courrier ne peut pas partir : une promesse de paiement/)).length).toBe(2);
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
+});
+it('shows the e-mail the letter is joined to (30/12/2026)', async () => {
+  openAs('cl', '/documents/rediger?dossier=demo');
+  await letterShown();
+  await userEvent.click(screen.getByRole('radio', { name: /^E-mail avec PDF joint/ }));
+  await userEvent.click(await screen.findByRole('tab', { name: 'E-mail' }));
+  expect(await screen.findByText('Deuxième rappel : dossier en voie de contentieux')).toBeVisible();
+  expect(screen.getByTitle(/^E-mail de relance à /u).getAttribute('srcdoc')).toContain('Total facture');
+  await userEvent.click(screen.getByRole('tab', { name: 'Courrier joint' }));
+  await letterShown();
+});
+it('still sends when the preview cannot be read', async () => {
+  server.use(http.post('/api/documents/compose/preview', () => new HttpResponse(null, { status: 404 })));
+  openAs('cl', '/documents/rediger?dossier=demo');
+  expect(await screen.findByText('Aperçu indisponible')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeEnabled();
+});
+it('finds a debtor beyond the most recent ones, by the API (26/12/2026)', async () => {
+  const { items } = (await (await call('cl', '/documents/compose/recipients', { query: 'batiplus' })).json()) as { items: LetterRecipient[] };
+  const first = items[0]!;
+  server.use(http.post('/api/documents/compose/recipients', () => HttpResponse.json({ items: [{ ...first, caseId: 'ancien', name: 'Verrerie Lointaine' }] })));
   openAs('cl', '/documents/rediger');
-  await screen.findAllByText('LR-2026-0142');
-  expect(document.body.textContent).toContain('[IBAN DU COMPTE DÉDIÉ]');
-  expect(document.body.textContent).not.toMatch(/KXPM|FR76/);
+  await userEvent.type(await screen.findByRole('searchbox', { name: 'Rechercher un débiteur' }), 'verrerie');
+  await userEvent.click(await screen.findByRole('button', { name: /Verrerie Lointaine/ }));
+  expect(within(screen.getByRole('region', { name: 'Envoi du courrier' })).getByText(/Verrerie Lointaine/)).toBeVisible();
+});
+it('opens the confirmation with Ctrl+Entrée, and sends nothing by itself', async () => {
+  openAs('cl', '/documents/rediger?dossier=demo');
+  await letterShown();
+  await userEvent.keyboard('{Control>}{Enter}{/Control}');
+  expect((await inDialog()).getByRole('button', { name: 'Envoyer' })).toBeVisible();
 });
 it('lists receipts and scopes documents by role', async () => {
   openAs('cl', '/documents');
@@ -208,7 +333,7 @@ it('never shows the original to the manager (question 118)', async () => {
 
 const listed = async () => within(await screen.findByRole('region', { name: 'Liste des documents' }));
 const detail = (name: string) => screen.findByRole('heading', { level: 2, name });
-it('searches by invoice number on the API, the words in the body and never in the address (06/12/2026)', async () => {
+it('has no search field of its own, the one of the top bar is enough (28/12/2026)', async () => {
   const addresses: string[] = [];
   const seen = ({ request }: { request: Request }) => void addresses.push(request.url);
   server.events.on('request:start', seen);
@@ -216,13 +341,10 @@ it('searches by invoice number on the API, the words in the body and never in th
     openAs('cl', '/documents');
     const list = await listed();
     await list.findAllByText('Mise en demeure – Charpentes Bellet.pdf');
-    await userEvent.type(list.getByRole('searchbox'), 'F-2026-0745');
-    // The three documents of the case of this invoice, the latest first.
-    expect(await detail('Proposition d’échéancier – Bâtiplus SAS.docx')).toBeVisible();
-    await waitFor(() => expect(list.queryAllByText('Mise en demeure – Charpentes Bellet.pdf')).toEqual([]));
-    expect(list.getAllByText(wholeText('F-2026-0712.pdf'))).not.toEqual([]);
+    expect(list.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByPlaceholderText('Nom, débiteur, n° de facture…')).toBeNull();
+    // The list is still asked to the API, page by page.
     expect(addresses.filter((address) => address.includes('/documents/search'))).not.toEqual([]);
-    expect(addresses.filter((address) => address.includes('0745'))).toEqual([]);
   } finally {
     server.events.removeListener('request:start', seen);
   }
@@ -276,8 +398,9 @@ it('says the last sending of a document under « Suivi », and nothing before on
   openAs('cl', '/documents');
   const list = await listed();
   await userEvent.click(await list.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Quittance 12 500 €/ }));
-  // On its row, and in the detail.
-  expect(await screen.findAllByText('Courrier simple · envoyé le 20/11/2026')).toHaveLength(2);
+  // Its last step on the row, all of it in the detail.
+  expect(await screen.findByText('Courrier simple · envoyé le 20/11/2026')).toBeVisible();
+  expect(list.getByText('Envoyé le 20/11/2026')).toBeVisible();
   await userEvent.click(list.getByRole('button', { name: /^(?!Télécharger |Supprimer ).*F-2026-0712/ }));
   await detail('F-2026-0712.pdf');
   expect(screen.queryByText('Suivi')).toBeNull();
@@ -451,12 +574,12 @@ it('files a document « À classer » in an open case one acts on, after a confi
   await userEvent.click(await screen.findByRole('button', { name: 'Rattacher à un dossier' }));
   await userEvent.type(screen.getByRole('searchbox', { name: 'Dossier' }), 'Bâtiplus');
   const offered = await screen.findByRole('list', { name: 'Dossiers proposés' });
-  expect(within(offered).getByText(wholeText('SIRET 512 334 871 00088 · Matériaux Delta · LGR-2026-00142'))).toBeVisible();
+  expect(within(offered).getByText(wholeText('SIRET 512 334 871 00088 · Matériaux Delta'))).toBeVisible();
   expect(await axeViolations(container)).toEqual([]);
   await userEvent.click(within(offered).getByRole('button', { name: 'Rattacher à Bâtiplus SAS' }));
   const dialog = within(await screen.findByRole('alertdialog', { name: 'Rattacher ce document au dossier Bâtiplus SAS ?' }));
   expect(dialog.getByText('PV saisie-attribution – Transports Lemaire.pdf')).toBeVisible();
-  expect(dialog.getByText('Bâtiplus SAS · LGR-2026-00142')).toBeVisible();
+  expect(dialog.getByText(wholeText('Bâtiplus SAS · SIRET 512 334 871 00088'))).toBeVisible();
   await userEvent.click(dialog.getByRole('button', { name: 'Rattacher' }));
   expect(await screen.findByText('Document rattaché au dossier Bâtiplus SAS.')).toBeVisible();
   // Filed: the detail leads to its case, and offers no other.
@@ -534,4 +657,103 @@ it('downloads from the line and opens the case from the debtor (22/12/2026)', as
   expect(list.getByRole('button', { name: 'Télécharger BL-2026-10-02 (contestation).pdf' })).toBeEnabled();
   // Not before the antivirus has read it.
   expect(list.getByRole('button', { name: 'Télécharger Avis de virement 20-11-2026.pdf' })).toBeDisabled();
+});
+it('writes to the debtor of the case one comes from (26/12/2026)', async () => {
+  openAs('cl', '/documents/rediger?dossier=helio');
+  expect(within(await screen.findByLabelText('Destinataire choisi')).getByText('Adressé à')).toBeVisible();
+  expect(screen.queryByRole('searchbox', { name: 'Rechercher un débiteur' })).toBeNull();
+  await userEvent.click(screen.getByRole('radio', { name: /Relance amiable/ }));
+  expect(within(screen.getByRole('region', { name: 'Envoi du courrier' })).getByText(/Relance amiable · Groupe Hélio/)).toBeVisible();
+});
+it('puts nobody in the place of a debtor the list does not hold', async () => {
+  openAs('cl', '/documents/rediger?dossier=ancien');
+  expect(await screen.findByText(/n’a pas été trouvé parmi vos dossiers/)).toBeVisible();
+  expect(screen.queryByRole('button', { pressed: true, name: /Bâtiplus SAS/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Générer' })).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: /Bâtiplus SAS/ }));
+  expect(screen.queryByText(/n’a pas été trouvé parmi vos dossiers/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Générer et envoyer' })).toBeEnabled();
+});
+it('goes from one document to the next with the arrows, the preview following', async () => {
+  openAs('cl', '/documents');
+  const list = within(await screen.findByRole('table', { name: 'Documents' }));
+  const rows = () => list.getAllByRole('button').filter((item) => item.dataset.document);
+  await waitFor(() => expect(rows().length).toBeGreaterThan(2));
+  rows()[0]!.focus();
+  await userEvent.keyboard('{ArrowDown}');
+  expect(rows()[1]).toHaveFocus();
+  expect(rows()[1]).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.keyboard('{End}');
+  expect(rows().at(-1)).toHaveFocus();
+  await userEvent.keyboard('{Home}{ArrowUp}');
+  expect(rows()[0]).toHaveAttribute('aria-pressed', 'true');
+});
+it('takes a file dropped anywhere on the page, once', async () => {
+  openAs('cl', '/documents');
+  const title = await screen.findByRole('heading', { name: 'Bibliothèque', level: 1 });
+  const file = new File(['%PDF-1.4'], 'facture.pdf', { type: 'application/pdf' });
+  const carried = { dataTransfer: { files: [file], types: ['Files'] } };
+  fireEvent.dragOver(title, carried);
+  expect(screen.getByText('Relâchez pour ajouter les fichiers')).toBeInTheDocument();
+  fireEvent.drop(title, carried);
+  expect(screen.queryByText('Relâchez pour ajouter les fichiers')).toBeNull();
+  expect(await screen.findByRole('button', { name: 'Importer (1)' })).toBeVisible();
+  // Over the zone, the zone receives it: never twice.
+  const second = new File(['%PDF-1.4 b'], 'facture-2.pdf', { type: 'application/pdf' });
+  fireEvent.drop(screen.getByText('Déposez vos fichiers ici'), {
+    dataTransfer: { files: [second], items: [{ kind: 'file', type: second.type, getAsFile: () => second }], types: ['Files'] },
+  });
+  expect(await screen.findByRole('button', { name: 'Importer (2)' })).toBeVisible();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+it('opens a document with the program of the computer and the menu of the system, in the desktop application (26/12/2026)', async () => {
+  const opened: string[] = [];
+  const menus: MenuEntry[][] = [];
+  let choice = 'open';
+  setNativeHost({
+    send: (path, init) => fetch(`/api${path}`, init),
+    identifier: () => null,
+    openFile: async (_blob, name) => void opened.push(name),
+    menu: async (entries) => {
+      menus.push(entries);
+      return choice;
+    },
+  } as Partial<NativeHost> as NativeHost);
+  try {
+    openAs('cl', '/documents');
+    const list = within(await screen.findByRole('table', { name: 'Documents' }));
+    await waitFor(() => expect(list.getAllByRole('row').length).toBeGreaterThan(2));
+    const line = list.getAllByRole('row').find((row) =>
+      within(row)
+        .queryByRole('button', { name: /^Télécharger/ })
+        ?.matches(':enabled'),
+    )!;
+    const document = within(line)
+      .getAllByRole('button')
+      .find((item) => item.dataset.document)!;
+    fireEvent.contextMenu(within(line).getAllByRole('cell').at(-2)!);
+    await waitFor(() => expect(opened).toHaveLength(1));
+    expect(menus[0]!.map((entry) => entry.label).filter(Boolean)).toEqual(expect.arrayContaining(['Ouvrir', 'Télécharger', 'Voir le dossier du débiteur']));
+    expect(document).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.dblClick(document);
+    await waitFor(() => expect(opened).toHaveLength(2));
+    document.focus();
+    await userEvent.keyboard('{Control>}o{/Control}');
+    await waitFor(() => expect(opened).toHaveLength(3));
+    // On its buttons, a double click opens nothing.
+    choice = 'none';
+    await userEvent.dblClick(list.getAllByRole('columnheader')[0]!);
+    expect(opened).toHaveLength(3);
+    expect(within(screen.getByRole('complementary', { name: 'Aperçu du document' })).getByRole('button', { name: 'Ouvrir' })).toBeEnabled();
+  } finally {
+    setNativeHost(null);
+  }
+});
+it('keeps the browser its own menu, and no « Ouvrir »', async () => {
+  openAs('cl', '/documents');
+  const list = within(await screen.findByRole('table', { name: 'Documents' }));
+  await waitFor(() => expect(list.getAllByRole('row').length).toBeGreaterThan(2));
+  expect(fireEvent.contextMenu(list.getAllByRole('cell')[1]!)).toBe(true);
+  expect(screen.queryByRole('button', { name: 'Ouvrir' })).toBeNull();
 });

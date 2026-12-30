@@ -128,6 +128,7 @@ export function InterestRatesCard() {
             <Tableau
               caption="Taux d’intérêt saisis"
               hideCaption
+              narrowCards
               bordered={false}
               rows={data.items}
               rowId={(row) => `${row.kind}-${row.validFrom}`}

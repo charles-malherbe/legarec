@@ -1,6 +1,10 @@
 import { z } from 'zod';
+import { nativeHost } from './host';
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
+/** The one door to the API: the browser and its cookie, or the native side of the desktop application, which keeps it. */
+const request = (path: string, init: RequestInit): Promise<Response> =>
+  nativeHost()?.send(path, init) ?? fetch(BASE + path, { ...init, credentials: 'include' });
 
 export class ApiError extends Error {
   constructor(
@@ -176,9 +180,8 @@ export async function api<T extends z.ZodType>(schema: T, path: string, init: Ap
   const send = async (): Promise<z.infer<T>> => {
     if (path.endsWith('/logout')) unknownOutcome.clear();
     const print = method === 'GET' ? null : printOf(`${method} ${path} ${body ?? ''}`);
-    const response = await fetch(BASE + path, {
+    const response = await request(path, {
       method,
-      credentials: 'include',
       headers: {
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
         ...(print === null ? {} : { 'idempotency-key': keyOf(print) }),
@@ -204,11 +207,9 @@ export async function api<T extends z.ZodType>(schema: T, path: string, init: Ap
  * asked by POST: what was typed in a search stays out of the URL. `signal` stops a file no longer wanted (a preview left).
  */
 export async function download(path: string, body?: unknown, { signal }: { signal?: AbortSignal } = {}): Promise<{ blob: Blob; name: string }> {
-  const response = await fetch(
-    BASE + path,
-    body === undefined
-      ? { credentials: 'include', signal }
-      : { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal },
+  const response = await request(
+    path,
+    body === undefined ? { signal } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal },
   );
   if (!response.ok) await read(z.unknown(), response, path);
   const name = /filename="([^"]+)"/u.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? 'document';
@@ -217,9 +218,8 @@ export async function download(path: string, body?: unknown, { signal }: { signa
 
 /** Sends a file as is: the API checks and analyses it. Its name never goes into the URL nor a header. */
 export async function upload<T extends z.ZodType>(schema: T, path: string, file: File): Promise<z.infer<T>> {
-  const response = await fetch(BASE + path, {
+  const response = await request(path, {
     method: 'POST',
-    credentials: 'include',
     // A key for each sending: the screen never sends again a file already received (DocumentsPage).
     headers: { 'content-type': file.type || 'application/octet-stream', 'idempotency-key': crypto.randomUUID() },
     body: await file.arrayBuffer(),

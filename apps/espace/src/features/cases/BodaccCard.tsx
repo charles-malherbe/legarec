@@ -11,7 +11,7 @@ import {
   type DebtorBodacc,
 } from '@legarec/contracts';
 import { openExternal } from '@legarec/platform';
-import { Badge, Bouton, Carte, Jauge, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, Jauge, useToast, Depliant } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import css from './BodaccCard.module.css';
@@ -76,6 +76,7 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
     <Carte
       title="Score de risque"
       description="Score BODACC et annonces légales de l’entreprise"
+      info="Risque de ne pas recouvrer la créance d’après le BODACC : 0 = aucun signe, 100 = risque maximal."
       {...(bodacc.canRefresh ? { actionLabel: 'Actualiser', actionLoading: asked, onAction: () => void refresh() } : {})}
     >
       <div className={css.stack}>
@@ -115,7 +116,7 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
           <BodaccScore bodacc={bodacc} />
         )}
         <span className={layout.hint}>
-          Risque de ne pas recouvrer la créance d’après le BODACC : 0 = aucun signe, 100 = risque maximal. Indicatif, aucune décision automatique.
+          Indicatif, aucune décision automatique.
           {bodacc.checkedAt && ` Lu le ${formatDate(day(bodacc.checkedAt))} à ${time.format(new Date(bodacc.checkedAt))}.`}
         </span>
       </div>
@@ -144,10 +145,7 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
             <span className={layout.muted}>Aucun signe de risque publié.</span>
           )}
           {quiet.length > 0 && (
-            <details className={css.quiet}>
-              <summary>
-                {quiet.length} facteur{quiet.length > 1 ? 's' : ''} sans point
-              </summary>
+            <Depliant className={css.quiet} title={`${quiet.length} facteur${quiet.length > 1 ? 's' : ''} sans point`}>
               <ul className={css.factors}>
                 {quiet.map((row) => (
                   <li key={row.factor}>
@@ -159,7 +157,7 @@ export function BodaccCard({ data }: { data: Pick<CaseDetail, 'id' | 'bodacc'> }
                   </li>
                 ))}
               </ul>
-            </details>
+            </Depliant>
           )}
         </section>
       )}

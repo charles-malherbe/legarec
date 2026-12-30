@@ -34,6 +34,7 @@ import { useTabParam } from '../../app/tabs';
 import { BankDemoChange, useBankChange, useBankDemo } from './bankDemo';
 import { EXAMPLE_CASES } from './bankExamples';
 import { InvoiceProposals, type ProposalsView } from './InvoiceProposals';
+import css from './Treasury.module.css';
 
 /**
  * The sections « Commission » and « Banque » of Trésorerie (Comptabilité until 22/12/2026, asked by the user on 17/12/2026):
@@ -56,7 +57,7 @@ export function Commission({ query }: { query: CommissionQuery }) {
   const { data, error, isPending, refetch } = query;
   if (error || isPending || !data) return <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />;
   return (
-    <div className={layout.stack}>
+    <>
       {!data.switchOn ? (
         <Alerte
           tone="info"
@@ -80,10 +81,12 @@ export function Commission({ query }: { query: CommissionQuery }) {
       {data.drafts.map((draft) => (
         <Draft key={draft.id} draft={draft} />
       ))}
-      <Carte title="Factures de commission émises" description="Dans Facturation comme toute facture : PDF, envoi, avoir, « Marquer réglée »." padding="none">
+      <Carte title="Factures de commission émises" info="Dans Facturation comme toute facture : PDF, envoi, avoir, « Marquer réglée »." padding="none">
         <Tableau
           caption="Factures de commission émises"
           hideCaption
+          narrowCards="wide"
+          bordered={false}
           dense
           tight
           rows={data.issued}
@@ -98,7 +101,7 @@ export function Commission({ query }: { query: CommissionQuery }) {
           ]}
         />
       </Carte>
-    </div>
+    </>
   );
 }
 type CommissionData = z.infer<typeof commissionData>;
@@ -168,6 +171,8 @@ function Draft({ draft }: { draft: CommissionDraft }) {
       <Tableau
         caption={`Brouillon de commission de ${companyName(draft.creditor)}`}
         hideCaption
+        narrowCards="wide"
+        bordered={false}
         dense
         tight
         rows={draft.lines}
@@ -232,9 +237,21 @@ function BankView({ data, proposals, csv }: { data: z.infer<typeof bankData>; pr
   const state = asked === 'PROPOSED' && !on ? 'TO_MATCH' : asked;
   // A credit with a proposal is dealt with in « Propositions », never shown twice.
   const proposed = new Set(on ? (proposals.data?.credits ?? []).filter((credit) => credit.proposals.length > 0).map((credit) => credit.id) : []);
+  // What is to be dealt with comes first (27/12/2026); how the account is read only leads while nothing was read yet.
+  const started = data.transactions.length > 0;
+  const setup = (
+    <div className={`${layout.columns} ${layout.even}`}>
+      <div className={layout.half}>
+        <Connection data={data} />
+      </div>
+      <div className={layout.half}>
+        <StatementImport csv={csv ?? on} />
+      </div>
+    </div>
+  );
   const of = (status: BankStatus) => data.transactions.filter((item) => item.status === status && !(status === 'TO_MATCH' && proposed.has(item.id)));
   return (
-    <div className={layout.stack}>
+    <>
       {data.demo && (
         <Alerte
           tone="info"
@@ -242,8 +259,7 @@ function BankView({ data, proposals, csv }: { data: z.infer<typeof bankData>; pr
           text="La lecture de la banque est en mode « Simulé » (Paramètres techniques › Banque) : les virements ci-dessous sont des exemples. Vous pouvez les pointer pour essayer : rien n’est enregistré dans un dossier. La démonstration s’arrête dès que vous importez un vrai relevé."
         />
       )}
-      <Connection data={data} />
-      <StatementImport csv={csv ?? on} />
+      {!started && setup}
       <Onglets
         label="État des opérations"
         items={[
@@ -257,8 +273,9 @@ function BankView({ data, proposals, csv }: { data: z.infer<typeof bankData>; pr
         ]}
       />
       {state === 'PROPOSED' ? <InvoiceProposals query={proposals} /> : <Operations status={state} shown={of(state)} />}
+      {started && setup}
       {on && !data.demo && <ReconciliationExport />}
-    </div>
+    </>
   );
 }
 
@@ -269,8 +286,11 @@ function Operations({ status: state, shown }: { status: BankStatus; shown: BankT
       <Tableau
         caption={`Opérations du compte dédié : ${BANK_STATUS_LABELS[state].toLowerCase()}`}
         hideCaption
+        narrowCards="wide"
+        bordered={false}
         dense
         tight
+        ownHeights
         rows={shown}
         rowId={(item) => item.id}
         state={shown.length ? undefined : { kind: 'empty', title: 'Aucune opération', text: 'Rien dans cet état pour le moment.' }}
@@ -367,6 +387,17 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
       badgeTone={
         current?.status === 'ACTIVE' ? 'success' : current?.status === 'PENDING' ? 'info' : current && current.status !== 'REVOKED' ? 'danger' : 'neutral'
       }
+      fill
+      footer={
+        live && (
+          <div className={layout.end}>
+            <Bouton label="Déconnecter" variant="secondary" size="sm" onPress={() => void disconnect()} />
+            {data.matching !== 'OFF' && current.status === 'ACTIVE' && (
+              <Bouton label="Synchroniser maintenant" icon="refresh" variant="secondary" size="sm" loading={syncing} onPress={() => void sync()} />
+            )}
+          </div>
+        )
+      }
     >
       <div className={layout.stack}>
         {current?.status === 'PENDING' && current.link && (
@@ -387,15 +418,8 @@ function Connection({ data }: { data: z.infer<typeof bankData> }) {
         {current && (current.status === 'EXPIRED' || current.status === 'FAILED') && (
           <Alerte tone="warning" compact text="La banque ne donne plus accès au compte : connectez-la de nouveau." />
         )}
-        {live ? (
-          <div className={layout.end}>
-            {data.matching !== 'OFF' && current.status === 'ACTIVE' && (
-              <Bouton label="Synchroniser maintenant" variant="secondary" loading={syncing} onPress={() => void sync()} />
-            )}
-            <Bouton label="Déconnecter" variant="secondary" onPress={() => void disconnect()} />
-          </div>
-        ) : (
-          <div className={layout.inline}>
+        {!live && (
+          <div className={css.fields}>
             <ChampChoix
               label="Banque du compte dédié"
               value={institution}
@@ -445,7 +469,13 @@ function StatementImport({ csv }: { csv: boolean }) {
   return (
     <Carte
       title="Importer un relevé"
-      description={`Sans connexion, ou pour compléter : relevé du compte dédié au format ${csv ? 'CAMT.053 (XML), OFX ou CSV' : 'CAMT.053 (XML) ou OFX'}. Une opération déjà connue n’est jamais ajoutée deux fois.`}
+      info={`Sans connexion, ou pour compléter : relevé du compte dédié au format ${csv ? 'CAMT.053 (XML), OFX ou CSV' : 'CAMT.053 (XML) ou OFX'}. Une opération déjà connue n’est jamais ajoutée deux fois.`}
+      fill
+      footer={
+        <div className={layout.end}>
+          <Bouton label="Importer le relevé" size="sm" disabled={!files.length} loading={busy} onPress={() => void send()} />
+        </div>
+      }
     >
       <div className={layout.stack}>
         <DepotFichiers
@@ -458,9 +488,6 @@ function StatementImport({ csv }: { csv: boolean }) {
           busy={busy}
         />
         {problem && <Alerte tone="danger" compact text={problem} />}
-        <div className={layout.end}>
-          <Bouton label="Importer le relevé" disabled={!files.length} loading={busy} onPress={() => void send()} />
-        </div>
       </div>
     </Carte>
   );
@@ -478,9 +505,9 @@ function ReconciliationExport() {
   return (
     <Carte
       title="Exporter le rapprochement"
-      description="Pour l’expert-comptable : chaque opération de la période, son dossier, ses factures, la règle suivie, qui l’a pointée et quand. Fichier CSV, sans numéro de compte."
+      info="Pour l’expert-comptable : chaque opération de la période, son dossier, ses factures, la règle suivie, qui l’a pointée et quand. Fichier CSV, sans numéro de compte."
     >
-      <div className={layout.inline}>
+      <div className={css.fields}>
         <Champ label="Du" type="date" value={from} onChange={setFrom} />
         <Champ label="Au" type="date" value={to} error={problem} onChange={setTo} />
         <Bouton

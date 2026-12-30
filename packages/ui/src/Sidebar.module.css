@@ -39,7 +39,7 @@
   position: fixed;
   inset: 0;
   z-index: 490;
-  background: var(--overlay);
+  background: var(--voile);
 }
 .nav {
   box-sizing: border-box;
@@ -53,7 +53,7 @@
   gap: var(--sp-3);
   /* The links share the height of the screen, so that the menu does not scroll (request of the user, 23/12/2026): 36 px
      where there is room, never under 24 px (WCAG 2.5.8). `--frame`: the head, the creditor, the foot and the margins. */
-  --frame: 222px;
+  --frame: 223px;
   --link: clamp(24px, (100dvh - var(--frame)) / var(--rows), var(--control-sm));
   /* Folding and unfolding glide; « Animations réduites » stops it. */
   transition: width 0.2s ease;
@@ -65,8 +65,33 @@
 :global(:root[data-text-size='150']) .nav:not([data-collapsed]) {
   width: 19.5rem;
 }
+/* At 130 %, the size of « Mode malvoyant » since 26/12/2026, « Conversations SMS » is read whole. */
+:global(:root:is([data-text-size='130'], [data-text-size='140'])) .nav:not([data-collapsed]) {
+  width: 15rem;
+}
 .nav [data-slot='sidebar-menu-button'] {
   height: var(--link);
+}
+/* The page one is on (27/12/2026): a bar at the edge, its icon and its name in marine. On grey alone it was hard to find. */
+.nav [data-slot='sidebar-menu-button'][data-active='true'] {
+  color: var(--marine-text) !important;
+}
+.nav [data-slot='sidebar-menu-button'][data-active='true'] > svg {
+  color: var(--marine-text);
+}
+.nav [data-slot='sidebar-menu-item']:has(> [data-active='true'])::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-block: 6px;
+  left: calc(-1 * var(--sp-2h));
+  width: 3px;
+  border-radius: 0 var(--r-full) var(--r-full) 0;
+  background: var(--marine-text);
+}
+.waiting {
+  margin-left: auto;
+  margin-right: var(--sp-2);
 }
 .nav [data-slot='sidebar-group-label'] {
   /* With the 2 px under it and the gap above, 24 px that no other target shares (WCAG 2.5.8). */
@@ -79,6 +104,10 @@
 }
 .nav [data-slot='sidebar-footer'] [data-slot='sidebar-menu-button'] {
   height: var(--control-sm);
+}
+/* What is not a page of the work stands apart, as the menu scrolls under it. */
+.nav [data-slot='sidebar-footer'] {
+  border-top: 1px solid var(--border);
 }
 .foot {
   flex-direction: row;
@@ -315,15 +344,25 @@
   line-height: 1.6;
   color: var(--text-2);
 }
-.dot {
+.corner {
+  /* The square of the icon, in the middle of the folded link. */
   position: absolute;
-  top: 7px;
-  right: 9px;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--r-full);
-  border: 2px solid var(--surface);
-  background: var(--or);
+  inset: 0;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  --pill-ring: var(--surface-2);
+}
+/* « 99+ » stays in the folded menu: there the pill grows to the left, over the top of the icon; one figure
+   leaves it whole. */
+.nav .corner > [data-corner] {
+  bottom: calc(100% - 7px);
+  left: auto;
+  right: -14px;
+}
+/* The link does not cut it. */
+.nav[data-collapsed] a:has(.corner) {
+  overflow: visible;
 }
 .nav[data-collapsed] :is(.head, .switch) {
   justify-content: center;
@@ -337,7 +376,7 @@
 /* A short screen (a laptop once the bars of the browser are taken off): the head takes less. */
 @media (max-height: 700px) {
   .nav {
-    --frame: 198px;
+    --frame: 199px;
     gap: var(--sp-2);
   }
   .switch {
@@ -420,4 +459,24 @@
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* At the foot of the menu of the desktop application (`MenuBureau`): lower, and its list opens above it. */
+.switcher[data-up] .switch {
+  min-height: var(--control-md);
+  padding: var(--sp-1);
+}
+.switcher[data-up] .badge {
+  width: 28px;
+  height: 28px;
+}
+.switcher[data-up] .switchName {
+  font-size: var(--fs-sm);
+}
+.switcher[data-up] .menu {
+  top: auto;
+  bottom: calc(100% + var(--sp-1));
+}
+.switcher[data-folded] .switch {
+  justify-content: center;
 }

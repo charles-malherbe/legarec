@@ -57,3 +57,24 @@ it('shows the latest at once, in the place of the oldest', async () => {
   for (const message of messages) await press(message);
   await waitFor(() => expect(screen.getAllByRole('status').map((item) => item.textContent)).toEqual(['Deux', 'Trois', 'Quatre']));
 });
+
+it('offers two actions about the same thing', async () => {
+  const [open, show] = [vi.fn(), vi.fn()];
+  renderUi(<Say message="Enregistré" action={{ label: 'Ouvrir', run: open }} more={{ label: 'Afficher dans le dossier', run: show }} />);
+  await press('Enregistré');
+  expect(screen.getByRole('button', { name: 'Ouvrir' })).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Afficher dans le dossier' }));
+  expect(show).toHaveBeenCalledOnce();
+  expect(open).not.toHaveBeenCalled();
+});
+
+it('counts the same words said again, and keeps apart what can be undone', async () => {
+  renderUi(
+    <>
+      <Say message="Copié" />
+      <Say message="Rangé" undo={() => undefined} />
+    </>,
+  );
+  for (const message of ['Copié', 'Copié', 'Copié', 'Rangé', 'Rangé']) await press(message);
+  await waitFor(() => expect(screen.getAllByRole('status').map((item) => item.textContent)).toEqual(['Copié 3 fois', 'RangéAnnuler', 'RangéAnnuler']));
+});

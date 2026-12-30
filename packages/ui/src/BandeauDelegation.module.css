@@ -1,0 +1,16 @@
+.root {
+  padding: var(--sp-2h) var(--sp-8);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--bleu-200);
+  background: var(--bleu-pale);
+  color: var(--marine-text);
+  font-size: var(--fs-sm);
+}
+@media (max-width: 767px) {
+  .root {
+    padding: var(--sp-2h) var(--sp-4);
+  }
+}

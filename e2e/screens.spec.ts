@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { expect, test } from './fixtures';
 
 const config = JSON.parse(readFileSync(new URL('../scripts/ecrans.json', import.meta.url), 'utf8')) as Record<string, { app: string; route: string }> & {
   _bases: Record<string, string>;
@@ -27,14 +27,13 @@ for (const [name, screen] of Object.entries(screens)) {
         // A screen that redirects (« /equipe » → « Rapports ») loads its page after the network is idle: its title first.
         await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
         await expect(page.getByText('Chargement en cours…')).toHaveCount(0);
-        for (const mode of width === 1440 ? ['normal', 'malvoyant', 'sombre'] : ['normal', 'malvoyant']) {
+        for (const mode of width === 1440 ? ['normal', 'lisible', 'sombre'] : ['normal', 'lisible']) {
           await page.evaluate((value) => {
             const root = document.documentElement;
             root.dataset.theme = value === 'sombre' ? 'dark' : 'light';
-            // The preset of « Mode malvoyant » (LOW_VISION_PRESET, 13/12/2026), one attribute per setting of the panel
-            // « Affichage »; its theme, « Clair », is the one set above.
+            // Every setting of Mon compte › Préférences that helps to read, on together.
             const preset = {
-              textSize: '110',
+              textSize: '130',
               contrast: 'enhanced',
               spacing: 'standard',
               font: 'legible',
@@ -55,7 +54,7 @@ for (const [name, screen] of Object.entries(screens)) {
               messages: 'normal',
               motion: 'device',
             }))
-              root.dataset[key] = value === 'malvoyant' ? preset[key as keyof typeof preset] : standard;
+              root.dataset[key] = value === 'lisible' ? preset[key as keyof typeof preset] : standard;
           }, mode);
           // The colours once settled: a fade of 120 ms between two themes was read half-way. Ended, never waited for: a
           // slow machine may hold one back.

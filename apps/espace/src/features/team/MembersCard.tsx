@@ -24,6 +24,7 @@ import {
   Champ,
   ChampChoix,
   EtatListe,
+  FiltreActif,
   Indicateur,
   type IndicateurProps,
   Onglets,
@@ -34,6 +35,9 @@ import {
   type ChiffresClesProps,
   type PageAction,
   type ToolbarProps,
+  BoutonLibre,
+  useStatistiques,
+  useRechercheDePage,
 } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import { useState, type ReactNode } from 'react';
@@ -67,6 +71,7 @@ export interface MembersParts {
  * the action, the kinds, the search and the figures go to the frame of the page; alone (Paramètres), they stay in the card.
  */
 export function MembersCard({ children }: { children?: (parts: MembersParts) => ReactNode } = {}) {
+  const statistics = useStatistiques();
   const user = useCurrentUser();
   const change = useChange();
   const confirm = useConfirm();
@@ -75,6 +80,8 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
   const [inviting, setInviting] = useState(false);
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>('team');
   const [query, setQuery] = useState('');
+  // No field of its own (28/12/2026): in the desktop application, the accounts are filtered from the search of the title bar.
+  useRechercheDePage(children ? null : { label: 'Filtrer les comptes', query, onQuery: setQuery });
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Member | null>(null);
   const [extension, setExtension] = useState('');
@@ -98,9 +105,9 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
   };
   if (!data) {
     const state = (
-      <div className={layout.card}>
+      <Carte padding="none">
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-      </div>
+      </Carte>
     );
     const stats = error ? [] : ['Équipe active', 'Accès créanciers', '2FA à activer', 'Invitations'].map((label) => ({ label, value: '' }));
     return children ? children({ actions: [], toolbar, figures: { label: 'Synthèse des comptes', stats, loading: true }, content: state }) : state;
@@ -273,13 +280,18 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
         </Alerte>
       )}
       {!children && (
-        <LigneChiffres label="Synthèse des comptes" className={layout.card}>
-          <div className={css.figures}>
+        <div className={layout.end}>
+          <Bouton {...statistics.action} variant="secondary" size="sm" />
+        </div>
+      )}
+      {!children && statistics.shown && (
+        <LigneChiffres label="Synthèse des comptes" cards>
+          <div>
             {figures.map(({ opens, ...figure }) =>
               opens ? (
-                <button key={figure.label} type="button" className={css.figure} aria-pressed={kind === opens} onClick={() => show(opens)}>
+                <BoutonLibre key={figure.label} className={css.figure} aria-pressed={kind === opens} onClick={() => show(opens)}>
                   <Indicateur variant="cell" {...figure} />
-                </button>
+                </BoutonLibre>
               ) : (
                 <div key={figure.label} className={css.figure}>
                   <Indicateur variant="cell" {...figure} />
@@ -300,12 +312,13 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
         {!children && (
           <div className={layout.between} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
             <Onglets label="Type de compte" items={toolbar.tabs ?? []} />
-            <Champ type="search" label="Rechercher un compte" hideLabel placeholder="Nom, e-mail ou identifiant" value={query} onChange={setQuery} />
+            <FiltreActif query={query} onClear={() => setQuery('')} />
           </div>
         )}
         <Tableau
           caption="Collaborateurs"
           hideCaption
+          narrowCards="wide"
           tight
           bordered={false}
           rows={rows}

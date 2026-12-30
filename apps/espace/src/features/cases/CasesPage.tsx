@@ -1,123 +1,28 @@
-import {
-  BATCH_TEMPLATE_LABELS,
-  batchTemplate,
-  BODACC_LEVELS,
-  canAccessBilling,
-  caseChoices,
-  caseList,
-  companyName,
-  depositsData,
-  formatCents,
-  fullName,
-  monthText,
-  personName,
-  reminderPreview,
-  sendingOutcome,
-  skippedText,
-  todayInParis,
-  CASE_GAP_LABELS,
-  type CaseFilter,
-  type CaseListItem,
-  type ReminderPreview,
-  directs,
-} from '@legarec/contracts';
-import { euros } from './amounts';
-import {
-  MenuActions,
-  Avatar,
-  Badge,
-  Bouton,
-  PageHeader,
-  Pagination,
-  Tableau,
-  TexteIdentifiants,
-  Toolbar,
-  useConfirm,
-  useToast,
-  useDebouncedValue,
-} from '@legarec/ui';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { BODACC_LEVELS, caseChoices, caseLabel, CASE_GAP_LABELS, depositsData, directs, formatCents, fullName, type CaseFilter } from '@legarec/contracts';
+import { Avatar, Badge, PageHeader, Pagination, Tableau, TexteIdentifiants, Toolbar, useDebouncedValue } from '@legarec/ui';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
-import { useApi, useChange } from '../../app/data';
+import { useApi } from '../../app/data';
 import { useExport } from '../../app/exportFile';
 import { useCurrentUser } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
-import { counted, isBigGroup, namesOf } from '../../shared/groupAction';
 import { listState } from '../../shared/listState';
 import { officerOptions } from '../../shared/officers';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
 import { BODACC_TONE } from './BodaccCard';
+import { AGES, debtorName, GAPS, GroupActions, portfolioFigures, SCORES, SLUGS, TABS, useCaseRoles, useCaseSearch, type Tab } from './caseList';
 import { DepositsTab } from './DepositsTab';
 import { InvoicesBubble } from './InvoicesBubble';
 
-const TABS: [CaseFilter, string][] = [
-  ['all', 'Tous'],
-  ['overdue', 'En retard'],
-  ['reminder', 'En relance'],
-  ['promise', 'Promesse / échéancier'],
-  ['dispute', 'Contestés / bloqués'],
-  ['settled', 'Réglés'],
-];
-type Tab = CaseFilter | 'deposits';
-/** The tabs in the address: `/debiteurs?onglet=en-retard`. */
-const SLUGS: Record<Tab, string> = {
-  all: 'tous',
-  overdue: 'en-retard',
-  reminder: 'en-relance',
-  promise: 'promesse',
-  dispute: 'litige',
-  settled: 'regles',
-  unassigned: 'sans-gestionnaire',
-  deposits: 'depots',
-};
-const AGES = [
-  ['all', 'Toute ancienneté'],
-  ['0-30', '0 – 30 j'],
-  ['31-60', '31 – 60 j'],
-  ['61-90', '61 – 90 j'],
-  ['90+', '+ 90 j'],
-].map(([value, label]) => ({ value: value ?? '', label: label ?? '' }));
-/** « Score de risque » (« Score BODACC » until 22/12/2026): a level of the debtors' BODACC score, or those without one. */
-const SCORES = [
-  ['', 'Tout score de risque'],
-  ['LOW', 'Faible'],
-  ['MEDIUM', 'Moyen'],
-  ['HIGH', 'Élevé'],
-  ['CRITICAL', 'Critique'],
-  ['NONE', 'Non applicable ou non lu'],
-].map(([value, label]) => ({ value: value ?? '', label: label ?? '' }));
-/** « Fiche » (23/12/2026): the open cases that still lack something. */
-const GAPS = [
-  ['', 'Toute fiche'],
-  ['ANY', 'À compléter'],
-  ['SIRET', 'Sans SIRET'],
-  ['ADDRESS', 'Sans adresse'],
-  ['EMAIL', 'Sans e-mail'],
-  ['PHONE', 'Sans téléphone'],
-].map(([value, label]) => ({ value: value ?? '', label: label ?? '' }));
-/** A person « Marie DUBREUIL », a company never all in capitals. */
-const debtorName = (row: Pick<CaseListItem, 'name' | 'identifier'>) => (row.identifier === 'Particulier' ? fullName(row.name) : companyName(row.name));
-
+/** The list of the debtors of the web application; the desktop application writes its own for its window (28/12/2026). */
 export function CasesPage() {
   const user = useCurrentUser();
   const scope = useCreditorScope();
-  const confirm = useConfirm();
-  const toast = useToast();
-  const change = useChange();
   const [query, setQuery] = useState('');
   const [search] = useDebouncedValue(query, 250);
-  const validates = directs(user.role) || user.role === 'COLLECTION_MANAGER';
-  /** Group actions on the list: the Director's alone (06/12/2026). */
-  const groups = directs(user.role);
-  const manages = user.role === 'COLLECTION_MANAGER';
-  /** Assigning: the Director, or whoever holds the administrative delegation, on their behalf (CLAUDE.md, « Rôles »). */
-  const mayAssign = canAccessBilling(user);
-  /** The manager with the delegation selects the cases they read, to assign them only (07/12/2026). */
-  const assignsOnly = manages && mayAssign;
+  const { validates, groups, manages, assignsOnly } = useCaseRoles();
   // The tab is in the address. « Dépôts à valider » (question 155), opened from the dashboard by `?onglet=depots`, is
   // for the Director and the manager; « Sans gestionnaire » for the manager.
   const [asked, setTab] = useTabParam(SLUGS, 'all');
@@ -158,26 +63,20 @@ export function CasesPage() {
     setPage(1);
     setSelected([]);
   }
-  // The search may hold a name or a SIRET: it is sent in the body, never in the URL.
   const status = tab === 'deposits' ? 'all' : tab;
   // The filters of the risk score and of the blanks are sent only once chosen.
   const filters = { creditor: scope.id, status, age, officer, ...(score ? { score } : {}), ...(missing ? { missing } : {}) };
   const params = new URLSearchParams({ ...filters, page: String(page), size: String(size) });
-  const { data, isPending, error, refetch } = useApiSearch(`/cases/search?${params}`, search);
+  const { data, isPending, error, refetch } = useCaseSearch(`/cases/search?${params}`, search);
   const { exporting, exportFile } = useExport();
   // The whole list as filtered, beyond the page shown.
   const exportParams = new URLSearchParams(filters);
   const rows = data?.items ?? [];
-  const chosen = rows.filter((row) => selected.includes(row.id));
-  const total = chosen.reduce((sum, row) => sum + row.amount, 0);
-  const plural = chosen.length > 1 ? 's' : '';
-  // Only what the summary shows may be acted upon.
-  const ids = chosen.map((row) => row.id);
-  const names = chosen.map(debtorName).join(', ');
   const tabs: [Tab, string][] = [
     ...(manages && (data?.counts.unassigned || tab === 'unassigned') ? [...TABS, ['unassigned', 'Sans gestionnaire'] as [CaseFilter, string]] : TABS),
     ...(validates && (deposits.data?.count || tab === 'deposits') ? [['deposits', 'Dépôts à valider'] as ['deposits', string]] : []),
   ];
+  const countOf = (id: Tab) => (id === 'deposits' ? (deposits.data?.count ?? '') : (data?.counts[id] ?? ''));
   const state = listState({
     pending: isPending,
     error,
@@ -191,98 +90,6 @@ export function CasesPage() {
     onClear: () => setQuery(''),
   });
 
-  /** What the API would send to each case now, then the confirmation of exactly that (question 220). */
-  const sendReminders = async () => {
-    let preview: ReminderPreview;
-    try {
-      preview = await api(reminderPreview, '/cases/reminders/preview', { method: 'POST', body: { ids } });
-    } catch {
-      toast({ message: 'Les relances n’ont pas pu être préparées. Réessayez.', tone: 'danger' });
-      return;
-    }
-    const items = preview.items.flatMap(({ id, template }) => (template ? [{ id, template }] : []));
-    const out = preview.items.flatMap(({ id, reason }) => (reason ? [{ id, reason }] : []));
-    const leftOut = skippedText({ queued: 0, skipped: out });
-    if (items.length === 0) {
-      toast({ message: `Aucune relance ne peut partir. ${leftOut}.`, tone: 'danger' });
-      return;
-    }
-    const receiving = rows.filter((row) => items.some((item) => item.id === row.id));
-    const levels = batchTemplate.options
-      .map((template) => [template, items.filter((item) => item.template === template).length] as const)
-      .filter(([, count]) => count > 0)
-      .map(([template, count]) => `${count} ${BATCH_TEMPLATE_LABELS[template][count > 1 ? 1 : 0]}`)
-      .join(', ');
-    confirm({
-      title: `Envoyer une relance à ${items.length} débiteur${items.length > 1 ? 's' : ''} ?`,
-      // What really leaves (question 220): the e-mail of the kit, never a text, never the formal notice.
-      body: 'Chaque débiteur reçoit par e-mail la relance indiquée ci-dessous, à l’adresse e-mail principale de son dossier (à défaut, sa première adresse non invalidée). Si un dossier a changé entre-temps, sa relance ne part pas et le motif est donné.',
-      details: [
-        { k: 'Débiteurs', v: receiving.map(debtorName).join(', ') },
-        { k: 'Relances', v: levels },
-        ...(leftOut ? [{ k: 'Laissés de côté', v: leftOut }] : []),
-      ],
-      confirmLabel: 'Envoyer les relances',
-      onConfirm: async () => {
-        const outcome = await change('/cases/reminders', { body: { items }, schema: sendingOutcome });
-        const skipped = [...out, ...outcome.skipped];
-        const left = skippedText({ queued: outcome.queued, skipped });
-        const queued = outcome.queued > 0 ? `${outcome.queued} relance(s) programmée(s) pour envoi immédiat.` : 'Aucune relance n’est partie.';
-        toast({ message: left ? `${queued} ${left}.` : queued, ...(outcome.queued > 0 ? {} : { tone: 'danger' as const }) });
-        // The cases left out stay selected: the colleague sees which ones.
-        setSelected(skipped.map((item) => item.id));
-      },
-    });
-  };
-  const toLitigation = () =>
-    confirm({
-      tone: 'danger',
-      title: `Passer ${chosen.length} dossier${plural} en contentieux ?`,
-      body: 'Les relances amiables s’arrêtent. Quand le mandat du créancier exige son accord écrit, aucune étape qui engage des frais n’est possible avant que cet accord soit noté.',
-      details: [
-        { k: 'Débiteurs', v: names },
-        { k: 'Montant total', v: euros(total) },
-      ],
-      reasonLabel: 'Motif du passage en contentieux',
-      confirmLabel: 'Passer en contentieux',
-      check: {
-        label: 'Accord écrit du créancier reçu',
-        description: 'Pour les créanciers dont le mandat exige un accord écrit. Sans cette case, l’accord reste à noter dans Contentieux.',
-      },
-      onConfirm: async (reason, consentReceived) => {
-        await change('/cases/litigation', { body: { ids, reason, consentReceived } });
-        toast({ message: `${chosen.length} dossier(s) transmis au contentieux.` });
-        setSelected([]);
-      },
-    });
-  /** Small, at once and undone by « Annuler »; from BIG_GROUP cases, after a confirmation (06/12/2026). */
-  const assign = (officerId: string, name: string) => {
-    const before = chosen.map((row) => ({ id: row.id, officerId: row.officerId }));
-    const run = async () => {
-      await change('/cases/assign', { body: { ids, officerId } });
-      setSelected([]);
-      // Back to whoever held each case; a case held by nobody cannot be given back to nobody.
-      const undo = before.every((item) => item.officerId)
-        ? () => {
-            const groups = new Map<string, string[]>();
-            for (const item of before) groups.set(item.officerId!, [...(groups.get(item.officerId!) ?? []), item.id]);
-            void Promise.all([...groups].map(([previous, back]) => change('/cases/assign', { body: { ids: back, officerId: previous } })));
-          }
-        : undefined;
-      toast({ message: `${counted(before.length, 'dossier')} attribué${before.length > 1 ? 's' : ''} à ${name}.`, undo });
-    };
-    if (!isBigGroup(before.length)) return void run();
-    confirm({
-      title: `Attribuer ${chosen.length} dossier${plural} à ${name} ?`,
-      body: 'Le changement de gestionnaire est noté dans l’historique de chaque dossier.',
-      details: [
-        { k: 'Débiteurs', v: namesOf(chosen.map(debtorName)) },
-        { k: 'Nouveau gestionnaire', v: name },
-      ],
-      confirmLabel: 'Attribuer',
-      onConfirm: run,
-    });
-  };
   /** A filter starts again from the first page, with nothing selected. */
   const narrow = (apply: (value: string) => void) => (value: string) => {
     apply(value);
@@ -297,32 +104,14 @@ export function CasesPage() {
         loading={isPending}
         statsLabel="Indicateurs du portefeuille"
         description={data ? `${data.counts.all} débiteurs · ${s?.invoices.toLocaleString('fr-FR')} factures impayées` : ' '}
-        stats={[
-          {
-            label: 'Encours total',
-            value: s ? formatCents(s.outstanding, { decimals: 'never' }) : '',
-            sub: s ? `${s.invoices.toLocaleString('fr-FR')} factures` : ' ',
-          },
-          {
-            label: 'En retard',
-            value: String(s?.overdue ?? ''),
-            tone: 'danger',
-            sub: s ? `${formatCents(s.overdueAmount, { decimals: 'never' })} à plus de 60 j` : ' ',
-          },
-          { label: 'Promesses à contrôler', value: String(s?.promises ?? ''), tone: 'warning', sub: s ? `dont ${s.promisesToday} aujourd’hui` : ' ' },
-          {
-            // The API counts the payments received since the 1st of the month (06/12/2026).
-            label: `Recouvré en ${monthText(todayInParis(), 0, { year: false })}`,
-            value: s ? formatCents(s.recovered, { decimals: 'never' }) : '',
-            tone: 'success',
-            sub: s && s.targetRatio !== null ? `${s.targetRatio} % de l’objectif` : ' ',
-          },
-        ]}
+        stats={portfolioFigures(s)}
         actions={[
           // The Director imports a file for a creditor (30/11/2026).
-          ...(directs(user.role) ? [{ label: 'Importer', href: '/debiteurs/import' }] : []),
+          ...(directs(user.role) ? [{ label: 'Importer', icon: 'upload' as const, iconOnly: true, href: '/debiteurs/import' }] : []),
           {
             label: 'Exporter',
+            icon: 'download',
+            iconOnly: true,
             loading: exporting,
             // One button for the two files of the same list (22/12/2026).
             items: [
@@ -330,13 +119,14 @@ export function CasesPage() {
               { label: 'Fichier CSV', onPress: () => void exportFile(`/cases/export?${exportParams}&format=csv`, { query: search }) },
             ],
           },
-          ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: 'Nouveau débiteur', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
+          ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: 'Nouveau', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}
       />
       <Toolbar
+        main
         label="Filtrer les débiteurs"
         tabsLabel="Statut"
-        placeholder="Débiteur, SIRET, n° de facture…"
+        placeholder="Débiteur, SIRET, facture…"
         query={query}
         onQuery={(value) => {
           setQuery(value);
@@ -345,7 +135,7 @@ export function CasesPage() {
         }}
         tabs={tabs.map(([id, label]) => ({
           label,
-          count: id === 'deposits' ? (deposits.data?.count ?? '') : (data?.counts[id] ?? ''),
+          count: countOf(id),
           selected: id === tab,
           pick: () => setTab(id),
         }))}
@@ -366,7 +156,7 @@ export function CasesPage() {
           caption="Dossiers"
           opens="name"
           hideCaption
-          narrowCards
+          narrowCards="wide"
           tight
           bordered={false}
           rows={rows}
@@ -384,17 +174,18 @@ export function CasesPage() {
             {
               key: 'name',
               label: 'Débiteur',
+              card: 'title',
               sortValue: (row) => row.name,
               render: (row) => (
                 <span className={layout.text}>
                   <Link to={`/debiteurs/${row.id}`} className={layout.strong}>
                     {debtorName(row)}
                   </Link>
-                  {row.companyCeased && <Badge label="Entreprise cessée" tone="danger" layout={{ alignSelf: 'flex-start' }} />}
-                  {/* Three lines (14/12/2026): the name, our reference, then the SIRET (or « Particulier »). */}
-                  <span className={layout.hint}>{row.reference}</span>
+                  {/* The name, then the SIRET; the number of the case for a person, or while the SIRET is missing (26/12/2026). */}
                   <span className={layout.hint}>
-                    <TexteIdentifiants text={row.identifier} />
+                    <TexteIdentifiants text={caseLabel(row.identifier, row.reference)} />
+                    {/* On the same line, so the row of a person is no higher than the others (26/12/2026). */}
+                    {caseLabel(row.identifier, '') === '' && row.identifier && ` · ${row.identifier}`}
                   </span>
                   {/* Said only when the blanks are looked for (23/12/2026): the list stays as light as it was. */}
                   {missing && row.missing.length > 0 && (
@@ -404,10 +195,15 @@ export function CasesPage() {
               ),
             },
             // No « Créancier » in the list (21/12/2026, asked by the user): it stays on the debtor page, in the scope and in the export.
-            { key: 'invoices', label: 'Factures', render: (row) => <InvoicesBubble caseId={row.id} name={debtorName(row)} label={row.invoicesLabel} /> },
+            {
+              key: 'invoices',
+              label: 'Factures',
+              render: (row) => <InvoicesBubble caseId={row.id} name={debtorName(row)} label={row.invoicesLabel} />,
+            },
             {
               key: 'amount',
               label: 'Montant dû',
+              card: 'end',
               align: 'right',
               sortValue: (row) => row.amount,
               // To the nearest euro, as in every list (20/12/2026): the cents are read in the case.
@@ -424,7 +220,17 @@ export function CasesPage() {
                 </span>
               ),
             },
-            { key: 'status', label: 'Statut', render: (row) => <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} /> },
+            {
+              key: 'status',
+              label: 'Statut',
+              // A company that ceased is said here, not under the name: beside the status, so no row gets higher for it (26/12/2026).
+              render: (row) => (
+                <span style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--sp-1)' }}>
+                  <Badge label={row.statusLabel} tone={STATUS_TONE[row.status]} />
+                  {row.companyCeased && <Badge label="Entreprise cessée" tone="danger" />}
+                </span>
+              ),
+            },
             {
               // The level drawn from the BODACC, companies only: its pill alone, the score out of 100 on the debtor page (22/12/2026).
               key: 'bodacc',
@@ -460,32 +266,7 @@ export function CasesPage() {
           />
         )}
       </section>
-      {chosen.length > 0 && (
-        <div role="region" aria-label="Actions groupées" data-dark className={layout.bulk}>
-          <span>
-            {chosen.length} sélectionné{plural} · {formatCents(total, { decimals: 'never' })}
-          </span>
-          {groups && <Bouton variant="dark" size="sm" label="Envoyer une relance" onPress={() => void sendReminders()} />}
-          {mayAssign && (
-            // One button (22/12/2026): the name picked is the assignment. A menu, not a list: the arrows go through the names, only a choice acts.
-            <MenuActions
-              variant="dark"
-              size="sm"
-              label="Attribuer à…"
-              items={[{ value: user.userId, label: 'Moi-même', name: personName(user.firstName, user.lastName) }, ...colleagues].map((person) => ({
-                label: person.label,
-                onPress: () => assign(person.value, 'name' in person ? person.name : person.label),
-              }))}
-            />
-          )}
-          {groups && <Bouton variant="danger" size="sm" label="Passer en contentieux" onPress={toLitigation} />}
-          <Bouton variant="dark" size="sm" label="Désélectionner" onPress={() => setSelected([])} />
-        </div>
-      )}
+      <GroupActions rows={rows} selected={selected} onSelected={setSelected} colleagues={colleagues} />
     </>
   );
-}
-
-function useApiSearch(path: string, query: string) {
-  return useQuery({ queryKey: [path, query], queryFn: () => api(caseList, path, { method: 'POST', body: { query } }), placeholderData: keepPreviousData });
 }

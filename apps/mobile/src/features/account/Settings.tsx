@@ -104,8 +104,8 @@ export function Preferences() {
       <FirmWidgetCard />
       <Card title="Affichage de l’application web">
         <Txt color="text-2">
-          La taille du texte et les animations suivent les réglages de votre téléphone. La densité des tableaux et l’affichage de l’application web se règlent
-          dans l’application web.
+          Ici, la taille du texte, le contraste et les animations suivent les réglages d’accessibilité de votre téléphone. La densité des tableaux et les autres
+          réglages de l’application web se règlent dans l’application web.
         </Txt>
         <Button look="secondary" label="Ouvrir l’application web" onPress={() => open('/compte?onglet=preferences', { onWeb: true })} />
       </Card>

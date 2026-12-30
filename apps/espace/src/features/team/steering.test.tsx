@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations, figureText, wholeText } from '../../../../../packages/ui/src/testing';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 
 const server = mockApi();
 beforeEach(() => {
@@ -450,6 +450,7 @@ describe('billing', () => {
       name: 'LEGAREC',
       address: '[ADRESSE DU CABINET]',
       phone: '01 87 88 02 98',
+      email: 'administratif@legarec.fr',
       siren: '[SIREN]',
       vat: '[N° TVA]',
       signer: '',
@@ -457,16 +458,23 @@ describe('billing', () => {
       rcs: '',
       lateRate: '',
     };
+    let clients = [{ id: 'nova', name: 'Atelier Nova', legal: 'Atelier Nova SAS', siren: '', address: '', signer: '' }];
     server.use(
-      http.get('/api/billing', () => HttpResponse.json({ firm, clients: [], documents: [], nextNumbers: { INVOICE: 'FA-2026-0001' }, stats: [] })),
+      http.get('/api/billing', () => HttpResponse.json({ firm, clients, documents: [], nextNumbers: { INVOICE: 'FA-2026-0001' }, stats: [] })),
       http.post('/api/billing', () => HttpResponse.json({ code: 'CHANGED' }, { status: 409 })),
     );
-    openAs('ad', '/facturation');
+    const first = openAs('ad', '/facturation');
     await userEvent.type(await screen.findByLabelText('Prix unitaire HT, ligne 1'), '450');
     await userEvent.click(await screen.findByRole('button', { name: 'Émettre la facture' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Émettre la facture' }));
     expect(await screen.findByText(/La facture a changé depuis l’affichage : rien n’a été fait/)).toBeVisible();
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    // Without any creditor, the template of the invoice, nothing to issue (29/12/2026).
+    first.unmount();
+    clients = [];
+    openAs('ad', '/facturation');
+    expect(await screen.findByText('Aucun client à facturer')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Émettre la facture' })).toBeNull();
     // A type whose next number is not given shows no provisional number; without any creditor, a quote goes to a prospect.
     await userEvent.click(screen.getByRole('radio', { name: /^Devis/ }));
     expect(screen.queryByText(/\(provisoire\)/)).toBeNull();
@@ -556,6 +564,7 @@ describe('what the API answers before the telephony', () => {
     server.use(http.get('/api/team', () => HttpResponse.json({ agents: [agent], calls: [], callsTotal: 0, alerts: [], telephony: false })));
     const { container } = openAs('cl', '/equipe');
     expect(await screen.findByText(/non connectée : statuts, appels et promesses s’afficheront avec 3CX/)).toBeVisible();
+    await showStatistics();
     expect(screen.getAllByText('2 débiteurs · 1 500.00 €')).not.toHaveLength(0);
     expect(screen.getAllByText(/^1\s234\s€$/u).length).toBeGreaterThan(0);
     // Nothing the telephony alone knows: no presence, no goal, no promise kept, no duration, no call.
@@ -572,18 +581,17 @@ describe('what the API answers before the telephony', () => {
       expect(screen.queryByText(text)).toBeNull();
     expect(screen.queryByRole('heading', { name: "Points d'attention" })).toBeNull();
     expect(screen.queryByRole('table', { name: 'Appels passés' })).toBeNull();
-    expect(screen.getAllByText('avec la téléphonie (3CX)')).toHaveLength(4);
-    // No column of dashes: the book in their place, and the search finds a manager (06/12/2026).
+    expect(screen.getAllByText('avec la téléphonie (3CX)')).toHaveLength(3);
+    // No column of dashes: the book in their place (06/12/2026).
     const managers = screen.getByRole('table', { name: 'Gestionnaires' });
     expect(within(managers).getByRole('columnheader', { name: 'Portefeuille suivi' })).toBeVisible();
     for (const name of ['Statut', 'Appels passés', 'Joints', 'Promesses', 'Durée moy.'])
       expect(within(managers).queryByRole('columnheader', { name })).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Créancier' })).toBeNull();
-    await userEvent.type(screen.getByPlaceholderText('Gestionnaire, créancier suivi…'), 'Zoé');
-    expect(await screen.findByText('Cherchez par nom de gestionnaire ou de créancier suivi.')).toBeVisible();
-    await userEvent.clear(screen.getByPlaceholderText('Gestionnaire, créancier suivi…'));
-    await userEvent.type(screen.getByPlaceholderText('Gestionnaire, créancier suivi…'), 'médiatel');
-    expect(within(await screen.findByRole('table', { name: 'Gestionnaires' })).getAllByText(/Hugo/u).length).toBeGreaterThan(0);
+    // No search field of its own (28/12/2026): every manager is listed.
+    expect(screen.queryByPlaceholderText('Gestionnaire, créancier suivi…')).toBeNull();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(within(managers).getAllByText(/Hugo/u).length).toBeGreaterThan(0);
     expect(await axeViolations(container)).toEqual([]);
   });
   it('shows the promises Legarec reads, and the monthly goal over 30 days, without the telephony', async () => {
@@ -612,8 +620,12 @@ describe('what the API answers before the telephony', () => {
     server.use(http.get('/api/team', () => HttpResponse.json(answer)));
     const { container } = openAs('cl', '/equipe');
     expect(await screen.findByText(/non connectée : statuts et appels s’afficheront avec 3CX/)).toBeVisible();
-    expect(screen.getAllByText(figureText(/^3 · 1\s500(,00)?\s€$/u)).length).toBeGreaterThan(1);
-    expect(screen.getByText('67 % tenues sur 30 jours')).toBeVisible();
+    await showStatistics();
+    // On the line of the manager, and no longer among the figures of the page: four, not five (26/12/2026).
+    expect(screen.getAllByText(figureText(/^3 · 1\s500(,00)?\s€$/u))).not.toHaveLength(0);
+    const figures = within(screen.getByRole('region', { name: "Activité de l'équipe" }));
+    for (const name of ['Appels passés', 'Taux de joignabilité', 'Encaissé', 'Durée moyenne']) expect(figures.getByText(name)).toBeVisible();
+    expect(figures.queryByText('Promesses obtenues')).toBeNull();
     expect(screen.getByText('Promesses tenues (30 j)')).toBeVisible();
     expect(screen.getByText(figureText('67 %'))).toBeVisible();
     // The goal is monthly: shown against the 30 days only.
@@ -627,8 +639,9 @@ describe('what the API answers before the telephony', () => {
   });
   it('shows the figures of the telephony only when the answer says it is connected, and takes them from it', async () => {
     const { container } = openAs('cl', '/equipe');
-    expect(await screen.findByText('78 % tenues sur 30 jours')).toBeVisible();
-    expect(screen.getByText('4 min 05')).toBeVisible();
+    await showStatistics();
+    expect(await screen.findByText('4 min 05')).toBeVisible();
+    expect(screen.queryByText('78 % tenues sur 30 jours')).toBeNull();
     expect(screen.getByText(/synchronisés avec 3CX/)).toBeVisible();
     // The calls of each hour as Mantine bars (13/12/2026): said to screen readers, each hour and its calls written.
     const hours = screen.getByRole('img', {
@@ -648,7 +661,8 @@ describe('what the API answers before the telephony', () => {
       }),
     );
     const first = openAs('cl', '/equipe');
-    // Loading: the frames of the five figures, and no word under them.
+    // Loading: the frames of the four figures, and no word under them.
+    await showStatistics();
     expect(await screen.findByRole('region', { name: "Activité de l'équipe" })).toBeVisible();
     const shown = () => {
       for (const text of INVENTED) expect(screen.queryByText(text)).toBeNull();
@@ -794,6 +808,7 @@ describe('what the API answers before the telephony', () => {
     const row = within((await screen.findByText('Hugo BENALI')).closest('tr')!);
     expect(row.queryByText(/tenues|en retard/u)).toBeNull();
     expect(screen.queryByRole('img', { name: /^Recouvré par gestionnaire/u })).toBeNull();
+    await showStatistics();
     expect(within(screen.getByRole('region', { name: 'Indicateurs de l’équipe' })).getByText('Dossiers en cours')).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Issue des dossiers clos' })).toBeNull();
     expect(await axeViolations(container)).toEqual([]);
@@ -829,6 +844,7 @@ describe('what the API answers before the telephony', () => {
   });
   it('says how each figure moved against the previous period, and draws the rate (22/12/2026)', async () => {
     openAs('cl', '/rapports');
+    await showStatistics();
     const figures = within(await screen.findByRole('region', { name: 'Indicateurs de la période' }));
     expect(await figures.findByText(/^\+18\s% vs 2025$/u)).toHaveAttribute('data-tone', 'success');
     // What is entrusted is neither good nor bad.

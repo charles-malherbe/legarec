@@ -17,6 +17,7 @@ import { emailAiJobs } from '../src/ai/email.jobs';
 import { importColumnsJobs } from '../src/ai/import-columns.jobs';
 import { reportCommentJobs } from '../src/ai/report-comment.jobs';
 import { creditorRequestAiJobs } from '../src/ai/creditor-request.jobs';
+import { caseNoteAiJobs } from '../src/ai/case-note.jobs';
 import { emailSubjectAiJobs } from '../src/ai/email-subject.jobs';
 import { reportTemplateJobs } from '../src/ai/report-template.jobs';
 import { creditorReportJobs } from '../src/ai/creditor-report.jobs';
@@ -39,6 +40,7 @@ import { billingPdfJobs } from '../src/modules/remittances/billing-pdf.jobs';
 import { remittanceMailJobs } from '../src/modules/remittances/remittance-mail.jobs';
 import { reportNoticeJobs } from '../src/modules/partners/report-notices.jobs';
 import { creditorRequestJobs } from '../src/modules/cases/creditor-requests.jobs';
+import { contactMessageJobs } from '../src/modules/site/contact-messages.jobs';
 import { planMailJobs } from '../src/modules/payments/plan-signatures.jobs';
 import { statementPdfJobs } from '../src/modules/partners/statement-pdf';
 import { reportPdfJobs } from '../src/modules/reports/report-pdf';
@@ -311,6 +313,17 @@ export function startMailWorker(
         devRecipients: DEV_RECIPIENTS,
         simulate: (message) => Promise.resolve(void simulated.push(message)),
       }),
+      ...contactMessageJobs({
+        asWorker: (work) => database.run({ kind: 'worker', job: 'contact-message' }, work),
+        vault,
+        emails,
+        resend,
+        production,
+        real: () => real,
+        devRecipients: DEV_RECIPIENTS,
+        failed: () => operationsAlert(database, logger, 'CONTACT_EMAIL_FAILED'),
+        simulate: (message) => Promise.resolve(void simulated.push(message)),
+      }),
       ...planMailJobs({
         asWorker: (work) => database.run({ kind: 'worker', job: 'plan-signature' }, work),
         vault,
@@ -447,6 +460,7 @@ export function startMailWorker(
       ...reportCommentJobs(() => ai ?? null, vault),
       ...creditorRequestAiJobs(() => ai ?? null, vault),
       ...emailSubjectAiJobs(() => ai ?? null, vault),
+      ...caseNoteAiJobs(() => ai ?? null, vault),
       ...reportTemplateJobs(() => ai ?? null, vault),
       ...creditorReportJobs(() => ai ?? null, vault),
     },

@@ -10,7 +10,7 @@ import {
   type Role,
   directs,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Champ, useConfirm, useToast, ChampEmail } from '@legarec/ui';
+import { Faits, Alerte, Badge, Bouton, Carte, Champ, useConfirm, useToast, ChampEmail, lignesEgales } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useRef, useState } from 'react';
@@ -202,12 +202,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
                   <Bouton variant="secondary" label="Changer le rôle" disabled={role === item.role} onPress={saveRole} />
                 </div>
               ) : (
-                <dl className={layout.facts}>
-                  <div>
-                    <dt>Rôle actuel</dt>
-                    <dd>{ROLE_LABELS[item.role]}</dd>
-                  </div>
-                </dl>
+                <Faits items={[['Rôle actuel', ROLE_LABELS[item.role]]]} />
               )}
               {roleLocked && <p className={layout.hint}>{roleLocked}</p>}
               {taken && <Alerte tone="danger" text={`Ce rôle est unique et déjà attribué à ${fullName(taken)}. Retirez-le d’abord à son titulaire.`} />}
@@ -216,20 +211,13 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
               <h3 id={headingId('access')} className={css.manageTitle}>
                 {title('access')}
               </h3>
-              <dl className={layout.facts}>
-                <div>
-                  <dt>Double authentification</dt>
-                  <dd>{item.twoFactor ? 'Activée' : item.twoFactorRequired ? 'Exigée, à activer' : 'Recommandée, non activée'}</dd>
-                </div>
-                <div>
-                  <dt>Dernière connexion</dt>
-                  <dd>{item.lastSeen}</dd>
-                </div>
-                <div>
-                  <dt>Sessions ouvertes</dt>
-                  <dd>{item.sessions}</dd>
-                </div>
-              </dl>
+              <Faits
+                items={[
+                  ['Double authentification', item.twoFactor ? 'Activée' : item.twoFactorRequired ? 'Exigée, à activer' : 'Recommandée, non activée'],
+                  ['Dernière connexion', item.lastSeen],
+                  ['Sessions ouvertes', item.sessions],
+                ]}
+              />
               {supported && (
                 <div className={css.manageActions}>
                   <Bouton
@@ -376,30 +364,14 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
                 </div>
               ) : (
                 <>
-                  <dl className={layout.facts}>
-                    <div>
-                      <dt>Nom</dt>
-                      <dd>{name}</dd>
-                    </div>
-                    <div>
-                      <dt>Adresse</dt>
-                      <dd>
-                        <EmailLink address={item.email} />
-                      </dd>
-                    </div>
-                    {item.login && (
-                      <div>
-                        <dt>Identifiant</dt>
-                        <dd>{item.login}</dd>
-                      </div>
-                    )}
-                    {item.creditor && (
-                      <div>
-                        <dt>Créancier</dt>
-                        <dd>{companyName(item.creditor)}</dd>
-                      </div>
-                    )}
-                  </dl>
+                  <Faits
+                    items={[
+                      ['Nom', name],
+                      ['Adresse', <EmailLink key="adresse" address={item.email} />],
+                      !!item.login && ['Identifiant', item.login],
+                      !!item.creditor && ['Créancier', companyName(item.creditor)],
+                    ]}
+                  />
                   {editable && (
                     <div className={css.manageActions}>
                       <Bouton variant="secondary" size="sm" label="Corriger le nom ou l’adresse" onPress={() => setIdentityOpen(true)} />
@@ -413,7 +385,7 @@ export function MemberDetail({ item, canManage, canSupport, onClose }: { item: M
                 {title('activity')}
               </h3>
               {item.activity.length > 0 ? (
-                <ul className={css.manageList}>
+                <ul ref={lignesEgales} className={css.manageList}>
                   {item.activity.map((entry) => (
                     <li key={entry.what + entry.when}>
                       <span>{entry.what}</span>

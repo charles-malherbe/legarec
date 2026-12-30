@@ -12,7 +12,7 @@ import { publicDataHandlers } from '../mocks/publicData';
 import { resetSteering } from '../mocks/routes/steering';
 import { currentSession, setAccount, state } from '../mocks/state';
 import { canOpen, delegationFor } from './access';
-import { LOW_VISION_PRESET } from '@legarec/contracts';
+import { LOW_VISION_PRESET, STANDARD_DISPLAY } from '@legarec/contracts';
 import { passwordRules } from '@legarec/ui';
 import { App } from './App';
 
@@ -515,44 +515,32 @@ describe('dashboard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(screen.getByText('1 / 6 faites')).toBeVisible());
   });
-  it('applies « Mode malvoyant » from the account menu in one click, and undoes it in another; no « Aa » any more (14/12/2026)', async () => {
+  it('has no « Mode malvoyant » in the account menu, and shows the standard display to who had it on (27/12/2026)', async () => {
     setAccount('cl');
+    const { userId, preferences } = currentSession()!;
+    state.preferences.set(userId, { ...preferences, display: LOW_VISION_PRESET, displayChosen: true });
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
-    expect(screen.queryByRole('button', { name: 'Affichage' })).toBeNull();
-    // No longer in the bar: in the menu opened by the avatar.
-    expect(screen.queryByRole('button', { name: 'Mode malvoyant' })).toBeNull();
+    expect(document.documentElement.dataset).toMatchObject({ textSize: '100', contrast: 'standard', font: 'roboto' });
     await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
-    const button = await screen.findByRole('button', { name: /^Mode malvoyant/ });
-    expect(button).toHaveAttribute('aria-pressed', 'false');
-    await userEvent.click(button);
-    // The preset of 13/12/2026 (light theme, text at 110 %, very legible font…), kept in the profile and on the device.
-    await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('110'));
-    expect(document.documentElement.dataset.contrast).toBe('enhanced');
-    expect(document.documentElement.dataset.font).toBe('legible');
-    expect(document.documentElement.dataset.theme).toBe('light');
-    expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ theme: 'light', display: LOW_VISION_PRESET, displayChosen: true });
-    expect(JSON.parse(localStorage.getItem('lg-display')!)).toMatchObject({ theme: 'light', display: LOW_VISION_PRESET });
-    expect(button).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(button);
-    await waitFor(() => expect(document.documentElement.dataset.textSize).toBe('100'));
+    expect(await screen.findByRole('radiogroup', { name: 'Thème' })).toBeVisible();
+    expect(screen.queryByText(/malvoyant/iu)).toBeNull();
   });
   it('keeps in the profile the display chosen on the sign-in page, at the first session', async () => {
-    localStorage.setItem('lg-login-a11y', 'true');
+    localStorage.setItem('lg-display', JSON.stringify({ theme: 'light', display: { ...STANDARD_DISPLAY, textSize: 130 } }));
     setAccount('cl');
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
-    await waitFor(() => expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: LOW_VISION_PRESET, displayChosen: true }));
-    expect(document.documentElement.dataset.textSize).toBe('110');
+    await waitFor(() => expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: { textSize: 130 }, displayChosen: true }));
+    expect(document.documentElement.dataset.textSize).toBe('130');
   });
-  it('has no « Aa » button; the account menu chooses the theme and turns « Mode malvoyant » on, never with a switch', async () => {
+  it('has no « Aa » button; the account menu chooses the theme', async () => {
     setAccount('cl');
     open();
     await screen.findByRole('heading', { name: 'Bonjour Camille' });
     await userEvent.click(screen.getByRole('button', { name: /^Compte de / }));
     expect(screen.getByRole('radiogroup', { name: 'Thème' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Affichage' })).toBeNull();
-    expect(screen.queryByRole('switch', { name: /malvoyant/i })).toBeNull();
   });
   it('offers « Verrouiller » in the account menu even without a code, leading where it is chosen (14/12/2026)', async () => {
     setAccount('cl');
@@ -564,9 +552,9 @@ describe('dashboard', () => {
   it('offers the same settings in Mon compte › Préférences, the detail folded under « Réglages détaillés » (13/12/2026)', async () => {
     setAccount('cl');
     open('/compte?onglet=preferences');
-    expect(await screen.findByRole('group', { name: 'Thème' })).toBeVisible();
+    expect(await screen.findByRole('radiogroup', { name: 'Thème' })).toBeVisible();
     await userEvent.click(screen.getByText('Réglages détaillés'));
-    const contrast = await screen.findByRole('group', { name: 'Contraste' });
+    const contrast = await screen.findByRole('radiogroup', { name: 'Contraste' });
     await userEvent.click(within(contrast).getByRole('radio', { name: 'Renforcé' }));
     await waitFor(() => expect(document.documentElement.dataset.contrast).toBe('enhanced'));
     expect(state.preferences.get(currentSession()!.userId)).toMatchObject({ display: { contrast: 'enhanced', lowVision: false } });
@@ -684,6 +672,20 @@ describe('search', () => {
     await userEvent.click(await within(await screen.findByRole('group', { name: 'Paramètres' })).findByRole('option', { name: /Relances/ }));
     expect(await screen.findByRole('heading', { level: 1, name: /Relances/ })).toBeVisible();
   });
+  it('finds an article by a word of its text, after those whose title says it (28/12/2026)', async () => {
+    setAccount('cl');
+    open();
+    await screen.findByRole('heading', { name: 'Bonjour Camille' });
+    await userEvent.keyboard('/');
+    const field = await screen.findByPlaceholderText('Débiteur, SIRET, SIREN, facture…');
+    await userEvent.type(field, 'virgule');
+    expect(await within(await screen.findByRole('group', { name: 'Aide' })).findAllByRole('option')).not.toHaveLength(0);
+    await userEvent.clear(field);
+    await userEvent.type(field, 'double auth');
+    expect((await within(await screen.findByRole('group', { name: 'Aide' })).findAllByRole('option'))[0]).toHaveTextContent(
+      'Activer la double authentification',
+    );
+  });
   it('says who is calling from a whole phone number (26/12/2026)', async () => {
     setAccount('cl');
     open();
@@ -765,7 +767,7 @@ describe('my account', () => {
     expect(await screen.findByLabelText('Prénom', {}, { timeout: 5000 })).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Nom')).toHaveAttribute('readonly');
     // What remains mine to change: my personal mobile.
-    expect(screen.getByLabelText(/Mobile personnel/)).not.toHaveAttribute('readonly');
+    expect(screen.getByRole('textbox', { name: /Mobile personnel/ })).not.toHaveAttribute('readonly');
   });
   it('opens on my profile, and from the menu of the account on any tab (05/12/2026)', async () => {
     setAccount('cl');

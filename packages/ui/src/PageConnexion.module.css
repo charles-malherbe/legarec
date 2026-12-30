@@ -184,7 +184,7 @@
   gap: var(--sp-1h);
   align-items: flex-start;
 }
-.root .heading h1 {
+:is(.root, [data-application]) .heading h1 {
   margin: 0;
   font-size: var(--fs-2xl);
   letter-spacing: -0.02em;
@@ -193,6 +193,10 @@
   margin: 0;
   line-height: 1.5;
   color: var(--text-3);
+}
+.heading[data-center] {
+  align-items: center;
+  text-align: center;
 }
 .domain {
   max-width: 100%;
@@ -206,7 +210,7 @@
   color: var(--marine-text);
   font-size: var(--fs-xs);
   font-weight: 600;
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
 }
 .fields {
   display: flex;
@@ -260,6 +264,7 @@
 }
 .rules li {
   display: flex;
+  align-items: center;
   gap: var(--sp-2);
 }
 .rules li[data-ok] {
@@ -277,7 +282,7 @@
   padding: var(--sp-4);
   border: 1px dashed var(--border-strong);
   border-radius: var(--r-lg);
-  font-family: var(--font-mono);
+  font-family: var(--font-code);
   font-size: var(--fs-sm);
 }
 /* A form whose fields are laid out with those of the page. */
@@ -292,6 +297,109 @@
   font-size: var(--fs-sm);
   color: var(--text-2);
   line-height: 1.5;
+}
+/* « Mot de passe oublié » once sent, in the desktop application: what to do next, in order. */
+.sent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-lg);
+  height: var(--control-lg);
+  margin-bottom: var(--sp-1);
+  border-radius: var(--r-full);
+  background: var(--bleu-pale);
+  color: var(--marine-text);
+}
+/* A low window: « Renvoyer le lien » comes before the picture. */
+@media (max-height: 719px) {
+  .sent {
+    display: none;
+  }
+  .step:has(.missing) {
+    gap: var(--sp-4);
+  }
+}
+/* Whom the link was asked for: to be read again, and corrected at once. */
+.whose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.whose strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.steps li {
+  position: relative;
+  display: flex;
+  gap: var(--sp-3);
+  counter-increment: step;
+}
+.steps li:not(:last-child) {
+  padding-bottom: var(--sp-3);
+}
+.steps li strong {
+  display: block;
+  font-size: var(--fs-base);
+  color: var(--text);
+}
+.steps li::before {
+  content: counter(step);
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-6);
+  height: var(--sp-6);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-full);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--marine-text);
+}
+/* From one step to the next. */
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--sp-6) + var(--sp-1));
+  bottom: var(--sp-1);
+  left: calc(var(--sp-6) / 2);
+  width: 1px;
+  background: var(--border-strong);
+}
+.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-3);
+}
+.missing p {
+  margin: 0;
 }
 .note {
   margin: 0;

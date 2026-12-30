@@ -426,3 +426,10 @@ Demande de l'utilisateur : « Tout, dans l'ordre », six lots proposés le 27/12
 - [x] Refonte 6, menu (`lot/mobile-refonte-menu`) : pages et « Créer » sur une ligne chacune, deux par rangée ; « Rechercher » retiré ; « Session » reste en bas du menu, pour verrouiller d'un toucher
 - [x] Refonte 7, fenêtres d'actions (`lot/mobile-refonte-fenetres`, sur `lot/mobile-polices`) : les fenêtres qui empilaient des boutons de même poids (actions de la liste des débiteurs, des documents, de leurs sélections, d'un contact) passent en lignes avec icône, par `Choices` ; « Noter l'appel ? » garde ses boutons
 - [x] Refonte 8, activité récente (`lot/mobile-refonte-activite`) : sur l'accueil, une ligne d'activité ouvre son dossier ; l'API ajoute `href` (facultatif) à chaque ligne de `feed` du tableau de bord, l'application web ne change pas
+
+## Application de bureau Windows et Mac (24/12/2026)
+Demande de l'utilisateur, d'après la maquette Tauri. Détail et règles : `docs/application-bureau.md`.
+- [x] Lot 1 (`lot/application-bureau`) : application complète, notifications du système, construction et essai d'ouverture sur GitHub
+- [x] Lot 1 bis (`lot/bureau-natif`) : connexion, ouverture, titres et touches d'une application
+- [ ] Lot 2 : essai par le cabinet sur un vrai poste Windows et un vrai Mac, puis première version publiée et boutons de `/app` activés
+- [ ] Lot 3 : certificats (question 532), clé des mises à jour automatiques créée par le cabinet

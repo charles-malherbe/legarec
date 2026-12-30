@@ -172,13 +172,23 @@ export const callTranscript = z.object({ text: z.string() });
 
 export const incomingCall = z.object({
   call: z
-    .object({ caseId: z.string(), name: z.string(), company: z.string(), phone: z.string(), reference: z.string(), creditor: z.string(), last: z.string() })
+    .object({
+      caseId: z.string(),
+      name: z.string(),
+      company: z.string(),
+      phone: z.string(),
+      reference: z.string(),
+      siret: z.string().nullable().optional(),
+      creditor: z.string(),
+      last: z.string(),
+    })
     .nullable(),
 });
 
-export const CALL_OUTCOMES: { code: CallOutcome; label: string }[] = [
-  { code: 'PROMISE_TO_PAY', label: 'Promesse de paiement' },
-  { code: 'PAYMENT_PLAN', label: 'Demande d’échéancier' },
+/** `button`: shorter on the buttons of a call (26/12/2026, request of the user); the whole name everywhere else. */
+export const CALL_OUTCOMES: { code: CallOutcome; label: string; button?: string }[] = [
+  { code: 'PROMISE_TO_PAY', label: 'Promesse de paiement', button: 'Promesse' },
+  { code: 'PAYMENT_PLAN', label: 'Demande d’échéancier', button: 'Échéancier' },
   { code: 'CALLBACK', label: 'Rappel demandé' },
   { code: 'DISPUTE', label: 'Litige' },
   { code: 'ALREADY_PAID', label: 'Déjà payé' },
@@ -267,6 +277,8 @@ export const emailThread = z.object({
   reference: z.string(),
   /** The SIREN of the debtor of the case, searched from the list; empty without a case or for an individual. */
   siren: z.string().optional(),
+  /** The SIRET of the debtor, shown before the number of the case (`caseLabel`); null for a person. */
+  siret: z.string().nullable().optional(),
   due: cents,
   time: z.string(),
   date: z.string(),
@@ -299,7 +311,7 @@ export const emailDraft = z.object({
   text: z.string(),
   caseId: z.string().nullable(),
   /** Case of the draft, as long as its author may still act on it. */
-  recipient: z.object({ name: z.string(), reference: z.string() }).nullable().optional(),
+  recipient: z.object({ name: z.string(), reference: z.string(), siret: z.string().nullable().optional() }).nullable().optional(),
   /** Outside any case, the creditor whose contact was picked (07/12/2026). */
   creditor: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
   updated: z.string(),
@@ -358,6 +370,10 @@ export const mailboxData = z.object({
   stats: z.object({ unread: z.number().int(), todo: z.number().int(), delay: z.string(), automatic: z.number().int() }),
 });
 
+/** What the search of the page finds in the whole mailbox (26/12/2026): `more` when there are more than those given. */
+export const mailboxFound = z.object({ threads: z.array(emailThread), automatic: z.array(automaticEmail), more: z.boolean() });
+export const mailboxSearch = z.object({ query: z.string().trim().min(2).max(120) });
+
 export const smsThread = z.object({
   id: z.string(),
   linked: z.boolean(),
@@ -395,6 +411,11 @@ export const smsThread = z.object({
     .optional(),
 });
 export type SmsThread = z.infer<typeof smsThread>;
+/**
+ * « Modèle » of a conversation (30/12/2026): the templates of SMS in service, filled with its case, without the mention
+ * « STOP » the screen adds. None for a case with nothing to claim (paid, disputed): they all ask for something.
+ */
+export const smsTemplates = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), text: z.string() })) });
 export const smsData = z.object({
   threads: z.array(smsThread),
   total: z.number().int(),
@@ -460,6 +481,7 @@ export const recipientSuggestions = z.object({
       label: z.string(),
       caseId: z.string().nullable(),
       reference: z.string().nullable(),
+      siret: z.string().nullable().optional(),
       creditorId: z.string(),
     }),
   ),

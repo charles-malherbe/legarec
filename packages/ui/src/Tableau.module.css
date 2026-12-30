@@ -10,6 +10,7 @@
 .root[data-bordered] {
   border: 1px solid var(--border);
 }
+/* 14 px, as the tables of shadcn/ui: a larger text would scroll the last column away (26/12/2026). */
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -49,6 +50,14 @@
   border-bottom: 1px solid var(--surface-3);
   vertical-align: middle;
 }
+/* In the desktop application, a row keeps its texts and loses 8 px around them: more of the list in the same window
+   (27/12/2026). `:where` weighs nothing: the cards of a narrow list keep their own room. */
+:where(:global(html[data-frame])) .table td {
+  padding-block: var(--sp-2);
+}
+.root[data-own-heights] .table td {
+  vertical-align: top;
+}
 .root[data-dense] :is(th, td) {
   padding-top: var(--sp-2);
   padding-bottom: var(--sp-2);
@@ -64,18 +73,20 @@
 .table tr[data-clickable] {
   cursor: pointer;
 }
-/* The lightest grey: the pastel badges stay in sight on it. The row under the pointer turns blue, as neither of the two. */
+/* The lightest grey: the pastel badges stay in sight on it. The row under the pointer is a shade darker than both. */
 .table tr[data-striped] {
   background: var(--surface-2);
 }
 @media (hover: hover) {
   .root[data-striped] .table tbody tr[data-clickable]:hover,
   .root[data-striped] .table tbody tr[data-row-opens][data-row-opens]:not([data-active]):hover {
-    background: var(--bleu-pale);
+    background: var(--surface-3);
   }
 }
+/* The row chosen: white, a bar in the brand colour at its edge, never blue under blue texts (26/12/2026). */
 .table tr[data-active][data-active] {
-  background: var(--bleu-pale);
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--marine-text);
 }
 .check {
   width: 1%;
@@ -108,9 +119,6 @@
 .value[data-strong] {
   font-weight: 600;
 }
-.value[data-mono] {
-  font-family: var(--font-mono);
-}
 /* A number, a reference or an account is read in one piece (24/12/2026): « FA-2026-0117 » never on three lines. */
 .table code,
 .value[data-mono] {
@@ -141,10 +149,6 @@
 }
 .root[data-tight] th {
   white-space: normal;
-}
-
-.root[data-tight] td {
-  font-size: var(--fs-base);
 }
 
 /* Room of the rows not drawn in a long table. */
@@ -207,6 +211,13 @@
    below about that width (the invoices of a debtor, fiche créancier). */
 .root[data-narrow-cards] {
   container: tableau / inline-size;
+}
+/* The height is limited to keep the header in sight (tokens.css): a phone shows cards, without header, and the limit
+   would only hide the last ones. A container cannot style itself by its own query, hence the width of the screen. */
+@media (max-width: 40rem) {
+  .root[data-narrow-cards] {
+    max-height: none;
+  }
 }
 @container tableau (max-width: 40rem) {
   .root[data-narrow-cards] .table {
@@ -406,6 +417,12 @@
   }
 }
 
+/* The buttons of a row take a whole line of its card (26/12/2026). */
+@container tableau (min-width: 30rem) and (max-width: 56rem) {
+  .root[data-narrow-cards] .table td[data-label='Actions'] {
+    grid-column: 1 / -1;
+  }
+}
 /* Beside its checkbox, what the row is about takes the room of two pairs (24/12/2026). */
 @container tableau (min-width: 30rem) and (max-width: 44rem) {
   .root[data-narrow-cards] .table td.check + td {
@@ -422,7 +439,7 @@
   border-bottom-color: transparent;
 }
 .table .detailRow {
-  background: var(--bleu-pale);
+  background: var(--surface-3);
 }
 .root .table.table.table.table .detail {
   grid-column: 1 / -1;
@@ -459,6 +476,8 @@
     align-items: center;
     gap: var(--sp-2) var(--sp-4);
     padding: var(--sp-3) var(--tableau-gutter, var(--sp-5));
+    /* `--tableau-card-indent`: what follows the name starts under its words, not under its icon. */
+    padding-left: calc(var(--tableau-gutter, var(--sp-5)) + var(--tableau-card-indent, 0px));
     border-bottom: 1px solid var(--border);
   }
   .root[data-compact-cards] .table tbody tr:last-child {
@@ -484,11 +503,17 @@
   }
   .root[data-compact-cards] .table td.check:is(*, :not(:first-child):not(:last-child)) {
     order: 0;
+    margin-left: calc(-1 * var(--tableau-card-indent, 0px));
   }
   .root[data-compact-cards] .table td[data-card='title']:is(*, :not(:first-child):not(:last-child)) {
     order: 1;
-    flex: 1 1 calc(100% - 9rem);
+    /* Its indent given back: only the buttons fit beside the name, never what follows it. */
+    flex: 1 1 calc(100% - 9rem + var(--tableau-card-indent, 0px));
     min-width: 0;
+    margin-left: calc(-1 * var(--tableau-card-indent, 0px));
+  }
+  .root[data-compact-cards] .table td.check + td[data-card='title']:is(*, :not(:first-child):not(:last-child)) {
+    margin-left: 0;
   }
   .root[data-compact-cards] .table td[data-card='end']:is(*, :not(:first-child):not(:last-child)) {
     order: 1;
@@ -497,6 +522,12 @@
 }
 /* On a phone, the name keeps the whole line and the buttons end the next one. */
 @container tableau (max-width: 30rem) {
+  .root[data-compact-cards] .table tbody tr {
+    padding-left: var(--tableau-gutter, var(--sp-5));
+  }
+  .root[data-compact-cards] .table td:is(.check, [data-card='title']):is(*, :not(:first-child):not(:last-child)) {
+    margin-left: 0;
+  }
   .root[data-compact-cards] .table td[data-card='title']:is(*, :not(:first-child):not(:last-child)) {
     flex-basis: calc(100% - 3rem);
   }
@@ -506,5 +537,46 @@
   }
   .root[data-compact-cards] .table td[data-card='end']:is(*, :not(:first-child):not(:last-child)) {
     order: 3;
+  }
+}
+
+/* On a phone (27/12/2026), a card opens on what the row is about, alone on its line and without its label, the box to tick
+   at its right; a cell with nothing to say leaves no line. A card was a third taller. */
+@container tableau (max-width: 30rem) {
+  .root[data-narrow-cards] .table tbody tr {
+    position: relative;
+    padding-block: var(--sp-3);
+  }
+  .root[data-narrow-cards] .table.table td:is(:first-child, .check + td):not(.check, .detail, [colspan]):is(*, :not(:first-child):not(:last-child)) {
+    grid-template-columns: minmax(0, 1fr);
+    font-size: var(--fs-base);
+  }
+  .root[data-narrow-cards] .table.table td:is(:first-child, .check + td) .value {
+    font-weight: 600;
+  }
+  /* The buttons side by side, over the whole width: they say what they do. */
+  .root[data-narrow-cards] .table.table td[data-label='Actions']:has(button, a):is(*, :not(:first-child):not(:last-child)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .root[data-narrow-cards] .table.table td.check + td:is(*, :not(:first-child):not(:last-child)) {
+    padding-right: calc(var(--tableau-gutter, var(--sp-5)) + var(--sp-10));
+  }
+  /* Read aloud, no longer shown. */
+  .root[data-narrow-cards] .table.table td:is(:first-child, .check + td, [data-label='Actions']:has(button, a))[data-label]::before {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .root[data-narrow-cards] .table.table td.check:is(*, :not(:first-child):not(:last-child)) {
+    position: absolute;
+    display: flex;
+    top: var(--sp-3);
+    right: var(--tableau-gutter, var(--sp-5));
+    padding: var(--sp-1h) 0;
+  }
+  .root[data-narrow-cards] .table.table td:empty:is(*, :not(:first-child):not(:last-child)) {
+    display: none;
   }
 }

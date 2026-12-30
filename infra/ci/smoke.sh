@@ -16,7 +16,8 @@ absent() { # what, pattern options…, then -- command
   if grep -q "${options[@]}" /tmp/said; then fail "$what"; fi
 }
 resolve=()
-for host in espace partenaires paiement api status n8n media mail www.espace; do resolve+=(--resolve "$host.legarec.fr:443:127.0.0.1"); done
+for host in espace partenaires paiement api status n8n media mail www.espace www; do resolve+=(--resolve "$host.legarec.fr:443:127.0.0.1"); done
+resolve+=(--resolve 'legarec.fr:443:127.0.0.1')
 get() { curl --silent --insecure --max-time 20 "${resolve[@]}" "$@"; }
 status() { get --output /dev/null --write-out '%{http_code}' "$@"; }
 expect() { [ "$(status "${@:3}" "$2")" = "$1" ] || fail "$2 is not $1 but $(status "${@:3}" "$2")"; ok "$1 $2"; }
@@ -59,7 +60,10 @@ expect 404 https://api.legarec.fr//service/cases --path-as-is
 expect 404 https://api.legarec.fr/service%2Fcases
 expect 404 https://api.legarec.fr/x/../service/cases --path-as-is
 expect 404 https://api.legarec.fr/nothing
-expect 404 https://api.legarec.fr/
+expect 302 https://api.legarec.fr/
+expect 200 https://api.legarec.fr/docs
+expect 200 https://api.legarec.fr/docs/openapi.json
+expect 401 https://api.legarec.fr/open/account
 headers="$(get --head https://api.legarec.fr/health | tr -d '\r')"
 for header in 'cache-control: no-store' "content-security-policy: default-src 'none'" 'strict-transport-security: ' 'x-content-type-options: nosniff'; do
   [ "$(grep -ci "^$header" <<< "$headers")" = 1 ] || fail "api: $header, once"
@@ -69,17 +73,38 @@ ok 'api headers'
 
 # Redirections, without any parameter
 [ "$(get --output /dev/null --write-out '%{redirect_url}' 'https://www.espace.legarec.fr/connexion?a=b')" = https://espace.legarec.fr/connexion ] || fail www
-[ "$(get --output /dev/null --write-out '%{redirect_url}' 'https://mail.legarec.fr/x?a=b')" = https://legarec.fr/ ] || [ "$(get --output /dev/null --write-out '%{redirect_url}' 'https://mail.legarec.fr/x?a=b')" = https://legarec.fr ] || fail mail
+for address in 'https://mail.legarec.fr/x?a=b' 'https://legarec.fr/x?a=b' https://media.legarec.fr/; do
+  [ "$(get --output /dev/null --write-out '%{redirect_url}' "$address")" = https://www.legarec.fr/ ] || fail "$address: to the website"
+done
 expect 302 https://media.legarec.fr/
 expect 405 https://media.legarec.fr/marque/x.svg --request POST
 [ "$(curl --silent --output /dev/null --write-out '%{http_code}' --header 'Host: espace.legarec.fr' http://127.0.0.1/)" = 308 ] || fail 'http to https'
 ok redirections
+
+# The public website (26/12/2026): its files and nothing of its folder, its scripts allowed by their fingerprints
+for path in / /polices/roboto-latin-wght-normal.woff2 /partage.png /robots.txt /sitemap.xml /guides.css /facture-impayee/ /mise-en-demeure/ /penalites-de-retard/ /courrier-de-recouvrement/; do expect 200 "https://www.legarec.fr$path"; done
+for path in /CLAUDE.md /docs/charte-graphique-legarec.pdf /polices/ /wp-login.php; do expect 404 "https://www.legarec.fr$path"; done
+expect 405 https://www.legarec.fr/ --request POST
+expect 301 https://www.legarec.fr/index.html
+# What the search engines may keep: the front pages, never the space of the team nor a page of a portal
+robots() { get --output /dev/null --write-out '%header{x-robots-tag}' "$1"; }
+[ "$(robots https://espace.legarec.fr/)" = noindex ] || fail 'espace: out of the search engines'
+[ "$(robots https://paiement.legarec.fr/une/route)" = noindex ] || fail 'paiement: its links out of the search engines'
+[ -z "$(robots https://paiement.legarec.fr/)" ] || fail 'paiement: its front page may be found'
+headers="$(get --head https://www.legarec.fr/ | tr -d '\r')"
+for header in "content-security-policy: default-src 'none'; script-src 'sha256-" 'strict-transport-security: max-age=31536000' 'x-content-type-options: nosniff' 'x-frame-options: DENY' 'cache-control: no-cache'; do
+  [ "$(grep -ci "^$header" <<< "$headers")" = 1 ] || fail "website: $header, once"
+done
+if get --head https://legarec.fr/ | grep -qi '^strict-transport-security:.*includeSubDomains'; then fail 'legarec.fr: HSTS of every name'; fi
+get --header 'Origin: https://www.legarec.fr' --head https://api.legarec.fr/public/site | grep -qi 'access-control-allow-origin: https://www.legarec.fr' || fail 'api: origin of the website'
+ok website
 
 # Public files: the copy kept in the image of Caddy, the only one since 11/12/2026 (DECISIONS.md)
 expect 200 https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete.png
 expect 200 https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png
 expect 200 https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete-negatif.png
 expect 200 https://media.legarec.fr/marque/legarec-kit-media.zip
+[ "$(get --head https://media.legarec.fr/e-mails/v3/poppins-latin-700-normal.woff | tr -d '\r' | grep -ci '^access-control-allow-origin: \*$')" = 1 ] || fail 'typeface of the e-mails'
 headers="$(get --head https://media.legarec.fr/e-mails/v1/legarec-logo-en-tete-negatif.png | tr -d '\r')"
 for header in 'content-type: image/png' 'cache-control: public, max-age=31536000, immutable' "content-security-policy: default-src 'none'" 'strict-transport-security: ' 'x-content-type-options: nosniff'; do
   [ "$(grep -ci "^$header" <<< "$headers")" = 1 ] || fail "media copy: $header, once"

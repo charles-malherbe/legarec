@@ -1,14 +1,15 @@
-import { companyName, fullName, HOLD_REASONS, type CaseDetail, type HoldReason } from '@legarec/contracts';
+import { companyName, fullName, HOLD_REASONS, type CaseDetail, type HoldReason, caseLabel } from '@legarec/contracts';
 import { Alerte, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useChange } from '../../app/data';
 
 const REASONS = HOLD_REASONS.map((value) => ({ value, label: value }));
-const caseOf = (data: CaseDetail) => `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}`;
-/** The statuses a case is held from: a dispute, a litigation, a procedure or a closed case holds it already. */
+const caseOf = (data: CaseDetail) => `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${caseLabel(data.identifier, data.reference)}`;
+/** The statuses a case is held from: a dispute of the whole case, a litigation, a procedure or a closed case holds it already. */
 export const canHold = (data: CaseDetail) =>
-  data.canAct && ['NEW', 'OVERDUE', 'REMINDER', 'FORMAL_NOTICE', 'PROMISE', 'PLAN', 'UNREACHABLE'].includes(data.status);
+  data.canAct &&
+  (['NEW', 'OVERDUE', 'REMINDER', 'FORMAL_NOTICE', 'PROMISE', 'PLAN', 'UNREACHABLE'].includes(data.status) || (data.status === 'DISPUTE' && !data.disputeHeld));
 
 /** « Suspendre à la demande du créancier » (21/12/2026): the reminders wait until « Reprendre le recouvrement ». */
 export function CaseHold({ data, onClose }: { data: CaseDetail; onClose: () => void }) {

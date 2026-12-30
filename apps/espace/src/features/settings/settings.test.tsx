@@ -11,7 +11,7 @@ import { resetCollection } from '../../mocks/routes/collection';
 import { resetSettings } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
 import { resetTemplates } from '../../mocks/routes/templates';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 
 const server = mockApi();
 afterEach(() => {
@@ -457,6 +457,40 @@ describe('firm identity', () => {
   });
 });
 
+describe('API keys', () => {
+  it('leads to the documentation, creates a key, shows it once, then revokes it after a confirmation', async () => {
+    openAs('dev', '/parametres/techniques/integrations');
+    expect(await screen.findByRole('button', { name: 'Révoquer : Logiciel comptable' })).toBeVisible();
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    await userEvent.click(await screen.findByRole('button', { name: /Voir la documentation/ }));
+    expect(opened.mock.calls[0]?.[0]).toBe('https://api.legarec.fr/docs');
+    opened.mockRestore();
+    await userEvent.click(screen.getByRole('button', { name: 'Créer une clé d’API' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Créer la clé' }));
+    expect(await screen.findByText(/^Saisissez un nom/)).toBeVisible();
+    await userEvent.type(screen.getByLabelText('Nom de la clé'), 'Tableur');
+    await userEvent.selectOptions(screen.getByLabelText('Durée'), '1 an');
+    await userEvent.click(screen.getByRole('button', { name: 'Créer la clé' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText('1 an')).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Créer la clé' }));
+    const key = (await screen.findByTestId('issued-key')).textContent;
+    expect(key).toMatch(/^lga_[\w-]{43}$/u);
+    await userEvent.click(screen.getByRole('button', { name: 'Masquer définitivement' }));
+    expect(screen.queryByText(key)).toBeNull();
+    expect(await (await call('dev', '/api-keys')).text()).not.toContain(key);
+    await userEvent.click(await screen.findByRole('button', { name: 'Révoquer : Tableur' }));
+    await userEvent.click((await inDialog()).getByRole('button', { name: 'Révoquer définitivement' }));
+    expect(await screen.findByText('Tableur révoquée.')).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Révoquer : Tableur' })).toBeNull());
+    expect(await axeViolations(document.body)).toEqual([]);
+  });
+  it('are closed to the other roles', async () => {
+    expect((await call('cl', '/api-keys')).status).toBe(403);
+    expect((await call('hb', '/api-keys', { name: 'x', days: '90' })).status).toBe(403);
+  });
+});
+
 describe('service accounts', () => {
   it('creates an account for n8n, shows its token once, then renews and revokes it after a confirmation', async () => {
     openAs('dev', '/parametres/techniques/integrations');
@@ -507,6 +541,7 @@ describe('mailboxes', () => {
   });
   it('sums up the mailboxes, without a list of those to watch (13/12/2026)', async () => {
     openAs('dev', '/parametres/techniques/boites');
+    await showStatistics();
     const summary = await screen.findByRole('region', { name: 'Synthèse des boîtes' });
     expect(within(summary).getByText('7')).toBeVisible();
     expect(within(summary).getByText('6 / 7')).toBeVisible();
@@ -630,7 +665,7 @@ describe('Paramètres › Assistant IA', () => {
     expect(box.getByText('Aucune donnée n’est envoyée')).toBeVisible();
     expect(await box.findByText('À régler')).toBeVisible();
     expect(box.getByText('Adresse, modèles et prix à compléter')).toBeVisible();
-    expect(box.getByText('5 sur 13')).toBeVisible();
+    expect(box.getByText('5 sur 14')).toBeVisible();
     expect(await box.findByText(figureText('16 %'))).toBeVisible();
     // A key figure, without its cents (05/12/2026); the card of the budget keeps them.
     expect(box.getByText('6 € consommés sur 40 €')).toBeVisible();
@@ -660,13 +695,13 @@ describe('Paramètres › Assistant IA', () => {
       ),
     ).toEqual(labelsOf('features'));
     const files = within(regions[1]!);
-    expect(files.getByText('1 activée sur 3')).toBeVisible();
-    expect(screen.getByText('5 activées sur 13')).toBeVisible();
+    expect(files.getByText('1 activée sur 4')).toBeVisible();
+    expect(screen.getByText('5 activées sur 14')).toBeVisible();
     // What is shown follows the form, saved or not.
     await userEvent.click(files.getByRole('switch', { name: 'Synthèse refaite automatiquement' }));
-    expect(files.getByText('2 activées sur 3')).toBeVisible();
-    expect(screen.getByText('6 activées sur 13')).toBeVisible();
-    expect(within(await state()).getByText('6 sur 13')).toBeVisible();
+    expect(files.getByText('2 activées sur 4')).toBeVisible();
+    expect(screen.getByText('6 activées sur 14')).toBeVisible();
+    expect(within(await state()).getByText('6 sur 14')).toBeVisible();
     expect(screen.getByText(/Modifications non enregistrées dans/)).toBeVisible();
   });
   it('lists the guards as rules that always apply, never as switches', async () => {
@@ -680,7 +715,7 @@ describe('Paramètres › Assistant IA', () => {
   it('shows the features and the budget to an officer, without what only the Director and the Developer read', async () => {
     openAs('hb', '/parametres/ia');
     const box = within(await state());
-    expect(box.getByText('5 sur 13')).toBeVisible();
+    expect(box.getByText('5 sur 14')).toBeVisible();
     expect(box.getByText(figureText('40 €'))).toBeVisible();
     expect(box.queryByText('Service')).toBeNull();
     expect(box.queryByRole('link')).toBeNull();
@@ -1192,6 +1227,7 @@ describe('account and help', () => {
   it('says what a substitute receives', async () => {
     openAs('cl', '/compte');
     await userEvent.click(await screen.findByRole('tab', { name: 'Profil' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Informations : Absence et remplacement' }));
     expect(await screen.findByText(/notifications neutres, sans accès à vos dossiers/)).toBeVisible();
   });
   it('cannot switch off the second factor of the Developer', async () => {
@@ -1200,7 +1236,9 @@ describe('account and help', () => {
   });
   it('finds an article', async () => {
     openAs('cl', '/aide');
-    await userEvent.type(await screen.findByRole('searchbox', { name: 'Rechercher dans l’aide' }), 'double authentification');
+    // One search field, the one of the top bar (28/12/2026): the page keeps its frequent searches.
+    await userEvent.click(await screen.findByRole('button', { name: 'Double authentification' }));
+    expect(within(screen.getByRole('main')).queryByRole('searchbox')).toBeNull();
     // The result shows the summary of the article; the summary by theme below lists the title alone.
     expect(screen.getByRole('link', { name: /Activer la double authentification.*Protéger votre compte/ })).toBeVisible();
     expect(document.body.textContent).not.toMatch(/SEPA|carte bancaire/i);
@@ -1275,14 +1313,11 @@ describe('signature of the letters', () => {
     expect(screen.queryByText('Déposez l’image de la signature du cabinet')).toBeNull();
     expect((await call('cl', '/firm-signature/signer', { directorId: '0193a7f2-6c1e-7b3d-9f40-00000000000b', current: null }, 'PUT')).status).toBe(403);
   });
-  it('searches the hub and never shows online payment', async () => {
+  it('has no search field of its own and never shows online payment', async () => {
     openAs('cl', '/parametres');
     expect(await screen.findByRole('link', { name: /Cabinet/ })).toBeVisible();
     expect(document.body.textContent).not.toMatch(/Paiement en ligne|SEPA|PCI/);
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Rechercher un paramètre' }), 'plafonds');
-    expect(screen.getByRole('link', { name: /^Relances ?Plafonds/ })).toBeVisible();
-    // Of the page: the side menu has its own « Reversements » (19/12/2026).
-    expect(within(screen.getByRole('main')).queryByRole('link', { name: /Reversements/ })).toBeNull();
+    expect(within(screen.getByRole('main')).queryByRole('searchbox')).toBeNull();
   });
 });
 

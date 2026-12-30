@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayOf } from '../../platform/format';
-import { capOf, capPeriod, promisedUntil, suspensionOf } from './contact-rules';
+import { capOf, capPeriod, heldUntil, lastSendingOf, promisedUntil, suspensionOf } from './contact-rules';
 
 describe('the caps of contacts', () => {
   it('counts a cap over the week from Monday, or the month for letters, and keeps the strict one when unreadable', () => {
@@ -32,5 +32,29 @@ describe('the state of a case (question 218)', () => {
     expect(suspensionOf('REMINDER', 0, null, true)).toBe('DEBTOR_INSOLVENT');
     // The status « Promesse » says no day: it holds nothing by itself.
     expect(suspensionOf('PROMISE', 0, null, false)).toBeNull();
+  });
+});
+
+describe('the gap after the last sending (29/12/2026)', () => {
+  const line = (over: object) => ({
+    channel: 'EMAIL',
+    template: 'FIRM',
+    status: 'SENT',
+    confirmedAt: null,
+    createdAt: new Date('2026-12-01T10:00:00Z'),
+    sentAt: new Date('2026-12-01T10:05:00Z'),
+    ...over,
+  });
+  it('holds a reminder seven days, whatever the channel, the day counted in Paris', () => {
+    const lines = [line({}), line({ channel: 'REGISTERED_LETTER', sentAt: new Date('2026-12-05T23:30:00Z') })];
+    expect(lastSendingOf(lines)).toMatchObject({ channel: 'REGISTERED_LETTER' });
+    expect(heldUntil(lines, '2026-12-12')).toBe('2026-12-13');
+    expect(heldUntil(lines, '2026-12-13')).toBeNull();
+  });
+  it('counts one on its way, never one that failed nor the notice of an answer', () => {
+    expect(heldUntil([line({ status: 'QUEUED', sentAt: null })], '2026-12-02')).toBe('2026-12-08');
+    expect(lastSendingOf([line({ status: 'FAILED' }), line({ template: 'PORTAL_NOTICE' })])).toBeNull();
+    expect(lastSendingOf([line({ status: 'FAILED', sentAt: null, confirmedAt: new Date('2026-12-02T10:00:00Z') })])).not.toBeNull();
+    expect(heldUntil([], '2026-12-02')).toBeNull();
   });
 });

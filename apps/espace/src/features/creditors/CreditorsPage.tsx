@@ -1,6 +1,6 @@
-import { companyName, creditorListItem, creditorFigures, formatCents, fullName, sirenText, directs } from '@legarec/contracts';
-import { ligneCliquable, Badge, Chiffre, EtatListe, Identifiant, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
-import { useState } from 'react';
+import { companyName, creditorListItem, type CreditorListItem, creditorFigures, formatCents, fullName, sirenText, directs } from '@legarec/contracts';
+import { AffichageCompact, Badge, Tableau, TexteIdentifiants, Carte, Chiffre, EtatListe, PageHeader, Progression, Toolbar, usePages } from '@legarec/ui';
+import { use, useState } from 'react';
 import { Link } from 'react-router';
 import { z } from 'zod';
 import { useApi } from '../../app/data';
@@ -18,6 +18,7 @@ const SORTS = [
 export function CreditorsPage() {
   const user = useCurrentUser();
   const canCreate = directs(user.role) || user.role === 'COLLECTION_MANAGER';
+  const compact = use(AffichageCompact);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<(typeof SORTS)[number][0]>('outstanding');
   const { data = [], isPending, error, refetch } = useApi(z.array(creditorListItem), '/creditors');
@@ -72,11 +73,12 @@ export function CreditorsPage() {
         ]}
         actions={[
           // The Director imports a file of invoices (30/11/2026); the creditor is chosen on the page.
-          ...(directs(user.role) ? [{ label: 'Importer', href: '/debiteurs/import' }] : []),
-          ...(canCreate ? [{ label: 'Nouveau créancier', primary: true, kbd: 'N', href: '/creanciers/nouveau' }] : []),
+          ...(directs(user.role) ? [{ label: 'Importer', icon: 'upload' as const, iconOnly: true, href: '/debiteurs/import' }] : []),
+          ...(canCreate ? [{ label: 'Nouveau', primary: true, kbd: 'N', href: '/creanciers/nouveau' }] : []),
         ]}
       />
-      {data.length > 0 && (
+      {/* The status bar of the application counts them. */}
+      {data.length > 0 && !compact && (
         <>
           <div className={css.path}>
             {['Votre cabinet', `${data.length} créanciers`, `${sum('debtors')} débiteurs`, `${sum('invoices').toLocaleString('fr-FR')} factures`].map(
@@ -97,70 +99,142 @@ export function CreditorsPage() {
         </>
       )}
       <Toolbar
+        main
         label="Filtrer les créanciers"
-        placeholder="Rechercher un créancier, SIREN, secteur…"
+        placeholder="Créancier, SIREN, secteur…"
         query={query}
         onQuery={setQuery}
-        views={SORTS.map(([id, label]) => ({ label, selected: id === sort, pick: () => setSort(id) }))}
-        note="Trier par"
+        // In the application the heads of the columns sort the list.
+        {...(compact ? {} : { views: SORTS.map(([id, label]) => ({ label, selected: id === sort, pick: () => setSort(id) })), note: 'Trier par' })}
       />
       {state ? (
         <div className={layout.card}>
           <EtatListe {...state} />
         </div>
+      ) : compact ? (
+        <CreditorTable rows={pages.shown} year={figures?.year} />
       ) : (
         <section aria-label="Liste des créanciers" className={layout.grid}>
           {pages.shown.map((item) => (
-            <article key={item.id} className={css.card} {...ligneCliquable}>
-              <div className={css.head}>
+            <Carte
+              key={item.id}
+              fill
+              href={`/creanciers/${item.id}`}
+              media={
                 <span aria-hidden className={layout.initials} data-dark>
                   {item.initials}
                 </span>
-                <span className={`${layout.text} ${css.who}`}>
-                  <Link to={`/creanciers/${item.id}`} className={layout.strong} data-opens>
-                    {companyName(item.name)}
-                  </Link>
-                  {/* Under the name, the SIREN in place of the sector (03/12/2026); no SIRET since 05/12/2026. */}
-                  <span className={`${layout.muted} ${layout.num} ${css.siren}`}>
-                    SIREN <Identifiant value={sirenText(item.siren)} />
+              }
+              title={companyName(item.name)}
+              // Under the name, the SIREN in place of the sector (03/12/2026); no SIRET since 05/12/2026.
+              description={`SIREN ${sirenText(item.siren)}`}
+              tools={<Badge label={item.statusLabel} tone={item.status === 'ACTIVE' ? 'success' : 'warning'} />}
+              footer={`Honoraires ${item.fee} · ${fullName(item.owner)}`}
+            >
+              <div className={layout.stack}>
+                <dl className={css.figures}>
+                  {(
+                    [
+                      ['Débiteurs', item.debtors],
+                      ['Factures impayées', item.invoices],
+                      ['Encours confié', formatCents(item.outstanding, { decimals: 'never' })],
+                      [figures ? `Recouvré ${figures.year}` : 'Recouvré cette année', formatCents(item.recovered, { decimals: 'never' })],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>
+                        <Chiffre value={String(value)} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className={layout.tightStack}>
+                  <span className={layout.between}>
+                    <span className={layout.muted}>Taux de recouvrement</span>
+                    <strong className={layout.num}>{item.rate} %</strong>
                   </span>
-                </span>
-                <Badge label={item.statusLabel} tone={item.status === 'ACTIVE' ? 'success' : 'warning'} />
+                  <Progression value={item.rate} tone="marine" size="md" label={`Taux de recouvrement de ${companyName(item.name)}`} />
+                </div>
               </div>
-              <dl className={css.figures}>
-                {(
-                  [
-                    ['Débiteurs', item.debtors],
-                    ['Factures impayées', item.invoices],
-                    ['Encours confié', formatCents(item.outstanding, { decimals: 'never' })],
-                    [figures ? `Recouvré ${figures.year}` : 'Recouvré cette année', formatCents(item.recovered, { decimals: 'never' })],
-                  ] as const
-                ).map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>
-                      <Chiffre value={String(value)} />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <div className={layout.tightStack}>
-                <span className={layout.between}>
-                  <span className={layout.muted}>Taux de recouvrement</span>
-                  <strong className={layout.num}>{item.rate} %</strong>
-                </span>
-                <Progression value={item.rate} tone="marine" size="md" label={`Taux de recouvrement de ${companyName(item.name)}`} />
-              </div>
-              <div className={css.foot}>
-                <span className={layout.muted}>
-                  Honoraires {item.fee} · {fullName(item.owner)}
-                </span>
-              </div>
-            </article>
+            </Carte>
           ))}
         </section>
       )}
       {!state && pages.bar}
     </>
+  );
+}
+
+const euros = (cents: number) => formatCents(cents, { decimals: 'never' });
+/** Every creditor on one row in the desktop application (27/12/2026), what the cards of the web application say side by side. */
+function CreditorTable({ rows, year }: { rows: CreditorListItem[]; year?: number }) {
+  return (
+    <Carte padding="none">
+      <Tableau
+        caption="Liste des créanciers"
+        hideCaption
+        opens="name"
+        tight="fit"
+        bordered={false}
+        narrowCards="wide"
+        rows={rows}
+        rowId={(row) => row.id}
+        columns={[
+          {
+            key: 'name',
+            label: 'Créancier',
+            sortValue: (row) => row.name,
+            render: (row) => (
+              <span className={layout.text}>
+                <Link to={`/creanciers/${row.id}`} className={layout.strong}>
+                  {companyName(row.name)}
+                </Link>
+                <span className={layout.hint}>
+                  <TexteIdentifiants text={`SIREN ${sirenText(row.siren)}`} />
+                </span>
+              </span>
+            ),
+          },
+          { key: 'debtors', label: 'Débiteurs', align: 'right', sortValue: (row) => row.debtors, value: (row) => row.debtors.toLocaleString('fr-FR') },
+          {
+            key: 'invoices',
+            label: 'Factures impayées',
+            align: 'right',
+            sortValue: (row) => row.invoices,
+            value: (row) => row.invoices.toLocaleString('fr-FR'),
+          },
+          {
+            key: 'outstanding',
+            label: 'Encours confié',
+            align: 'right',
+            sortValue: (row) => row.outstanding,
+            value: (row) => ({ text: euros(row.outstanding), strong: true }),
+          },
+          {
+            key: 'recovered',
+            label: year ? `Recouvré ${year}` : 'Recouvré cette année',
+            align: 'right',
+            sortValue: (row) => row.recovered,
+            value: (row) => euros(row.recovered),
+          },
+          {
+            key: 'rate',
+            label: 'Taux',
+            sortValue: (row) => row.rate,
+            render: (row) => (
+              <span className={layout.inline} style={{ flexWrap: 'nowrap' }}>
+                <Progression value={row.rate} tone="marine" size="md" label={`Taux de recouvrement de ${companyName(row.name)}`} layout={{ width: 64 }} />
+                <strong className={layout.num} style={{ whiteSpace: 'nowrap' }}>
+                  {row.rate} %
+                </strong>
+              </span>
+            ),
+          },
+          { key: 'owner', label: 'Gestionnaire', sortValue: (row) => row.owner, value: (row) => ({ text: fullName(row.owner), sub: `Honoraires ${row.fee}` }) },
+          { key: 'status', label: 'Mandat', render: (row) => <Badge label={row.statusLabel} tone={row.status === 'ACTIVE' ? 'success' : 'warning'} /> },
+        ]}
+      />
+    </Carte>
   );
 }

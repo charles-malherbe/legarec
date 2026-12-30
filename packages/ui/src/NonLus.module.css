@@ -1,0 +1,49 @@
+/* One digit makes a circle, two or three a pill: the same height everywhere, the figures of one width. Pastel, whatever it
+   counts (27/12/2026), as every pill: blue for what has just come, gold for what waits, pink for the bell. */
+.root {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: max(20px, 1.4em);
+  height: max(20px, 1.4em);
+  padding: 0 var(--sp-1h);
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: var(--bleu-200);
+  color: var(--marine-text);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.root[data-tone='alert'] {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.root[data-tone='action'] {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+}
+/* It grows away from the icon, never over it: « 99+ » hides no more of the bell than « 1 ». The ring takes the colour of the bar. */
+.root[data-corner] {
+  position: absolute;
+  bottom: calc(100% - 11px);
+  left: calc(100% - 9px);
+  min-width: max(18px, 1.3em);
+  height: max(18px, 1.3em);
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-2xs);
+  box-shadow: 0 0 0 2px var(--pill-ring, var(--surface));
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

@@ -117,6 +117,27 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
     expect(printed).not.toMatch(/Règlement|Paiement à 30 jours|Net à payer/u);
   });
 
+  it('prints a credit note issued since 30/12/2026 as the model of the cabinet: its reason first, its follow-up under « Règlement »', () => {
+    const printed = text(
+      render.invoice({
+        ...invoice,
+        kind: 'CREDIT_NOTE',
+        number: 'AV-2026-0004',
+        issuedOn: '2026-12-30',
+        coversUntil: null,
+        reason: 'Erreur de taux',
+        followUp: 'DEDUCTED',
+        corrected: { number: 'FA-2026-0012', issuedOn: '2026-11-15' },
+      }),
+    );
+    expect(printed).toMatch(
+      /^Avoir Prestation de services N° d’avoir AV-2026-0004 Date d’émission 30\/12\/2026 Facture d’origine n° FA-2026-0012 du 15\/11\/2026/u,
+    );
+    expect(printed).toMatch(/Motif de l’avoir : Erreur de taux Nature de l’opération : prestation de services .*Total de l’avoir TTC/u);
+    expect(printed).toMatch(/Total de l’avoir TTC 204\.00 € Règlement Le montant de cet avoir est déduit de la facture FA-2026-0012\./u);
+    expect(printed).not.toMatch(/IBAN|Paiement à 30 jours/u);
+  });
+
   it('prints a quote with its validity, its detail, its conditions and « Bon pour accord » after the box of the firm', () => {
     const printed = text(render.offer(offer));
     expect(printed).toMatch(/^Devis Proposition chiffrée N° de devis DE-2026-0004 Date d’émission 01\/12\/2026 Valable jusqu’au 31\/12\/2026/u);
@@ -125,6 +146,29 @@ describe('the documents of Facturation at the charte of the cabinet (models of 0
     expect(printed).toMatch(/Conditions Devis valable 30 jours, jusqu’au 31\/12\/2026\. Bon pour accord : retour du devis daté et signé\./u);
     expect(printed).toMatch(/Pour LEGAREC Date et signature Bon pour accord, pour le client Jeanne Martin Date et signature/u);
     expect(printed).not.toMatch(/IBAN|Article/u);
+  });
+
+  it('follows the models of 29/12/2026 since 31/12/2026: the band, the terms one by one, the firm at the foot of each page', () => {
+    const html = render.invoice({ ...invoice, issuedOn: '2026-12-31' });
+    const printed = text(html);
+    expect(html).toContain("content: 'Page ' counter(page) ' / ' counter(pages)");
+    // The address and the phone are in the frame of the firm, once: the foot says its site (models of 30/12/2026).
+    const foot = /@bottom-left \{ content: '([^']+)'/u.exec(html)?.[1];
+    expect(foot).toMatch(/^LEGAREC · .*www\.legarec\.fr$/u);
+    expect(foot).not.toMatch(/\d{5} |0\d \d\d \d\d/u);
+    expect(html).toContain('<li>Paiement à 30 jours, ou par déduction du reversement.</li>');
+    expect(printed).toMatch(/Date d’émission 31\/12\/2026 Période de la prestation jusqu’au/u);
+    expect(printed).toContain('Nature de l’opération : prestation de services');
+    expect(printed).not.toMatch(/IBAN|BIC|TVA d’après les débits/u);
+    const quote = text(render.offer({ ...offer, issuedOn: '2026-12-31' }));
+    expect(quote).toMatch(/^Devis Proposition chiffrée N° de devis DE-2026-0004 Date 31\/12\/2026 Valable jusqu’au/u);
+    const contract = text(
+      render.offer({ ...offer, kind: 'CONTRACT', templateId: 'convention', issuedOn: '2026-12-31', validUntil: null, lines: [], terms: [] }),
+    );
+    expect(contract).toMatch(/^Convention De recouvrement amiable de créances Référence .* Entre les soussignés : Le mandataire LEGAREC/u);
+    expect(contract).toContain('Il a été convenu ce qui suit.');
+    // One issued the day before reprints as it left.
+    expect(render.invoice({ ...invoice, issuedOn: '2026-12-30' })).not.toContain("content: 'Page '");
   });
 
   it('prints a contract with its articles numbered by the page and the boxes of both parties', () => {
@@ -198,6 +242,16 @@ describe('the templates of Facturation in Paramètres › Modèles (texts since 
     expect(text(render.invoice(invoice))).not.toContain('Détail de la commission');
     // Each line printed by the page, each value as written.
     expect(kept).toMatch(/Honoraires de recouvrement 170\.00 € 34\.00 € 204\.00 €/u);
+  });
+
+  it('prints the quantity, the unit price, the rate and the total before tax once every line has them (26/12/2026)', () => {
+    const line = { label: 'Frais d’ouverture', net: 15_000, vat: 3_000, gross: 18_000 };
+    const typed = { ...line, quantity: 10, unit: 1_500 };
+    const page = (lines: CommercialPrint['lines']) => text(render.offer({ ...offer, net: 15_000, vat: 3_000, gross: 18_000, lines }));
+    expect(page([typed])).toMatch(
+      /Désignation Qté PU HT TVA Total HT Frais d’ouverture 10 15\.00 € 20 % 150\.00 € Total HT 150\.00 € TVA 20 % 30\.00 € Total TTC 180\.00 €/u,
+    );
+    expect(page([line])).toMatch(/Désignation Montant HT TVA Montant TTC Frais d’ouverture 150\.00 € 30\.00 € 180\.00 €/u);
   });
 
   it('prints the same words as the pages of Handlebars did, for an invoice, a credit note, a quote and a contract', () => {

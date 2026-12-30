@@ -10,7 +10,7 @@ import {
   type CallTarget,
   type Coordinate,
 } from '@legarec/contracts';
-import { Badge, Bouton, Case, Champ, ChampTelephone, useConfirm, useToast, type Tone, ChampEmail } from '@legarec/ui';
+import { Badge, Bouton, Case, Champ, ChampTelephone, useConfirm, useToast, type Tone, ChampEmail, Depliant, Chronologie } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import { useContext, useEffect, useState } from 'react';
 import { CallsNoApi, useCallsChange } from './callsDemo';
@@ -51,11 +51,14 @@ export function Coordinates({
   onEditing,
   onDial,
   openPhone,
+  hidden,
 }: {
   target: CallTarget;
   onEditing: (on: boolean) => void;
   onDial: (value: string) => void;
   openPhone: boolean;
+  /** Under a tab that is not open: a correction under way is kept. */
+  hidden?: boolean;
 }) {
   const change = useCallsChange();
   const confirm = useConfirm();
@@ -131,7 +134,7 @@ export function Coordinates({
     });
   };
   return (
-    <section aria-labelledby="coord-titre" className={layout.stack}>
+    <section aria-labelledby="coord-titre" hidden={hidden} className={`${layout.card} ${css.coordinates}`}>
       <div className={layout.between}>
         <h3 id="coord-titre" className={css.h3}>
           3. Coordonnées du débiteur
@@ -139,7 +142,7 @@ export function Coordinates({
         {!noKey && <span className={layout.hint}>Synchronisées avec 3CX</span>}
       </div>
       {(['PHONE', 'EMAIL'] as const).map((kind) => (
-        <div key={kind} className={layout.tightStack}>
+        <div key={kind} className={css.group}>
           <div className={layout.between}>
             <strong className={layout.muted}>{GROUPS[kind].label}</strong>
             <Bouton variant="link" size="xs" label={GROUPS[kind].add} onPress={() => start(kind, null)} />
@@ -270,17 +273,9 @@ export function Coordinates({
         </div>
       ))}
       {openPhone && !edit && <Bouton variant="secondary" size="sm" label="Saisir le bon numéro" onPress={() => start('PHONE', null)} />}
-      <details>
-        <summary className={layout.muted}>Historique des coordonnées ({target.coordinateHistory.length})</summary>
-        <ul className={layout.list}>
-          {target.coordinateHistory.map((item) => (
-            <li key={`${item.when}${item.text}`} style={{ paddingInline: 0 }}>
-              <span className={layout.hint}>{item.when}</span>
-              <span>{item.text}</span>
-            </li>
-          ))}
-        </ul>
-      </details>
+      <Depliant title={`Historique des coordonnées (${target.coordinateHistory.length})`}>
+        <Chronologie items={target.coordinateHistory.map((item) => ({ id: `${item.when}${item.text}`, title: item.text, lines: [item.when] }))} />
+      </Depliant>
     </section>
   );
 }

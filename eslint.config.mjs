@@ -56,6 +56,22 @@ const NO_MANTINE = {
   message: 'Mantine is replaced by shadcn/ui (19/12/2026): use or add a component of packages/ui built on packages/ui/src/shadcn.',
 };
 
+/** The screens take their controls from packages/ui, built on shadcn/ui: none of the browser's own (26/12/2026). */
+const OWN_CONTROLS = [
+  {
+    selector: 'JSXOpeningElement[name.name=/^(button|select|textarea|details|dialog)$/]',
+    message: 'Use packages/ui (Bouton, BoutonLibre, ChampChoix, Champ, Depliant, FenetreModale), built on shadcn/ui.',
+  },
+  {
+    selector: 'JSXOpeningElement[name.name="input"] > JSXAttribute[name.name="type"][value.value=/^(checkbox|radio|range)$/]',
+    message: 'Use Case, BoutonRadio or Curseur of packages/ui, built on shadcn/ui.',
+  },
+  {
+    selector: 'ImportDeclaration[source.value=/^(radix-ui|@radix-ui\\u002F)/]',
+    message: 'Radix stays inside packages/ui/src/shadcn: use a component of packages/ui.',
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -106,14 +122,20 @@ export default tseslint.config(
   },
   {
     // Icons: Tabler only, and only through the catalogue of packages/ui (Icone, Bouton's icon) (18/12/2026). No Mantine.
-    files: ['apps/{espace,partenaires,paiement}/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
+    files: ['apps/{desktop,espace,partenaires,paiement}/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
     ignores: ['packages/ui/src/icons.ts'],
     rules: { 'no-restricted-imports': ['error', { paths: ICON_PATHS, patterns: [ICON_PATTERNS, NO_MANTINE] }] },
   },
   {
+    // The desktop application keeps the three buttons of its window frame and one box, drawn as those of the system.
+    files: ['apps/{espace,partenaires,paiement}/src/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...OWN_CONTROLS] },
+  },
+  {
     // No Mantine anywhere else either (19/12/2026).
     files: ['**/*.{ts,tsx,mts,mjs}'],
-    ignores: ['apps/{espace,partenaires,paiement}/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
+    ignores: ['apps/{desktop,espace,partenaires,paiement}/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
     rules: { 'no-restricted-imports': ['error', { patterns: [NO_MANTINE] }] },
   },
   {

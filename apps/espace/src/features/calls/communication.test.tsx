@@ -6,8 +6,8 @@ import { callState, resetCalls } from '../../mocks/routes/calls';
 import { resetCases } from '../../mocks/routes/cases';
 import { draftLater, mailState, resetMessages } from '../../mocks/routes/messages';
 import { axeViolations, figureText } from '../../../../../packages/ui/src/testing';
-import { call, mockApi, openAs, pick } from '../../testing';
-import { acwText, callReducer, idle, qualificationErrors } from './callMachine';
+import { call, mockApi, openAs, pick, showStatistics } from '../../testing';
+import { acwText, callReducer, idle, nextCall, qualificationErrors } from './callMachine';
 
 vi.mock('@legarec/platform', async (original) => ({ ...(await original<object>()), startCall: vi.fn(), openExternal: vi.fn() }));
 const server = mockApi();
@@ -20,12 +20,20 @@ const inDialog = async () => within(await screen.findByRole('alertdialog'));
 const complete = { promise: 100, invoices: ['F'], paymentReference: 'X', editing: false };
 
 describe('call machine', () => {
-  it('counts down, then dials the previewed call without keeping the announcement', () => {
-    let state = callReducer({ ...idle(), announced: true }, { type: 'saved', next: 1 });
-    for (let i = 0; i < 5; i += 1) state = callReducer(state, { type: 'tick' });
-    expect(state).toMatchObject({ inCall: true, announced: false, index: 1 });
-    const paused = callReducer(callReducer(idle(), { type: 'saved', next: 1 }), { type: 'previewPause' });
+  it('counts down to the call prepared, which the page then dials without keeping the announcement', () => {
+    let state = callReducer({ ...idle(), announced: true }, { type: 'saved', next: 'b' });
+    for (let i = 0; i < 6; i += 1) state = callReducer(state, { type: 'tick' });
+    // At the end it waits for the page, which alone can dial: nothing is timed before.
+    expect(state).toMatchObject({ preview: 0, inCall: false, announced: false, caseId: 'b' });
+    expect(callReducer(state, { type: 'dial' })).toMatchObject({ preview: null, inCall: true, secs: 0 });
+    expect(callReducer(idle('a'), { type: 'saved', next: null })).toEqual(idle('a'));
+    const paused = callReducer(callReducer(idle(), { type: 'saved', next: 'b' }), { type: 'previewPause' });
     expect(callReducer(paused, { type: 'tick' }).preview).toBe(5);
+  });
+  it('goes to the next debtor not qualified yet, never back to one who is', () => {
+    const line = (caseId: string, done = false) => ({ caseId, doneOutcome: done ? ('ABSENT' as const) : null });
+    const queue = [line('a'), line('b', true), line('c')];
+    expect([nextCall(queue, 'a'), nextCall(queue, 'c'), nextCall([line('a'), line('b', true)], 'a')]).toEqual(['c', 'a', null]);
   });
   it('tracks hold, after-call time and transfers', () => {
     const inCall = { ...idle(), inCall: true, secs: 10 };
@@ -41,6 +49,8 @@ describe('call machine', () => {
     expect(qualificationErrors({ ...idle(), outcome: 'PROMISE_TO_PAY' }, { ...complete, promise: 0, invoices: [] })).toHaveLength(2);
     expect(qualificationErrors({ ...idle(), outcome: 'ABSENT', secs: 3 }, complete)[0]).toMatch(/annonce/);
     expect(qualificationErrors({ ...idle(), outcome: 'ABSENT', secs: 3, announced: true }, complete)).toEqual([]);
+    // Nobody answered: nothing to announce, and nothing false to tick.
+    expect(qualificationErrors({ ...idle(), outcome: 'NO_ANSWER', secs: 3 }, complete)).toEqual([]);
   });
 });
 
@@ -173,12 +183,20 @@ describe('e-mails', () => {
     await userEvent.click(await screen.findByRole('tab', { name: /Espace paiement/ }));
     expect(await screen.findByText(/« non vérifié »/)).toBeVisible();
   });
-  it('composes with a signature without any mobile number', async () => {
+  it('shows the signature at the end of the message being written, without any mobile number nor link', async () => {
     openAs('cl', '/e-mails');
-    await userEvent.click(await screen.findByRole('button', { name: /Rédiger/ }));
-    const signature = within(screen.getByRole('group', { name: 'Aperçu de la signature' }));
-    expect(signature.getByText(/01 87 88 02 98 · poste 101/)).toBeVisible();
-    expect(signature.queryByText(/06 |07 /)).toBeNull();
+    // Under the text, in the frame of the editor: of an answer, then of a new message, which takes the place of the list.
+    for (const name of [/^Votre réponse/, /^Message/]) {
+      if (name.test('Message')) await userEvent.click(screen.getByRole('button', { name: /Rédiger/ }));
+      const frame = (await screen.findByLabelText(name, { selector: '[role="textbox"]' }, { timeout: 5000 })).closest<HTMLElement>(
+        'div:has(> [role="toolbar"])',
+      )!;
+      const signature = within(within(frame).getByRole('group', { name: 'Signature du message' }));
+      expect(signature.getByText('Bien cordialement,')).toBeVisible();
+      expect(await signature.findByText(/01 87 88 02 98, poste 101/)).toBeVisible();
+      expect(signature.queryByText(/06 |07 /)).toBeNull();
+      expect(signature.queryByRole('link')).toBeNull();
+    }
   });
   it('finds a known address in « Destinataire » and files the message with its case or its creditor (07/12/2026)', async () => {
     const sent: unknown[] = [];
@@ -326,14 +344,14 @@ describe('e-mails', () => {
     openAs('cl', '/e-mails');
     const list = within(await screen.findByRole('list', { name: 'Messages' }));
     expect(screen.getByRole('heading', { level: 2, name: 'Boîte de réception' })).toBeVisible();
-    expect(screen.getByText(/^7 messages · 7 plus récents sur 128$/)).toBeVisible();
+    expect(screen.getByText(/^7 plus récents sur 128$/)).toBeVisible();
     // An amount or a reference in a subject stays whole, on several lines if need be.
     for (const text of ['Re: Relance – factures F-2026-0712, 0745, 0790', 'Avis de virement – 12 500 €']) {
       const subject = list.getByText(figureText(text));
       expect(subject).not.toHaveAttribute('data-excerpt');
       expect(subject).not.toHaveClass('ellipsis');
     }
-    expect(list.getByText(/^Bonjour Madame Laurent, Suite à notre échange/)).toHaveAttribute('data-excerpt');
+    expect(list.getByText(/^Suite à notre échange/)).toHaveAttribute('data-excerpt');
     // Unread: said to a screen reader, not by the bold alone.
     expect(list.getByText('Julien Ferrand')).toHaveTextContent('Julien Ferrand (non lu)');
   });
@@ -342,6 +360,7 @@ describe('e-mails', () => {
     openAs('cl', '/e-mails');
     expect(await screen.findByRole('button', { name: 'Réessayer' }, { timeout: 5000 })).toBeVisible();
     // Neither empty figures, nor « 0 » in the tabs or the list, nor a pane that asks to choose a message.
+    expect(screen.queryByRole('button', { name: 'Statistiques' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Indicateurs e-mails' })).toBeNull();
     expect(screen.getByRole('tab', { name: 'Tous' })).toBeVisible();
     expect(screen.queryByText(/^0 message/)).toBeNull();
@@ -350,8 +369,20 @@ describe('e-mails', () => {
     server.resetHandlers();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByRole('list', { name: 'Messages' })).toBeVisible();
-    expect(screen.getByRole('region', { name: 'Indicateurs e-mails' })).toBeVisible();
     expect(screen.getByRole('tab', { name: /^Tous\s*7$/ })).toBeVisible();
+  });
+  it('keeps the figures away until « Statistiques » asks for them, then puts them away again (26/12/2026)', async () => {
+    openAs('cl', '/e-mails');
+    await screen.findByRole('list', { name: 'Messages' });
+    expect(screen.queryByRole('region', { name: 'Indicateurs e-mails' })).toBeNull();
+    const button = screen.getByRole('button', { name: 'Statistiques' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const figures = within(screen.getByRole('region', { name: 'Indicateurs e-mails' }));
+    for (const label of ['Non lus', 'À traiter', 'Délai de réponse moyen', 'Envoyés automatiquement']) expect(figures.getByText(label)).toBeVisible();
+    await userEvent.click(button);
+    expect(screen.queryByRole('region', { name: 'Indicateurs e-mails' })).toBeNull();
   });
   it('heads the drafts and the automatic e-mails with their folder and their count (13/12/2026)', async () => {
     openAs('cl', '/e-mails');
@@ -407,13 +438,13 @@ describe('e-mails', () => {
     openAs('cl', '/e-mails');
     await screen.findByRole('list', { name: 'Messages' });
     await userEvent.click(screen.getByRole('tab', { name: /Espace paiement/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Rebond' }));
+    await userEvent.selectOptions(screen.getByLabelText('Étiquette'), 'BOUNCE');
     expect(await screen.findByText('Aucun e-mail avec ces filtres')).toBeVisible();
     expect(screen.queryByText('Boîte vide')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Effacer les filtres' }));
     expect(await screen.findByRole('list', { name: 'Messages' })).toBeVisible();
     expect(screen.getByRole('tab', { name: /^Tous/ })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('button', { name: 'Rebond' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByLabelText('Étiquette')).toHaveValue('all');
   });
   it('moves between the messages with the arrows, opens one, and comes back to it from the pane (14/12/2026)', async () => {
     const { container } = openAs('cl', '/e-mails');
@@ -447,10 +478,11 @@ describe('SMS', () => {
   it('starts a new SMS with its button or N, with undo, and shows the STOP rate', async () => {
     openAs('cl', '/sms');
     const field = await screen.findByLabelText('Votre SMS');
+    await showStatistics();
     expect(screen.getByText(figureText(/^0,6.%$/u))).toBeVisible();
     expect(screen.getByText('8 numéros sur 30 jours')).toBeVisible();
     await userEvent.type(field, 'Bonjour');
-    await userEvent.click(screen.getByRole('button', { name: /Nouveau SMS/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Nouveau/ }));
     expect(field).toHaveFocus();
     expect(field).toHaveValue('');
     await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
@@ -463,7 +495,7 @@ describe('SMS', () => {
   it('offers no action on a read-only conversation', async () => {
     openAs('ad', '/sms');
     expect(await screen.findByText(/^Lecture seule/)).toBeVisible();
-    for (const name of [/Nouveau SMS/, /Appeler/, /Enregistrer une promesse/]) {
+    for (const name of [/^Nouveau/, /Appeler/, /Enregistrer une promesse/]) {
       expect(screen.queryByRole('button', { name })).toBeNull();
       expect(screen.queryByRole('link', { name })).toBeNull();
     }

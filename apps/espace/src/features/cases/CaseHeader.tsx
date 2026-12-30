@@ -1,7 +1,21 @@
 import { companyName, emailText, fullName, type CaseDetail } from '@legarec/contracts';
-import { startCall } from '@legarec/platform';
-import { LigneChiffres, Badge, Bouton, Icone, LienTelephone, MenuActions, Statut, Identifiant, TexteIdentifiants } from '@legarec/ui';
-import type { ReactNode } from 'react';
+import { startCall, type CallCase } from '@legarec/platform';
+import {
+  AffichageCompact,
+  Carte,
+  Faits,
+  LigneChiffres,
+  Badge,
+  Bouton,
+  Icone,
+  LienTelephone,
+  MenuActions,
+  Statut,
+  Identifiant,
+  TexteIdentifiants,
+  lignesEgales,
+} from '@legarec/ui';
+import { use, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ready } from '../../app/features';
 import { EmailLink } from '../../app/EmailLink';
@@ -18,6 +32,15 @@ export type HeaderPanel = 'reminder' | 'payment' | 'debtor' | 'link' | 'hold' | 
 const RISK_TONE: Record<NonNullable<CaseDetail['risk']>['level'], string | undefined> = { HIGH: layout.danger, MEDIUM: layout.warning, LOW: undefined };
 
 /** « Bâtiplus SAS » → « BS ». */
+/** The case a call is placed from: the desktop application follows the call and notes its result on it. */
+export const callCase = (data: CaseDetail): CallCase => ({
+  caseId: data.id,
+  name: data.mainContact.name || data.name,
+  company: data.name,
+  reference: data.reference,
+  siret: data.identifier,
+  creditor: data.creditor,
+});
 export const initialsOf = (name: string) =>
   name
     .split(' ')
@@ -64,7 +87,13 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
     { label: 'Envoyer une relance', onPress: () => open('reminder') },
     { label: 'Envoyer un lien de paiement', onPress: () => open('link') },
   ];
+  // The letter page, on this debtor (27/12/2026): no detour by « Tous les documents ».
+  // Neither on a case held for its creditor nor on a closed one: no reminder leaves there.
+  const writable = ready('letters') && !['ON_HOLD', 'SETTLED', 'LOST'].includes(data.status);
+  const letter = writable ? [{ label: 'Rédiger un courrier', href: `/documents/rediger?dossier=${encodeURIComponent(data.id)}` }] : [];
   const hold = canHold(data) ? [{ label: 'Suspendre à la demande du créancier', onPress: () => open('hold') }] : [];
+  // In the application, `CaseSituation` says them beside the section read.
+  const compact = use(AffichageCompact);
   return (
     <section aria-label="Débiteur" className={layout.record}>
       <div className={layout.recordHead}>
@@ -74,10 +103,11 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
         <h1>{debtorName}</h1>
         <p className={layout.recordSub}>
           <Badge label={data.daysLate === null ? data.statusLabel : `${data.statusLabel} · ${data.daysLate} j`} tone={STATUS_TONE[data.status]} />
-          <span className={layout.piece}>{data.reference}</span>
+          {/* The SIRET, then the number of the case, small: what the letters and the transfers carry (26/12/2026). */}
           <span className={layout.piece}>
             <TexteIdentifiants text={identifier} />
           </span>
+          <span className={layout.piece}>Dossier {data.reference}</span>
         </p>
         {data.canAct && (
           <div className={layout.recordActions}>
@@ -98,81 +128,137 @@ export function CaseHeader({ data, panel, open, children }: CaseHeaderProps) {
             <span className={css.wide}>
               <Bouton variant="secondary" label="Envoyer un lien de paiement" onPress={() => open('link')} expanded={panel === 'link'} />
             </span>
-            <Bouton label="Appeler" icon="phone" title="Appeler le contact principal via 3CX" onPress={() => startCall(data.mainContact.phone)} />
-            {hold.length > 0 && (
+            <Bouton
+              label="Appeler"
+              icon="phone"
+              title="Appeler le contact principal via 3CX"
+              onPress={() => startCall(data.mainContact.phone, callCase(data))}
+            />
+            {letter.length + hold.length > 0 && (
               <span className={css.wide}>
-                <MenuActions label="Autres actions" items={hold} />
+                <MenuActions label="Autres actions" items={[...letter, ...hold]} />
               </span>
             )}
             <span className={css.narrow}>
               <MenuActions
                 label="Plus d’actions"
-                items={[...secondary, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : []), ...hold]}
+                items={[...secondary, ...letter, ...(data.correctable ? [{ label: 'Modifier le débiteur', onPress: () => open('debtor') }] : []), ...hold]}
               />
             </span>
           </div>
         )}
-        {/* Each fact under its label (17/12/2026); the number of the case and the SIRET are the subtitle (24/12/2026). */}
-        <dl className={layout.recordFacts}>
-          <div>
-            <dt>Créancier</dt>
-            <dd>
-              <Link to={`/creanciers/${data.creditorId}`} className={layout.strong}>
-                {companyName(data.creditor)}
-              </Link>
-            </dd>
-          </div>
-          {data.creditorRef && data.creditorRef !== '—' && (
+        {!compact && (
+          /* Each fact under its label (17/12/2026); the number of the case and the SIRET are the subtitle (24/12/2026). */
+          <dl className={layout.recordFacts}>
             <div>
-              <dt>Réf. créancier</dt>
+              <dt>Créancier</dt>
               <dd>
-                <Identifiant value={data.creditorRef} />
+                <Link to={`/creanciers/${data.creditorId}`} className={layout.strong}>
+                  {companyName(data.creditor)}
+                </Link>
               </dd>
             </div>
-          )}
-          <div>
-            <dt>Gestionnaire</dt>
-            <dd>{officerName ?? 'à attribuer'}</dd>
-          </div>
-        </dl>
+            {data.creditorRef && data.creditorRef !== '—' && (
+              <div>
+                <dt>Réf. créancier</dt>
+                <dd>
+                  <Identifiant value={data.creditorRef} />
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>Gestionnaire</dt>
+              <dd>{officerName ?? 'à attribuer'}</dd>
+            </div>
+          </dl>
+        )}
       </div>
-      <LigneChiffres label="Chiffres du dossier" className={layout.framed}>
-        <dl className={layout.figures}>
-          <div>
-            <dt>Relances envoyées</dt>
-            {/* What left, then where the scenario stands (20/12/2026): never « 2 sur 0 » when the case follows no scenario. */}
-            <dd>
-              <span>{data.remindersSent}</span>
-              <span className={layout.hint}>{scenarioText(data.scenario)}</span>
-            </dd>
-          </div>
-          {data.risk && (
+      {!compact && (
+        <LigneChiffres label="Chiffres du dossier" cards>
+          <dl className={layout.figures}>
             <div>
-              <dt>Score de risque</dt>
+              <dt>Relances envoyées</dt>
+              {/* What left, then where the scenario stands (20/12/2026): never « 2 sur 0 » when the case follows no scenario. */}
               <dd>
-                <span className={RISK_TONE[data.risk.level]}>{data.risk.label}</span>
-                <span className={layout.hint}>{data.risk.reason}. Indicatif, aucune décision automatique</span>
+                <span>{data.remindersSent}</span>
+                <span className={layout.hint}>{scenarioText(data.scenario)}</span>
               </dd>
             </div>
-          )}
-          {/* The score of the debtor drawn from the BODACC (17/12/2026), or why there is none. */}
-          <div>
-            <dt>Score BODACC</dt>
-            <dd>
-              <BodaccScore bodacc={data.bodacc} />
-            </dd>
-          </div>
-          <div>
-            <dt>Prochaine action</dt>
-            <dd>
-              {data.nextAction}
-              {data.nextDate !== '—' && <span className={layout.hint}>{data.nextDate}</span>}
-            </dd>
-          </div>
-        </dl>
-      </LigneChiffres>
+            {data.risk && (
+              <div>
+                <dt>Score de risque</dt>
+                <dd>
+                  <span className={RISK_TONE[data.risk.level]}>{data.risk.label}</span>
+                  <span className={layout.hint}>{data.risk.reason}. Indicatif, aucune décision automatique</span>
+                </dd>
+              </div>
+            )}
+            {/* The score of the debtor drawn from the BODACC (17/12/2026), or why there is none. */}
+            <div>
+              <dt>Score BODACC</dt>
+              <dd>
+                <BodaccScore bodacc={data.bodacc} />
+              </dd>
+            </div>
+            <div>
+              <dt>Prochaine action</dt>
+              <dd>
+                {data.nextAction}
+                {data.nextDate !== '—' && <span className={layout.hint}>{data.nextDate}</span>}
+              </dd>
+            </div>
+          </dl>
+        </LigneChiffres>
+      )}
       {children}
     </section>
+  );
+}
+
+/** What the head of the web page says under the name, in one card beside the sections of the application (27/12/2026). */
+export function CaseSituation({ data }: { data: CaseDetail }) {
+  const lines: [string, ReactNode, string?][] = [
+    ['Prochaine action', data.nextAction, data.nextDate === '—' ? undefined : data.nextDate],
+    ['Relances envoyées', data.remindersSent, scenarioText(data.scenario)],
+    ...(data.risk
+      ? [
+          [
+            'Score de risque',
+            <span key="risk" className={RISK_TONE[data.risk.level]}>
+              {data.risk.label}
+            </span>,
+            `${data.risk.reason}. Indicatif, aucune décision automatique`,
+          ] as [string, ReactNode, string],
+        ]
+      : []),
+    ['Score BODACC', <BodaccScore key="bodacc" bodacc={data.bodacc} />],
+  ];
+  return (
+    <Carte title="Où en est le dossier">
+      <div className={layout.stack}>
+        <dl className={css.situation}>
+          {lines.map(([label, value, hint]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+              {hint && <dd className={layout.hint}>{hint}</dd>}
+            </div>
+          ))}
+        </dl>
+        <Faits
+          items={[
+            [
+              'Créancier',
+              <Link key="creditor" to={`/creanciers/${data.creditorId}`} className={layout.link}>
+                {companyName(data.creditor)}
+              </Link>,
+            ],
+            !!data.creditorRef && data.creditorRef !== '—' && ['Réf. créancier', <Identifiant key="reference" value={data.creditorRef} />],
+            ['Gestionnaire', data.officer ? fullName(data.officer) : 'à attribuer'],
+          ]}
+        />
+      </div>
+    </Carte>
   );
 }
 
@@ -211,13 +297,15 @@ export function DebtorContacts({ data, writeEmail }: { data: CaseDetail; writeEm
       {phones.length > 0 && (
         <div className={css.contactGroup}>
           <span className={css.contactKind}>Téléphones</span>
-          <ul className={css.contactList}>{phones.map(line)}</ul>
+          <ul ref={lignesEgales} className={css.contactList}>
+            {phones.map(line)}
+          </ul>
         </div>
       )}
       {(emails.length > 0 || data.invalidEmails.length > 0) && (
         <div className={css.contactGroup}>
           <span className={css.contactKind}>E-mails</span>
-          <ul className={css.contactList}>
+          <ul ref={lignesEgales} className={css.contactList}>
             {emails.map(line)}
             {/* Marked as wrong after Resend (question 224), or by Hunter.io before it was removed (19/12/2026): no reminder leaves for it, shown aside. */}
             {data.invalidEmails.map((contact) => (
@@ -228,7 +316,7 @@ export function DebtorContacts({ data, writeEmail }: { data: CaseDetail; writeEm
                 <span className={css.contactValue}>
                   <span className={css.struck}>{emailText(contact.value)}</span>
                   <Statut label="Adresse invalide" tone="danger" />
-                  <span>· {contact.note}</span>
+                  <span>{contact.note.replace(/^./u, (first) => first.toUpperCase())}</span>
                   {contact.cause === 'CHECK' && data.canAct && <UseAnyway caseId={data.id} address={contact} />}
                 </span>
               </li>

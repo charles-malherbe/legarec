@@ -10,6 +10,10 @@
   align-items: center;
   gap: var(--sp-3);
 }
+/* The name of the file keeps its line; the buttons go under it where the card is narrow (25/12/2026). */
+.file > :nth-child(2) {
+  flex: 1 1 14rem;
+}
 .checks {
   list-style: none;
   margin: 0;
@@ -36,12 +40,6 @@
   padding: var(--sp-5);
   border-radius: var(--r-lg);
   background: var(--surface-3);
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--sp-3);
 }
 .registered {
   align-self: flex-start;
@@ -95,9 +93,6 @@
   }
 }
 /* Paramètres › Modèles: four actions on each row, which wrap below the name on a narrow screen, and the preview under it. */
-.row {
-  flex-wrap: wrap;
-}
 .apercu {
   flex-basis: 100%;
   min-width: 0;
@@ -142,9 +137,6 @@
   text-align: right;
 }
 /* Narrow, or a large text: the button of an e-mail goes under its text, which keeps the whole width of the row. */
-.mailRow > .mailText {
-  flex: 1 1 18em;
-}
 /* A long word (an address, « Réinitialisation ») wraps rather than leave the card, whose overflow is hidden. */
 .wraps {
   overflow-wrap: anywhere;
@@ -220,5 +212,35 @@
 @media (max-width: 1100px) {
   .editor {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* In the desktop application (25/12/2026), the template and its preview each scroll in a window they fill. */
+@media (min-width: 1280px) {
+  :global(html[data-frame]) .columns {
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  :global(html[data-frame]) .columns > * {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  :global(html[data-frame]) .columns > * > * {
+    flex: none;
+  }
+  :global(html[data-frame]) .columns > .preview {
+    overflow: hidden;
+  }
+  :global(html[data-frame]) .preview > .paper {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+/* On a phone the table turns into cards: a long field breaks inside its card rather than be cut off. */
+@media (max-width: 40rem) {
+  td code.fieldCode {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

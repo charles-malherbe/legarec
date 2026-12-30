@@ -27,7 +27,7 @@ let answer: () => Promise<{ status: number; json(): Promise<unknown> }> = () =>
 const letters: FormClient = (url, init) => {
   const fields: Record<string, string> = {};
   let file: Blob | null = null;
-  for (const [name, value] of init.body?.entries() ?? [])
+  for (const [name, value] of init.body instanceof FormData ? init.body.entries() : [])
     if (typeof value === 'string') fields[name] = value;
     else file = value;
   asked.push({ url, headers: init.headers, fields, file });
@@ -237,7 +237,7 @@ describe('a registered letter from a case (question 210)', () => {
     // A React page since the end of Handlebars (15/12/2026): its line breaks closed, its quotes escaped.
     expect(page).toContain('14 avenue des Tilleuls<br/>');
     expect(page).toContain('69003 Lyon');
-    expect(page.replace(/&#x27;/gu, "'")).toContain("article L111-8 du Code des procédures civiles d'exécution");
+    expect(text).toContain('article L. 111-8 du code des procédures civiles d’exécution, alinéas 2 et 3');
     expect(page).toContain('Créancier');
     expect(page).not.toContain('{{');
   });
@@ -315,7 +315,7 @@ describe('a registered letter from a case (question 210)', () => {
   });
 });
 
-describe('Rédiger un courrier (question 210)', () => {
+describe('Rédaction (question 210)', () => {
   const compose = (as: string, body: Record<string, unknown>) =>
     call(as, 'POST', '/documents/compose', {
       template: 'FRIENDLY',
@@ -361,6 +361,8 @@ describe('Rédiger un courrier (question 210)', () => {
     const found = await made({ firstLetter: true });
     worker.letterPages.splice(0);
     expect((await compose('officerA', { caseIds: [found.id], delay: 15 })).status).toBe(200);
+    // One letter at a time per case, whatever its channel.
+    expect((await compose('officerA', { caseIds: [found.id], channel: 'REGISTERED_LETTER' })).body).toEqual({ code: 'REMINDER_PENDING' });
     await worker.run();
     expect(await lines(found.id)).toMatchObject([{ channel: 'LETTER', template: 'FRIENDLY', status: 'SENT', simulated: true, document: true }]);
     expect(await rows('SELECT title FROM documents WHERE case_id = $1', [found.id])).toEqual([{ title: 'Relance amiable (courrier simple)' }]);
@@ -371,10 +373,8 @@ describe('Rédiger un courrier (question 210)', () => {
     expect(await rows("SELECT detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [found.id])).toEqual([
       { detail: 'Courrier · relance amiable' },
     ]);
-    // One letter at a time per case, whatever its channel.
-    expect((await compose('officerA', { caseIds: [found.id], channel: 'REGISTERED_LETTER' })).status).toBe(200);
-    expect((await compose('officerA', { caseIds: [found.id] })).body).toEqual({ code: 'REMINDER_PENDING' });
-    await worker.run();
+    // Then a week before the next one (29/12/2026).
+    expect((await compose('officerA', { caseIds: [found.id], channel: 'REGISTERED_LETTER' })).body).toEqual({ code: 'TOO_SOON' });
   });
 
   it('keeps the PDF alone in the case, sent to nobody', async () => {
@@ -597,6 +597,87 @@ describe('Rédiger un courrier (question 210)', () => {
       { title: 'Brouillon de courrier enregistré', detail: 'Relance amiable · non envoyé' },
     ]);
     expect((await call('officerA', 'POST', '/documents/compose/draft', { template: 'FIRM', caseId: found.id })).body).toEqual({ code: 'NO_FIRST_LETTER' });
+  });
+
+  const preview = (as: string, caseId: string, body: Record<string, unknown> = {}) =>
+    call(as, 'POST', '/documents/compose/preview', { template: 'FRIENDLY', caseId, channel: 'LETTER', delay: 15, highlight: false, ...body });
+
+  it('shows the very letter that leaves, and keeps nothing (26/12/2026)', async () => {
+    const found = await made({ firstLetter: true });
+    const seen = await preview('officerA', found.id);
+    expect(seen.status).toBe(200);
+    const { html, refusal, amount } = seen.body as { html: string; refusal: string | null; amount: number };
+    expect([refusal, amount]).toEqual([null, 1_860_000]);
+    expect(await lines(found.id)).toEqual([]);
+    expect(await rows('SELECT id FROM documents WHERE case_id = $1', [found.id])).toEqual([]);
+    worker.letterPages.splice(0);
+    expect((await compose('officerA', { caseIds: [found.id], delay: 15 })).status).toBe(200);
+    await worker.run();
+    // The same page as the PDF, to the character: no signature was filed by the firm in these tests.
+    expect(html).toBe(worker.letterPages.splice(0).at(-1));
+    // The values of the case marked, when asked.
+    expect(((await preview('officerA', found.id, { highlight: true })).body as { html: string }).html).toContain(
+      '<mark class="champ" title="{{debiteur.raison_sociale}}">',
+    );
+  });
+
+  it('carries the signature of the firm as the letter that leaves (30/12/2026)', async () => {
+    const found = await made({ firstLetter: true });
+    const image = Buffer.alloc(33);
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]).copy(image);
+    image.write('IHDR', 12, 'latin1');
+    image.writeUInt32BE(200, 16);
+    image.writeUInt32BE(60, 20);
+    image.set([8, 6], 24);
+    const headers = () => ({ 'idempotency-key': randomUUID() });
+    const file = new Uint8Array(image);
+    expect(
+      (await test.call('POST', '/staff/firm-signature/image', { as: 'director', file, headers: { 'content-type': 'image/png', ...headers() } })).status,
+    ).toBe(204);
+    await worker.run();
+    const { html } = (await preview('officerA', found.id)).body as { html: string };
+    expect(html).toContain(`src="data:image/png;base64,${image.toString('base64')}"`);
+    worker.letterPages.splice(0);
+    expect((await compose('officerA', { caseIds: [found.id], delay: 15 })).status).toBe(200);
+    await worker.run();
+    expect(html).toBe(worker.letterPages.splice(0).at(-1));
+    expect((await test.call('DELETE', '/staff/firm-signature/image', { as: 'director', headers: headers() })).status).toBe(204);
+    expect(((await preview('officerA', found.id)).body as { html: string }).html).not.toContain('class="signed"');
+  });
+
+  it('names the creditor as it is shown, and by its legal name in the formal notice (30/12/2026)', async () => {
+    const found = await made({ firstLetter: true });
+    await rows("UPDATE creditors SET name = 'Atelier Nord', legal_name = 'ATN GROUPE 59' WHERE id = (SELECT creditor_id FROM cases WHERE id = $1)", [found.id]);
+    const page = async (template: string) => ((await preview('officerA', found.id, { template })).body as { html: string }).html;
+    for (const template of ['FRIENDLY', 'FIRM']) {
+      const html = await page(template);
+      expect(html).toContain('Atelier Nord');
+      expect(html).not.toContain('ATN GROUPE 59');
+    }
+    expect(await page('FORMAL_NOTICE')).toContain('ATN GROUPE 59');
+  });
+
+  it('tells why a letter cannot be written, and shows none to whoever does not act on the case (26/12/2026)', async () => {
+    const found = await made();
+    expect((await preview('officerA', found.id, { template: 'FIRM' })).body).toEqual({ html: null, refusal: 'NO_FIRST_LETTER', amount: null });
+    expect((await preview('officerA', found.id, { template: 'CLEARANCE' })).body).toEqual({ html: null, refusal: 'NOT_SETTLED', amount: null });
+    expect((await preview('officerA', found.id, { delay: 10 })).status).toBe(422);
+    expect((await preview('officerB', found.id)).status).toBe(404);
+    expect((await preview('director', found.id)).status).toBe(403);
+    expect((await preview('officerA', 'demo')).status).toBe(404);
+  });
+
+  it('finds a debtor among all the cases one acts on, or the one of a case (26/12/2026)', async () => {
+    const found = await made();
+    const [{ reference }] = (await rows<{ reference: string }>('SELECT reference FROM cases WHERE id = $1', [found.id])) as [{ reference: string }];
+    const ask = async (as: string, body: Record<string, unknown>) =>
+      ((await call(as, 'POST', '/documents/compose/recipients', body)).body as { items: { caseId: string }[] }).items.map((item) => item.caseId);
+    expect(await ask('officerA', { query: reference })).toEqual([found.id]);
+    expect(await ask('officerA', { caseId: found.id })).toEqual([found.id]);
+    expect(await ask('officerB', { query: reference })).toEqual([]);
+    expect(await ask('officerB', { caseId: found.id })).toEqual([]);
+    expect(await ask('officerA', { caseId: 'demo' })).toEqual([]);
+    expect((await call('officerA', 'POST', '/documents/compose/recipients', { query: 'a' })).status).toBe(422);
   });
 
   it('refuses what is not open yet, another selection, and whoever does not act on the case', async () => {
@@ -1189,7 +1270,7 @@ describe('posted for real (MYSENDINGBOX_ENV=production)', () => {
         reason: 'WRONG_ADDRESS',
         sending: returned,
       });
-      // No letter leaves: from the case, Rédiger un courrier or Documents. The PDF alone and the e-mail are not held.
+      // No letter leaves: from the case, Rédaction or Documents. The PDF alone and the e-mail are not held.
       expect((await letter(found.id, 'FIRM')).body).toEqual({ code: 'ADDRESS_TO_CHECK' });
       expect((await composed('officerA', { caseIds: [found.id] })).body).toEqual({ code: 'ADDRESS_TO_CHECK' });
       expect((await composed('officerA', { caseIds: [found.id], channel: 'REGISTERED_LETTER' })).body).toEqual({ code: 'ADDRESS_TO_CHECK' });

@@ -1,4 +1,4 @@
-import { CALL_DISPUTE_REASONS, callDisputeRequest, callsData, incomingCall, TCX_LICENCES } from '@legarec/contracts';
+import { CALL_DISPUTE_REASONS, callDisputeRequest, callsData, incomingCall, shellData, TCX_LICENCES } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setServices, startApp, type TestApp } from '../../../test/app';
@@ -94,6 +94,25 @@ describe('the queue of the calls', () => {
     const shown = await test.pool.run(actor, () => production.queue(actor));
     expect(shown).toMatchObject({ demo: true, targets: [], active: null });
     expect(JSON.stringify(shown)).not.toContain(mine.id);
+    // Nor in the counter of the menu.
+    expect(await test.pool.run(actor, () => production.waiting(actor))).toBe(0);
+  });
+
+  it('counts in the menu the cases still to call, as the page shows them, until the call is qualified (25/12/2026)', async () => {
+    const counted = async (as: string) => shellData.parse((await call(as, 'GET', '/shell')).body).counts.callQueue;
+    const left = async (as: string) => (await queue(as)).targets.filter((item) => !item.doneOutcome).length;
+    const before = { officerA: await counted('officerA'), officerB: await counted('officerB') };
+    const mine = await caseOf(test.s.officerA, 'Bâtiplus Compteur');
+    expect(await counted('officerA')).toBe(before.officerA + 1);
+    expect(await counted('officerA')).toBe(await left('officerA'));
+    expect(await counted('officerB')).toBe(before.officerB);
+    await rows(
+      `INSERT INTO calls (case_id, creditor_id, direction, taken_by, started_at, ended_at, outcome, tcx_code, qualified_at)
+       VALUES ($1, $2, 'OUTBOUND', $3, now(), now(), 'NO_ANSWER', 'NON_REPONSE', now())`,
+      [mine.id, test.s.creditorA, test.s.officerA],
+    );
+    expect(await counted('officerA')).toBe(before.officerA);
+    expect(await counted('officerA')).toBe(await left('officerA'));
   });
 
   it('offers the calls planned up to today on the cases one acts on, with what the screen shows', async () => {
@@ -633,6 +652,35 @@ describe('an incoming call', () => {
       { taken_by: test.s.officerA, answered: true },
     ]);
     await rows('UPDATE users SET extension = NULL WHERE id = $1', [test.s.officerA]);
+  });
+});
+
+describe('a number told by the extension (26/12/2026)', () => {
+  const told = async (as: string, phone: string) => incomingCall.parse((await call(as, 'POST', '/calls/incoming', { phone })).body).call;
+
+  it('finds the case that has the number, for whoever reads it, however 3CX writes it', async () => {
+    const mine = await caseOf(test.s.officerA, 'Annoncé Appels');
+    for (const phone of [mine.phone, mine.phone.replace(/^0/u, '+33')])
+      expect(await told('officerA', phone)).toMatchObject({ caseId: mine.id, company: 'Annoncé Appels' });
+    expect(await told('officerB', mine.phone)).toBeNull();
+    expect(await told('officerA', '0999999999')).toBeNull();
+    expect((await call('officerA', 'POST', '/calls/incoming', { phone: 'x' })).status).toBe(422);
+    // Asked, not answered: nothing is noted.
+    expect(await rows('SELECT id FROM calls WHERE case_id = $1', [mine.id])).toEqual([]);
+  });
+
+  it('notes the call answered as received, once, and its sheet on it', async () => {
+    const mine = await caseOf(test.s.officerA, 'Décroché Appels');
+    const answer = (as: string) => call(as, 'PUT', '/calls/incoming', { answered: true, caseId: mine.id });
+    expect((await answer('officerA')).status).toBe(204);
+    expect((await answer('officerA')).status).toBe(204);
+    expect((await answer('officerB')).status).toBe(404);
+    // The Director reads the case of an officer, and does not act on it.
+    expect((await answer('director')).status).toBe(403);
+    expect((await call('officerA', 'POST', `/calls/${mine.id}/qualification`, SHEET)).status).toBe(204);
+    expect(await rows('SELECT direction, taken_by, answered_at IS NOT NULL AS answered, outcome FROM calls WHERE case_id = $1', [mine.id])).toEqual([
+      { direction: 'INBOUND', taken_by: test.s.officerA, answered: true, outcome: 'NO_ANSWER' },
+    ]);
   });
 });
 

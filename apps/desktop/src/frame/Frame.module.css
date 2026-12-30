@@ -1,0 +1,185 @@
+.window {
+  height: 100%;
+  overflow: auto;
+}
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+.skip {
+  position: absolute;
+  left: -9999px;
+  z-index: 600;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--surface);
+  color: var(--marine-text);
+}
+.skip:focus {
+  top: var(--sp-2);
+  left: var(--sp-2);
+}
+/* The left of the title bar. The mark stands over the icons of the menu, folded or not. */
+.lead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  border: 0 !important;
+}
+.brand {
+  display: flex;
+  justify-content: center;
+  width: 56px;
+}
+/* The title bar keeps its height at every size of text: so does the brand. */
+:global(html[data-text-size]:not([data-text-size='100'])) .brand > * {
+  font-size: 24px;
+}
+.move {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--on-dark);
+}
+.move:hover:not(:disabled) {
+  background: var(--veil-18);
+}
+.move:disabled {
+  background: transparent;
+  color: var(--on-dark-muted);
+  opacity: 0.6;
+}
+/* After the three buttons of macOS; before « Réduire » and « Fermer », on Windows. */
+.lead[data-mac] {
+  padding-left: 76px;
+}
+.root:not([data-mac]) {
+  --window-buttons: 92px;
+}
+@media (max-width: 639px) {
+  .move[aria-label^='Page'] {
+    display: none;
+  }
+  .brand {
+    width: 44px;
+  }
+}
+/* The place of the icons, kept while the menu is unfolded over the page. */
+.held {
+  flex: none;
+  width: 57px;
+}
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--surface);
+}
+.page {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  width: 100%;
+  padding: var(--sp-5) var(--sp-6) var(--sp-6);
+  font-size: var(--fs-base);
+  outline: none;
+}
+/* The density of a software rather than of a page, at the usual size of text; a larger one keeps the sizes of the portal. */
+:global(html:is([data-text-size='100'], :not([data-text-size]))) .page {
+  --control-lg: 36px;
+  --control-md: 32px;
+  --control-sm: 30px;
+}
+/* A list that fills its page goes from one edge to the other, without the frame of a card (mock-up). */
+.page [data-flush] {
+  width: auto;
+  margin: 0 calc(-1 * var(--sp-6)) calc(-1 * var(--sp-6));
+  border-width: 1px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/*
+ * Panes side by side (25/12/2026) fill the window, each with its own scroll, as in a mail software: `any` whatever the
+ * window, `wide` only where the panes stand beside each other. A window too low for them gives them their smallest height,
+ * and the page scrolls.
+ */
+.page:has(> [data-panes='any']) {
+  height: 100%;
+}
+.page:has(> [data-panes='any']) > * {
+  flex-shrink: 0;
+}
+.page > [data-panes='any'] {
+  flex: 1 0 24rem;
+  min-height: 0;
+}
+@media (min-width: 1280px) {
+  .page:has(> [data-panes='wide']) {
+    height: 100%;
+  }
+  .page:has(> [data-panes='wide']) > * {
+    flex-shrink: 0;
+  }
+  .page > [data-panes='wide'] {
+    flex: 1 0 24rem;
+    min-height: 0;
+  }
+}
+.page h1 {
+  font-size: 1.375rem;
+}
+.slot {
+  display: flex;
+  flex: none;
+}
+.slot:empty {
+  display: none;
+}
+.caseBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 36px;
+  padding: 0 150px 0 var(--sp-3);
+  border: 0 !important;
+  background: var(--surface-dark);
+  color: var(--on-dark);
+}
+.caseBar[data-mac] {
+  padding: 0 var(--sp-3) 0 84px;
+}
+.caseName {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

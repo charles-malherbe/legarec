@@ -18,6 +18,7 @@ export const NOTIFICATION_KINDS = [
 ] as const;
 export const notificationPreference = z.object({ id: z.string(), label: z.string(), detail: z.string(), inApp: z.boolean(), email: z.boolean() });
 export const accountData = z.object({
+  /** Read by the Android application; the site draws `mailSignature`. */
   signature: z.array(z.string()),
   absence: z.object({ substituteId: z.string(), from: z.string(), to: z.string(), autoReply: z.boolean() }),
   substitutes: z.array(z.object({ id: z.string(), name: z.string() })),
@@ -33,6 +34,17 @@ export const accountData = z.object({
   unlockCode: z.object({ set: z.boolean(), since: z.string().nullable() }),
 });
 export type AccountData = z.infer<typeof accountData>;
+/** What the signature of one's e-mails says (26/12/2026), to be copied into another mail program: as the messages of Legarec carry it. */
+export const mailSignature = z.object({
+  name: z.string(),
+  role: z.string(),
+  address: z.string(),
+  extension: z.string().nullable(),
+  phone: z.string(),
+  phoneHref: z.string(),
+  firmAddress: z.string(),
+});
+export type MailSignature = z.infer<typeof mailSignature>;
 export const profileForm = z.object({
   /**
    * The personal mobile of the collaborator (11/12/2026), empty to remove it. Their name is not theirs to change. Seen by them, the

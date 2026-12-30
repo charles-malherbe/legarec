@@ -68,6 +68,34 @@ export function figuresOf(ledger: Ledger): { invoices: Map<string, InvoiceFigure
   }
   return { invoices, total };
 }
+/** What a reminder claims of one invoice, in cents: principal − paid + interest + fees = total. */
+export interface ClaimedInvoice {
+  id: string;
+  principal: number;
+  paid: number;
+  interest: number;
+  fees: number;
+  total: number;
+}
+/**
+ * What a reminder of this level claims, invoice by invoice (30/12/2026): the indemnities from the second one on, the interest
+ * in the last one only, as `reminderAmount` counts the case. The interest paid is told to the invoices as in `figuresOf`, so
+ * that the totals add up to the amount of the reminder. An invoice of which nothing is claimed is left out.
+ */
+export function claimedOf(ledger: Ledger, level: number): ClaimedInvoice[] {
+  let interestPaid = Math.min(ledger.interestPaid, ledger.interestAccrued);
+  const claimed = new Map<string, ClaimedInvoice>();
+  for (const invoice of [...ledger.invoices].sort(byAge)) {
+    const interestOf = Math.min(Math.max(interestPaid, 0), invoice.interestDue);
+    interestPaid -= interestOf;
+    const interest = level >= 3 ? invoice.interestDue - interestOf : 0;
+    const fees = level >= 2 ? Math.max(invoice.feesDue - invoice.feesPaid, 0) : 0;
+    const total = invoice.principalLeft + interest + fees;
+    if (total > 0)
+      claimed.set(invoice.id, { id: invoice.id, principal: invoice.principal, paid: invoice.principal - invoice.principalLeft, interest, fees, total });
+  }
+  return ledger.invoices.flatMap((invoice) => claimed.get(invoice.id) ?? []);
+}
 export const balanceOf = (ledger: Ledger) => {
   const owed = owedOf(ledger);
   return owed.principal + owed.interest + owed.fees;
@@ -248,7 +276,7 @@ export class Ledgers {
   }
 
   /**
-   * The ledgers of several cases, in two queries whatever their number (Rédiger un courrier lists fifty): those not shown to
+   * The ledgers of several cases, in two queries whatever their number (Rédaction lists fifty): those not shown to
    * this person are left out.
    */
   async readMany(caseIds: readonly string[], today: Day = dayOf(new Date())): Promise<Map<string, Ledger>> {

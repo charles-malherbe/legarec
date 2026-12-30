@@ -1,6 +1,9 @@
 import { formatCents } from '@legarec/contracts';
 import {
+  AffichageCompact,
   Alerte,
+  Avis,
+  BandeauDelegation,
   Avatar,
   Badge,
   Bouton,
@@ -11,10 +14,16 @@ import {
   ChampNombre,
   ChampTelephone,
   Chiffre,
+  Chronologie,
   DepotFichiers,
   Droit,
   Embleme,
+  Initiale,
+  ElementChoix,
+  ElementListe,
+  ListeElements,
   EtatListe,
+  Faits,
   FilMessages,
   HistogrammeGroupe,
   HistogrammeMensuel,
@@ -89,7 +98,7 @@ export function LibraryPage() {
         description="En développement seulement"
         status={{ label: 'À jour', tone: 'success' }}
         stats={[
-          { label: 'Composants', value: '36' },
+          { label: 'Composants', value: '40' },
           { label: 'Erreurs axe', value: '0', tone: 'success' },
         ]}
         actions={[{ label: 'Action principale', primary: true, onPress: () => toast({ message: 'Action effectuée.', undo: () => undefined }) }]}
@@ -139,6 +148,8 @@ export function LibraryPage() {
       <Group title="Emblème">
         <Embleme />
         <Embleme size={48} />
+        <Initiale />
+        <Initiale size="lg" />
       </Group>
       <Group title="Marque">
         <Marque />
@@ -182,6 +193,21 @@ export function LibraryPage() {
         <Onglets label="Exemple souligné" variant="underline" items={tabs} />
         <Pagination page={page} size={25} total={248} onPage={setPage} onSize={() => undefined} />
       </Group>
+      <Carte title="Avis, BandeauDelegation et affichage compact" description="Dans l’application de bureau">
+        <div className={layout.stack}>
+          <BandeauDelegation directorName="Marie Dubreuil" kinds="administrative" />
+          <Avis title="2 envois incertains" text="Sans nouvelle depuis 48 heures" actionLabel="Vérifier">
+            Le détail s’ouvre sous la ligne.
+          </Avis>
+          <Avis tone="info" title="2 créances déposées à valider" actionLabel="Voir les dépôts" actionHref="/debiteurs" />
+          <AffichageCompact value>
+            <Toolbar
+              label="Filtres compacts"
+              filters={['Échéance', 'Gestionnaire', 'Mode'].map((label) => ({ label, value: 'Tous', options: ['Tous'], onChange: () => undefined }))}
+            />
+          </AffichageCompact>
+        </div>
+      </Carte>
       <div className={layout.grid}>
         <Tuile title="Tuile" description="Accès à une rubrique" icon="sliders" status="À jour" href="/parametres" />
         <Indicateur label="Indicateur" value="54 %" sub="sur 30 jours" bar={54} />
@@ -218,6 +244,48 @@ export function LibraryPage() {
               { label: 'Total à payer', value: formatCents(1_915_230, { decimals: 'always' }), sign: '=', total: true },
               { label: 'Total payé', value: formatCents(200_000, { decimals: 'always' }), sign: '−' },
               { label: 'Reste à payer', value: formatCents(1_715_230, { decimals: 'always' }), sign: '=', total: true },
+            ]}
+          />
+        </div>
+      </Carte>
+      <Carte title="ListeElements" description="Une ligne par chose à lire ou à faire : icône, titre, détail, actions" padding="none">
+        <ListeElements>
+          <ElementListe
+            unread
+            icon="euro"
+            tone="success"
+            title="Virement reçu"
+            description="Paiement · 11:07"
+            actions={<Bouton size="sm" variant="secondary" label="Rapprocher" />}
+          />
+          <ElementListe done icon="phone" tone="marine" title="Rappeler le débiteur" description="Fait ce matin" actions="09:51" />
+        </ListeElements>
+      </Carte>
+      <Carte title="ElementChoix" description="Une ligne à choisir, dont le détail s’affiche à côté" padding="none">
+        <ListeElements label="Exemple de lignes à choisir">
+          <ElementChoix aria-current title="Exemple SAS" aside="48 200 €">
+            Promesse à contrôler
+          </ElementChoix>
+          <ElementChoix title="Exemple SARL" aside="6 240 €">
+            Premier contact téléphonique
+          </ElementChoix>
+        </ListeElements>
+      </Carte>
+      <Carte title="Faits" description="Un libellé et sa valeur par ligne">
+        <Faits
+          items={[
+            ['Honoraires', '8 % HT du recouvré'],
+            ['Remise autorisée', '≤ 5 %'],
+          ]}
+        />
+      </Carte>
+      <Carte title="Chronologie" description="Ce qui s’est passé, ou les étapes à venir">
+        <div className={layout.stack}>
+          <Chronologie items={[{ id: 'call', tone: 'danger', title: 'Appel sans réponse', lines: ['Message laissé', '19 nov. 2026'] }]} />
+          <Chronologie
+            items={[
+              { id: 'first', number: 1, state: 'DONE', title: 'Rappel amiable', lines: ['J+7 · envoyé'] },
+              { id: 'second', number: 2, state: 'NEXT', title: 'Relance ferme', lines: ['J+30 · à faire'] },
             ]}
           />
         </div>
@@ -427,6 +495,13 @@ export function LibraryPage() {
           }
         />
         <Bouton variant="secondary" label="Afficher un toast" onPress={() => toast({ message: 'Exemple de message.', undo: () => undefined })} />
+        <Bouton
+          variant="secondary"
+          label="Afficher un toast à deux actions"
+          onPress={() =>
+            toast({ message: 'Exemple de fichier.', action: { label: 'Ouvrir', run: () => undefined }, more: { label: 'Afficher', run: () => undefined } })
+          }
+        />
       </Group>
       <SuggestionIA
         title="Suggestion de l’IA"

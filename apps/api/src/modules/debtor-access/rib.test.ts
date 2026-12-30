@@ -58,6 +58,23 @@ describe('the RIB of the payment space', () => {
     expect(await write(asWorker)).toBe(true);
     expect((await rib()).status).toBe(200);
     expect(await rows('SELECT values_sha256 FROM firm_ribs')).toHaveLength(1);
+
+    // Its address, its phone, its e-mail and its SIREN are printed too (26/12/2026): the payment space finds the RIB of the new ones.
+    for (const [key, value] of [
+      ['address', '10 rue de la Paix, 75002 Paris'],
+      ['phone', '01 23 45 67 89'],
+      ['email', 'recouvrement@cabinet.example'],
+      ['siren', '732829007'],
+      // Its bank, its legal form and its RCS (29/12/2026).
+      ['bankName', 'Banque Exemple'],
+      ['legalForm', 'SAS au capital de 10 000 €'],
+      ['rcs', 'RCS Paris 732 829 007'],
+    ] as const) {
+      await setting(`firm.cabinet.${key}`, value);
+      expect(await rib(), key).toMatchObject({ status: 409, body: { code: 'NOT_READY' } });
+      expect(await write(asWorker), key).toBe(true);
+      expect((await rib()).status, key).toBe(200);
+    }
   });
 
   it('prints the account alone, grouped, and nothing of any case', () => {
@@ -67,7 +84,9 @@ describe('the RIB of the payment space', () => {
       { key: 'firm.cabinet.iban', value: 'FR7630006000011234567890189' },
       { key: 'firm.cabinet.bic', value: 'agrifrpp' },
     ])!;
-    expect(ribView(values)).toEqual({ name: 'LEGAREC', holder: 'LEGAREC – compte dédié', iban: 'FR76 3000 6000 0112 3456 7890 189', bic: 'AGRIFRPP' });
+    // Its phone and its e-mail are those of the catalogue until changed; its address and its SIREN, still between brackets, stay out.
+    const firm = { name: 'LEGAREC', address: '', phone: '01 87 88 02 98', email: 'recouvrement@legarec.fr', siren: '', legalForm: '', rcs: '' };
+    expect(ribView(values)).toEqual({ firm, holder: 'LEGAREC – compte dédié', bank: '', iban: 'FR76 3000 6000 0112 3456 7890 189', bic: 'AGRIFRPP' });
     expect(ribValues([{ key: 'firm.cabinet.name', value: 'LEGAREC' }])).toBeNull();
   });
 });

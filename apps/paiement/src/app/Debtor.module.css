@@ -111,7 +111,8 @@
   justify-content: space-between;
   gap: var(--sp-3);
 }
-.balance h2 {
+/* The name of the figure under it, not the title of a card. */
+.balance h2:has(+ strong) {
   font-size: var(--fs-base);
   font-weight: 400;
   color: var(--text-3);
@@ -123,72 +124,14 @@
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
-.lines {
-  margin: 0;
-}
-.lines > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--sp-1) var(--sp-4);
-  padding: var(--sp-2) 0;
-  border-top: 1px solid var(--surface-3);
-}
-.lines > div:first-child {
-  border-top: 0;
-}
-.lines dt {
-  color: var(--text-2);
-}
-.lines dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-.lines > [data-total] {
-  font-weight: 700;
-}
-.facts {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  font-size: var(--fs-sm);
-}
-.facts dt {
-  color: var(--text-3);
-}
-.facts dd {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-.list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
-  padding: var(--sp-2h) var(--sp-2);
-  border-top: 1px solid var(--surface-3);
-  font-size: var(--fs-sm);
-}
-.list li:first-child {
-  border-top: 0;
-}
-.list li:nth-child(even) {
-  background: var(--surface-2);
-}
 .text {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+/* A reference is never cut in two: it goes whole to the next line. */
+.whole {
+  white-space: nowrap;
 }
 .text small,
 .hint {
@@ -250,37 +193,23 @@
   border-color: var(--marine);
   background: var(--bleu-pale);
 }
-.choice input {
-  accent-color: var(--marine);
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-.chips button {
-  min-height: var(--control-sm);
-  padding: 0 var(--sp-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-full);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-.chips button[aria-pressed='true'] {
-  border-color: var(--marine);
-  background: var(--bleu-pale);
-}
 @media (max-width: 860px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* A phone: what the page is for comes sooner under the header (28/12/2026). */
 @media (max-width: 560px) {
   .main {
-    padding-inline: var(--sp-4);
+    padding: var(--sp-5) var(--sp-4) var(--sp-8);
+    gap: var(--sp-4);
+  }
+  .heading h1 {
+    font-size: var(--fs-xl);
+  }
+  .columns,
+  .stack {
+    gap: var(--sp-4);
   }
   .panel {
     padding: var(--sp-5);
@@ -289,15 +218,15 @@
 .panel a:not([class]) {
   color: var(--marine-text);
 }
-/* « Vous êtes » : two cards side by side (one above the other under 420 px), the chosen one marked in marine. */
+/* « Vous êtes » : two choices on one line at every width (28/12/2026), the circle of the radio saying which one is chosen. */
 .who {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
-  gap: var(--sp-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
 }
 .who legend {
   margin-bottom: var(--sp-2);
@@ -307,15 +236,19 @@
   color: var(--text);
 }
 .who label {
-  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  min-height: 64px;
-  padding: var(--sp-3) var(--sp-4);
+  gap: var(--sp-2);
+  min-height: var(--sp-10);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
   background: var(--surface);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--text);
   cursor: pointer;
   transition:
     border-color 120ms ease,
@@ -329,59 +262,16 @@
   background: var(--bleu-pale);
   box-shadow: inset 0 0 0 1px var(--marine);
 }
-/* The radio stays for the keyboard and screen readers; the card shows the choice. */
-.who input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.who label:has(input:focus-visible) {
+.who label:has([role='radio']:focus-visible) {
   outline: 2px solid var(--marine);
   outline-offset: 2px;
 }
-.whoIcon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-full);
-  color: var(--marine);
-  background: var(--surface-2);
-}
-.who label[data-checked] .whoIcon {
-  color: var(--surface);
-  background: var(--marine);
-}
-.whoText {
+/* Without the code: the two links under the button, one per line, centred. */
+.noCode {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
   min-width: 0;
-  line-height: 1.35;
-}
-.whoText strong {
-  font-size: var(--fs-base);
-  color: var(--text);
-}
-.whoText span {
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-}
-/* On the pale blue of the chosen card, the hint takes the second text colour: --text-3 is under 4.5:1 there in dark mode. */
-.who label[data-checked] .whoText span {
-  color: var(--text-2);
-}
-.whoCheck {
-  display: none;
-  margin-left: auto;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--r-full);
-  color: var(--surface);
-  background: var(--marine);
-}
-.who label[data-checked] .whoCheck {
-  display: grid;
+  text-align: center;
 }

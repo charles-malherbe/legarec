@@ -1,0 +1,131 @@
+.root {
+  --target: 34px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3h);
+  padding: var(--sp-4) 18px;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--r-lg);
+  background: var(--surface-dark);
+  color: var(--on-dark);
+  font-size: var(--fs-sm);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-weight: 600;
+}
+/* Gold marks what waits for someone; the text stays white. */
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--or);
+}
+.clock {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+  overflow-wrap: anywhere;
+  color: var(--on-dark-2);
+}
+.who strong {
+  color: var(--on-dark);
+  font-size: var(--fs-lg);
+}
+.muted {
+  color: var(--on-dark-muted);
+}
+.hint {
+  margin: 0;
+  color: var(--on-dark-2);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.announce {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  color: var(--on-dark-2);
+  font-size: var(--fs-xs);
+}
+.announce input {
+  flex: none;
+  width: max(16px, 1.25em);
+  height: max(16px, 1.25em);
+  margin: 0;
+  accent-color: var(--marine);
+}
+.failed {
+  margin: 0;
+  color: var(--danger-on-dark);
+}
+/* Narrow without being a phone: the sizes of touch screens (tokens.css, under 768 px) are not for the mouse. */
+.root :is(button, input) {
+  min-width: 0;
+  min-height: 0;
+}
+/* The result of the call: a sheet, on the ground of the theme. */
+.root[data-light] {
+  outline: 0;
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+.root[data-light] :is(.who, .announce) {
+  color: var(--text-2);
+}
+.root[data-light] .who strong {
+  color: var(--text);
+}
+.root[data-light] .muted {
+  color: var(--text-3);
+}
+.root[data-light] .failed {
+  color: var(--danger);
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.sheet p {
+  margin: 0;
+}
+/* A case with many invoices: they scroll, « Enregistrer » stays in sight. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-height: 380px;
+  overflow-y: auto;
+}
+.invoices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1h);
+}
+/* Hidden on a phone, wanted here: this narrow window answers to the keyboard. */
+.root button kbd {
+  display: inline-block;
+}
+.root .pair button:has(kbd) {
+  justify-content: space-between;
+  gap: var(--sp-0h);
+  padding-inline: var(--sp-1h);
+}

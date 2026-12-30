@@ -14,7 +14,7 @@ import {
   type PortalStatus,
 } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, EtatListe, Identifiant, Tableau, usePages, type Tone, PageHeader } from '@legarec/ui';
+import { Alerte, Badge, Bouton, BoutonLibre, Chronologie, EtatListe, Faits, Identifiant, PageHeader, Tableau, Toolbar, type Tone, usePages } from '@legarec/ui';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import css from '../app/Portal.module.css';
@@ -123,7 +123,15 @@ export function CasesPage() {
   const parsed = portalStatus.safeParse(params.get('statut'));
   const filter = parsed.success ? parsed.data : null;
   const [selected, setSelected] = useState<string | null>(null);
-  const items = data?.items.filter((item) => !filter || item.status === filter) ?? [];
+  // What is searched stays on the screen: a name never goes in the address.
+  const [query, setQuery] = useState('');
+  const wanted = query.trim().toLocaleLowerCase('fr');
+  const items =
+    data?.items.filter(
+      (item) =>
+        (!filter || item.status === filter) &&
+        (!wanted || [item.debtor, item.reference, item.externalReference].some((text) => text.toLocaleLowerCase('fr').includes(wanted))),
+    ) ?? [];
   const pages = usePages(items, 'dossiers', 'Pagination des dossiers');
   const current = pages.shown.find((item) => item.id === selected) ?? pages.shown[0];
   const pick = (next: Record<string, string>) => {
@@ -139,6 +147,7 @@ export function CasesPage() {
         actions={[
           {
             label: 'Exporter (CSV)',
+            icon: 'download',
             disabled: items.length === 0,
             onPress: () => saveFile(new Blob(['\uFEFF', toCsv(items)], { type: 'text/csv;charset=utf-8' }), 'dossiers.csv'),
           },
@@ -150,19 +159,36 @@ export function CasesPage() {
         </div>
       ) : (
         <>
-          <div role="group" aria-label="Filtrer par statut" className={css.chips}>
-            <button type="button" aria-pressed={!filter} onClick={() => pick({})}>
-              Tous <span>{all}</span>
-            </button>
-            {portalStatus.options.map((status) => (
-              <button key={status} type="button" aria-pressed={filter === status} onClick={() => pick({ statut: status })}>
-                {PORTAL_STATUS_LABELS[status]} <span>{data.counts[status] ?? 0}</span>
-              </button>
-            ))}
-          </div>
+          {/* The bar of a list of the espace (28/12/2026, request of the user): the statuses in tabs with their counts, and a search. */}
+          <Toolbar
+            label="Filtrer les dossiers"
+            tabsLabel="Filtrer par statut"
+            placeholder="Rechercher un débiteur, une référence…"
+            query={query}
+            onQuery={(value) => {
+              pages.restart();
+              setQuery(value);
+            }}
+            tabs={[
+              { label: 'Tous', count: all, selected: !filter, pick: () => pick({}) },
+              ...portalStatus.options.map((status) => ({
+                label: PORTAL_STATUS_LABELS[status],
+                count: data.counts[status] ?? 0,
+                selected: filter === status,
+                pick: () => pick({ statut: status }),
+              })),
+            ]}
+          />
           {!current ? (
             <div className={css.panel}>
-              <EtatListe kind="noresult" actionLabel="Voir tous les dossiers" onAction={() => pick({})} />
+              <EtatListe
+                kind="noresult"
+                actionLabel="Voir tous les dossiers"
+                onAction={() => {
+                  setQuery('');
+                  pick({});
+                }}
+              />
             </div>
           ) : (
             <div className={css.split}>
@@ -181,12 +207,12 @@ export function CasesPage() {
                       key: 'debtor',
                       label: 'Débiteur',
                       render: (row) => (
-                        <button type="button" className={css.pick} aria-pressed={row.id === current.id} onClick={() => setSelected(row.id)}>
+                        <BoutonLibre className={css.pick} aria-pressed={row.id === current.id} onClick={() => setSelected(row.id)}>
                           {row.debtor}
                           <small>
                             Réf. client <Identifiant value={row.externalReference} />
                           </small>
-                        </button>
+                        </BoutonLibre>
                       ),
                     },
                     { key: 'entrusted', label: 'Confié', align: 'right', render: (row) => formatCents(row.entrusted, { decimals: 'never' }) },
@@ -205,28 +231,22 @@ export function CasesPage() {
                   </span>
                 </div>
                 {current.insolvency && <InsolvencyNotice insolvency={current.insolvency} />}
-                <dl className={css.facts}>
-                  <div>
-                    <dt>Confié</dt>
-                    <dd>{formatExact(current.entrusted)}</dd>
-                  </div>
-                  <div>
-                    <dt>Recouvré</dt>
-                    <dd>{formatExact(current.recovered)}</dd>
-                  </div>
-                </dl>
+                <Faits
+                  items={[
+                    ['Confié', formatExact(current.entrusted)],
+                    ['Recouvré', formatExact(current.recovered)],
+                  ]}
+                />
                 {current.plan && <CasePlan plan={current.plan} />}
                 {current.signedPlan && <SignedPlan signedPlan={current.signedPlan} />}
                 <h2>Actions menées</h2>
-                <ol className={css.steps}>
-                  {current.steps.map((step, index) => (
-                    <li key={index}>
-                      {step.title}
-                      {step.note && <p className={css.note}>{step.note}</p>}
-                      <small>{step.date}</small>
-                    </li>
-                  ))}
-                </ol>
+                <Chronologie
+                  items={current.steps.map((step, index) => ({
+                    id: String(index),
+                    title: step.title,
+                    lines: [step.note && <span className={css.note}>{step.note}</span>, step.date],
+                  }))}
+                />
                 <Bouton
                   variant="secondary"
                   label="Nous écrire à propos de ce dossier"

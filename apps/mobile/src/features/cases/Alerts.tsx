@@ -13,7 +13,10 @@ export function CaseAlerts({ data, open }: { data: CaseDetail; open: (panel: Pan
   return (
     <>
       {data.insolvency && <Insolvency caseId={data.id} insolvency={data.insolvency} />}
-      {data.status === 'DISPUTE' && (
+      {data.status === 'DISPUTE' && !data.disputeHeld && (
+        <Notice tone="info" title="Facture contestée" text="Une facture contestée n’est plus réclamée ; les autres le restent." />
+      )}
+      {data.status === 'DISPUTE' && data.disputeHeld && (
         <>
           <Notice
             tone="warning"

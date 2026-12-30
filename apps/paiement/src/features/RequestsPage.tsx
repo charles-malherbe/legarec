@@ -1,5 +1,5 @@
 import { companyName, debtorRequest, DISPUTE_REASONS, formatCents, formatDate, parseCents, type DebtorRequest } from '@legarec/contracts';
-import { Alerte, Bouton, Champ, ChampNombre, ChampTelephone, DepotFichiers, Onglets, useConfirm } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChampNombre, ChampTelephone, DepotFichiers, Information, Onglets, useConfirm, BoutonRadio, GroupeRadio } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import css from '../app/Debtor.module.css';
 import { useChange } from '../app/data';
@@ -111,21 +111,25 @@ function PlanForm({ onDone }: { onDone: OnDone }) {
         )
       }
     >
-      <p>
-        Vous ne pouvez pas tout régler d’un coup ? Proposez un paiement en plusieurs fois. Votre demande sera examinée par un responsable, avec une réponse sous
-        48 heures ouvrées.
-      </p>
-      <fieldset className={css.choice}>
+      <div className={css.inline}>
+        <p>Proposez un paiement en plusieurs fois.</p>
+        <Information title="Paiement en plusieurs fois">
+          Vous ne pouvez pas tout régler d’un coup ? Votre demande sera examinée par un responsable, avec une réponse sous 48 heures ouvrées.
+        </Information>
+      </div>
+      <fieldset role="presentation" className={css.choice}>
         <legend>Nombre de mensualités</legend>
-        {([2, 3, 6] as const).map((value) => (
-          <label key={value} data-checked={value === months || undefined}>
-            <input type="radio" name="months" checked={value === months} onChange={() => setMonths(value)} />
-            <span className={css.text}>
-              {value} mois
-              <small>{formatCents(Math.ceil(item.balance / value), { decimals: 'always' })} par mois</small>
-            </span>
-          </label>
-        ))}
+        <GroupeRadio label="Nombre de mensualités" value={String(months)} onChange={(next) => setMonths(Number(next) as typeof months)}>
+          {([2, 3, 6] as const).map((value) => (
+            <label key={value} data-checked={value === months || undefined}>
+              <BoutonRadio value={String(value)} />
+              <span className={css.text}>
+                {value} mois
+                <small>{formatCents(Math.ceil(item.balance / value), { decimals: 'always' })} par mois</small>
+              </span>
+            </label>
+          ))}
+        </GroupeRadio>
       </fieldset>
       <Champ
         label="Votre situation"
@@ -160,10 +164,12 @@ function DisputeForm({ onDone }: { onDone: OnDone }) {
         )
       }
     >
-      <p>
-        Vous estimez ne pas devoir tout ou partie de cette somme ? Expliquez-nous pourquoi et joignez vos justificatifs. Le dossier sera examiné avec{' '}
-        {companyName(item.creditor)}.
-      </p>
+      <div className={css.inline}>
+        <p>Expliquez-nous pourquoi et joignez vos justificatifs.</p>
+        <Information title="Contestation">
+          {`Vous estimez ne pas devoir tout ou partie de cette somme ? Le dossier sera examiné avec ${companyName(item.creditor)}.`}
+        </Information>
+      </div>
       <Champ label="Motif" type="select" value={reason} options={[...DISPUTE_REASONS]} onChange={setReason} />
       <Champ label="Explication" type="textarea" value={text} error={errors.text} onChange={setText} />
       <DepotFichiers

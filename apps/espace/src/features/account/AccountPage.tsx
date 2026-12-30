@@ -18,6 +18,8 @@ import {
   directs,
 } from '@legarec/contracts';
 import {
+  ListeElements,
+  ElementListe,
   Alerte,
   Badge,
   Bouton,
@@ -30,29 +32,35 @@ import {
   ChampTelephone,
   CodesSecours,
   EtatListe,
-  Icone,
   OFFLINE,
   Onglets,
   PageHeader,
   Reglage,
   ReglagesAffichage,
+  affichageVisible,
   ReglesMotDePasse,
   Tableau,
   useConfirm,
   useToast,
+  BoutonRadio,
+  GroupeRadio,
 } from '@legarec/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import type { ZodType } from 'zod';
 import { useApi, useChange } from '../../app/data';
+import { HostContext } from '../../app/host';
+import { securityKeysAvailable } from '@legarec/platform';
 import { ApiError } from '../../app/api';
 import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from '../../app/session';
 import { useTabParam } from '../../app/tabs';
 import layout from '@legarec/ui/layout.module.css';
 import { MemberActivity } from '../team/MemberActivity';
 import css from './Account.module.css';
+import { MailSignatureCard } from './MailSignatureCard';
 import { MediaKit } from './MediaKit';
 import { PersonalVault } from './PersonalVault';
+import { TemplateKit } from './TemplateKit';
 
 const TABS = [
   ['profil', 'Profil'],
@@ -62,6 +70,7 @@ const TABS = [
   ['notifications', 'Notifications'],
   ['preferences', 'Préférences'],
   ['kit', 'Kit média'],
+  ['modeles', 'Kit modèles'],
 ] as const;
 /** In the address, each section goes by its id: `/compte?onglet=securite`. */
 const SLUGS = {
@@ -72,6 +81,7 @@ const SLUGS = {
   notifications: 'notifications',
   preferences: 'preferences',
   kit: 'kit-media',
+  modeles: 'kit-modeles',
 } as const;
 const issues = (schema: ZodType, value: unknown) => {
   const parsed = schema.safeParse(value);
@@ -97,30 +107,43 @@ const passwordError = (error: unknown) => {
   return (error.body as { code?: string } | undefined)?.code === 'INVALID' ? SAME_AS_ADDRESS : 'Mot de passe actuel incorrect.';
 };
 
+/** The sections of « Mon compte », in the order of the mock-up: their id, their words and, in the address, `?onglet=<slug>`. */
+export const ACCOUNT_SECTIONS = TABS;
+export const ACCOUNT_SLUGS = SLUGS;
+export type AccountSectionId = (typeof TABS)[number][0];
+
+/** One section of the account. The web application shows it under its tabs, the desktop application in its own window. */
+export function AccountSection({ id, data }: { id: AccountSectionId; data: AccountData }) {
+  return (
+    <>
+      {id === 'profil' && <Profile data={data} />}
+      {id === 'activite' && <MemberActivity path="/account/activity" />}
+      {id === 'securite' && <Security data={data} />}
+      {id === 'coffre' && <PersonalVault />}
+      {id === 'notifications' && <Notifications data={data} />}
+      {id === 'preferences' && <Preferences />}
+      {id === 'kit' && <MediaKit />}
+      {id === 'modeles' && <TemplateKit />}
+    </>
+  );
+}
+
+/** « Mon compte » in the web application; the desktop application writes its own for its window (28/12/2026). */
 export function AccountPage() {
   const user = useCurrentUser();
   const { data, error, refetch } = useApi(accountData, '/account');
   const [asked, setTab] = useTabParam(SLUGS, 'profil');
-  const tabs = TABS;
-  const tab = tabs.some(([id]) => id === asked) ? asked : 'profil';
+  const tab = TABS.some(([id]) => id === asked) ? asked : 'profil';
   return (
     <>
       <PageHeader title="Mon compte" description={`${personName(user.firstName, user.lastName)} · ${ROLE_LABELS[user.role]}`} />
-      <Onglets variant="underline" label="Sections du compte" items={tabs.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
-      {!data ? (
-        <div className={layout.card}>
-          <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-        </div>
+      <Onglets variant="underline" label="Sections du compte" items={TABS.map(([id, label]) => ({ label, selected: id === tab, pick: () => setTab(id) }))} />
+      {data ? (
+        <AccountSection id={tab} data={data} />
       ) : (
-        <>
-          {tab === 'profil' && <Profile data={data} />}
-          {tab === 'activite' && <MemberActivity path="/account/activity" />}
-          {tab === 'securite' && <Security data={data} />}
-          {tab === 'coffre' && <PersonalVault />}
-          {tab === 'notifications' && <Notifications data={data} />}
-          {tab === 'preferences' && <Preferences />}
-          {tab === 'kit' && <MediaKit />}
-        </>
+        <Carte padding="none">
+          <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
+        </Carte>
       )}
     </>
   );
@@ -218,7 +241,7 @@ function Profile({ data }: { data: AccountData }) {
               void saveProfile();
             }}
           >
-            <div className={layout.form}>
+            <div className={css.identity}>
               <Champ label="Prénom" value={user.firstName} readOnly />
               <Champ label="Nom" value={user.lastName} readOnly help={user.role === 'DIRECTOR' ? DIRECTOR_NAME : STAFF_NAME} />
               <Champ label="E-mail" type="email" value={user.email} readOnly />
@@ -226,33 +249,30 @@ function Profile({ data }: { data: AccountData }) {
                 label="Identifiant"
                 value={user.login ?? 'Aucun'}
                 readOnly
-                help="Pour vous connecter, avec votre mot de passe ; votre adresse e-mail fonctionne aussi. Modifiable par qui gère l’équipe."
+                info="Pour vous connecter, avec votre mot de passe ; votre adresse e-mail fonctionne aussi. Modifiable par qui gère l’équipe."
               />
               <Champ label="Fonction" value={ROLE_LABELS[user.role]} readOnly />
               <Champ
                 label="Poste 3CX"
                 value={user.extension ?? 'Aucun'}
                 readOnly
-                help="Modifiable par le Développeur. Le renvoi vers le mobile se règle dans 3CX."
+                info="Modifiable par le Développeur. Le renvoi vers le mobile se règle dans 3CX."
               />
               <ChampTelephone
                 label="Mobile personnel"
                 optional
                 value={mobile}
                 error={errors.personalMobile}
-                help="Vu par vous, les Directeurs et le Responsable du recouvrement ; jamais par un créancier ni un débiteur. Aucun SMS n’y part. Effacé quand le compte est désactivé."
+                info="Vu par vous, les Directeurs et le Responsable du recouvrement ; jamais par un créancier ni un débiteur. Aucun SMS n’y part. Effacé quand le compte est désactivé."
                 onChange={setMobile}
               />
-            </div>
-            <div>
-              <span className={layout.hint}>Signature e-mail, ajoutée automatiquement à vos messages</span>
-              <p className={css.signature}>{data.signature.join('\n')}</p>
             </div>
             <div className={layout.end}>
               <Bouton type="submit" label="Enregistrer" />
             </div>
           </form>
         </Carte>
+        <MailSignatureCard />
       </div>
       <div className={layout.aside}>
         {directs(user.role) && <Delegations />}
@@ -260,7 +280,7 @@ function Profile({ data }: { data: AccountData }) {
         {user.role !== 'DEVELOPER' && (
           <Carte
             title="Absence et remplacement"
-            description="Pendant votre absence, votre remplaçant reçoit des notifications neutres, sans accès à vos dossiers ; le Responsable peut les réattribuer."
+            info="Pendant votre absence, votre remplaçant reçoit des notifications neutres, sans accès à vos dossiers ; le Responsable peut les réattribuer."
           >
             <form
               className={layout.stack}
@@ -367,6 +387,7 @@ function Security({ data }: { data: AccountData }) {
       },
     });
   const others = data.sessions.filter((item) => !item.current);
+  const { LockSettings } = use(HostContext);
   return (
     <div className={layout.columns}>
       <div className={layout.wide}>
@@ -417,25 +438,33 @@ function Security({ data }: { data: AccountData }) {
         </Carte>
         <TwoFactor data={data} />
         <UnlockCode data={data} />
+        {LockSettings && <LockSettings code={data.unlockCode.set} />}
       </div>
       <div className={layout.aside}>
         <Carte title="Sessions actives" padding="none">
-          <ul className={layout.list}>
+          <ListeElements>
             {data.sessions.map((item) => (
-              <li key={item.id}>
-                <Icone icon={item.mobile ? 'phone' : 'layers'} size={18} />
-                <span className={`${layout.text} ${layout.grow}`}>
-                  <span className={layout.strong}>{item.device}</span>
-                  <span className={layout.hint}>{item.meta}</span>
-                </span>
-                {item.current ? (
-                  <Badge label="Cette session" tone="success" />
-                ) : (
-                  <Bouton variant="secondary" size="sm" label="Déconnecter" ariaLabel={`Déconnecter : ${item.device}`} onPress={() => signOut([item], false)} />
-                )}
-              </li>
+              <ElementListe
+                key={item.id}
+                icon={item.mobile ? 'phone' : 'layers'}
+                title={item.device}
+                description={item.meta}
+                actions={
+                  item.current ? (
+                    <Badge label="Cette session" tone="success" />
+                  ) : (
+                    <Bouton
+                      variant="secondary"
+                      size="sm"
+                      label="Déconnecter"
+                      ariaLabel={`Déconnecter : ${item.device}`}
+                      onPress={() => signOut([item], false)}
+                    />
+                  )
+                }
+              />
             ))}
-          </ul>
+          </ListeElements>
           {others.length > 0 && (
             <div className={css.pad}>
               <Bouton variant="danger-outline" size="sm" label="Déconnecter les autres sessions" onPress={() => signOut(others, true)} />
@@ -553,7 +582,9 @@ function TwoFactor({ data }: { data: AccountData }) {
               label={twoFactor.enabled ? 'Changer d’application' : 'Utiliser une application'}
               onPress={() => void startTotp()}
             />
-            <Bouton variant="secondary" size="sm" icon="key" label="Utiliser une clé de sécurité" onPress={() => void startKey()} />
+            {securityKeysAvailable() && (
+              <Bouton variant="secondary" size="sm" icon="key" label="Utiliser une clé de sécurité" onPress={() => void startKey()} />
+            )}
             {twoFactor.enabled && !twoFactor.mandatory && <Bouton variant="danger-outline" size="sm" label="Désactiver" onPress={disable} />}
           </div>
         )}
@@ -663,6 +694,7 @@ function UnlockCode({ data }: { data: AccountData }) {
 
 function Notifications({ data }: { data: AccountData }) {
   const change = useChange();
+  const { NoticeSettings } = use(HostContext);
   const toast = useToast();
   const save = async (body: Partial<AccountData>, before: Partial<AccountData>) => {
     await change('/account/notifications', { method: 'PUT', body });
@@ -674,62 +706,66 @@ function Notifications({ data }: { data: AccountData }) {
       { notifications: data.notifications },
     );
   return (
-    <Carte
-      title="Préférences de notification"
-      description="Choisissez comment être prévenu pour chaque événement. Seuls vos créanciers sont concernés."
-      padding="none"
-    >
-      {data.notifications.length === 0 ? (
-        <EtatListe kind="empty" title="Aucune notification de dossier" text="Votre rôle n’accède à aucun dossier." />
-      ) : (
-        <Tableau
-          caption="Préférences de notification"
-          hideCaption
-          bordered={false}
-          rows={data.notifications}
-          rowId={(row) => row.id}
-          columns={[
-            {
-              key: 'event',
-              label: 'Événement',
-              render: (row) => (
-                <span className={layout.text}>
-                  <span className={layout.strong}>{row.label}</span>
-                  <span className={layout.hint}>{row.detail}</span>
-                </span>
-              ),
-            },
-            {
-              key: 'inApp',
-              label: 'Dans l’app',
-              render: (row) => <Case label={`${row.label} dans l’app`} hideLabel checked={row.inApp} onToggle={() => toggle(row.id, 'inApp')} />,
-            },
-            {
-              key: 'email',
-              label: 'E-mail',
-              render: (row) => <Case label={`${row.label} par e-mail`} hideLabel checked={row.email} onToggle={() => toggle(row.id, 'email')} />,
-            },
-          ]}
-        />
-      )}
-      <div className={`${layout.between} ${css.pad}`}>
-        <Case
-          label="Résumé quotidien par e-mail, chaque jour à 8:00"
-          checked={data.dailySummary}
-          onToggle={(dailySummary) => void save({ dailySummary }, { dailySummary: data.dailySummary })}
-        />
-        <Case
-          label="Ne pas déranger en dehors de 8:00–19:00"
-          checked={data.quietHours}
-          onToggle={(quietHours) => void save({ quietHours }, { quietHours: data.quietHours })}
-        />
-      </div>
-    </Carte>
+    <>
+      <Carte
+        title="Préférences de notification"
+        info="Choisissez comment être prévenu pour chaque événement. Seuls vos créanciers sont concernés."
+        padding="none"
+      >
+        {data.notifications.length === 0 ? (
+          <EtatListe kind="empty" title="Aucune notification de dossier" text="Votre rôle n’accède à aucun dossier." />
+        ) : (
+          <Tableau
+            caption="Préférences de notification"
+            hideCaption
+            bordered={false}
+            rows={data.notifications}
+            rowId={(row) => row.id}
+            columns={[
+              {
+                key: 'event',
+                label: 'Événement',
+                render: (row) => (
+                  <span className={layout.text}>
+                    <span className={layout.strong}>{row.label}</span>
+                    <span className={layout.hint}>{row.detail}</span>
+                  </span>
+                ),
+              },
+              {
+                key: 'inApp',
+                label: 'Dans l’app',
+                render: (row) => <Case label={`${row.label} dans l’app`} hideLabel checked={row.inApp} onToggle={() => toggle(row.id, 'inApp')} />,
+              },
+              {
+                key: 'email',
+                label: 'E-mail',
+                render: (row) => <Case label={`${row.label} par e-mail`} hideLabel checked={row.email} onToggle={() => toggle(row.id, 'email')} />,
+              },
+            ]}
+          />
+        )}
+        <div className={`${layout.between} ${css.pad}`}>
+          <Case
+            label="Résumé quotidien par e-mail, chaque jour à 8:00"
+            checked={data.dailySummary}
+            onToggle={(dailySummary) => void save({ dailySummary }, { dailySummary: data.dailySummary })}
+          />
+          <Case
+            label="Ne pas déranger en dehors de 8:00–19:00"
+            checked={data.quietHours}
+            onToggle={(quietHours) => void save({ quietHours }, { quietHours: data.quietHours })}
+          />
+        </div>
+      </Carte>
+      {NoticeSettings && <NoticeSettings />}
+    </>
   );
 }
 
 function Preferences() {
   const { preferences } = useCurrentUser();
+  const shown = affichageVisible(preferences.display);
   const update = useUpdatePreferences();
   const toast = useToast();
   const set = (next: Partial<typeof preferences>) => {
@@ -759,8 +795,8 @@ function Preferences() {
         {/* The same settings as the panel of « Aa », in full page (DECISIONS.md, 28/11/2026). */}
         <ReglagesAffichage
           layout="page"
-          value={{ theme: preferences.theme, display: preferences.display }}
-          onChange={({ theme, display }) => set({ theme, display })}
+          value={{ theme: preferences.theme, display: shown }}
+          onChange={({ theme, display }) => set({ theme, display: display === shown ? preferences.display : display })}
         />
       </Carte>
     </>
@@ -769,14 +805,16 @@ function Preferences() {
 
 function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (value: T) => void }) {
   return (
-    <fieldset className={css.choice}>
+    <fieldset role="presentation" className={css.choice}>
       <legend>{label}</legend>
-      {options.map(([id, text]) => (
-        <label key={id} data-checked={id === value || undefined}>
-          <input type="radio" name={label} checked={id === value} onChange={() => onChange(id)} />
-          {text}
-        </label>
-      ))}
+      <GroupeRadio label={label} value={value} onChange={onChange}>
+        {options.map(([id, text]) => (
+          <label key={id} data-checked={id === value || undefined}>
+            <BoutonRadio value={id} />
+            {text}
+          </label>
+        ))}
+      </GroupeRadio>
     </fieldset>
   );
 }

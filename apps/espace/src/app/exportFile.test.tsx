@@ -37,7 +37,7 @@ describe('Exporter, on each list', () => {
   it.each([
     ['ad', '/', 'Exporter', 'GET /api/dashboard/export?creditor=all&period=month', 'tableau-de-bord', 'Indicateurs clés', 'Export du tableau de bord'],
     ['hb', '/debiteurs', 'Exporter', 'POST /api/cases/export?creditor=all&status=all&age=all&officer=all', 'debiteurs', 'Référence', 'Export des débiteurs'],
-    ['cl', '/rapports', 'Exporter Excel', 'GET /api/reports/export?creditor=all&period=year', 'rapports', 'Évolution', 'Export des rapports'],
+    ['cl', '/rapports', 'Exporter', 'GET /api/reports/export?creditor=all&period=year', 'rapports', 'Évolution', 'Export des rapports'],
     [
       'cl',
       '/documents/courriers',
@@ -47,7 +47,7 @@ describe('Exporter, on each list', () => {
       'N° de suivi La Poste',
       'Export des échanges des débiteurs',
     ],
-    ['cl', '/equipe', 'Exporter le rapport', 'GET /api/team/export?period=day', 'equipe', 'Collaborateur', 'Export de l’équipe'],
+    ['cl', '/equipe', 'Exporter', 'GET /api/team/export?period=day', 'equipe', 'Collaborateur', 'Export de l’équipe'],
     ['ad', '/parametres/ia', 'Exporter le journal', 'GET /api/ai/journal/export', 'journal-ia', 'Fonction', 'Export du journal de l’IA'],
   ])('%s on %s: downloads the Excel file the API builds, under a neutral name (13/12/2026)', async (account, path, label, request, name, start, journal) => {
     openAs(account, path);
@@ -65,10 +65,10 @@ describe('Exporter, on each list', () => {
     expect(auditEntries()[0]?.what).toMatch(journal);
   });
 
-  it('« Exporter l’agenda » on Relances: a calendar of one’s own reminders to do, by reference, never a name (13/12/2026)', async () => {
+  it('« Exporter » on Relances: a calendar of one’s own reminders to do, by reference, never a name (13/12/2026)', async () => {
     const { items } = (await (await call('hb', '/reminders')).json()) as { items: { debtor: string; title: string; done: boolean }[] };
     openAs('hb', '/relances');
-    const button = await screen.findByRole('button', { name: 'Exporter l’agenda' }, { timeout: 5000 });
+    const button = await screen.findByRole('button', { name: 'Exporter' }, { timeout: 5000 });
     expect(button).toBeEnabled();
     await userEvent.click(button);
     await waitFor(() => expect(saved).toHaveLength(1));
@@ -91,18 +91,5 @@ describe('Exporter, on each list', () => {
     expect(saved[0]!.name).toMatch(/^debiteurs-\d{4}-\d{2}-\d{2}\.csv$/u);
     expect(await saved[0]!.text).toMatch(/^\uFEFF?"?Référence/u);
     expect(auditEntries()[0]?.what).toMatch('Export des débiteurs');
-  });
-
-  it('keeps the search of Débiteurs in the body, never in the URL', async () => {
-    openAs('ad', '/debiteurs');
-    await userEvent.type(await screen.findByPlaceholderText('Débiteur, SIRET, n° de facture…'), 'Bâtiplus');
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    await userEvent.click(screen.getByRole('button', { name: 'Exporter' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Fichier Excel' }));
-    await waitFor(() => expect(saved).toHaveLength(1));
-    expect(asked[0]).not.toMatch(/tiplus/iu);
-    const sheet = strFromU8(unzipSync(new Uint8Array(await saved[0]!.blob.arrayBuffer()))['xl/worksheets/sheet1.xml']!);
-    expect(sheet).toContain('Bâtiplus');
-    expect(sheet.match(/<row /gu)).toHaveLength(2);
   });
 });

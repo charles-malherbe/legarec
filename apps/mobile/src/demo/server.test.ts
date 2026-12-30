@@ -66,6 +66,7 @@ import {
   secretsData,
   sendingOutcome,
   serviceAccountsData,
+  apiKeysData,
   servicesStatus,
   settingsHub,
   settingsSection,
@@ -718,6 +719,7 @@ describe('demonstration', () => {
       ['/members', membersData],
       ['/secrets', secretsData],
       ['/service-accounts', serviceAccountsData],
+      ['/api-keys', apiKeysData],
       ['/mailboxes', mailboxesData],
       ['/ai/journal?page=1&size=25', aiJournal],
     ])('reads what its cards show: %s', async (path, schema) => expect(await api(schema as z.ZodType, path)).toBeTruthy());
@@ -853,7 +855,7 @@ describe('demonstration', () => {
       await post('/account/vault', body);
       const { id } = (await list()).find((item) => item.name === 'Essai')!;
       expect(JSON.stringify(await list())).not.toContain(body.password);
-      expect(await api(vaultSecret, `/account/vault/${id}/reveal`, { method: 'POST' })).toEqual({ password: body.password, note: body.note });
+      expect(await api(vaultSecret, `/account/vault/${id}/reveal`, { method: 'POST' })).toEqual({ password: body.password, note: body.note, totp: '' });
       await put(`/account/vault/${id}`, { ...body, login: 'autre' });
       expect((await list()).find((item) => item.id === id)?.login).toBe('autre');
       await api(nothing, `/account/vault/${id}`, { method: 'DELETE' });

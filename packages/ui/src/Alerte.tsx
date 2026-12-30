@@ -1,8 +1,10 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
+import { Button } from './shadcn/button';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
 import type { IconName } from './icons';
+import { Alert, AlertDescription, AlertTitle } from './shadcn/alert';
 import css from './Alerte.module.css';
 import tones from './tones.module.css';
 import type { LayoutProps } from './types';
@@ -69,8 +71,7 @@ export function Alerte({
       </>
     ) : null;
   return (
-    <div
-      data-slot="alert"
+    <Alert
       role={tone === 'danger' ? 'alert' : 'status'}
       aria-labelledby={title ? titleId : undefined}
       aria-describedby={message ? messageId : undefined}
@@ -86,28 +87,29 @@ export function Alerte({
         </div>
         <div className={css.body}>
           {title && (
-            <div className={css.title} id={titleId}>
+            <AlertTitle className={css.title} id={titleId}>
               <TexteIdentifiants text={title} />
-            </div>
+            </AlertTitle>
           )}
           {(message || closable) && (
-            <div className={css.message} id={messageId}>
+            <AlertDescription className={css.message} id={messageId}>
               {message}
               {/* Our own button, so that its cross is the icon of the catalogue (Tabler only, 18/12/2026). */}
               {closable && (
-                <button
-                  type="button"
+                <Button
+                  variant="bare"
+
                   className={css.close}
                   aria-label={onDismiss ? 'Fermer' : 'Masquer le message'}
                   onClick={onDismiss ?? (() => setHidden(said))}
                 >
                   <Icone icon="x" size={16} />
-                </button>
+                </Button>
               )}
-            </div>
+            </AlertDescription>
           )}
         </div>
       </div>
-    </div>
+    </Alert>
   );
 }

@@ -1,4 +1,6 @@
+import { z } from 'zod';
 import { FIRM_IDENTITY_FIELDS, firmIdentity, openingParts } from './firm';
+import { EMAIL_MAX } from './limits';
 import { PLAN_DAYS } from './collection';
 import type { SettingField, SettingsSection, SettingTable } from './settings';
 import { TCX_CODES } from './calls';
@@ -6,6 +8,7 @@ import { CALL_OUTCOMES, checkedPhone } from './communication';
 import { CONTACT_DAYS, DEFAULT_CONTACT_HOURS, hoursProblem } from './contactHours';
 import { SERVICE_MODE_OPTIONS, serviceFieldProblem, TCX_LICENCES } from './serviceSettings';
 import { CENTS_SEPARATOR_OPTIONS } from './money';
+import { SITE_CONTACT_EMAIL } from './site';
 import { CREDITOR_NOTE, permissionsTable } from './permissions';
 import {
   MAINTENANCE_FIELDS,
@@ -87,6 +90,9 @@ const section = (
   notes: string[] = [],
 ): SettingDefinition => ({ id, title, description, icon, status, tone, blocks, tables, notes });
 
+/** The two e-mail addresses of Paramètres › Cabinet, kept without the spaces around them. */
+export const FIRM_EMAIL_FIELDS: readonly string[] = ['email', 'billingEmail'];
+
 const firmCatalogue = (): SettingGroup[] => [
   {
     label: 'Organisation',
@@ -97,6 +103,14 @@ const firmCatalogue = (): SettingGroup[] => [
           text('display', 'Nom affiché', 'Utilisé dans les e-mails et l’espace de paiement', 'Legarec – Cabinet de recouvrement'),
           text('address', 'Adresse du siège', '', '[ADRESSE DU CABINET]'),
           text('phone', 'Téléphone du service', 'Affiché aux débiteurs', '01 87 88 02 98'),
+          // The two addresses of the cabinet's models (26/12/2026): the recovery on what leaves for a case, the office on Facturation.
+          text(
+            'email',
+            'E-mail du recouvrement',
+            'Imprimé sur les courriers, échéanciers, quittances, relevés, dossiers remis aux créanciers et sur le RIB. Les e-mails automatiques et l’espace créancier gardent recouvrement@legarec.fr',
+            'recouvrement@legarec.fr',
+          ),
+          text('billingEmail', 'E-mail administratif', 'Imprimé sur les factures, avoirs, devis et contrats', 'administratif@legarec.fr'),
           text('hours', 'Horaires d’ouverture', 'Utilisés pour les appels et la réponse automatique', 'Lundi au vendredi, 9 h – 19 h'),
         ]),
         block('bank', 'Identifiants et compte dédié', 'Saisis par le Directeur seulement, après confirmation. Affichés aux débiteurs et sur les factures.', [
@@ -319,6 +333,13 @@ const firmCatalogue = (): SettingGroup[] => [
                 'ia11',
                 'Demandes au créancier',
                 'Message proposé dans « Demander au créancier » à partir de votre note et du dossier (montants, numéros de facture), sans nom ni coordonnée, à relire avant l’envoi',
+                false,
+              ),
+              // 29/12/2026: off until the firm chooses it; the last messages and notes of calls, masked, leave.
+              sw(
+                'ia13',
+                'Notes de suivi',
+                'Résumé des derniers échanges avec le débiteur (e-mails, SMS, espace paiement, notes d’appel) proposé dans « Ajouter une note », sans nom ni coordonnée, à relire avant d’enregistrer',
                 false,
               ),
               // Not in the mockup (06/12/2026): only the names of the columns and the shape of their values leave.
@@ -568,6 +589,42 @@ const technicalCatalogue = (): SettingGroup[] => [
             SERVICE_MODE_OPTIONS.simulated,
           ),
         ]),
+      ]),
+      // The public site of the firm, www.legarec.fr (request of the user, 26/12/2026): what was written in its page. The
+      // identity of the firm stays in Paramètres › Cabinet, typed once for the portals, the documents and the site.
+      section('site', 'Site vitrine', 'Formulaire de contact et mentions de www.legarec.fr', 'external', '', 'neutral', [
+        block('site-form', 'Formulaire de contact', 'Les messages partent par Resend, comme les e-mails automatiques, avec la même clé et le même mode.', [
+          sw('form', 'Formulaire en service', 'Coupé : le site affiche le téléphone et l’adresse e-mail à la place du formulaire'),
+          text(
+            'recipient',
+            'Adresse de réception',
+            'Une adresse @legarec.fr. « Répondre » écrit directement au visiteur. Cette adresse n’est pas montrée sur le site.',
+            SITE_CONTACT_EMAIL,
+          ),
+          value('site-sender', 'Expéditeur', 'Mode des envois : Paramètres techniques › E-mails', 'Legarec <ne-pas-repondre@mail.legarec.fr>'),
+        ]),
+        block(
+          'site-content',
+          'Contenu du site',
+          'Repris dans la rubrique Contact, les mentions légales et la politique de confidentialité, dès l’ouverture suivante de la page.',
+          [
+            text('email', 'E-mail affiché', 'Rubrique Contact, pied de page et politique de confidentialité', SITE_CONTACT_EMAIL),
+            text('insurance', 'Assurance professionnelle', 'Assureur et numéro de contrat. Vide : « À compléter » dans les mentions légales', ''),
+            text(
+              'mediator',
+              'Médiateur de la consommation',
+              'Nom et site du médiateur. Vide : la ligne n’est pas affichée (créanciers tous professionnels)',
+              '',
+            ),
+            text('retention', 'Durée de conservation des messages reçus', 'Messages du formulaire, une fois dans la messagerie. Vide : « À compléter »', ''),
+            value(
+              'site-identity',
+              'Identité du cabinet',
+              'Raison sociale, téléphone, adresse, forme et capital, RCS, TVA, directeur de la publication et hébergeur',
+              'Se saisit dans Paramètres › Cabinet',
+            ),
+          ],
+        ),
       ]),
       // The dedicated account read through GoCardless Bank Account Data (17/12/2026), « Simulé » until it is changed; its two
       // keys in Secrets et clés (GOCARDLESS_SECRET_ID, GOCARDLESS_SECRET_KEY). Read-only: never a payment.
@@ -879,7 +936,7 @@ export const firmGroups = (): SettingGroup[] =>
   ]);
 export const technicalGroups = (): SettingGroup[] =>
   arranged(technicalCatalogue(), [
-    ['Communication', ['telephonie', 'emails', 'boites', 'courriers', 'smspartner']],
+    ['Communication', ['telephonie', 'emails', 'boites', 'courriers', 'smspartner', 'site']],
     ['Services connectés', ['integrations', 'banque', 'bodacc', 'assistant', 'stockage']],
     ['Sécurité et exploitation', ['securite', 'secrets', 'audit', 'maintenance']],
   ]);
@@ -995,6 +1052,8 @@ export function settingProblems(section: Pick<SettingDefinition, 'id' | 'blocks'
       if (next.trim() && !PBX_URL.test(next.trim())) problems[id] = 'Saisissez une adresse en https, par exemple https://votre-cabinet.3cx.fr.';
     } else if (field.kind === 'text' && !next.trim() && !MAY_BE_EMPTY.includes(id)) problems[id] = 'Ce champ ne peut pas être vide.';
     else if (section.id === 'cabinet' && id === 'phone' && !PHONE.test(next)) problems[id] = 'Ce numéro de téléphone n’est pas valide.';
+    else if (section.id === 'cabinet' && FIRM_EMAIL_FIELDS.includes(id) && !z.email().max(EMAIL_MAX).safeParse(next.trim()).success)
+      problems[id] = 'Cette adresse e-mail n’est pas valide.';
     // The host may be abroad: a number its country's numbering plan knows, or still between brackets.
     else if (section.id === 'cabinet' && id === 'hostPhone' && !/^\[.*\]$/u.test(next.trim()) && !checkedPhone(next.trim()))
       problems[id] = 'Numéro inconnu du plan de numérotation : vérifiez-le, avec l’indicatif pour un numéro à l’étranger (+353 1 234 5678).';

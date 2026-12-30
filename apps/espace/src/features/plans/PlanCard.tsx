@@ -7,12 +7,13 @@ import {
   OPEN_PLAN_STATES,
   PLAN_STATE_LABELS,
   planNotice,
+  phoneText,
   planSignatureProof,
   sendingOutcome,
   todayInParis,
   type PaymentPlan,
 } from '@legarec/contracts';
-import { Alerte, Badge, Bouton, Carte, Progression, useConfirm, useToast, type Tone } from '@legarec/ui';
+import { Faits, Alerte, Badge, Bouton, Carte, Progression, useConfirm, useToast, lignesEgales, type Tone } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -144,7 +145,7 @@ export function PlanDetail({ plan, onRevise, refusal: kept, onRefusal, inList }:
 
   /**
    * « Prévenir le débiteur » (24/12/2026), while the plan waits for its signature: the e-mail that opens the debtor space,
-   * where it is read and signed. Sent from Rédiger un courrier until then.
+   * where it is read and signed. Sent from Rédaction until then.
    */
   const notify = (plan: PaymentPlan) =>
     confirm({
@@ -236,7 +237,7 @@ export function PlanDetail({ plan, onRevise, refusal: kept, onRefusal, inList }:
     </div>
   );
   const installments = (
-    <ol className={css.installments} aria-label="Mensualités">
+    <ol ref={lignesEgales} className={css.installments} aria-label="Mensualités">
       {plan.installments.map((item) => {
         const badge = installmentBadge(item, today);
         return (
@@ -369,23 +370,18 @@ function SignatureProof({ planId }: { planId: string }) {
             : `Signature à contrôler : ${data.sealValid ? '' : 'le sceau ne correspond plus aux informations conservées. '}${data.documentValid ? '' : 'Le PDF lu ne correspond plus à son empreinte.'}`.trim()
         }
       />
-      <dl className={layout.list}>
-        {[
+      <Faits
+        items={[
           ['Signataire', data.signer],
           ['Date et heure', signedText(data.signedAt)],
-          ['Code reçu', `${data.channel === 'SMS' ? 'Par SMS' : 'Par e-mail'} au ${data.destination}`],
+          ['Code reçu', `${data.channel === 'SMS' ? 'Par SMS' : 'Par e-mail'} au ${data.phone ? phoneText(data.phone) : data.destination}`],
           ['Adresse IP', data.ip ?? 'Non relevée'],
           ['Navigateur', data.userAgent || 'Non relevé'],
           ['Engagement coché', `« ${data.consentText} » (version du ${formatDate(data.consentVersion)})`],
           ['Empreinte du PDF lu', data.documentSha256],
           ['Sceau', data.seal],
-        ].map(([label, value]) => (
-          <div key={label} style={{ padding: 'var(--sp-1) 0' }}>
-            <dt className={layout.hint}>{label}</dt>
-            <dd style={{ margin: 0, overflowWrap: 'anywhere' }}>{value}</dd>
-          </div>
-        ))}
-      </dl>
+        ]}
+      />
     </div>
   );
 }

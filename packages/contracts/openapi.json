@@ -3100,6 +3100,64 @@
         }
       }
     },
+    "/staff/account/signature": {
+      "get": {
+        "operationId": "AccountController_signature",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "role": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "extension": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string"
+                    },
+                    "phoneHref": {
+                      "type": "string"
+                    },
+                    "firmAddress": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "role",
+                    "address",
+                    "extension",
+                    "phone",
+                    "phoneHref",
+                    "firmAddress"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "account"
+        ],
+        "x-access": {
+          "portal": "staff"
+        }
+      }
+    },
     "/staff/account/profile": {
       "put": {
         "operationId": "AccountController_saveProfile",
@@ -3430,6 +3488,15 @@
                           "id": {
                             "type": "string"
                           },
+                          "kind": {
+                            "default": "LOGIN",
+                            "type": "string",
+                            "enum": [
+                              "LOGIN",
+                              "CODE",
+                              "NOTE"
+                            ]
+                          },
                           "name": {
                             "type": "string"
                           },
@@ -3439,15 +3506,21 @@
                           "login": {
                             "type": "string"
                           },
+                          "twoFactor": {
+                            "default": false,
+                            "type": "boolean"
+                          },
                           "updatedOn": {
                             "type": "string"
                           }
                         },
                         "required": [
                           "id",
+                          "kind",
                           "name",
                           "site",
                           "login",
+                          "twoFactor",
                           "updatedOn"
                         ],
                         "additionalProperties": false
@@ -3535,11 +3608,16 @@
                     },
                     "note": {
                       "type": "string"
+                    },
+                    "totp": {
+                      "default": "",
+                      "type": "string"
                     }
                   },
                   "required": [
                     "password",
-                    "note"
+                    "note",
+                    "totp"
                   ],
                   "additionalProperties": false
                 }
@@ -4430,7 +4508,8 @@
                               "CREDITOR_REPORT",
                               "REPORT_TEMPLATE",
                               "CREDITOR_REQUEST_DRAFT",
-                              "EMAIL_SUBJECT"
+                              "EMAIL_SUBJECT",
+                              "CASE_NOTE_DRAFT"
                             ]
                           },
                           "caseReference": {
@@ -4856,6 +4935,10 @@
                           },
                           "reference": {
                             "type": "string"
+                          },
+                          "siret": {
+                            "nullable": true,
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -5173,6 +5256,10 @@
                           "reference": {
                             "type": "string"
                           },
+                          "siret": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "debtor": {
                             "type": "string"
                           },
@@ -5337,6 +5424,10 @@
                                   "type": "string"
                                 },
                                 "reference": {
+                                  "type": "string"
+                                },
+                                "siret": {
+                                  "nullable": true,
                                   "type": "string"
                                 },
                                 "debtor": {
@@ -5616,6 +5707,37 @@
                             "format": "date",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                           },
+                          "lastSending": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "EMAIL",
+                                  "LETTER",
+                                  "REGISTERED_LETTER"
+                                ]
+                              },
+                              "on": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "freeOn": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "channel",
+                              "on",
+                              "freeOn"
+                            ],
+                            "additionalProperties": false
+                          },
                           "firstLetter": {
                             "nullable": true,
                             "type": "object",
@@ -5700,6 +5822,7 @@
                           "isIndividual",
                           "settled",
                           "lastReminder",
+                          "lastSending",
                           "firstLetter",
                           "interest",
                           "invoices",
@@ -5707,6 +5830,58 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "postage": {
+                      "type": "object",
+                      "properties": {
+                        "LETTER": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "price": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "on": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "price",
+                            "on"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "REGISTERED_LETTER": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "price": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "on": {
+                              "type": "string",
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                            }
+                          },
+                          "required": [
+                            "price",
+                            "on"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "LETTER",
+                        "REGISTERED_LETTER"
+                      ],
+                      "additionalProperties": false
                     },
                     "batch": {
                       "nullable": true,
@@ -5765,6 +5940,7 @@
                   "required": [
                     "firm",
                     "recipients",
+                    "postage",
                     "batch"
                   ],
                   "additionalProperties": false
@@ -5878,6 +6054,393 @@
         }
       }
     },
+    "/staff/documents/compose/preview": {
+      "post": {
+        "operationId": "ComposeController_preview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "html": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "refusal": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "NO_FIRST_LETTER",
+                            "CONTACT_CAP",
+                            "OUTSIDE_HOURS",
+                            "NO_EMAIL",
+                            "NO_ADDRESS",
+                            "INDIVIDUAL",
+                            "NOT_SETTLED",
+                            "CASE_CLOSED",
+                            "FIRM_INCOMPLETE",
+                            "NOT_AVAILABLE",
+                            "UNKNOWN_RECIPIENT",
+                            "CASE_DISPUTED",
+                            "CASE_ON_HOLD",
+                            "DEBTOR_INSOLVENT",
+                            "PLAN_RESPECTED",
+                            "PROMISE_PENDING",
+                            "SERVICE_NOT_READY",
+                            "NO_NEXT_REMINDER",
+                            "REMINDER_PENDING",
+                            "TOO_SOON",
+                            "LEVEL_CHANGED",
+                            "NO_NEXT_INSTALLMENT",
+                            "INSTALLMENT_CHANGED",
+                            "NO_PLAN_PROPOSED",
+                            "ADDRESS_TO_CHECK",
+                            "NOTHING_DUE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "UNREADABLE_MESSAGE"
+                          ]
+                        }
+                      ]
+                    },
+                    "amount": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "html",
+                    "refusal",
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/documents/compose/email": {
+      "post": {
+        "operationId": "ComposeController_email",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "html": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "text": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "refusal": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "NO_FIRST_LETTER",
+                            "CONTACT_CAP",
+                            "OUTSIDE_HOURS",
+                            "NO_EMAIL",
+                            "NO_ADDRESS",
+                            "INDIVIDUAL",
+                            "NOT_SETTLED",
+                            "CASE_CLOSED",
+                            "FIRM_INCOMPLETE",
+                            "NOT_AVAILABLE",
+                            "UNKNOWN_RECIPIENT",
+                            "CASE_DISPUTED",
+                            "CASE_ON_HOLD",
+                            "DEBTOR_INSOLVENT",
+                            "PLAN_RESPECTED",
+                            "PROMISE_PENDING",
+                            "SERVICE_NOT_READY",
+                            "NO_NEXT_REMINDER",
+                            "REMINDER_PENDING",
+                            "TOO_SOON",
+                            "LEVEL_CHANGED",
+                            "NO_NEXT_INSTALLMENT",
+                            "INSTALLMENT_CHANGED",
+                            "NO_PLAN_PROPOSED",
+                            "ADDRESS_TO_CHECK",
+                            "NOTHING_DUE"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "UNREADABLE_MESSAGE"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "subject",
+                    "html",
+                    "text",
+                    "refusal"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/documents/compose/recipients": {
+      "post": {
+        "operationId": "ComposeController_recipients",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "caseId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "contact": {
+                            "type": "string"
+                          },
+                          "address": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "isIndividual": {
+                            "type": "boolean"
+                          },
+                          "settled": {
+                            "type": "boolean"
+                          },
+                          "lastReminder": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "lastSending": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "EMAIL",
+                                  "LETTER",
+                                  "REGISTERED_LETTER"
+                                ]
+                              },
+                              "on": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "freeOn": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "channel",
+                              "on",
+                              "freeOn"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "firstLetter": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "reference": {
+                                "type": "string"
+                              },
+                              "date": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "reference",
+                              "date"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "interest": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "invoices": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "number": {
+                                  "type": "string"
+                                },
+                                "due": {
+                                  "type": "string",
+                                  "format": "date",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                },
+                                "amount": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "number",
+                                "due",
+                                "amount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "register": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "COMPANY",
+                                  "SOLE_TRADER"
+                                ]
+                              },
+                              "siret": {
+                                "type": "string",
+                                "pattern": "^\\d{14}$"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "siret"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "caseId",
+                          "name",
+                          "contact",
+                          "address",
+                          "creditor",
+                          "reference",
+                          "isIndividual",
+                          "settled",
+                          "lastReminder",
+                          "lastSending",
+                          "firstLetter",
+                          "interest",
+                          "invoices",
+                          "register"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "documents"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/documents/compose/draft": {
       "post": {
         "operationId": "ComposeController_draft",
@@ -5951,6 +6514,131 @@
         ],
         "x-access": {
           "portal": "hook"
+        }
+      }
+    },
+    "/public/site": {
+      "get": {
+        "operationId": "SiteController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "siren": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vat": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "legalForm": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "rcs": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "host": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostAddress": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostPhone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "email": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "insurance": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "mediator": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "retention": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "form": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "phone",
+                    "address",
+                    "siren",
+                    "vat",
+                    "legalForm",
+                    "rcs",
+                    "publisher",
+                    "host",
+                    "hostAddress",
+                    "hostPhone",
+                    "email",
+                    "insurance",
+                    "mediator",
+                    "retention",
+                    "form"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "public"
+        ],
+        "x-access": {
+          "portal": "public"
+        }
+      }
+    },
+    "/public/contact": {
+      "post": {
+        "operationId": "SiteController_contact",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "public"
+        ],
+        "x-access": {
+          "portal": "public"
         }
       }
     },
@@ -8129,6 +8817,9 @@
                         "phone": {
                           "type": "string"
                         },
+                        "email": {
+                          "type": "string"
+                        },
                         "siren": {
                           "type": "string"
                         },
@@ -8143,6 +8834,7 @@
                         "name",
                         "address",
                         "phone",
+                        "email",
                         "siren",
                         "vat",
                         "rcs"
@@ -8198,6 +8890,52 @@
                   "required": [
                     "id",
                     "number"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "remittances"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/credit-notes/preview": {
+      "post": {
+        "operationId": "CreditNotesController_preview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "html": {
+                      "type": "string"
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "html",
+                    "missing"
                   ],
                   "additionalProperties": false
                 }
@@ -8326,6 +9064,9 @@
                         "phone": {
                           "type": "string"
                         },
+                        "email": {
+                          "type": "string"
+                        },
                         "siren": {
                           "type": "string"
                         },
@@ -8349,6 +9090,7 @@
                         "name",
                         "address",
                         "phone",
+                        "email",
                         "siren",
                         "vat",
                         "signer",
@@ -8981,6 +9723,52 @@
                     "delay",
                     "months",
                     "creditors"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "remittances"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/billing/preview": {
+      "post": {
+        "operationId": "BillingController_preview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "html": {
+                      "type": "string"
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "html",
+                    "missing"
                   ],
                   "additionalProperties": false
                 }
@@ -13021,6 +13809,897 @@
         }
       }
     },
+    "/staff/api-keys": {
+      "get": {
+        "operationId": "ApiKeysController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "docsUrl": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "createdBy": {
+                            "type": "string"
+                          },
+                          "created": {
+                            "type": "string"
+                          },
+                          "expires": {
+                            "type": "string"
+                          },
+                          "used": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "createdBy",
+                          "created",
+                          "expires",
+                          "used"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "docsUrl",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "api-keys"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "DEVELOPER"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "ApiKeysController_create",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "expires": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "expires"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "api-keys"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "DEVELOPER"
+          ]
+        }
+      }
+    },
+    "/staff/api-keys/{id}/revoke": {
+      "post": {
+        "operationId": "ApiKeysController_revoke",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "api-keys"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "DEVELOPER"
+          ]
+        }
+      }
+    },
+    "/open/account": {
+      "get": {
+        "description": "Répond avec le nom de la clé et son dernier jour de validité. À appeler en premier.",
+        "operationId": "OpenController_account",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "firm": {
+                      "type": "string",
+                      "description": "Nom du cabinet"
+                    },
+                    "key": {
+                      "type": "string",
+                      "description": "Nom donné à la clé"
+                    },
+                    "expires": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "description": "Dernier jour de validité de la clé (AAAA-MM-JJ)"
+                    },
+                    "owner": {
+                      "type": "string",
+                      "description": "Personne qui a créé la clé : la clé lit ce que cette personne lit"
+                    }
+                  },
+                  "required": [
+                    "firm",
+                    "key",
+                    "expires",
+                    "owner"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Vérifier sa clé",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/open/cases/search": {
+      "post": {
+        "description": "La recherche voyage dans le corps de la requête, jamais dans l’adresse : un nom ne doit pas rester dans un journal.",
+        "operationId": "OpenController_search",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de dossiers trouvés"
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Page rendue"
+                    },
+                    "pages": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de pages"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Identifiant du dossier"
+                          },
+                          "reference": {
+                            "type": "string",
+                            "description": "Référence du dossier"
+                          },
+                          "debtor": {
+                            "type": "string",
+                            "description": "Nom du débiteur"
+                          },
+                          "identifier": {
+                            "type": "string",
+                            "description": "SIRET du débiteur, ou « Particulier »"
+                          },
+                          "creditorId": {
+                            "type": "string",
+                            "description": "Identifiant du créancier"
+                          },
+                          "creditor": {
+                            "type": "string",
+                            "description": "Nom du créancier"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "OVERDUE",
+                              "PROMISE",
+                              "REMINDER",
+                              "DISPUTE",
+                              "SETTLED",
+                              "PLAN",
+                              "FORMAL_NOTICE",
+                              "LITIGATION",
+                              "NEW",
+                              "LOST",
+                              "INSOLVENCY",
+                              "UNREACHABLE",
+                              "ON_HOLD"
+                            ],
+                            "description": "Statut du dossier"
+                          },
+                          "statusLabel": {
+                            "type": "string",
+                            "description": "Statut, tel qu’affiché dans l’espace"
+                          },
+                          "principalLeft": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Principal restant dû, en centimes d’euro"
+                          },
+                          "daysLate": {
+                            "nullable": true,
+                            "description": "Jours de retard, ou null si rien n’est échu",
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "officer": {
+                            "nullable": true,
+                            "description": "Gestionnaire, ou null",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "reference",
+                          "debtor",
+                          "identifier",
+                          "creditorId",
+                          "creditor",
+                          "status",
+                          "statusLabel",
+                          "principalLeft",
+                          "daysLate",
+                          "officer"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Dossiers de la page"
+                    }
+                  },
+                  "required": [
+                    "total",
+                    "page",
+                    "pages",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Chercher des dossiers",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/open/cases/{id}": {
+      "get": {
+        "description": "Le dossier, ses montants et ses factures. Chaque lecture est notée dans le journal d’audit du cabinet.",
+        "operationId": "OpenController_case",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Identifiant du dossier"
+                    },
+                    "reference": {
+                      "type": "string",
+                      "description": "Référence du dossier"
+                    },
+                    "debtor": {
+                      "type": "string",
+                      "description": "Nom du débiteur"
+                    },
+                    "identifier": {
+                      "type": "string",
+                      "description": "SIRET du débiteur, ou « Particulier »"
+                    },
+                    "creditorId": {
+                      "type": "string",
+                      "description": "Identifiant du créancier"
+                    },
+                    "creditor": {
+                      "type": "string",
+                      "description": "Nom du créancier"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "OVERDUE",
+                        "PROMISE",
+                        "REMINDER",
+                        "DISPUTE",
+                        "SETTLED",
+                        "PLAN",
+                        "FORMAL_NOTICE",
+                        "LITIGATION",
+                        "NEW",
+                        "LOST",
+                        "INSOLVENCY",
+                        "UNREACHABLE",
+                        "ON_HOLD"
+                      ],
+                      "description": "Statut du dossier"
+                    },
+                    "statusLabel": {
+                      "type": "string",
+                      "description": "Statut, tel qu’affiché dans l’espace"
+                    },
+                    "principalLeft": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Principal restant dû, en centimes d’euro"
+                    },
+                    "daysLate": {
+                      "nullable": true,
+                      "description": "Jours de retard, ou null si rien n’est échu",
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "officer": {
+                      "nullable": true,
+                      "description": "Gestionnaire, ou null",
+                      "type": "string"
+                    },
+                    "creditorRef": {
+                      "type": "string",
+                      "description": "Référence chez le créancier"
+                    },
+                    "amounts": {
+                      "type": "object",
+                      "properties": {
+                        "principal": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Principal, en centimes d’euro"
+                        },
+                        "interest": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Intérêts, en centimes d’euro"
+                        },
+                        "fees": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Frais, en centimes d’euro"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Total, en centimes d’euro"
+                        },
+                        "paid": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Déjà payé, en centimes d’euro"
+                        },
+                        "left": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991,
+                          "description": "Reste à payer, en centimes d’euro"
+                        }
+                      },
+                      "required": [
+                        "principal",
+                        "interest",
+                        "fees",
+                        "total",
+                        "paid",
+                        "left"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Montants"
+                    },
+                    "invoices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Identifiant de la facture"
+                          },
+                          "number": {
+                            "type": "string",
+                            "description": "Numéro de la facture"
+                          },
+                          "issued": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                            "description": "Date d’émission (AAAA-MM-JJ)"
+                          },
+                          "due": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                            "description": "Échéance (AAAA-MM-JJ)"
+                          },
+                          "state": {
+                            "type": "string",
+                            "description": "État de la facture"
+                          },
+                          "daysLate": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Jours de retard"
+                          },
+                          "amounts": {
+                            "type": "object",
+                            "properties": {
+                              "principal": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Principal, en centimes d’euro"
+                              },
+                              "interest": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Intérêts, en centimes d’euro"
+                              },
+                              "fees": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Frais, en centimes d’euro"
+                              },
+                              "total": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Total, en centimes d’euro"
+                              },
+                              "paid": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Déjà payé, en centimes d’euro"
+                              },
+                              "left": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991,
+                                "description": "Reste à payer, en centimes d’euro"
+                              }
+                            },
+                            "required": [
+                              "principal",
+                              "interest",
+                              "fees",
+                              "total",
+                              "paid",
+                              "left"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Montants"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "number",
+                          "issued",
+                          "due",
+                          "state",
+                          "daysLate",
+                          "amounts"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Factures du dossier, la plus ancienne d’abord"
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "Adresse du dossier dans l’espace"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "reference",
+                    "debtor",
+                    "identifier",
+                    "creditorId",
+                    "creditor",
+                    "status",
+                    "statusLabel",
+                    "principalLeft",
+                    "daysLate",
+                    "officer",
+                    "creditorRef",
+                    "amounts",
+                    "invoices",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lire un dossier",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/open/creditors": {
+      "get": {
+        "description": "Tous les créanciers actifs, avec leurs chiffres.",
+        "operationId": "OpenController_creditorList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Identifiant du créancier"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Nom du créancier"
+                          },
+                          "siren": {
+                            "type": "string",
+                            "description": "SIREN"
+                          },
+                          "debtors": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Nombre de débiteurs"
+                          },
+                          "invoices": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Nombre de factures impayées"
+                          },
+                          "outstanding": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Encours confié, en centimes d’euro"
+                          },
+                          "recovered": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Montant recouvré, en centimes d’euro"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "siren",
+                          "debtors",
+                          "invoices",
+                          "outstanding",
+                          "recovered"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Créanciers"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lister les créanciers",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/open/creditors/{id}": {
+      "get": {
+        "description": "Le créancier, ses chiffres et la date de son mandat.",
+        "operationId": "OpenController_creditor",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Identifiant du créancier"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nom du créancier"
+                    },
+                    "siren": {
+                      "type": "string",
+                      "description": "SIREN"
+                    },
+                    "debtors": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de débiteurs"
+                    },
+                    "invoices": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de factures impayées"
+                    },
+                    "outstanding": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Encours confié, en centimes d’euro"
+                    },
+                    "recovered": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Montant recouvré, en centimes d’euro"
+                    },
+                    "mandateSince": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "description": "Date du mandat (AAAA-MM-JJ)"
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "Adresse du créancier dans l’espace"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "siren",
+                    "debtors",
+                    "invoices",
+                    "outstanding",
+                    "recovered",
+                    "mandateSince",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lire un créancier",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/open/figures": {
+      "get": {
+        "description": "Les chiffres du tableau de bord du cabinet.",
+        "operationId": "OpenController_figures",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                      "description": "Jour des chiffres (AAAA-MM-JJ)"
+                    },
+                    "outstanding": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Encours, en centimes d’euro"
+                    },
+                    "debtors": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de débiteurs"
+                    },
+                    "invoices": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Nombre de factures"
+                    },
+                    "overdue30": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Échu depuis plus de 30 jours, en centimes d’euro"
+                    },
+                    "recoveredWeek": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Recouvré cette semaine, en centimes d’euro"
+                    },
+                    "recoveredMonth": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Recouvré ce mois, en centimes d’euro"
+                    },
+                    "recoveredYear": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Recouvré cette année, en centimes d’euro"
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "outstanding",
+                    "debtors",
+                    "invoices",
+                    "overdue30",
+                    "recoveredWeek",
+                    "recoveredMonth",
+                    "recoveredYear"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "summary": "Lire les chiffres du jour",
+        "tags": [
+          "open"
+        ],
+        "x-access": {
+          "portal": "open"
+        }
+      }
+    },
+    "/docs": {
+      "get": {
+        "operationId": "DocsController_page",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Page de la documentation (HTML)."
+          }
+        },
+        "tags": [
+          "docs"
+        ],
+        "x-access": {
+          "portal": "docs"
+        }
+      }
+    },
+    "/docs/openapi.json": {
+      "get": {
+        "operationId": "DocsController_json",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Description des routes ouvertes par une clé d’API (OpenAPI)."
+          }
+        },
+        "tags": [
+          "docs"
+        ],
+        "x-access": {
+          "portal": "docs"
+        }
+      }
+    },
     "/service/whoami": {
       "get": {
         "operationId": "ServiceController_whoami",
@@ -13599,6 +15278,10 @@
                               },
                               "reference": {
                                 "type": "string"
+                              },
+                              "siret": {
+                                "nullable": true,
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -13858,6 +15541,10 @@
                           "siren": {
                             "type": "string"
                           },
+                          "siret": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "due": {
                             "type": "integer",
                             "minimum": -9007199254740991,
@@ -14069,6 +15756,299 @@
                     "total",
                     "folders",
                     "stats"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/emails/search": {
+      "post": {
+        "operationId": "EmailsController_search",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "threads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "EMAIL",
+                              "DEBTOR_PORTAL"
+                            ]
+                          },
+                          "verified": {
+                            "type": "boolean"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "PAYMENT_PLAN",
+                              "DISPUTE",
+                              "PAYMENT",
+                              "PROMISE",
+                              "BOUNCE",
+                              "OTHER"
+                            ]
+                          },
+                          "recategorized": {
+                            "type": "boolean"
+                          },
+                          "unread": {
+                            "type": "boolean"
+                          },
+                          "from": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "caseId": {
+                            "type": "string"
+                          },
+                          "debtor": {
+                            "type": "string"
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "creditorId": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "siren": {
+                            "type": "string"
+                          },
+                          "siret": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "due": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "time": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "attachment": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "archived": {
+                            "type": "boolean"
+                          },
+                          "canAct": {
+                            "type": "boolean"
+                          },
+                          "replies": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "SENT",
+                                    "FAILED"
+                                  ]
+                                },
+                                "when": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "text",
+                                "status",
+                                "when"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "ai": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "summary": {
+                                "type": "string"
+                              },
+                              "facts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "k": {
+                                      "type": "string"
+                                    },
+                                    "v": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "k",
+                                    "v"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "actions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "draft": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "categoryProposed": {
+                                "type": "boolean"
+                              },
+                              "draftable": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "summary",
+                              "facts",
+                              "actions",
+                              "draft"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "source",
+                          "verified",
+                          "category",
+                          "recategorized",
+                          "unread",
+                          "from",
+                          "email",
+                          "caseId",
+                          "debtor",
+                          "creditor",
+                          "creditorId",
+                          "reference",
+                          "due",
+                          "time",
+                          "date",
+                          "subject",
+                          "body",
+                          "attachment",
+                          "archived",
+                          "replies",
+                          "ai"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "automatic": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "caseId": {
+                            "type": "string"
+                          },
+                          "debtor": {
+                            "type": "string"
+                          },
+                          "creditorId": {
+                            "type": "string"
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "subject": {
+                            "type": "string"
+                          },
+                          "when": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "SENT",
+                              "DELIVERED",
+                              "UNCERTAIN",
+                              "FAILED"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "caseId",
+                          "debtor",
+                          "creditorId",
+                          "creditor",
+                          "subject",
+                          "when",
+                          "status"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "threads",
+                    "automatic",
+                    "more"
                   ],
                   "additionalProperties": false
                 }
@@ -14370,6 +16350,10 @@
                             "type": "string"
                           },
                           "reference": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "siret": {
                             "nullable": true,
                             "type": "string"
                           },
@@ -14868,6 +16852,67 @@
         }
       }
     },
+    "/staff/sms/{id}/templates": {
+      "get": {
+        "operationId": "SmsController_templates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "sms"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
     "/staff/sms/{id}/read": {
       "post": {
         "operationId": "SmsController_read",
@@ -15328,6 +17373,246 @@
             "TECHNICAL"
           ],
           "office": true
+        }
+      }
+    },
+    "/staff/legal-notice": {
+      "get": {
+        "operationId": "StaffLegalNoticeController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "siren": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vat": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "legalForm": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "rcs": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "host": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostAddress": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostPhone": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "address",
+                    "siren",
+                    "vat",
+                    "legalForm",
+                    "rcs",
+                    "publisher",
+                    "host",
+                    "hostAddress",
+                    "hostPhone"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "anonymous": true
+        }
+      }
+    },
+    "/partner/legal-notice": {
+      "get": {
+        "operationId": "PartnerLegalNoticeController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "siren": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vat": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "legalForm": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "rcs": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "host": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostAddress": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostPhone": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "address",
+                    "siren",
+                    "vat",
+                    "legalForm",
+                    "rcs",
+                    "publisher",
+                    "host",
+                    "hostAddress",
+                    "hostPhone"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal"
+        ],
+        "x-access": {
+          "portal": "partner",
+          "anonymous": true
+        }
+      }
+    },
+    "/debtor/legal-notice": {
+      "get": {
+        "operationId": "DebtorLegalNoticeController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "address": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "siren": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "vat": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "legalForm": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "rcs": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "publisher": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "host": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostAddress": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "hostPhone": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "address",
+                    "siren",
+                    "vat",
+                    "legalForm",
+                    "rcs",
+                    "publisher",
+                    "host",
+                    "hostAddress",
+                    "hostPhone"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "legal"
+        ],
+        "x-access": {
+          "portal": "debtor",
+          "anonymous": true
         }
       }
     },
@@ -19063,6 +21348,10 @@
                           "reference": {
                             "type": "string"
                           },
+                          "siret": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "debtor": {
                             "type": "string"
                           },
@@ -19808,6 +22097,9 @@
                     },
                     "creditorRef": {
                       "type": "string"
+                    },
+                    "disputeHeld": {
+                      "type": "boolean"
                     },
                     "isIndividual": {
                       "type": "boolean"
@@ -21241,6 +23533,9 @@
                     },
                     "creditorRequestAi": {
                       "type": "boolean"
+                    },
+                    "noteAi": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -21266,6 +23561,7 @@
                     "missing",
                     "path",
                     "creditorRef",
+                    "disputeHeld",
                     "isIndividual",
                     "principal",
                     "interest",
@@ -21299,7 +23595,8 @@
                     "creditorAccounts",
                     "creditorContact",
                     "creditorRequests",
-                    "creditorRequestAi"
+                    "creditorRequestAi",
+                    "noteAi"
                   ],
                   "additionalProperties": false
                 }
@@ -21918,6 +24215,119 @@
                 }
               }
             }
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/notes/ai-draft": {
+      "post": {
+        "operationId": "CaseNoteDraftsController_ask",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "AI_OFF, CASE_CLOSED, NO_CONVERSATION"
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/{id}/notes/ai-draft/{askId}": {
+      "get": {
+        "operationId": "CaseNoteDraftsController_draft",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "waiting": {
+                      "type": "boolean"
+                    },
+                    "last": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "SUGGESTED",
+                            "REFUSED_BY_GUARD",
+                            "FAILED",
+                            "OVER_BUDGET"
+                          ]
+                        },
+                        "text": {
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "outcome",
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "waiting",
+                    "last"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND"
           }
         },
         "tags": [
@@ -23151,6 +25561,10 @@
                         "reference": {
                           "type": "string"
                         },
+                        "siret": {
+                          "nullable": true,
+                          "type": "string"
+                        },
                         "creditor": {
                           "type": "string"
                         },
@@ -23200,6 +25614,83 @@
         "responses": {
           "204": {
             "description": ""
+          }
+        },
+        "tags": [
+          "calls"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "CallsController_told",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "call": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "caseId": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "company": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "type": "string"
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "siret": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "creditor": {
+                          "type": "string"
+                        },
+                        "last": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "caseId",
+                        "name",
+                        "company",
+                        "phone",
+                        "reference",
+                        "creditor",
+                        "last"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "call"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -23872,8 +26363,63 @@
         "operationId": "PlansController_create",
         "parameters": [],
         "responses": {
-          "204": {
-            "description": ""
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notice": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "SENT"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "NO_FIRST_LETTER",
+                            "CONTACT_CAP",
+                            "OUTSIDE_HOURS",
+                            "NO_EMAIL",
+                            "NO_ADDRESS",
+                            "INDIVIDUAL",
+                            "NOT_SETTLED",
+                            "CASE_CLOSED",
+                            "FIRM_INCOMPLETE",
+                            "NOT_AVAILABLE",
+                            "UNKNOWN_RECIPIENT",
+                            "CASE_DISPUTED",
+                            "CASE_ON_HOLD",
+                            "DEBTOR_INSOLVENT",
+                            "PLAN_RESPECTED",
+                            "PROMISE_PENDING",
+                            "SERVICE_NOT_READY",
+                            "NO_NEXT_REMINDER",
+                            "REMINDER_PENDING",
+                            "TOO_SOON",
+                            "LEVEL_CHANGED",
+                            "NO_NEXT_INSTALLMENT",
+                            "INSTALLMENT_CHANGED",
+                            "NO_PLAN_PROPOSED",
+                            "ADDRESS_TO_CHECK",
+                            "NOTHING_DUE"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "notice"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -23987,8 +26533,63 @@
         "operationId": "PlansController_revise",
         "parameters": [],
         "responses": {
-          "204": {
-            "description": ""
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notice": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "SENT"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "NO_FIRST_LETTER",
+                            "CONTACT_CAP",
+                            "OUTSIDE_HOURS",
+                            "NO_EMAIL",
+                            "NO_ADDRESS",
+                            "INDIVIDUAL",
+                            "NOT_SETTLED",
+                            "CASE_CLOSED",
+                            "FIRM_INCOMPLETE",
+                            "NOT_AVAILABLE",
+                            "UNKNOWN_RECIPIENT",
+                            "CASE_DISPUTED",
+                            "CASE_ON_HOLD",
+                            "DEBTOR_INSOLVENT",
+                            "PLAN_RESPECTED",
+                            "PROMISE_PENDING",
+                            "SERVICE_NOT_READY",
+                            "NO_NEXT_REMINDER",
+                            "REMINDER_PENDING",
+                            "TOO_SOON",
+                            "LEVEL_CHANGED",
+                            "NO_NEXT_INSTALLMENT",
+                            "INSTALLMENT_CHANGED",
+                            "NO_PLAN_PROPOSED",
+                            "ADDRESS_TO_CHECK",
+                            "NOTHING_DUE"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "notice"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -24115,6 +26716,10 @@
                     "destination": {
                       "type": "string"
                     },
+                    "phone": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "consentText": {
                       "type": "string"
                     },
@@ -24146,6 +26751,7 @@
                     "userAgent",
                     "channel",
                     "destination",
+                    "phone",
                     "consentText",
                     "consentVersion",
                     "documentSha256",
@@ -26033,6 +28639,7 @@
                               "staff-2fa-enabled",
                               "delegation-changed",
                               "scheduled-report",
+                              "contact-message",
                               "ops-alert",
                               "staff-message",
                               "notifications-digest",
@@ -26206,6 +28813,7 @@
                         "staff-2fa-enabled",
                         "delegation-changed",
                         "scheduled-report",
+                        "contact-message",
                         "ops-alert",
                         "staff-message",
                         "notifications-digest",

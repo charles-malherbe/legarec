@@ -28,9 +28,6 @@ export default function Reminder3(props: Reminder3Props) {
           notre <strong>dernier avis</strong> avant l'engagement d'une procédure judiciaire.
         </>
       }
-      detailLabel="DÉTAIL DE LA CRÉANCE"
-      amountLabel="Montant restant dû"
-      summary
       calloutTitle={`Délai impératif : règlement ${deadline}`}
       calloutBody={
         <>
@@ -47,7 +44,6 @@ export default function Reminder3(props: Reminder3Props) {
           la procédure. Contactez-nous sans attendre au <CabinetContact cabinet={cabinet} />.
         </>
       }
-      alreadyPaid="Vous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier."
       team="Le service contentieux"
     />
   );
@@ -60,11 +56,8 @@ Reminder3.PreviewProps = {
   dossier: { reference: '533 591 210 00026' },
   date: { limite: '25/11/2026' },
   creance: {
-    principal: '10 000,00 €',
-    interets: '1 405,48 €',
-    indemnites: '40,00 €',
     total: '11 445,48 €',
-    factures: [{ facture: { numero: '9222504195', date: '02/12/2025', echeance: '02/01/2026', montant: '10 000,00 €' } }],
+    factures: [{ facture: { numero: '9222504195', date: '02/12/2025', echeance: '02/01/2026', initial: '10 000,00 €', penalites: '1 405,48 €', indemnite: '40,00 €', total: '11 445,48 €' } }],
   },
   paiement: { iban: 'FR76 1460 7000 2071 3215 1266 527', lien: 'https://paiement.legarec.fr/payer/EXEMPLE' },
 } satisfies Reminder3Props;

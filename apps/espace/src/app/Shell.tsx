@@ -18,20 +18,20 @@ import {
   AnnonceDePage,
   BandeauMaintenance,
   ChargementDePage,
+  affichageVisible,
   useAffichageProfil,
   useIdle,
   SessionExpiry,
-  Sidebar,
-  Topbar,
   type IconName,
   type SidebarGroup,
+  type SidebarProps,
   type Tone,
   type TopbarProps,
   useConfirm,
   useDebouncedValue,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, use, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { canOpen, delegationFor } from './access';
@@ -39,20 +39,20 @@ import { api } from './api';
 import { useCreditorScope } from './creditorScope';
 import { useApi } from './data';
 import { pending, ready } from './features';
+import { HostContext } from './host';
 import { loadOtherPages } from './lazyPage';
 
 import { SESSION_KEY, useCurrentUser, useUpdatePreferences } from './session';
 import { useNewNotifications } from './useNewNotifications';
-import { AccessDenied } from '../features/error/ErrorPage';
+import { AccessDenied, ErrorBoundary, LostContext } from '../features/error/ErrorPage';
 import { IncomingCall } from '../features/calls/IncomingCall';
-import css from './Shell.module.css';
 
 /** The counters of the menu and the notifications, read again while the tab is in front (11/12/2026). */
 const SHELL_EVERY = 60_000;
 const NOTIFICATION: Record<Notification['kind'], { icon: IconName; tone: Tone }> = {
   PAYMENT: { icon: 'euro', tone: 'success' },
   MESSAGE: { icon: 'mail', tone: 'info' },
-  DEADLINE: { icon: 'clock', tone: 'danger' },
+  DEADLINE: { icon: 'clock', tone: 'warning' },
   CREDITOR: { icon: 'building', tone: 'marine' },
   SYSTEM: { icon: 'info', tone: 'neutral' },
 };
@@ -78,7 +78,7 @@ const GO_TO_LISTED = [
   ['Relances', 'r'],
   ['Appels', 'a'],
   ['E-mails', 'm'],
-  ['Conversations SMS', 's'],
+  ['SMS', 's'],
   ['Contentieux', 'j'],
   ['Équipe', 't'],
   ['Paramètres', 'p'],
@@ -103,7 +103,6 @@ const keyGroups = (): TopbarProps['keyGroups'] => [
     label: 'Dans une page',
     items: [
       { label: 'Action principale (bouton bleu)', keys: ['N'] },
-      { label: 'Rechercher dans la liste', keys: ['F'] },
       { label: 'Choisir l’onglet 1 à 9', keys: ['1…9'] },
       { label: 'Valider une fenêtre de confirmation', keys: ['Entrée'] },
     ],
@@ -125,16 +124,17 @@ const keyGroups = (): TopbarProps['keyGroups'] => [
       ]
     : []),
 ];
-/** `action`: what the search offers too, a page of its own. `group`: as in the menu, in its order (19/12/2026). */
+/** `action`: what the search offers too, a page of its own. `group`: as in the menu, in its order (19/12/2026, sections of 28/12/2026). */
 const CREATE: { group: string; label: string; action?: string; href: string; icon: TopbarProps['createItems'][number]['icon']; key: string }[] = [
-  { group: 'Portefeuille', label: 'Débiteur', action: 'Nouveau débiteur', href: '/debiteurs/nouveau', icon: 'user-plus', key: 'D' },
-  { group: 'Portefeuille', label: 'Créancier', action: 'Nouveau créancier', href: '/creanciers/nouveau', icon: 'building-plus', key: 'M' },
-  { group: 'Portefeuille', label: 'Import de factures', action: 'Importer des factures', href: '/debiteurs/import', icon: 'import', key: 'I' },
+  { group: 'Recouvrement', label: 'Débiteur', action: 'Nouveau débiteur', href: '/debiteurs/nouveau', icon: 'user-plus', key: 'D' },
+  { group: 'Recouvrement', label: 'Créancier', action: 'Nouveau créancier', href: '/creanciers/nouveau', icon: 'building-plus', key: 'M' },
+  { group: 'Recouvrement', label: 'Import de factures', action: 'Importer des factures', href: '/debiteurs/import', icon: 'import', key: 'I' },
   { group: 'Recouvrement', label: 'Relance planifiée', href: '/relances', icon: 'calendar-plus', key: 'R' },
   { group: 'Recouvrement', label: 'Échéancier', href: '/echeanciers', icon: 'plan', key: 'E' },
-  { group: 'Communication', label: 'Courrier', href: '/documents/rediger', icon: 'write', key: 'C' },
+  { group: 'Documents', label: 'Courrier', href: '/documents/rediger', icon: 'write', key: 'C' },
 ];
-const PAGES: [string, string][] = [
+/** A page of the search: its address, its name, and the other words that find it. */
+const PAGES: [href: string, label: string, words?: string][] = [
   ['/', 'Tableau de bord'],
   ['/debiteurs', 'Débiteurs'],
   ['/creanciers', 'Créanciers'],
@@ -148,10 +148,14 @@ const PAGES: [string, string][] = [
   ['/rapports', 'Rapports'],
   ['/appels', 'Appels'],
   ['/e-mails', 'E-mails'],
-  ['/sms', 'Conversations SMS'],
-  ['/documents', 'Tous les documents'],
-  ['/documents/rediger', 'Rédiger un courrier'],
-  ['/documents/courriers', 'Suivi des courriers'],
+  // « Conversations SMS » until 28/12/2026: « conversations » still finds it.
+  ['/sms', 'SMS', 'conversations'],
+  // « Tous les documents » until 28/12/2026.
+  ['/documents', 'Bibliothèque', 'tous les documents'],
+  // « Rédiger un courrier » until 28/12/2026: its words still find it.
+  ['/documents/rediger', 'Rédaction', 'rédiger un courrier lettre document'],
+  // « Suivi des courriers » until 28/12/2026.
+  ['/documents/courriers', 'Courriers envoyés', 'suivi des courriers lrar'],
   ['/aide', 'Centre d’aide'],
   ['/parametres', 'Paramètres du cabinet'],
   ['/parametres/techniques', 'Paramètres techniques'],
@@ -167,23 +171,24 @@ const TRAILS: [string, { label: string; href?: string }[]][] = [
   ['/equipe', [{ label: 'Rapports', href: '/rapports' }, { label: 'Équipe' }]],
   ['/facturation', [{ label: 'Finances' }, { label: 'Facturation' }]],
   ['/tresorerie', [{ label: 'Finances' }, { label: 'Trésorerie' }]],
-  ['/enrichissement', [{ label: 'Portefeuille' }, { label: 'Enrichissement' }]],
-  ['/creanciers/nouveau', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Nouveau créancier' }]],
-  ['/creanciers/', [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: 'Fiche créancier' }]],
-  ['/creanciers', [{ label: 'Portefeuille' }, { label: 'Créanciers' }]],
-  ['/debiteurs/nouveau', [{ label: 'Portefeuille' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Nouveau débiteur' }]],
-  ['/debiteurs/import', [{ label: 'Portefeuille' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Importer des factures' }]],
-  ['/debiteurs/', [{ label: 'Portefeuille' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Fiche débiteur' }]],
-  ['/debiteurs', [{ label: 'Portefeuille' }, { label: 'Débiteurs' }]],
+  ['/enrichissement', [{ label: 'Recouvrement' }, { label: 'Enrichissement' }]],
+  // « Créanciers » left the menu on 28/12/2026: its pages name no section.
+  ['/creanciers/nouveau', [{ label: 'Créanciers', href: '/creanciers' }, { label: 'Nouveau créancier' }]],
+  ['/creanciers/', [{ label: 'Créanciers', href: '/creanciers' }, { label: 'Fiche créancier' }]],
+  ['/creanciers', [{ label: 'Créanciers' }]],
+  ['/debiteurs/nouveau', [{ label: 'Recouvrement' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Nouveau débiteur' }]],
+  ['/debiteurs/import', [{ label: 'Recouvrement' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Importer des factures' }]],
+  ['/debiteurs/', [{ label: 'Recouvrement' }, { label: 'Débiteurs', href: '/debiteurs' }, { label: 'Fiche débiteur' }]],
+  ['/debiteurs', [{ label: 'Recouvrement' }, { label: 'Débiteurs' }]],
   ['/relances', [{ label: 'Recouvrement' }, { label: 'Relances' }]],
   ['/echeanciers', [{ label: 'Recouvrement' }, { label: 'Échéanciers' }]],
   ['/contentieux', [{ label: 'Recouvrement' }, { label: 'Contentieux' }]],
   ['/appels', [{ label: 'Recouvrement' }, { label: 'Appels' }]],
-  ['/e-mails', [{ label: 'Communication' }, { label: 'E-mails' }]],
-  ['/sms', [{ label: 'Communication' }, { label: 'Conversations SMS' }]],
-  ['/documents/rediger', [{ label: 'Communication' }, { label: 'Tous les documents', href: '/documents' }, { label: 'Rédiger un courrier' }]],
-  ['/documents/courriers', [{ label: 'Communication' }, { label: 'Suivi des courriers' }]],
-  ['/documents', [{ label: 'Communication' }, { label: 'Tous les documents' }]],
+  ['/e-mails', [{ label: 'Messages' }, { label: 'E-mails' }]],
+  ['/sms', [{ label: 'Messages' }, { label: 'SMS' }]],
+  ['/documents/rediger', [{ label: 'Documents' }, { label: 'Rédaction' }]],
+  ['/documents/courriers', [{ label: 'Documents' }, { label: 'Courriers envoyés' }]],
+  ['/documents', [{ label: 'Documents' }, { label: 'Bibliothèque' }]],
   ['/parametres/techniques/', [{ label: 'Paramètres techniques', href: '/parametres/techniques' }, { label: 'Détail' }]],
   ['/parametres/techniques', [{ label: 'Paramètres techniques' }]],
   [
@@ -256,6 +261,7 @@ export function Shell() {
   const scope = useCreditorScope();
   const updatePreferences = useUpdatePreferences();
   const online = useOnline();
+  const { Frame, pageClassName, ownIncomingCall, quiet, lockAfter, Failure } = use(HostContext);
   // The first page first (19/12/2026); the others are fetched two seconds later, in production only.
   useEffect(() => {
     if (!import.meta.env.PROD) return;
@@ -283,6 +289,7 @@ export function Shell() {
   });
 
   // The display of the profile, on every device; the one chosen on the sign-in page, while the profile has none yet.
+  const shownDisplay = affichageVisible(user.preferences.display);
   useAffichageProfil(user.preferences, ({ display }) => void updatePreferences({ display }));
 
   const confirm = useConfirm();
@@ -314,6 +321,8 @@ export function Shell() {
     useCallback(() => void (user.unlockCode ? lock() : logout()), [user.unlockCode, lock, logout]),
     // A closed session comes back as nobody: the sign-in page opens.
     useCallback(() => void client.refetchQueries({ queryKey: SESSION_KEY }), [client]),
+    // Sooner on this computer only when the lock screen can open again: nobody is signed out after a few minutes.
+    lockAfter && user.unlockCode ? lockAfter * 60_000 : undefined,
   );
   const goTo = useCallback(
     (letter: string) => {
@@ -330,14 +339,15 @@ export function Shell() {
     await client.invalidateQueries({ queryKey: ['shell'] });
   };
 
-  useNewNotifications(shell?.notifications, (item) => {
+  useNewNotifications(quiet ? undefined : shell?.notifications, (item) => {
     if (item) void read([item.id]);
     void navigate(item?.href ?? '/notifications');
   });
 
   const counts = shell?.counts;
-  // Ordered by the work of the day (request of the user, 19/12/2026): the overview, whom it is about, what is done for them,
-  // what is written, then the money. « Rédiger un courrier » is an action: « Créer › Courrier ».
+  // Ordered by the work of the day (request of the user, 19/12/2026), in the sections of 28/12/2026: the overview, the
+  // recovery from the debtor to the court, what is said, what is written, then the money. « Créanciers » left the menu
+  // (28/12/2026): its page stays, by the creditor of the menu's foot, the breadcrumb of a case or the search.
   const menu: SidebarGroup[] = [
     {
       id: 'top',
@@ -353,18 +363,11 @@ export function Shell() {
       ],
     },
     {
-      id: 'por',
-      label: 'Portefeuille',
-      items: [
-        { href: '/debiteurs', label: 'Débiteurs', icon: 'users' },
-        { href: '/creanciers', label: 'Créanciers', icon: 'building' },
-        // « Enrichissement » left the menu on 22/12/2026 (request of the user): its page stays, by its address or the search.
-      ],
-    },
-    {
       id: 'rec',
       label: 'Recouvrement',
       items: [
+        { href: '/debiteurs', label: 'Débiteurs', icon: 'users' },
+        // « Enrichissement » left the menu on 22/12/2026 (request of the user): its page stays, by its address or the search.
         { href: '/relances', label: 'Relances', icon: 'agenda', count: counts?.remindersToday, countTone: 'action', countLabel: 'relances aujourd’hui' },
         { href: '/appels', label: 'Appels', icon: 'phone', count: counts?.callQueue, countLabel: 'appels en file' },
         { href: '/echeanciers', label: 'Échéanciers', icon: 'plan' },
@@ -380,12 +383,21 @@ export function Shell() {
     },
     {
       id: 'com',
-      label: 'Communication',
+      // « Communication » until 28/12/2026: the letters went to « Documents », the messages stay.
+      label: 'Messages',
       items: [
-        { href: '/e-mails', label: 'E-mails', icon: 'mail', count: counts?.unreadEmails, countLabel: 'e-mails non lus' },
-        { href: '/sms', label: 'Conversations SMS', icon: 'sms', count: counts?.unreadSms, countLabel: 'SMS non lus' },
-        { href: '/documents/courriers', label: 'Suivi des courriers', icon: 'lrar' },
-        { href: '/documents', label: 'Tous les documents', icon: 'file' },
+        { href: '/e-mails', label: 'E-mails', icon: 'mail', count: counts?.unreadEmails, countTone: 'new', countLabel: 'e-mails non lus' },
+        { href: '/sms', label: 'SMS', icon: 'sms', count: counts?.unreadSms, countTone: 'new', countLabel: 'SMS non lus' },
+      ],
+    },
+    {
+      id: 'doc',
+      label: 'Documents',
+      items: [
+        // The page of the letters, in the menu under its new name (request of the user, 28/12/2026).
+        { href: '/documents/rediger', label: 'Rédaction', icon: 'write' },
+        { href: '/documents/courriers', label: 'Courriers envoyés', icon: 'lrar' },
+        { href: '/documents', label: 'Bibliothèque', icon: 'file' },
       ],
     },
     {
@@ -408,9 +420,10 @@ export function Shell() {
   const active =
     [...items, '/parametres'].filter((href) => href === pathname || (href !== '/' && pathname.startsWith(`${href}/`))).sort((a, b) => b.length - a.length)[0] ??
     '';
-  const found = TRAILS.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))?.[1] ?? [
-    { label: 'Legarec' },
-  ];
+  // An address that leads nowhere is not the dashboard: the bar says what the screen says.
+  const [lost, setLost] = useState(false);
+  const found = (lost ? [{ label: 'Page introuvable' }] : undefined) ??
+    TRAILS.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))?.[1] ?? [{ label: 'Legarec' }];
   // A settings section names itself (« Règles et validations ») instead of « Détail ».
   const trail = found.at(-1)?.label === 'Détail' ? [...found.slice(0, -1), { label: sectionTitle(pathname) ?? 'Détail' }] : found;
   // Breadcrumb of a file, read from the same answer as the page.
@@ -427,7 +440,7 @@ export function Shell() {
   const { data: openCreditor } = useApi(creditorDetail, `/creditors/${creditorId}`, { enabled: !!creditorId && canOpen('/creanciers', user) });
   const steps =
     creditorId && openCreditor
-      ? [{ label: 'Portefeuille' }, { label: 'Créanciers', href: '/creanciers' }, { label: companyName(openCreditor.name) }]
+      ? [{ label: 'Créanciers', href: '/creanciers' }, { label: companyName(openCreditor.name) }]
       : caseId && openCase
         ? [
             { label: 'Créanciers', href: '/creanciers' },
@@ -440,16 +453,24 @@ export function Shell() {
   // The moves of the search, for the role alone: what can be created, then the screens; all of them before anything is typed.
   const creations = CREATE.filter(({ href }) => canOpen(href, user) && (href !== '/debiteurs/import' || directs(user.role)));
   const actionHits = creations.flatMap(({ action, href }) => (action && (!typed || matchesAll(typed, action)) ? [{ action, href }] : []));
-  const pageHits = PAGES.filter(([href, label]) => canOpen(href, user) && (!typed || matchesAll(typed, label)));
+  const pageHits = PAGES.filter(([href, label, words = '']) => canOpen(href, user) && (!typed || matchesAll(typed, label, words)));
   const sectionHits = typed ? SETTINGS_SECTIONS.filter((item) => canOpen(item.href, user) && matchesAll(typed, item.title, item.sub)).slice(0, 4) : [];
   // The articles of the help are only loaded once something is typed.
   const { data: articles = [] } = useQuery({
     queryKey: ['help-titles'],
-    queryFn: async () => (await import('../features/help/articles')).ARTICLES.map(({ slug, title, summary }) => ({ slug, title, summary })),
+    queryFn: async () => {
+      const { ARTICLES, articleText } = await import('../features/help/articles');
+      // Folded once: the texts of the help are long, and each key typed reads them all.
+      return ARTICLES.map((item) => ({ slug: item.slug, title: item.title, summary: item.summary, text: folded(articleText(item)) }));
+    },
     enabled: typed.length > 1,
     staleTime: Infinity,
   });
-  const helpHits = typed.length > 1 ? articles.filter((item) => matchesAll(typed, item.title, item.summary)).slice(0, 3) : [];
+  // The whole text is read since the help lost its own field (28/12/2026): what the title or the summary says comes first.
+  const helpWords = folded(typed).split(/\s+/u).filter(Boolean);
+  const helpFound = typed.length > 1 ? articles.filter((item) => helpWords.every((word) => item.text.includes(word))) : [];
+  const helpNamed = helpFound.filter((item) => matchesAll(typed, item.title, item.summary));
+  const helpHits = [...helpNamed, ...helpFound.filter((item) => !helpNamed.includes(item))].slice(0, 3);
   // Before anything is typed, the last cases opened; then what the API finds.
   const caseHits = typed
     ? debounced
@@ -457,123 +478,131 @@ export function Shell() {
       : []
     : (shell?.recentCases ?? []).map((hit) => ({ ...hit, id: `recent:${hit.id}`, group: 'Dossiers récents', kind: HIT_KIND[hit.kind] }));
 
+  const sidebar: SidebarProps = {
+    active: active,
+    groups: groups,
+    footer: [{ href: '/parametres', label: 'Paramètres', icon: 'sliders' }],
+    creditors: shell?.creditors ?? [],
+    creditorId: scope.id,
+    creditorsHref: '/creanciers',
+    onCreditor: scope.setId,
+    // Remembered in the profile, as the theme (DECISIONS.md, 28/11/2026).
+    collapsed: user.preferences.menuCollapsed,
+    onCollapsed: (menuCollapsed) => void updatePreferences({ menuCollapsed }),
+    closedGroups: user.preferences.menuClosedGroups,
+    onClosedGroups: (menuClosedGroups) => void updatePreferences({ menuClosedGroups }),
+  };
+  const topbar: TopbarProps = {
+    trail: steps,
+    account: { name: personName(user.firstName, user.lastName), email: user.email, roleLabel: ROLE_LABELS[user.role], extension: user.extension },
+    presence: { value: presence, onChange: setPresence },
+    search: {
+      query,
+      onQuery: setQuery,
+      onOpen: (hit) => void navigate(hit.href),
+      // While the API is asked, « Recherche… » rather than « Aucun résultat ».
+      loading: typed.length > 0 && (debounced !== typed || searchingApi),
+      // It did not answer: said, with « Réessayer », rather than « Aucun résultat » (13/12/2026).
+      error: typed.length > 0 && debounced === typed && searchFailed,
+      onRetry: () => void searchAgain(),
+      hits: [
+        ...caseHits,
+        ...actionHits.map((item) => ({
+          id: `action:${item.action}`,
+          group: 'Actions',
+          title: item.action,
+          sub: pending(item.href) ? 'Action · bientôt disponible' : 'Action',
+          href: item.href,
+          initials: '+',
+          kind: 'action' as const,
+        })),
+        ...pageHits.map(([href, label]) => ({
+          id: `page:${href}`,
+          group: typed ? 'Pages' : 'Accès rapide',
+          title: label,
+          sub: pending(href) ? 'Page · bientôt disponible' : 'Page',
+          href,
+          initials: '→',
+          kind: 'page' as const,
+        })),
+        ...sectionHits.map((item) => ({
+          id: `section:${item.href}`,
+          group: 'Paramètres',
+          title: item.title,
+          sub: item.sub,
+          href: item.href,
+          initials: '⚙',
+          kind: 'setting' as const,
+        })),
+        ...helpHits.map((item) => ({
+          id: `help:${item.slug}`,
+          group: 'Aide',
+          title: item.title,
+          sub: item.summary,
+          href: `/aide/${item.slug}`,
+          initials: '?',
+          kind: 'help' as const,
+        })),
+      ],
+    },
+    createItems: creations.map(({ group, label, href, icon, key }) => ({ group, label, href, icon, key, soon: !!pending(href) })),
+    notifications: {
+      href: '/notifications',
+      preferencesHref: '/compte?onglet=notifications',
+      items: (shell?.notifications ?? []).map((item) => ({ ...item, ...NOTIFICATION[item.kind] })),
+      onRead: (id) => void read([id]),
+      onReadAll: () => void read((shell?.notifications ?? []).map((item) => item.id)),
+    },
+    accountLinks: [{ label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' }],
+    display: {
+      value: { theme: user.preferences.theme, display: shownDisplay },
+      onChange: ({ theme, display }) => void updatePreferences({ theme, display: display === shownDisplay ? user.preferences.display : display }),
+    },
+    delegation:
+      acting && (holdsDelegation(user, 'TECHNICAL') || holdsDelegation(user, 'ADMINISTRATIVE'))
+        ? { directorName: user.directorName, kinds: acting }
+        : undefined,
+    offline: !online,
+    onRetry: () => void client.refetchQueries(),
+    helpHref: '/aide',
+    keyGroups: keyGroups(),
+    onGoTo: goTo,
+    onLogout: askLogout,
+    onLock: user.unlockCode ? () => void lock() : undefined,
+    lockHref: '/compte?onglet=securite',
+  };
+
   return (
-    <div className={css.root} data-density={user.preferences.density}>
-      <a href="#contenu" className={css.skip}>
-        Aller au contenu
-      </a>
-      <Sidebar
-        active={active}
-        groups={groups}
-        footer={[{ href: '/parametres', label: 'Paramètres', icon: 'sliders' }]}
-        creditors={shell?.creditors ?? []}
-        creditorId={scope.id}
-        creditorsHref="/creanciers"
-        onCreditor={scope.setId}
-        // Remembered in the profile, as the theme (DECISIONS.md, 28/11/2026).
-        collapsed={user.preferences.menuCollapsed}
-        onCollapsed={(menuCollapsed) => void updatePreferences({ menuCollapsed })}
-        closedGroups={user.preferences.menuClosedGroups}
-        onClosedGroups={(menuClosedGroups) => void updatePreferences({ menuClosedGroups })}
-      />
-      <div className={css.main}>
-        <Topbar
-          trail={steps}
-          account={{ name: personName(user.firstName, user.lastName), email: user.email, roleLabel: ROLE_LABELS[user.role], extension: user.extension }}
-          presence={{ value: presence, onChange: setPresence }}
-          search={{
-            query,
-            onQuery: setQuery,
-            onOpen: (hit) => void navigate(hit.href),
-            // While the API is asked, « Recherche… » rather than « Aucun résultat ».
-            loading: typed.length > 0 && (debounced !== typed || searchingApi),
-            // It did not answer: said, with « Réessayer », rather than « Aucun résultat » (13/12/2026).
-            error: typed.length > 0 && debounced === typed && searchFailed,
-            onRetry: () => void searchAgain(),
-            hits: [
-              ...caseHits,
-              ...actionHits.map((item) => ({
-                id: `action:${item.action}`,
-                group: 'Actions',
-                title: item.action,
-                sub: pending(item.href) ? 'Action · bientôt disponible' : 'Action',
-                href: item.href,
-                initials: '+',
-                kind: 'action' as const,
-              })),
-              ...pageHits.map(([href, label]) => ({
-                id: `page:${href}`,
-                group: typed ? 'Pages' : 'Accès rapide',
-                title: label,
-                sub: pending(href) ? 'Page · bientôt disponible' : 'Page',
-                href,
-                initials: '→',
-                kind: 'page' as const,
-              })),
-              ...sectionHits.map((item) => ({
-                id: `section:${item.href}`,
-                group: 'Paramètres',
-                title: item.title,
-                sub: item.sub,
-                href: item.href,
-                initials: '⚙',
-                kind: 'setting' as const,
-              })),
-              ...helpHits.map((item) => ({
-                id: `help:${item.slug}`,
-                group: 'Aide',
-                title: item.title,
-                sub: item.summary,
-                href: `/aide/${item.slug}`,
-                initials: '?',
-                kind: 'help' as const,
-              })),
-            ],
-          }}
-          createItems={creations.map(({ group, label, href, icon, key }) => ({ group, label, href, icon, key, soon: !!pending(href) }))}
-          notifications={{
-            href: '/notifications',
-            preferencesHref: '/compte?onglet=notifications',
-            items: (shell?.notifications ?? []).map((item) => ({ ...item, ...NOTIFICATION[item.kind] })),
-            onRead: (id) => void read([id]),
-            onReadAll: () => void read((shell?.notifications ?? []).map((item) => item.id)),
-          }}
-          accountLinks={[{ label: 'Mon profil', href: '/compte?onglet=profil', icon: 'user' }]}
-          display={{
-            value: { theme: user.preferences.theme, display: user.preferences.display },
-            onChange: ({ theme, display }) => void updatePreferences({ theme, display }),
-          }}
-          delegation={
-            acting && (holdsDelegation(user, 'TECHNICAL') || holdsDelegation(user, 'ADMINISTRATIVE'))
-              ? { directorName: user.directorName, kinds: acting }
-              : undefined
-          }
-          offline={!online}
-          onRetry={() => void client.refetchQueries()}
-          helpHref="/aide"
-          keyGroups={keyGroups()}
-          onGoTo={goTo}
-          onLogout={askLogout}
-          onLock={user.unlockCode ? () => void lock() : undefined}
-          lockHref="/compte?onglet=securite"
-        />
+    <>
+      <Frame sidebar={sidebar} topbar={topbar} density={user.preferences.density}>
         <AnnonceDePage section={[...trail].reverse().find((step) => step.href)?.label ?? trail.at(-1)?.label} />
-        <main id="contenu" className={css.page} tabIndex={-1}>
+        <main id="contenu" className={pageClassName} tabIndex={-1}>
           {/* « Prévenir les utilisateurs » (17/12/2026): a scheduled maintenance, announced by the API. */}
           <BandeauMaintenance />
           {/* The technical settings show their own refusal, with the wording of the mockup. */}
           {canOpen(pathname, user) || pathname.startsWith('/parametres/techniques') ? (
-            <Suspense fallback={<ChargementDePage />}>
-              <Outlet />
-            </Suspense>
+            Failure ? (
+              // In the application, a screen that fails is said in its place: the menu and the bars stay (28/12/2026).
+              <ErrorBoundary framed>
+                <Suspense fallback={<ChargementDePage />}>
+                  <LostContext value={setLost}>
+                    <Outlet />
+                  </LostContext>
+                </Suspense>
+              </ErrorBoundary>
+            ) : (
+              <Suspense fallback={<ChargementDePage />}>
+                <Outlet />
+              </Suspense>
+            )
           ) : (
             <AccessDenied />
           )}
         </main>
-      </div>
+      </Frame>
       {/* Without the calls, no page asks for an incoming call; nor does whoever handles no case (the API refuses them). */}
-      {ready('calls') && canOpen('/appels', user) && <IncomingCall />}
+      {!ownIncomingCall && ready('calls') && canOpen('/appels', user) && <IncomingCall />}
       {idle.warning && <SessionExpiry secondsLeft={idle.secondsLeft} onStay={idle.stay} onLogout={() => void logout()} locks={user.unlockCode === true} />}
-    </div>
+    </>
   );
 }

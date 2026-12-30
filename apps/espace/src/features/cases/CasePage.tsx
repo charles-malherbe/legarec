@@ -1,8 +1,22 @@
 import { caseDetail, companyName, formatDate, fullName, type CaseDetail, type PaymentPlan } from '@legarec/contracts';
 import { startCall } from '@legarec/platform';
-import { Alerte, Bouton, Carte, EtatListe, Onglets, Pagination, SuggestionIA, Identifiant, TexteIdentifiants, useToast } from '@legarec/ui';
-import { useState } from 'react';
-import { useParams } from 'react-router';
+import {
+  AffichageCompact,
+  Alerte,
+  Bouton,
+  Carte,
+  EtatListe,
+  Onglets,
+  Pagination,
+  SuggestionIA,
+  Identifiant,
+  TexteIdentifiants,
+  useToast,
+  Chronologie,
+  Faits,
+} from '@legarec/ui';
+import { Fragment, use, useState } from 'react';
+import { useLocation, useParams } from 'react-router';
 import { useKnownAddress } from '../../app/address';
 import { useApi, useChange } from '../../app/data';
 import { soon } from '../../app/features';
@@ -16,7 +30,7 @@ import { euros } from './amounts';
 import { ContactAddress, ContactPerson } from './MainContact';
 import { ContactsTab } from './ContactsTab';
 import { CaseDocumentsTab } from './CaseDocumentsTab';
-import { CaseHeader, DebtorContacts, initialsOf } from './CaseHeader';
+import { callCase, CaseHeader, CaseSituation, DebtorContacts, initialsOf } from './CaseHeader';
 import { CaseInvoices } from './CaseInvoices';
 import { CaseMessage } from './CaseMessage';
 import { CaseNote } from './CaseNote';
@@ -80,13 +94,19 @@ export function CasePage() {
 }
 
 function CaseView({ data }: { data: CaseDetail }) {
+  const compact = use(AffichageCompact);
   const change = useChange();
   const toast = useToast();
   const [tab, setTab] = useTabParam(SLUGS, 'overview');
   // A long history (13/12/2026): the last few on the overview, the rest page by page in its tab.
   const [historyPage, setHistoryPage] = useState(1);
   const [historySize, setHistorySize] = useState(25);
-  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | 'hold' | 'plan' | null>(null);
+  // « Relancer » beside the list of the desktop application (24/12/2026): the case opens with the window of the reminder.
+  const from = useLocation().state as { panel?: unknown; channel?: unknown } | null;
+  const asked = from?.panel === 'reminder' || from?.panel === 'plan' ? from.panel : null;
+  const [panel, setPanel] = useState<'reminder' | 'payment' | 'message' | 'debtor' | 'creditor' | 'link' | 'dispute' | 'hold' | 'plan' | null>(
+    data.canAct ? asked : null,
+  );
   /** « Modifier le plan » from the tab « Échéancier »: the plan the window replaces. */
   const [revising, setRevising] = useState<PaymentPlan | null>(null);
   const [reported, setReported] = useState(false);
@@ -134,7 +154,14 @@ function CaseView({ data }: { data: CaseDetail }) {
       )}
       {/* Watch of the BODACC: above everything, as nothing more may be asked of the debtor. */}
       {data.insolvency && <InsolvencyAlert caseId={data.id} insolvency={data.insolvency} />}
-      {data.status === 'DISPUTE' && (
+      {data.status === 'DISPUTE' && !data.disputeHeld && (
+        <Alerte
+          tone="info"
+          title="Facture contestée"
+          text="Une facture contestée n’est plus réclamée ; les autres le restent. Son statut se change dans l’onglet Factures."
+        />
+      )}
+      {data.status === 'DISPUTE' && data.disputeHeld && (
         <Alerte
           tone="warning"
           title="Créance contestée"
@@ -143,7 +170,7 @@ function CaseView({ data }: { data: CaseDetail }) {
           onAction={() => setPanel('dispute')}
         />
       )}
-      {panel === 'dispute' && data.canAct && data.status === 'DISPUTE' && <DisputeLift data={data} onClose={() => setPanel(null)} />}
+      {panel === 'dispute' && data.canAct && data.disputeHeld && <DisputeLift data={data} onClose={() => setPanel(null)} />}
       <HoldAlert data={data} />
       {panel === 'hold' && canHold(data) && <CaseHold data={data} onClose={() => setPanel(null)} />}
       <CaseHeader data={data} panel={panel} open={setPanel}>
@@ -154,7 +181,7 @@ function CaseView({ data }: { data: CaseDetail }) {
         />
       </CaseHeader>
       {data.contactLimit && data.canAct && <Alerte tone="warning" text={data.contactLimit} />}
-      {panel === 'reminder' && <ReminderForm data={data} onClose={() => setPanel(null)} />}
+      {panel === 'reminder' && <ReminderForm data={data} sms={from?.channel === 'SMS'} onClose={() => setPanel(null)} />}
       {panel === 'payment' && <PaymentForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'link' && <PaymentLinkForm data={data} onClose={() => setPanel(null)} />}
       {panel === 'plan' && data.canAct && (
@@ -173,8 +200,8 @@ function CaseView({ data }: { data: CaseDetail }) {
         />
       )}
       {panel === 'debtor' && data.correctable && <DebtorCorrection data={data} onClose={() => setPanel(null)} />}
-      <div className={css.frame}>
-        <div className={css.columns}>
+      <div className={compact ? layout.file : css.frame} data-panes={compact ? 'any' : undefined}>
+        <div className={compact ? layout.filePanes : css.columns}>
           <div className={`${layout.wide} ${css.sections}`}>
             {tab === 'overview' && data.aiSummary && (
               <SuggestionIA
@@ -203,30 +230,25 @@ function CaseView({ data }: { data: CaseDetail }) {
             {tab === 'invoices' && <PaymentsCard data={data} />}
             {(tab === 'overview' || tab === 'history') && (
               <Carte title="Historique des actions" actionLabel={data.canAct && !noting ? 'Ajouter une note' : undefined} onAction={() => setNoting(true)}>
-                {noting && <CaseNote caseId={data.id} creditor={creditorName} onClose={() => setNoting(false)} />}
-                <ol className={layout.timeline}>
-                  {(tab === 'overview'
+                {noting && <CaseNote caseId={data.id} creditor={creditorName} ai={data.noteAi} onClose={() => setNoting(false)} />}
+                <Chronologie
+                  items={(tab === 'overview'
                     ? data.history.slice(0, OVERVIEW_HISTORY)
                     : data.history.slice((historyPage - 1) * historySize, historyPage * historySize)
-                  ).map((item) => (
-                    <li key={item.id}>
-                      <span aria-hidden className={layout.dot} data-tone={item.tone} />
-                      <span className={layout.text}>
-                        <strong className={layout.strong}>
-                          <TexteIdentifiants text={item.title} values={numbers} />
-                        </strong>
-                        <span className={layout.muted}>
-                          <TexteIdentifiants text={item.detail} values={numbers} />
-                        </span>
-                        <span className={layout.hint}>
-                          {item.date}
-                          {item.actor && ` · ${actorText(item.actor)}`}
-                          {item.onBehalfOf && ` · pour le compte de ${actorText(item.onBehalfOf)}`}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                  ).map((item) => ({
+                    id: item.id,
+                    tone: item.tone,
+                    title: <TexteIdentifiants text={item.title} values={numbers} />,
+                    lines: [
+                      item.detail && <TexteIdentifiants text={item.detail} values={numbers} />,
+                      <Fragment key="when">
+                        {item.date}
+                        {item.actor && ` · ${actorText(item.actor)}`}
+                        {item.onBehalfOf && ` · pour le compte de ${actorText(item.onBehalfOf)}`}
+                      </Fragment>,
+                    ],
+                  }))}
+                />
                 {tab === 'overview' && data.history.length > OVERVIEW_HISTORY && (
                   <Bouton variant="link" label={`Voir tout l’historique (${data.history.length})`} onPress={() => setTab('history')} />
                 )}
@@ -254,7 +276,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             {tab === 'exchanges' && panel === 'message' && <CaseMessage key={to ?? 'main'} data={data} to={to} onClose={() => setPanel(null)} />}
             {tab === 'exchanges' && <ExchangesCard data={data} />}
             {tab === 'documents' && <CaseDocumentsTab data={data} />}
-            {tab === 'contacts' && <ContactsTab data={data} writeEmail={writeEmail} call={startCall} />}
+            {tab === 'contacts' && <ContactsTab data={data} writeEmail={writeEmail} call={(phone) => startCall(phone, callCase(data))} />}
             {tab === 'plan' && (
               <CasePlans
                 data={data}
@@ -268,6 +290,7 @@ function CaseView({ data }: { data: CaseDetail }) {
             {tab === 'bodacc' && data.bodacc.status !== 'INDIVIDUAL' && <BodaccCard data={data} />}
           </div>
           <aside className={`${layout.aside} ${css.about}`} aria-label="Informations du dossier">
+            {compact && <CaseSituation data={data} />}
             {/* One module (23/12/2026): the tab « Contacts » shows it whole, with the person and the address, so not beside it too. */}
             {tab !== 'contacts' && (
               <Carte title="Contacts">
@@ -290,14 +313,7 @@ function CaseView({ data }: { data: CaseDetail }) {
                     <span className={layout.muted}>{data.mandate.sector}</span>
                   </div>
                 </div>
-                <dl className={layout.facts}>
-                  {data.mandate.terms.map((term) => (
-                    <div key={term.label}>
-                      <dt>{term.label}</dt>
-                      <dd>{term.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <Faits items={data.mandate.terms.map((term) => [term.label, term.value])} />
                 {data.canAct && (
                   <div>
                     <Bouton
@@ -329,19 +345,9 @@ function CaseView({ data }: { data: CaseDetail }) {
               </section>
             ))}
             <Carte title="Scénario de relance" description={data.scenarioName}>
-              <ol className={`${layout.list} ${layout.stack}`}>
-                {data.scenario.map((step, index) => (
-                  <li key={step.label} style={{ padding: 0, border: 0 }}>
-                    <span aria-hidden className={layout.step} data-state={step.state}>
-                      {index + 1}
-                    </span>
-                    <span className={layout.text}>
-                      <span>{step.label}</span>
-                      <span className={layout.hint}>{step.when}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <Chronologie
+                items={data.scenario.map((step, index) => ({ id: step.label, number: index + 1, state: step.state, title: step.label, lines: [step.when] }))}
+              />
               {data.scenario.length === 0 && <p className={layout.hint}>Aucune étape de relance pour ce dossier.</p>}
               {data.firstLetter ? (
                 <p className={layout.hint}>

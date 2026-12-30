@@ -21,6 +21,31 @@ it('sizes the text in rem, never under 12 px, and grows it from the root at each
   // The single switch of the mockup is no longer read: each setting has its own attribute.
   expect(styles).not.toMatch(/data-a11y='malvoyant'\]/u);
 });
+it('gives a sheet every light colour the dark mode changes', () => {
+  const declared = (css: string, selector: string) =>
+    Object.fromEntries(
+      css
+        .split(`\n${selector} {`)
+        .slice(1)
+        .flatMap((rest) => [...rest.slice(0, rest.indexOf('}')).matchAll(/(--[\w-]+)\s*:\s*([^;]+);/gu)].map((found) => [found[1]!, found[2]!.trim()])),
+    );
+  const plain = (value: string | undefined) =>
+    value
+      ?.toLowerCase()
+      .replace(/\s+/gu, '')
+      .replace(/(\.\d*?)0+(?=\D|$)/gu, '$1');
+  const [mockup, styles] = [
+    read('./tokens.css')
+      .replace(/:root\{/gu, ':root {')
+      .replace(':root[data-theme="dark"]{', ':root[data-theme="dark"] {'),
+    read('./styles.css'),
+  ];
+  const light = { ...declared(mockup, ':root'), ...declared(styles, ':root') };
+  const dark = { ...declared(mockup, ':root[data-theme="dark"]'), ...declared(styles, ":root[data-theme='dark']") };
+  const sheet = declared(styles, ":root[data-theme='dark'] [data-feuille]");
+  expect(Object.keys(dark).length).toBeGreaterThan(40);
+  for (const name of Object.keys(dark)) expect(plain(sheet[name] ?? dark[name]), name).toBe(plain(light[name]));
+});
 it('styles each display setting of the panel', () => {
   const styles = read('./styles.css');
   for (const rule of [
@@ -60,33 +85,14 @@ it('draws « Mode malvoyant » of 13/12/2026 before the page: the former « Aa �
     });
     return drawn;
   };
-  const preset = {
+  // The former « Mode malvoyant » (removed on 27/12/2026), whatever its key: the standard display, the theme kept.
+  expect(draw({ 'lg-login-a11y': 'true', 'lg-login-dark': 'true' })).toEqual({ 'data-theme': 'dark' });
+  expect(draw({ 'lg-display': JSON.stringify({ theme: 'dark', display: { lowVision: true, textSize: 130, contrast: 'enhanced' } }) })).toEqual({
+    'data-theme': 'dark',
+  });
+  // A display set one by one stays.
+  expect(draw({ 'lg-display': JSON.stringify({ theme: 'light', display: { lowVision: false, textSize: 140, spacing: 'airy' } }) })).toEqual({
     'data-theme': 'light',
-    'data-text-size': '110',
-    'data-contrast': 'enhanced',
-    'data-spacing': 'standard',
-    'data-font': 'legible',
-    'data-underline-links': 'true',
-    'data-strong-focus': 'true',
-    'data-icon-labels': 'true',
-    'data-messages': 'persistent',
-    'data-motion': 'reduced',
-  };
-  const former = {
-    lowVision: true,
-    textSize: 150,
-    contrast: 'enhanced',
-    spacing: 'airy',
-    underlineLinks: true,
-    strongFocus: true,
-    iconLabels: true,
-    messages: 'persistent',
-  };
-  expect(draw({ 'lg-login-a11y': 'true', 'lg-login-dark': 'true' })).toEqual(preset);
-  expect(draw({ 'lg-display': JSON.stringify({ theme: 'light', display: former }) })).toEqual(preset);
-  // Each one keeps the theme chosen, and a display adjusted since stays as it is.
-  expect(draw({ 'lg-display': JSON.stringify({ theme: 'dark', display: former }) })).toEqual({ ...preset, 'data-theme': 'dark' });
-  expect(draw({ 'lg-display': JSON.stringify({ theme: 'light', display: { ...former, textSize: 140 } }) })).toMatchObject({
     'data-text-size': '140',
     'data-spacing': 'airy',
   });

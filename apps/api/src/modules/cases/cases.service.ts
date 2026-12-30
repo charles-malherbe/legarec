@@ -44,6 +44,7 @@ import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform
 import { dayOf, longDay, timeOf } from '../../platform/format';
 import { callExchanges } from '../calls/recap';
 import { conversationExchanges } from './conversation-exchanges';
+import { noteDraftDecided } from './case-notes';
 import { creditorAccountsOf, creditorContactOf, creditorRequestsOf } from './creditor-requests';
 import { invalidEmailsOf, letterExchanges, noticeExchanges, proofsOf, reminderExchanges, shownExchange } from './deliveries';
 import { AccessCodes } from '../debtor-access/access-codes';
@@ -56,6 +57,7 @@ import { brokenPromises, riskOf } from './risk';
 import { scenarioSteps } from './scenario';
 import { ScenariosService, type ScenarioChoice } from '../reminders/scenarios.service';
 import { aiSettings } from '../../ai/ai.jobs';
+import { CASE_NOTE_FEATURE } from '../../ai/case-note.jobs';
 import { CREDITOR_REQUEST_FEATURE } from '../../ai/creditor-request.jobs';
 import { aiSetup } from '../../ai/provider';
 import { SettingValues } from '../settings/values';
@@ -406,6 +408,7 @@ export class CasesService {
       ...item,
       path: siret === null ? id : several ? `${siret}-${item.reference}` : siret,
       creditorRef: found.externalReference ?? '—',
+      disputeHeld: found.status === 'DISPUTE',
       isIndividual: row.kind === 'INDIVIDUAL',
       principal: owed.principal,
       interest: owed.interest,
@@ -541,6 +544,7 @@ export class CasesService {
       creditorContact: await creditorContactOf(tx, row.creditor_id),
       creditorRequests: await creditorRequestsOf(tx, id),
       creditorRequestAi: aiSetup(services.ai) !== null && aiSettings(await SettingValues.read(tx), CREDITOR_REQUEST_FEATURE).on,
+      noteAi: aiSetup(services.ai) !== null && aiSettings(await SettingValues.read(tx), CASE_NOTE_FEATURE).on,
     };
   }
 
@@ -677,7 +681,7 @@ export class CasesService {
    * Kept in the team, or written for the creditor too (21/12/2026): in its space and its monthly report. The access code of the
    * debtor never leaves with it: it opens the cases of every creditor.
    */
-  async addNote(id: string, text: string, visibleToCreditor: boolean): Promise<void> {
+  async addNote(id: string, text: string, visibleToCreditor: boolean, draft?: { id: string; applied: boolean }): Promise<void> {
     const { tx } = this.database;
     const [row] = await this.rows(sql`AND c.id = ${id}::uuid`);
     if (!row) throw notFound();
@@ -687,6 +691,7 @@ export class CasesService {
     const title = visibleToCreditor ? CASE_NOTE_TITLES.creditor : CASE_NOTE_TITLES.team;
     await tx.$executeRaw`SELECT app.add_case_event(${id}::uuid, ${CASE_NOTE_KIND}, ${title}, ${written}, 'info'::event_tone, ${visibleToCreditor})`;
     await this.audit.log({ action: 'CASE_NOTE_ADDED', entity: { type: 'case', id }, ...(visibleToCreditor ? { params: { visibleToCreditor } } : {}) });
+    if (draft) await noteDraftDecided(tx, id, draft, text);
   }
 
   /**

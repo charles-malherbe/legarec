@@ -13,6 +13,15 @@
   font-weight: 500;
   color: var(--text);
 }
+.labelRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+/* The icon of the explanation does not push its field under the others of the line. */
+.labelRow > button {
+  margin-block: calc(-1 * var(--sp-4));
+}
 .required {
   color: var(--danger-fg);
 }
@@ -75,6 +84,7 @@ textarea.input {
 }
 .input[data-mono] {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .input[data-invalid] {
   border-color: var(--danger-fg);

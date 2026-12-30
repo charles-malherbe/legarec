@@ -45,7 +45,7 @@ export default function Creditors() {
         <View style={{ paddingVertical: 12, gap: 10 }}>
           <View style={{ paddingHorizontal: 16, gap: 10 }}>
             <SearchField value={query} onChange={setQuery} placeholder="Créancier, SIREN, secteur…" />
-            {canCreate && <Button look="secondary" label="Nouveau créancier" onPress={() => router.push('/creanciers/nouveau')} />}
+            {canCreate && <Button look="secondary" label="Nouveau" onPress={() => router.push('/creanciers/nouveau')} />}
           </View>
           <Chips label="Trier les créanciers" value={sort} onChange={setSort} choices={SORTS} />
           {data && (

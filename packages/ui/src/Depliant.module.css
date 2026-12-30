@@ -1,0 +1,43 @@
+.trigger {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  min-height: 24px;
+  margin: 0;
+  padding: var(--sp-1) 0;
+  border: 0;
+  background: none;
+  color: var(--marine-text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.trigger:hover {
+  text-decoration: underline;
+}
+.trigger svg {
+  flex: none;
+  /* On the first line of its words, whatever their size. */
+  height: 1lh;
+  transition: transform 150ms ease;
+}
+.trigger[data-state='open'] svg {
+  transform: rotate(90deg);
+}
+.hint {
+  display: block;
+  margin-top: var(--sp-0h);
+  font-weight: 400;
+  color: var(--text-3);
+}
+.content {
+  margin-top: var(--sp-2);
+}
+/* 44 px under a finger: the words stay in the middle of it. */
+@media (pointer: coarse), (max-width: 767px) {
+  .trigger {
+    align-items: center;
+  }
+}

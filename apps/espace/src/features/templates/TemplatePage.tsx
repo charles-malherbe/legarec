@@ -17,6 +17,9 @@ import {
 } from '@legarec/contracts';
 import { download as downloadFile, saveFile } from '@legarec/platform';
 import {
+  ListeElements,
+  ElementListe,
+  AffichageCompact,
   Alerte,
   Badge,
   Bouton,
@@ -33,7 +36,7 @@ import {
   PageA4,
   useToast,
 } from '@legarec/ui';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { api, ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
@@ -41,6 +44,7 @@ import { soon } from '../../app/features';
 import layout from '@legarec/ui/layout.module.css';
 import { ChecksList } from './TemplateEditor';
 import { checkPlace, ZoneDifferences, ZonesEditor, type ZoneField, type ZoneStart } from './ZonesEditor';
+import { framed } from './framed';
 import css from './Templates.module.css';
 
 /** Why the API refused « M’envoyer un test », in place of the usual failure of the confirmation. */
@@ -53,22 +57,6 @@ const TEST_REFUSALS: Partial<Record<string, string>> = {
   TOO_MANY: 'Trop de tests envoyés en une heure : réessayez plus tard.',
 };
 
-/** The preview loads nothing from outside, whatever the file contains: the logo and the fonts of a letter are inside its page. */
-const PREVIEW_POLICY = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:">`;
-/**
- * The page rendered by the API, as the frame shows it: its policy first, then the marks of « Repérer les champs » in the
- * colours of the theme (the frame reads none of the espace's styles).
- */
-const framed = (html: string) => {
-  const root = getComputedStyle(document.documentElement);
-  const token = (name: string) => root.getPropertyValue(name).trim();
-  const marks = `<style>mark.champ{background:${token('--bleu-pale')};color:inherit;border-bottom:1px solid ${token('--bleu-200')};border-radius:${token('--r-xs')}}</style>`;
-  const head = `${PREVIEW_POLICY}${marks}`;
-  // After the doctype, never before it: the page keeps its standards mode.
-  if (/<head[^>]*>/iu.test(html)) return html.replace(/<head[^>]*>/iu, (tag) => `${tag}${head}`);
-  if (/<html[^>]*>/iu.test(html)) return html.replace(/<html[^>]*>/iu, (tag) => `${tag}<head>${head}</head>`);
-  return `${head}${html}`;
-};
 const STATUS = {
   PUBLISHED: (version: number) => ({ label: `Version ${version} publiée`, tone: 'success' as const }),
   IMPORTED: (version: number) => ({ label: `Version ${version + 1} importée, à soumettre`, tone: 'warning' as const }),
@@ -162,6 +150,7 @@ function Template({ item }: { item: TemplateDetail }) {
   const openWindow = useFenetre();
   const [sampleId, setSampleId] = useState(item.samples[0]?.id ?? '');
   const [highlight, setHighlight] = useState(true);
+  const compact = use(AffichageCompact);
   const [acknowledged, setAcknowledged] = useState(false);
   const [fileError, setFileError] = useState('');
   const [lastImport, setLastImport] = useState<{ fileName: string; source?: string; zones?: Zones } | null>(null);
@@ -340,7 +329,7 @@ function Template({ item }: { item: TemplateDetail }) {
         description={`${item.channel} · ${item.category === 'COLLECTION' ? 'Recouvrement' : 'Facturation'} · utilisé ${item.uses.toLocaleString('fr-FR')} fois ce mois`}
         status={status}
         actions={[
-          { label: 'Liste des champs de fusion', href: '/parametres/champs-de-fusion' },
+          { label: 'Liste des champs de fusion', icon: 'list', href: '/parametres/champs-de-fusion' },
           { label: 'Télécharger le fichier texte', primary: true, onPress: download },
         ]}
       />
@@ -394,7 +383,7 @@ function Template({ item }: { item: TemplateDetail }) {
           onClose={() => setEditing(null)}
         />
       ) : (
-        <div className={css.columns}>
+        <div data-panes="wide" className={css.columns}>
           <div className={layout.stack}>
             <Carte title="Modèle">
               <div className={layout.stack}>
@@ -421,7 +410,7 @@ function Template({ item }: { item: TemplateDetail }) {
             </Carte>
             <Carte
               title="Texte du modèle"
-              description="Le cabinet écrit le texte, partie par partie ; la mise en page, les listes et les mentions imposées sont ajoutées par Legarec. Modifiez le texte dans l’espace, contrôlé à mesure que vous écrivez ; ou téléchargez le fichier texte, modifiez-le sans toucher aux titres « ## … », puis importez-le. Les champs de fusion s’écrivent {{debiteur.raison_sociale}}."
+              info="Le cabinet écrit le texte, partie par partie ; la mise en page, les listes et les mentions imposées sont ajoutées par Legarec. Modifiez le texte dans l’espace, contrôlé à mesure que vous écrivez ; ou téléchargez le fichier texte, modifiez-le sans toucher aux titres « ## … », puis importez-le. Les champs de fusion s’écrivent {{debiteur.raison_sociale}}."
             >
               <div className={layout.stack}>
                 <div className={css.file}>
@@ -509,7 +498,7 @@ function Template({ item }: { item: TemplateDetail }) {
             </Carte>
             <Carte
               title="Mentions imposées"
-              description={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} Le texte du modèle ne les contient pas : Legarec les place.`}
+              info={`${kind === 'sms' ? 'Ajoutées à chaque SMS ; elles comptent dans la longueur du message.' : kind === 'collection' ? 'Ajoutées automatiquement en bas de chaque courrier envoyé pour le compte d’un créancier. Modifiables uniquement par le Directeur.' : 'Ajoutées automatiquement à chaque facture et devis. Modifiables uniquement par le Directeur.'} Le texte du modèle ne les contient pas : Legarec les place.`}
               footer="Textes validés par le cabinet."
             >
               <ul className={layout.body}>
@@ -519,48 +508,51 @@ function Template({ item }: { item: TemplateDetail }) {
               </ul>
             </Carte>
             <Carte title="Historique des versions" padding="none">
-              <ol className={layout.list}>
+              <ListeElements>
                 {item.versions.map((version) => (
-                  <li key={version.number}>
-                    <span className={layout.strong}>v{version.number}</span>
-                    <span className={`${layout.text} ${layout.grow}`}>
-                      <span>{item.ready ? version.what : 'Texte de départ'}</span>
-                      <span className={layout.hint}>{item.ready ? version.who : 'Pas encore validé'}</span>
-                    </span>
-                    {item.ready ? (
-                      <Badge label={version.state === 'PUBLISHED' ? 'Publiée' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
-                    ) : (
-                      <Badge label="Non publiée" tone="neutral" />
-                    )}
-                    {version.state === 'ARCHIVED' && item.canImport && item.status === 'PUBLISHED' && (
-                      <Bouton
-                        variant="ghost"
-                        size="sm"
-                        label="Restaurer"
-                        ariaLabel={`Restaurer : v${version.number}`}
-                        onPress={() =>
-                          void change(`${path}/restore`, { body: { version: version.number } }).then(() =>
-                            toast({
-                              message: `Version ${version.number} copiée dans un nouveau brouillon.`,
-                              undo: () => void change(`${path}/import`, { method: 'DELETE' }),
-                            }),
-                          )
-                        }
-                      />
-                    )}
-                  </li>
+                  <ElementListe
+                    key={version.number}
+                    media={`v${version.number}`}
+                    title={item.ready ? version.what : 'Texte de départ'}
+                    description={item.ready ? version.who : 'Pas encore validé'}
+                    actions={
+                      <>
+                        {item.ready ? (
+                          <Badge label={version.state === 'PUBLISHED' ? 'Publiée' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
+                        ) : (
+                          <Badge label="Non publiée" tone="neutral" />
+                        )}
+                        {version.state === 'ARCHIVED' && item.canImport && item.status === 'PUBLISHED' && (
+                          <Bouton
+                            variant="ghost"
+                            size="sm"
+                            label="Restaurer"
+                            ariaLabel={`Restaurer : v${version.number}`}
+                            onPress={() =>
+                              void change(`${path}/restore`, { body: { version: version.number } }).then(() =>
+                                toast({
+                                  message: `Version ${version.number} copiée dans un nouveau brouillon.`,
+                                  undo: () => void change(`${path}/import`, { method: 'DELETE' }),
+                                }),
+                              )
+                            }
+                          />
+                        )}
+                      </>
+                    }
+                  />
                 ))}
-              </ol>
+              </ListeElements>
             </Carte>
           </div>
-          <section aria-labelledby="apercu-titre" className={layout.stack}>
+          <section aria-labelledby="apercu-titre" className={`${layout.stack} ${css.preview}`}>
             <div className={layout.between}>
               <h2 id="apercu-titre" className={css.previewTitle}>
                 Aperçu
               </h2>
               {previewTools}
             </div>
-            <div className={css.paper}>
+            <div className={css.paper} tabIndex={compact ? 0 : undefined}>
               <Apercu
                 item={item}
                 version={item.pending?.accepted ? 'pending' : 'current'}

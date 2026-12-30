@@ -2,19 +2,24 @@ import {
   emailText,
   formatDate,
   phoneText,
+  REMINDER_EMAIL_LABELS,
+  REMINDER_LEVELS,
   reminderAmount,
+  reminderEmail,
   type CaseDetail,
-  type LetterTemplate,
   type PaymentLinkChannel,
   type ReminderChannel,
+  type ReminderTemplate as Template,
 } from '@legarec/contracts';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { api } from '../../lib/api';
 import { useChange } from '../../lib/data';
 import { registerLine } from '../../lib/register';
 import { useUser } from '../../lib/session';
 import { Sheet, useConfirm, useToast } from '../../ui/feedback';
 import { Select } from '../../ui/forms';
-import { Button, Field, Notice } from '../../ui/kit';
+import { Button, Card, Field, Notice, Txt } from '../../ui/kit';
 import { caseOf, exact, isMobile, mayOverride, nameOf, refusalOf, valuesOf, type Refusal, type SheetProps } from './shared';
 
 type Detail = { k: string; v: string };
@@ -41,14 +46,14 @@ const REMINDER_CHANNELS: { value: ReminderChannel; label: string }[] = [
   { value: 'REGISTERED_LETTER', label: 'Courrier recommandé' },
   { value: 'SMS', label: 'SMS' },
 ];
-type Template = Extract<LetterTemplate, 'FRIENDLY' | 'FIRM' | 'FORMAL_NOTICE'>;
 const TEMPLATES: { value: Template; label: string }[] = [
-  { value: 'FIRM', label: 'Relance ferme (niveau 3)' },
+  { value: 'FIRM', label: 'Relance ferme' },
   { value: 'FRIENDLY', label: 'Rappel amiable' },
   { value: 'FORMAL_NOTICE', label: 'Mise en demeure' },
 ];
-/** The validated e-mail each template leaves with (question 212): what it announces depends on it. */
-const LEVELS: Record<Template, number> = { FRIENDLY: 1, FIRM: 2, FORMAL_NOTICE: 3 };
+/** By e-mail, the three messages by their level, as in the espace (30/12/2026). */
+const EMAILS: typeof TEMPLATES = (['FRIENDLY', 'FIRM', 'FORMAL_NOTICE'] as const).map((value) => ({ value, label: REMINDER_EMAIL_LABELS[value] }));
+const templatesOf = (channel: ReminderChannel) => (channel === 'EMAIL' ? EMAILS : TEMPLATES);
 const ABOUT: Record<ReminderChannel, string> = {
   EMAIL: 'Par e-mail, la relance part avec le texte validé du modèle.',
   REGISTERED_LETTER:
@@ -81,14 +86,25 @@ export function ReminderSheet({ data, asked, onClose }: SheetProps & { asked?: R
   const smsNotice = channel === 'SMS' && template === 'FORMAL_NOTICE';
   const blocked = !data.firstLetter && !(registered && template === 'FRIENDLY');
   const choices = reached(data, channel);
+  /** The message as the debtor would receive it, the access code masked; without it, the reminder may still leave. */
+  const wanted = channel === 'EMAIL' && !blocked && recipient ? { template, caseId: data.id, recipient } : null;
+  const email = useQuery({
+    queryKey: ['reminder-email', wanted],
+    queryFn: () => api(reminderEmail, '/documents/compose/email', { method: 'POST', body: wanted }),
+    enabled: wanted !== null,
+    gcTime: 60_000,
+    retry: false,
+  }).data;
+  const [shown, setShown] = useState(false);
   const details = [
     { k: 'Débiteur', v: nameOf(data) },
     { k: 'Canal', v: REMINDER_CHANNELS.find((item) => item.value === channel)!.label },
-    { k: 'Modèle', v: TEMPLATES.find((item) => item.value === template)!.label },
+    { k: 'Modèle', v: templatesOf(channel).find((item) => item.value === template)!.label },
+    ...(email?.subject ? [{ k: 'Objet', v: email.subject }] : []),
     { k: 'Destinataire', v: written(channel, recipient) },
     channel === 'SMS'
       ? { k: 'Texte', v: 'Modèle « Relance SMS J+21 » en service, avec « STOP : répondez STOP »' }
-      : { k: 'Montant', v: exact(reminderAmount(LEVELS[template], data)) },
+      : { k: 'Montant', v: exact(reminderAmount(REMINDER_LEVELS[template], data)) },
     { k: 'Premier courrier', v: data.firstLetter ? `${data.firstLetter.reference} du ${formatDate(data.firstLetter.date)}` : 'Cette relance' },
   ];
   const post = async (capOverride?: string) => {
@@ -142,7 +158,7 @@ export function ReminderSheet({ data, asked, onClose }: SheetProps & { asked?: R
       <Select
         label="Modèle"
         value={template}
-        options={TEMPLATES}
+        options={templatesOf(channel)}
         onChange={(next) => {
           setTemplate(next);
           setRefusal(null);
@@ -150,6 +166,13 @@ export function ReminderSheet({ data, asked, onClose }: SheetProps & { asked?: R
       />
       <Recipient channel={channel} value={recipient} choices={choices} onChange={setRecipient} />
       <Notice tone="info" text={ABOUT[channel]} />
+      {email?.subject && email.text && (
+        <Card title="Objet de l’e-mail">
+          <Txt>{email.subject}</Txt>
+          <Button look="secondary" label={shown ? 'Masquer le message' : 'Voir le message'} onPress={() => setShown(!shown)} />
+          {shown && <Txt selectable>{email.text}</Txt>}
+        </Card>
+      )}
       {smsNotice && !blocked && <Notice tone="danger" text="Une mise en demeure ne part pas par SMS : choisissez l’e-mail ou le courrier recommandé." />}
       {blocked && (
         <Notice

@@ -1,4 +1,4 @@
-import { accountData, backupCodes, LOW_VISION_PRESET, NOTIFICATION_KINDS, STANDARD_DISPLAY, totpSetup } from '@legarec/contracts';
+import { accountData, backupCodes, LOW_VISION_PRESET, NOTIFICATION_KINDS, STANDARD_DISPLAY, totpSetup, mailSignature } from '@legarec/contracts';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -50,6 +50,13 @@ describe('Mon compte', () => {
     expect(data.substitutes.map((person) => person.name)).toEqual(expect.arrayContaining(['Alba Test', 'Beno Test', 'Dora Test', 'Remi Test']) as unknown);
     expect(data.substitutes.map((person) => person.name)).not.toContain('Devon Test');
     expect(data.passwordChangedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+  });
+
+  it('gives the signature of one’s own messages, as the worker writes it', async () => {
+    const { email } = await newAccount(test);
+    const signature = mailSignature.parse((await (await signedIn(email)).get('/account/signature')).body);
+    expect(signature).toMatchObject({ name: 'Nora TEST', role: 'Gestionnaire de créances', address: email, extension: null });
+    expect(signature.phoneHref).toMatch(/^\+33\d{9}$/u);
   });
 
   it('counts no second factor that is only being set up, and names the application before the key', async () => {
@@ -171,7 +178,8 @@ describe('Mon compte', () => {
     await rows(readFileSync(new URL('../../../prisma/migrations/20261213235500_low_vision_preset/migration.sql', import.meta.url), 'utf8'));
     const displays = await rows<{ id: string; display: object }>('SELECT id, display FROM users WHERE id = ANY($1)', [[kept.id, adjusted.id]]);
     expect(Object.fromEntries(displays.map((row) => [row.id, row.display]))).toEqual({
-      [kept.id]: LOW_VISION_PRESET,
+      // Written at 110 % by that migration, read at 130 % since 26/12/2026 (displayOf).
+      [kept.id]: { ...LOW_VISION_PRESET, textSize: 110 },
       [adjusted.id]: { ...former, textSize: 140 },
     });
   });

@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { COMPANY } from '../../mocks/publicData';
 import { resetAccounts } from '../../mocks/routes/account';
 import { resetCreditors } from '../../mocks/routes/creditors';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 import { NAF_SUBCLASSES } from '../../../../../packages/platform/src/naf';
 import { NAF_2025_SUBCLASSES } from '../../../../../packages/platform/src/naf2025';
 import { linkedIdentifiers, wholeText } from '../../../../../packages/ui/src/testing';
@@ -49,12 +49,12 @@ describe('who opens the screen', () => {
 
   it('dev (Developer) does, as the Director (19/12/2026)', async () => {
     openAs('dev', '/creanciers');
-    await userEvent.click(await screen.findByRole('link', { name: /Nouveau créancier/ }));
+    await userEvent.click(await screen.findByRole('link', { name: /^Nouveau/ }));
     expect(await screen.findByRole('heading', { name: 'Nouveau créancier' })).toBeVisible();
     expect(screen.queryByText(/réservé/i)).toBeNull();
   });
 
-  it('an officer sees neither « Nouveau créancier » nor « Modifier »', async () => {
+  it('an officer sees neither « Nouveau » nor « Modifier »', async () => {
     openAs('hb', '/creanciers/demo');
     expect(await screen.findByText('Honoraires amiable')).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Modifier' })).toBeNull();
@@ -62,7 +62,7 @@ describe('who opens the screen', () => {
 
   it('the manager does, from the list and from the file', async () => {
     openAs('cl', '/creanciers');
-    await userEvent.click(await screen.findByRole('link', { name: /Nouveau créancier/ }));
+    await userEvent.click(await screen.findByRole('link', { name: /^Nouveau/ }));
     expect(await screen.findByRole('heading', { name: 'Nouveau créancier' })).toBeVisible();
   });
 });
@@ -81,6 +81,9 @@ describe('the file of a creditor', () => {
   it('says who it is, opens its form and its own debtors (03/12/2026)', async () => {
     openAs('cl', '/creanciers/md');
     expect(await screen.findByText(wholeText('SIREN 401 228 975'))).toBeVisible();
+    // Its figures on request, as on every page (27/12/2026).
+    expect(screen.queryByText(`Recouvré en ${new Date().getFullYear()}`)).toBeNull();
+    await showStatistics();
     expect(screen.getByText(`Recouvré en ${new Date().getFullYear()}`)).toBeVisible();
     expect(screen.getAllByRole('link', { name: 'Modifier' })[0]).toHaveAttribute('href', expect.stringMatching(/^\/creanciers\/\d{9}\/modifier$/u));
     await userEvent.click(screen.getByRole('link', { name: /Voir tous les débiteurs de ce créancier/ }));
@@ -224,6 +227,37 @@ describe('a creditor', () => {
     const toast = screen.getAllByRole('status').find((node) => node.hasAttribute('data-tone'))!;
     await userEvent.click(within(toast).getByRole('button', { name: 'Annuler' }));
     await waitFor(() => expect(screen.getByLabelText(/^Ville/)).toHaveValue('Lyon'));
+  });
+
+  it('names what is not recorded, gives it all back with « Annuler », and asks before leaving it (30/12/2026)', async () => {
+    openAs('cl', '/creanciers/md/modifier');
+    await type('SIREN', '512334871');
+    await type('Ville', 'Villeurbanne');
+    expect(await screen.findByText('SIREN, Ville')).toBeVisible();
+    await userEvent.click(screen.getByRole('link', { name: 'Fiche du créancier' }));
+    const asked = await dialog();
+    expect(asked.getByText('Quitter sans enregistrer ?')).toBeVisible();
+    await userEvent.click(asked.getByRole('button', { name: 'Continuer la saisie' }));
+    expect(screen.getByLabelText(/^Ville/)).toHaveValue('Villeurbanne');
+    await press('Annuler');
+    expect(screen.getByLabelText(/^SIREN/)).toHaveValue('401 228 975');
+    expect(screen.getByLabelText(/^Ville/)).toHaveValue('Lyon');
+    expect(screen.queryByText('Modifications non enregistrées')).toBeNull();
+    // Nothing left to lose: the link opens the file at once.
+    await userEvent.click(screen.getByRole('link', { name: 'Fiche du créancier' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Matériaux Delta' })).toBeVisible();
+  });
+
+  it('goes to the first field to correct, its cards in the order of their numbers (30/12/2026)', async () => {
+    openAs('cl', '/creanciers/md/modifier');
+    await userEvent.clear(await screen.findByLabelText(/^Raison sociale/));
+    await press('Enregistrer');
+    await waitFor(() => expect(screen.getByLabelText(/^Raison sociale/)).toHaveFocus());
+    const numbers = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((title) => /^(\d)\./u.exec(title.textContent)?.[1])
+      .filter(Boolean);
+    expect(numbers).toEqual(['1', '2', '3', '4', '5']);
   });
 
   it('changed by someone else keeps what is typed, and is recorded only once read again', async () => {

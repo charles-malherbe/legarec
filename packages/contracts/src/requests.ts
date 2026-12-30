@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { newApiKey, openCaseSearch } from './apiKeys';
 import { changedReminderScenario, newReminderScenario, reminderScenarioVisibility } from './scenarios';
 import { absenceForm, passwordForm, profileForm, pushDeviceForm, supportTicket } from './account';
 import { vaultEntryBody } from './personalVault';
@@ -50,6 +51,7 @@ import {
   outgoingMessage,
   paymentLinkBody,
   recipientSearch,
+  mailboxSearch,
 } from './communication';
 import { insolvencyLiftBody } from './insolvency';
 import { insolvencyRestoreBody } from './bodacc';
@@ -136,7 +138,10 @@ export const accountPreferencesBody = z
   })
   .partial();
 
-export const incomingCallBody = z.object({ answered: z.boolean() });
+/** `caseId`: the case found by `POST /calls/incoming`, when the extension told the call rather than the API of 3CX (26/12/2026). */
+export const incomingCallBody = z.object({ answered: z.boolean(), caseId: id.optional() });
+/** The number that rings on the extension, as 3CX writes it: « +33612345678 », « 0612345678 ». */
+export const ringingBody = z.object({ phone: z.string().regex(/^\+?\d{6,20}$/u) });
 export const aiDecisionBody = z.object({ decision: z.enum(['ACCEPTED', 'IGNORED']) });
 export const newCoordinateBody = z.object({
   kind: coordinateKind,
@@ -251,9 +256,22 @@ export const composeBody = z.object({
   delay: z.number().int().min(0).max(90),
   /** Sent by the applications installed before 24/12/2026, read by nobody. */
   months: z.number().int().min(1).max(60).optional(),
-  options: z.object({ table: z.boolean(), pay: z.boolean(), indemnity: z.boolean() }),
+  /** Read by nobody: the letter is its published template (26/12/2026). Sent for the servers that still ask for it. */
+  options: z.object({ table: z.boolean(), pay: z.boolean(), indemnity: z.boolean() }).optional(),
 });
 export const letterDraftBody = z.object({ template: letterTemplate, caseId: id });
+export const letterPreviewBody = z.object({
+  template: letterTemplate,
+  caseId: id,
+  channel: composeChannel,
+  delay: z.number().int().min(0).max(90),
+  /** The values of the case, marked in the page. */
+  highlight: z.boolean(),
+});
+/** The e-mail of a reminder as this debtor would receive it: to that address of the case, or to its main one. */
+export const reminderEmailBody = z.object({ template: reminderTemplate, caseId: id, recipient: line(300).optional() });
+/** By name, creditor, reference or invoice, in the body as every search; or the one case, by its identifier. */
+export const letterRecipientSearch = z.union([z.object({ caseId: id }), z.object({ query: z.string().trim().min(2).max(100) })]);
 
 export const emailDraftBody = z.object({
   id: id.optional(),
@@ -301,13 +319,19 @@ export const billingProspect = z.object({
     .nullable(),
   signer: z.string().trim().max(200),
 });
+/** Three decimals at most, as the base keeps and the document prints them: the line then falls right. */
+const quantity = z
+  .number()
+  .min(0)
+  .max(1_000_000)
+  .refine((value) => Number(value.toFixed(3)) === value, { error: 'Trois décimales au plus.' });
 export const billingBody = z.object({
   type: billingType,
   templateId: id,
   /** The creditor billed; null for a quote to a prospect. */
   clientId: id.nullable(),
   prospect: billingProspect.optional(),
-  lines: z.array(z.object({ label: line(200), quantity: z.number().min(0).max(1_000_000), unitPrice: enteredAmount.min(-AMOUNT_MAX) })).max(100),
+  lines: z.array(z.object({ label: line(200), quantity, unitPrice: enteredAmount.min(-AMOUNT_MAX) })).max(100),
   terms: z.array(z.object({ id, label: z.string().max(200), value: z.string().max(2000) })).max(50),
   draft: z.boolean(),
   /** The draft saved before, replaced by this one or by the invoice issued. */
@@ -315,6 +339,18 @@ export const billingBody = z.object({
   /** Total with tax as confirmed: anything else and nothing is issued (409 CHANGED). */
   expectedGross: cents.min(0).max(AMOUNT_MAX).optional(),
 });
+/** The number a document would take, as the screen shows it: provisional, drawn at the issuance only. */
+const provisionalNumber = z
+  .string()
+  .regex(/^(?:FA|DE|CT|AV)-\d{4}-\d{4,9}$/u)
+  .optional();
+/** What is being typed, for its preview (27/12/2026): as `billingBody`, but a line or the prospect may still be empty. */
+export const billingPreviewBody = billingBody.pick({ type: true, templateId: true, clientId: true, terms: true }).extend({
+  prospect: billingProspect.extend({ name: z.string().trim().max(200) }).optional(),
+  lines: z.array(z.object({ label: z.string().trim().max(200), quantity, unitPrice: enteredAmount.min(-AMOUNT_MAX) })).max(100),
+  number: provisionalNumber,
+});
+export const creditNotePreviewBody = creditNoteDraftBody.extend({ number: provisionalNumber });
 /** The answer of the client to a quote or a contract, noted by hand once (question 299): with its day. */
 export const commercialDecision = z.object({
   decision: z.enum(['ACCEPTED', 'REFUSED', 'SIGNED']),
@@ -380,6 +416,8 @@ export const claimBody = newClaim.and(z.object({ attachments: z.array(id).max(20
 
 /** Paths as the simulations write them; the API adds the prefix of the portal. */
 export const REQUEST_BODIES = {
+  /** With an API key (26/12/2026). */
+  open: { 'POST /cases/search': openCaseSearch },
   staff: {
     'POST /auth/login': staffLoginBody,
     'POST /auth/two-factor': twoFactorBody,
@@ -410,6 +448,7 @@ export const REQUEST_BODIES = {
     'PUT /delegations/:holder/:kind': activeBody,
     'POST /support-tickets': supportTicket,
     'PUT /calls/incoming': incomingCallBody,
+    'POST /calls/incoming': ringingBody,
     'POST /calls/:id/qualification': callQualification,
     'POST /calls/:id/ai-decision': aiDecisionBody,
     // Campaigns of calls (question 242): created and archived by the Director and the Responsable du recouvrement.
@@ -502,8 +541,12 @@ export const REQUEST_BODIES = {
     'POST /interest-rates/removal': interestRateRemoval,
     'POST /documents/compose': composeBody,
     'POST /documents/compose/draft': letterDraftBody,
+    'POST /documents/compose/preview': letterPreviewBody,
+    'POST /documents/compose/email': reminderEmailBody,
+    'POST /documents/compose/recipients': letterRecipientSearch,
     'POST /emails/messages': outgoingMessage,
     'POST /emails/recipients': recipientSearch,
+    'POST /emails/search': mailboxSearch,
     'POST /emails/ai-subject': emailSubjectAsk,
     'POST /emails/drafts': emailDraftBody,
     'PUT /emails/:id/archive': archiveBody,
@@ -514,6 +557,7 @@ export const REQUEST_BODIES = {
     'POST /sms/:id/link': linkBody,
     'POST /sms/:id/stop-lift': smsStopLiftBody,
     'POST /billing': billingBody,
+    'POST /billing/preview': billingPreviewBody,
     'POST /billing/:id/settlement': invoiceSettlement,
     'POST /billing/:id/decision': commercialDecision,
     'POST /remittances': remittanceValidation,
@@ -535,6 +579,7 @@ export const REQUEST_BODIES = {
     'POST /accounting/bank/transactions/:id/proposals/reject': bankRejectBody,
     'POST /accounting/bank/sync': bankSyncBody,
     'POST /credit-notes': creditNoteIssue,
+    'POST /credit-notes/preview': creditNotePreviewBody,
     'POST /remittances/statements': staffStatementBody,
     'POST /credit-notes/drafts': creditNoteDraftBody,
     'PUT /credit-notes/drafts/:id': creditNoteDraftBody,
@@ -563,6 +608,7 @@ export const REQUEST_BODIES = {
     'POST /secrets': newSecret,
     'POST /secrets/:id/rotate': renewedSecret,
     'POST /service-accounts': newServiceAccount,
+    'POST /api-keys': newApiKey,
     'POST /mailboxes': mailboxBody,
     'POST /mailboxes/:id/redirections': redirectionBody,
     'PUT /mailboxes/:id/redirections/:redirectionId': redirectionBody,

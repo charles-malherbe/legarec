@@ -1,0 +1,42 @@
+.root {
+  overflow: hidden;
+  border: 1px solid var(--t-border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2h);
+  padding: var(--sp-1h) var(--sp-2) var(--sp-1h) var(--sp-3h);
+}
+.line > svg {
+  flex: none;
+  color: var(--t-fg);
+}
+.root[data-tone='warning'] > .line {
+  background: color-mix(in srgb, var(--t-bg) 55%, var(--surface));
+}
+.title {
+  font-weight: 600;
+}
+.root[data-tone='warning'] .title {
+  color: var(--t-fg);
+}
+.text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  color: var(--text-2);
+}
+.action {
+  margin-left: auto;
+}
+.body {
+  border-top: 1px solid var(--t-border);
+}
+.body[hidden] {
+  display: none;
+}

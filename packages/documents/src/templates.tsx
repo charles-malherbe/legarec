@@ -55,8 +55,6 @@ export interface RecoveryFacts {
   /** A letter: the plan it proposes, or what a settled case has received (19/12/2026). */
   plan?: LetterPlan;
   settlement?: LetterSettlement;
-  /** An e-mail: the address of the logo in what is sent; the logo of the charte itself in a preview. */
-  logo?: string;
 }
 
 /**
@@ -82,7 +80,7 @@ export function renderRecovery(
   };
   const page = renderPage(
     facts.kind === 'EMAIL' ? (
-      <TemplateEmail data={data} logo={facts.logo ?? assets.logo} />
+      <TemplateEmail data={data} />
     ) : (
       <Letter
         data={{

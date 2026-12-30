@@ -105,6 +105,12 @@ export const companyName = (display: string | null | undefined, legal?: string |
   return softCapitals(/\p{Lu}/u.test(name) ? name : capitalsOf(name));
 };
 
+/**
+ * The name kept when an entry of the Sirene register is taken (30/12/2026): the one typed by the team, before that of the
+ * register. `filled`: what an earlier entry had put in the field, which nobody typed and the new one replaces.
+ */
+export const nameKept = (typed: string, record: string, filled = '') => (typed.trim() && typed !== filled ? typed : record);
+
 /** An e-mail address in lower case. */
 export const emailText = (value: string | null | undefined) => (value ?? '').trim().toLowerCase();
 /** A phone number of France as « 01 87 88 02 98 », abroad as « +32 2 123 45 67 ». */
@@ -118,6 +124,21 @@ export const siretText = (value: string | null | undefined) => {
 export const sirenText = (value: string | null | undefined) => {
   const digits = (value ?? '').replace(/\s/gu, '');
   return /^\d{9}$/u.test(digits) ? digits.replace(/^(\d{3})(\d{3})(\d{3})$/u, '$1 $2 $3') : (value ?? '').trim();
+};
+/**
+ * What names a debtor in a text message (30/12/2026): the SIREN a company signs in with, the reference of the case for a
+ * person. « réf. », never « dossier »: the sentence around it may already say it.
+ */
+export const smsIdentifier = (siren: string | null | undefined, reference: string) => (siren ? `SIREN ${sirenText(siren)}` : `réf. ${reference}`);
+/**
+ * What tells a debtor's case on a screen of the espace (26/12/2026): « SIRET 512 384 920 00027 », « SIREN 512 384 920 » when
+ * only that is known, and the number of the case for a person or a company whose SIRET is missing. `known` is the SIRET as it
+ * is stored or as a list gives it (« SIRET … », « Particulier »).
+ */
+export const caseLabel = (known: string | null | undefined, reference: string) => {
+  const digits = (known ?? '').replace(/\D/gu, '');
+  if (digits.length === 14) return `SIRET ${siretText(digits)}`;
+  return digits.length === 9 ? `SIREN ${sirenText(digits)}` : reference;
 };
 /** A French VAT number « FR 76 512 384 920 » (key, then the SIREN in groups); anything else as typed. */
 export const vatText = (value: string | null | undefined) => {

@@ -300,6 +300,7 @@ export const resetCases = () => {
   addedContacts.clear();
   contactChanges.clear();
   invoiceStates.clear();
+  owedStates.clear();
   codeVersions.clear();
   disputedByCall.clear();
   heldFrom.clear();
@@ -325,9 +326,13 @@ export const resetCases = () => {
 };
 /** « Demandes » (07/12/2026): the requests of each case, as the API keeps them; the creditor answers in its own space. */
 /** The assistant of the demonstration: a test switches it off. */
-export const assistant = { creditorRequests: true };
+export const assistant = { creditorRequests: true, notes: true };
 /** The cases whose number was searched by SIRET (22/12/2026). */
 const contactSearches = new Set<string>();
+/** The summary of the demonstration for a note (29/12/2026). */
+const NOTE_SUMMARY =
+  'Le débiteur reconnaît la créance et demande un paiement en plusieurs fois. Le cabinet lui a proposé un échéancier, à signer dans son espace. À relancer sans réponse de sa part.';
+const noteDrafts = new Map<string, string>();
 const requestDrafts = new Map<string, { caseId: string; text: string }>();
 const REQUEST_DRAFTS = {
   MISSING_ATTACHMENT:
@@ -575,8 +580,20 @@ const bodaccOfItem = (item: Stored, session: Session) =>
 /** What some open cases lack (23/12/2026), as the API says it. */
 const GAPS: Record<string, CaseGap[]> = { helio: ['PHONE'], valmont: ['ADDRESS', 'EMAIL'] };
 const gapsOf = (item: Stored): CaseGap[] => (closed(item) ? [] : (GAPS[item.id] ?? []));
+/** The state of the invoices still owed of a case, once one was changed here. */
+const owedStates = new Map<string, InvoiceState[]>();
+/** As `SHOWN_STATUS` of the API (27/12/2026): the weightiest state of the invoices still owed, but on a case held or ended. */
+const byInvoices = (item: Stored): Partial<Pick<Stored, 'status' | 'statusLabel' | 'group'>> => {
+  const states = owedStates.get(item.id) ?? [];
+  if (closed(item) || ['LITIGATION', 'DISPUTE', 'ON_HOLD'].includes(item.status)) return {};
+  if (states.includes('DISPUTED')) return { status: 'DISPUTE', statusLabel: 'Contesté', group: 'dispute' };
+  if (states.includes('PLAN')) return { status: 'PLAN', statusLabel: 'Échéancier', group: 'promise' };
+  if (states.includes('PROMISE')) return { status: 'PROMISE', statusLabel: 'Promesse', group: 'promise' };
+  return {};
+};
+const groupOf = (item: Stored): CaseFilter => byInvoices(item).group ?? item.group;
 const toItem = (item: Stored, session: Session): CaseListItem => {
-  const { group: _group, ...rest } = item;
+  const { group: _group, ...rest } = { ...item, ...byInvoices(item) };
   const bodacc = bodaccOfItem(item, session);
   // As `SHOWN_STATUS` of the API (21/12/2026): a procedure not lifted comes before the status stored.
   const inProcedure = !closed(item) && item.status !== 'LITIGATION' && insolvent(item);
@@ -856,8 +873,10 @@ export const restoreCheckedEmail = (caseId: string, contactId: string, session: 
 const openedDetail = (item: Stored, { body, invoices }: { body: NewCase; invoices: CaseInvoice[] }, session: Session): CaseDetail => ({
   ...toItem(item, session),
   creditorRequestAi: assistant.creditorRequests,
+  noteAi: assistant.notes,
   path: pathOf(item, session),
   creditorRef: body.externalReference || '—',
+  disputeHeld: item.status === 'DISPUTE',
   isIndividual: body.kind === 'INDIVIDUAL',
   correctable: correctableOf(item, session),
   addressCheck: addressChecks.get(item.id) ?? null,
@@ -981,12 +1000,15 @@ const registerOf = (item: Stored): CaseDetail['register'] => {
   const siret = detailsOf(item).siret;
   return item.identifier !== 'Particulier' && /^\d{14}$/u.test(siret) ? { kind: 'COMPANY', siret } : null;
 };
-/** As the API in Rédiger un courrier (question 342): the SIRET of the case, for the line « Répertoire Sirene ». */
+/** As the API in Rédaction (question 342): the SIRET of the case, for the line « Répertoire Sirene ». */
 export const registerOfCase = (caseId: string): CaseDetail['register'] => {
   const item = cases.find((candidate) => candidate.id === caseId);
   return item ? registerOf(item) : null;
 };
 /** Company behind a case of the mockup, or of one opened here. */
+/** The SIRET of a case as the API gives it: null for a person. */
+export const siretOfCase = (item: { identifier: string } | undefined) =>
+  item && /^SIRET \d/u.test(item.identifier) ? item.identifier.replace(/\D/gu, '') : null;
 const sirenOf = (item: Stored) => item.identifier.replace(/\D/gu, '').slice(0, 9);
 
 /** As the API: a case by its identifier, or by the SIRET of its company, with its reference when there are several. */
@@ -1014,6 +1036,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
   return {
     ...toItem(item, session),
     path: pathOf(item, session),
+    disputeHeld: item.status === 'DISPUTE',
     creditorRef: isDemo ? 'CLI-08812' : `CLI-${item.reference.slice(-4)}`,
     isIndividual: item.identifier === 'Particulier',
     correctable: correctableOf(item, session),
@@ -1353,6 +1376,7 @@ function detailOf(item: Stored, session: Session): CaseDetail {
     creditorContact: creditorFacts.contactOf(item.creditorId),
     creditorRequests: requestsOf(item.id),
     creditorRequestAi: assistant.creditorRequests,
+    noteAi: assistant.notes,
   };
 }
 
@@ -1405,7 +1429,7 @@ const found = (session: Session, params: URLSearchParams, query: string) => {
   const age = AGE[params.get('age') ?? ''];
   const list = visible.filter(
     (item) =>
-      (status === 'all' || (status === 'unassigned' ? item.officerId === null : item.group === status)) &&
+      (status === 'all' || (status === 'unassigned' ? item.officerId === null : groupOf(item) === status)) &&
       (params.get('officer') === 'all' || item.officerId === params.get('officer')) &&
       (!age || (item.daysLate !== null && item.daysLate >= age[0] && item.daysLate <= age[1])) &&
       // « Score BODACC » (17/12/2026), as the API: a level, or the debtors without a score.
@@ -1446,6 +1470,7 @@ const exchangesFound = (session: Session, params: URLSearchParams, query: string
           id: `${item.id}-${line.id}`,
           caseId: item.id,
           reference: item.reference,
+          siret: siretOfCase(item),
           debtor: item.name,
           isIndividual: item.identifier === 'Particulier',
           creditor: item.creditor,
@@ -1525,7 +1550,7 @@ export const caseHandlers = [
           ? visible.length
           : group === 'unassigned'
             ? visible.filter((item) => item.officerId === null).length
-            : visible.filter((item) => item.group === group).length;
+            : visible.filter((item) => groupOf(item) === group).length;
       const counts = Object.fromEntries(
         (Object.keys(FIRM) as CaseFilter[]).map((group) => [group, whole && group !== 'unassigned' ? FIRM[group] : count(group)]),
       );
@@ -1837,6 +1862,27 @@ export const caseHandlers = [
       return done();
     }),
   ),
+  // « Résumer la conversation avec l'IA » (29/12/2026): nothing leaves, a summary of the demonstration at once.
+  http.post(
+    '/api/cases/:id/notes/ai-draft',
+    acting((item) => {
+      if (closed(item)) return HttpResponse.json({ code: 'CASE_CLOSED' }, { status: 409 });
+      if (!assistant.notes) return HttpResponse.json({ code: 'AI_OFF' }, { status: 409 });
+      const id = crypto.randomUUID();
+      noteDrafts.set(id, item.id);
+      return HttpResponse.json({ id });
+    }),
+  ),
+  http.get(
+    '/api/cases/:id/notes/ai-draft/:askId',
+    acting((item, _session, { params }) =>
+      noteDrafts.get(String(params.askId)) === item.id
+        ? HttpResponse.json({ waiting: false, last: { outcome: 'SUGGESTED', text: NOTE_SUMMARY } } satisfies ReturnType<
+            (typeof creditorRequestSuggestion)['parse']
+          >)
+        : HttpResponse.json({ code: 'NOT_FOUND' }, { status: 404 }),
+    ),
+  ),
   http.put(
     '/api/cases/:id/invoices/:invoiceId/state',
     // As the API: whoever acts on the case; an invoice of this case only; one of the statuses it can be given.
@@ -1850,6 +1896,12 @@ export const caseHandlers = [
       if (!invoiceStatesFor({ state: invoice.state, left: invoice.amount, paid }).includes(parsed.data.state))
         return HttpResponse.json({ code: 'NOT_AVAILABLE' }, { status: 409 });
       invoiceStates.set(invoice.id, parsed.data.state);
+      owedStates.set(
+        item.id,
+        detailOf(item, session)
+          .invoices.filter((entry) => entry.amount > 0)
+          .map((entry) => entry.state),
+      );
       log(
         item.id,
         session,

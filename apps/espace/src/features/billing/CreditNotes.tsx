@@ -6,13 +6,10 @@ import {
   creditNotesData,
   formatCents,
   formatDate,
-  formatLongDate,
   formatSiren,
   fullName,
   parseCents,
-  sirenText,
   softCapitals,
-  type CorrectableInvoice,
   type CreditNoteDraft,
   type CreditNoteFollowUp,
   type CreditNoteRow,
@@ -28,43 +25,35 @@ import {
   Champ,
   ChampNombre,
   EtatListe,
+  Feuille,
   Identifiant,
-  LienTelephone,
   Tableau,
   TexteIdentifiants,
   useConfirm,
   usePages,
   useToast,
   type Tone,
+  BoutonRadio,
+  GroupeRadio,
 } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
 import { listState, matches } from '../../shared/listState';
 import { useBillingPdf, useSendDocument } from './billingPdf';
-import css from './Billing.module.css';
+import { ModelSheet } from './ModelSheet';
+import css from './Sheet.module.css';
+import { DocumentAlerts, DocumentButton, FIRM_LABELS, Parties, PartyLines, SheetHead, SheetSide, Totals, useDocument, useSheetKeys, Words } from './SheetParts';
 import type { Template } from './templates';
 
 const PLACEHOLDER = /\[[A-ZÀ-ÖØ-Þ][^[\]]{2,}\]/gu;
 const money = (value: number) => formatCents(value, { decimals: 'always' });
 /** Typed amount, as the field shows it: « 208.80 », or « 208,80 » under the comma of the firm (14/12/2026); the other one typed is read too. */
 const typed = (cents: number) => (cents / 100).toFixed(2).replace('.', centsMark());
-const sirenLine = (client: CorrectableInvoice['client']) =>
-  client.siren ? `SIREN ${formatSiren(client.siren)}${client.vatNumber ? ` · TVA ${client.vatNumber}` : ''}` : 'SIREN à renseigner';
 type Failure = { kind: 'firm'; missing: string[] } | { kind: 'changed' } | { kind: 'debtor' } | { kind: 'error' };
-/** A field of the firm left empty, as Paramètres › Cabinet names it. */
-export const FIRM_LABELS: Record<string, string> = {
-  name: 'Nom du cabinet',
-  address: 'Adresse',
-  phone: 'Téléphone',
-  siren: 'SIREN',
-  vat: 'N° TVA',
-  rcs: 'Capital et RCS',
-};
-
 /** Badge of a credit note in the list « Avoirs »: what became of its amount. */
 export function creditNoteStatus(item: CreditNoteRow): { label: string; tone: Tone } {
   if (item.followUp === 'DEDUCTED') return { label: 'Déduit de la facture', tone: 'success' };
@@ -94,18 +83,15 @@ export const creditNotePrefill = (state: unknown): CreditNotePrefill | null => {
 const commissionLine = <T extends { label: string }>(lines: readonly T[]) =>
   lines.find((line) => line.label.startsWith('Honoraires de recouvrement')) ?? lines.find((line) => line.label.startsWith('Commission')) ?? lines[0];
 
-/** « Créer depuis un modèle » › Avoir (docs/propositions, écran 4): corrects an invoice already issued. */
+/** The sheet of a credit note, on blue paper (docs/propositions, écran 4): corrects an invoice already issued. */
 export function CreditNoteCreator({
-  typePicker,
   invoiceNumber,
   reason,
   commission,
   draft,
   templates,
-  onClose,
   onIssued,
 }: {
-  typePicker: ReactNode;
   invoiceNumber?: string;
   /** The reason a credit note prepared from a remittance opens with. */
   reason?: string;
@@ -114,30 +100,26 @@ export function CreditNoteCreator({
   draft?: CreditNoteDraft;
   /** The templates of credit note the firm added (24/12/2026): without any, it prints as the invoice it corrects. */
   templates: Template[];
-  onClose: () => void;
   onIssued: () => void;
 }) {
   const { data, isPending, error, refetch } = useApi(creditNotesData, '/credit-notes');
   const [picked, setPicked] = useState<string | null>(null);
   const shell = (body: ReactNode) => (
-    <Carte
-      title="Créer depuis un modèle"
-      description="Choisissez le type, le modèle et le client : l'aperçu se met à jour au fur et à mesure."
-      actionLabel="Fermer"
-      onAction={onClose}
-    >
-      <div className={css.creator}>
-        <div className={layout.stack}>
-          {typePicker}
-          {body}
-        </div>
-      </div>
-    </Carte>
+    <div className={css.workspace}>
+      <Feuille ton="bleue" label="Avoir à remplir">
+        <div className={css.content}>{body}</div>
+      </Feuille>
+    </div>
   );
   if (!data) return shell(<EtatListe kind={error ? 'error' : isPending ? 'loading' : 'empty'} onAction={() => void refetch()} />);
   if (!data.invoices.length)
-    return shell(
-      <EtatListe kind="empty" title="Aucune facture à corriger" text="Seules les factures émises, pas encore annulées, peuvent recevoir un avoir." />,
+    return (
+      <ModelSheet
+        templateId="avoir"
+        name="Avoir"
+        title="Aucune facture à corriger"
+        text="Voici le modèle d’avoir, avec des valeurs d’exemple. Il se remplit dès qu’une facture émise, pas encore annulée, peut recevoir un avoir."
+      />
     );
   // The invoice asked for (by its button, or by a draft): never another one in its place.
   const asked = draft
@@ -152,10 +134,10 @@ export function CreditNoteCreator({
         <Alerte
           tone="warning"
           title="Facture déjà annulée ou introuvable"
-          text={`${draft?.invoice ?? invoiceNumber ?? 'Cette facture'} ne peut plus recevoir d’avoir. Choisissez une autre facture, ou fermez la création.`}
+          text={`${draft?.invoice ?? invoiceNumber ?? 'Cette facture'} ne peut plus recevoir d’avoir. Choisissez une autre facture.`}
         />
         <Champ
-          label="2. Facture à corriger"
+          label="Facture à corriger"
           type="select"
           value=""
           options={[
@@ -173,13 +155,11 @@ export function CreditNoteCreator({
     <Form
       key={`${data.invoices.map((item) => `${item.id}:${item.left}`).join()}`}
       data={data}
-      typePicker={typePicker}
       initialId={initial}
       draft={asked && !picked ? draft : undefined}
       templates={templates}
       reason={draft ? undefined : reason}
       commission={draft || picked ? undefined : commission}
-      onClose={onClose}
       onIssued={onIssued}
       onReload={() => void refetch()}
     />
@@ -188,24 +168,20 @@ export function CreditNoteCreator({
 
 function Form({
   data,
-  typePicker,
   initialId,
   draft,
   templates,
   reason: initialReason,
   commission,
-  onClose,
   onIssued,
   onReload,
 }: {
   data: CreditNotesData;
-  typePicker: ReactNode;
   initialId: string;
   draft?: CreditNoteDraft;
   templates: Template[];
   reason?: string;
   commission?: number;
-  onClose: () => void;
   onIssued: () => void;
   onReload: () => void;
 }) {
@@ -239,11 +215,7 @@ function Form({
     const text = scope === 'TOTAL' ? typed(line.leftNet) : (amounts[line.id] ?? typed(0));
     const net = scope === 'TOTAL' ? line.leftNet : parseCents(text || '0');
     const problem =
-      net === null || net < 0
-        ? 'Saisissez un montant en euros, par exemple 208.80.'
-        : net > line.leftNet
-          ? `Au plus ${money(line.leftNet)} HT : ce qui reste facturé sur cette ligne.`
-          : undefined;
+      net === null || net < 0 ? 'Indiquez un montant, par exemple 208.80.' : net > line.leftNet ? `Au plus ${money(line.leftNet)} HT.` : undefined;
     const credited = problem ? 0 : (net ?? 0);
     return { line, text, net: credited, vat: creditedVat(line, credited), problem };
   });
@@ -251,9 +223,10 @@ function Form({
   const vat = lines.reduce((sum, item) => sum + item.vat, 0);
   const gross = net + vat;
   const errors = {
-    reason: reason.trim() ? undefined : 'Indiquez le motif : il est imprimé sur l’avoir.',
-    total: net > 0 ? undefined : 'Indiquez au moins un montant à créditer.',
+    reason: reason.trim() ? undefined : 'Indiquez le motif.',
+    total: net > 0 ? undefined : 'Indiquez un montant à créditer.',
   };
+  const { sheet, focusOn, onLineKey } = useSheetKeys();
   const invalid = lines.some((item) => item.problem) || Object.values(errors).some(Boolean);
   const pick = (id: string) => {
     setInvoiceId(id);
@@ -280,14 +253,17 @@ function Form({
     const sent = { ...body(), followUp: settled ? followUp : 'DEDUCTED' };
     if (draftId) await change(`/credit-notes/drafts/${draftId}`, { method: 'PUT', body: sent });
     else setSaved({ id: (await change('/credit-notes/drafts', { body: sent, schema: z.object({ id: z.string() }) })).id, invoiceId: invoice.id });
-    toast({ message: 'Brouillon enregistré : modifiable et supprimable, le numéro n’est attribué qu’à l’émission.' });
+    toast({ message: 'Brouillon enregistré. Vous seul le voyez.' });
   };
   const issue = () => {
     setShown(true);
-    if (invalid) return;
+    if (invalid) {
+      focusOn('[aria-invalid="true"]');
+      return;
+    }
     confirm({
       title: `Émettre l’avoir sur ${invoice.number} ?`,
-      body: 'Le numéro est attribué à l’émission et l’avoir ne peut plus être modifié ensuite. La facture d’origine reste inchangée.',
+      body: 'Il ne pourra plus être modifié. La facture d’origine reste inchangée.',
       confirmLabel: 'Émettre l’avoir',
       details: [
         { k: 'Numéro', v: `${data.nextNumber} (numéro provisoire)` },
@@ -324,271 +300,207 @@ function Form({
     });
   };
   const missingFirm = Object.entries(data.firm).flatMap(([field, value]) => (value.trim() ? (value.match(PLACEHOLDER) ?? []) : [field]));
+  // On a phone the refusal is written under the sheet, or on its reason: it comes into view.
+  const alerts = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!failure) return;
+    const place = failure.kind === 'debtor' ? sheet.current?.querySelector('[aria-invalid="true"]') : alerts.current;
+    place?.scrollIntoView({ block: 'center' });
+  }, [failure, sheet]);
   const firmGaps = (failure?.kind === 'firm' && failure.missing.length ? failure.missing : missingFirm).map((item) => FIRM_LABELS[item] ?? item);
-  const sentence = {
-    NEXT_REMITTANCE: data.nextRemittance ? `Montant ajouté au reversement du ${formatDate(data.nextRemittance)}.` : 'Montant ajouté au prochain reversement.',
-    TRANSFER: 'Montant remboursé par virement.',
-    DEDUCTED: `Montant déduit de la facture ${invoice.number}.`,
-  }[followUp];
 
+  const document = useDocument('/credit-notes/preview', { ...body(), followUp, number: data.nextNumber });
+  const { words } = document;
+  const clientName = softCapitals(invoice.client.legalName);
+  const [, ...clientLines] = words?.client ?? [];
+  // As an invoice without a price; an amount that cannot be read is said on its line instead, once asked to issue.
+  const nothing = net === 0 && !lines.some((item) => item.problem);
   return (
-    <Carte
-      title="Créer depuis un modèle"
-      description="Choisissez le type, le modèle et le client : l'aperçu se met à jour au fur et à mesure."
-      actionLabel="Fermer"
-      onAction={onClose}
-    >
-      <div className={css.creator}>
-        <div className={layout.stack}>
-          {typePicker}
-          <Champ
-            label="2. Facture à corriger"
-            type="select"
-            value={invoice.id}
-            options={data.invoices.map((item) => ({
-              value: item.id,
-              label: `${item.number} · ${companyName(item.client.name, item.client.legalName)} · ${money(item.left)} TTC`,
-            }))}
-            help={`Émise le ${formatDate(invoice.issuedOn)} · ${settled ? `déduite du reversement du ${formatDate(invoice.settledOn!)}` : 'non réglée'} · ${
-              invoice.credited ? `${invoice.credited} avoir${invoice.credited > 1 ? 's' : ''} à ce jour` : 'aucun avoir à ce jour'
-            }`}
-            onChange={pick}
-          />
-          <fieldset className={css.fieldset}>
-            <legend>3. Étendue</legend>
-            <div className={css.pair}>
+    <>
+      {failure?.kind !== 'firm' && <DocumentAlerts document={document} />}
+      <div className={css.workspace}>
+        <Feuille ton="bleue" label="Avoir à remplir">
+          <div ref={sheet} className={css.content}>
+            <SheetHead kind="Avoir" numberLabel="N° d’avoir" number={data.nextNumber} words={words} />
+            <Champ
+              label="Facture à corriger"
+              type="select"
+              value={invoice.id}
+              options={data.invoices.map((item) => ({
+                value: item.id,
+                label: `${item.number} · ${companyName(item.client.name, item.client.legalName)} · ${money(item.left)} TTC`,
+              }))}
+              help={`Émise le ${formatDate(invoice.issuedOn)} · ${settled ? `déduite du reversement du ${formatDate(invoice.settledOn!)}` : 'non réglée'} · ${
+                invoice.credited ? `${invoice.credited} avoir${invoice.credited > 1 ? 's' : ''} à ce jour` : 'aucun avoir à ce jour'
+              }`}
+              onChange={pick}
+            />
+            <Parties names={['Émetteur', 'Client']} issuer={words?.issuer ?? [data.firm.name, data.firm.address, data.firm.phone]}>
+              <strong>{clientName}</strong>
+              <PartyLines lines={clientLines} />
+            </Parties>
+            <GroupeRadio label="Étendue" value={scope} onChange={setScope} className={css.choices}>
               {(
                 [
-                  ['PARTIAL', 'Avoir partiel', 'Corrige une ou plusieurs lignes'],
+                  ['PARTIAL', 'Avoir partiel', 'Vous choisissez les montants'],
                   ['TOTAL', 'Avoir total', `Annule la facture : ${money(invoice.left)} TTC`],
                 ] as const
               ).map(([id, label, hint]) => (
                 <label key={id} className={css.choice} data-on={scope === id || undefined}>
                   <span className={layout.inline}>
-                    <input type="radio" name="etendue" checked={scope === id} onChange={() => setScope(id)} />
+                    <BoutonRadio value={id} />
                     <strong>{label}</strong>
                   </span>
                   <span className={layout.hint}>{hint}</span>
                 </label>
               ))}
-            </div>
-          </fieldset>
-          <fieldset className={css.fieldset}>
-            <legend>4. Montants à créditer (HT)</legend>
-            <div className={css.creditHead} aria-hidden="true">
-              <span>Ligne de la facture</span>
-              <span>Facturé</span>
-              <span>À créditer (€)</span>
-            </div>
-            {lines.map((item) => (
-              <div key={item.line.id} className={css.creditLine}>
-                <span>{item.line.label}</span>
-                <span className={layout.num}>{money(item.line.leftNet)}</span>
-                <ChampNombre
-                  label={`À créditer, ${item.line.label}`}
-                  hideLabel
-                  kind="amount"
-                  min={0}
-                  value={item.text}
-                  readOnly={scope === 'TOTAL'}
-                  error={shown ? item.problem : undefined}
-                  onChange={(value) => setAmounts({ ...amounts, [item.line.id]: value })}
-                />
+            </GroupeRadio>
+            <div onKeyDown={(event) => onLineKey(event, lines.length)} className={css.lines}>
+              <div className={`${css.line} ${css.credit} ${css.lineHead}`} aria-hidden>
+                <span>Ligne de la facture</span>
+                <span>Facturé HT</span>
+                <span>À créditer HT</span>
               </div>
-            ))}
-            {scope === 'TOTAL' && <span className={layout.hint}>Avoir total : toutes les lignes, non modifiables.</span>}
-            {shown && errors.total && <span className={layout.danger}>{errors.total}</span>}
-          </fieldset>
-          <Champ
-            label="5. Motif"
-            type="textarea"
-            required
-            rows={2}
-            value={reason}
-            maxLength={1000}
-            help="Imprimé sur l’avoir et conservé 10 ans avec lui ; référence du dossier, jamais le nom du débiteur."
-            error={
-              failure?.kind === 'debtor'
-                ? 'Le motif contient le nom d’un débiteur : indiquez plutôt la référence du dossier.'
-                : shown
-                  ? errors.reason
-                  : undefined
-            }
-            onChange={(value) => {
-              setReason(value);
-              if (failure?.kind === 'debtor') setFailure(null);
-            }}
-          />
-          <fieldset className={css.fieldset}>
-            <legend>6. Suite</legend>
-            {settled ? (
-              <div className={css.pair}>
-                {(
-                  [
-                    ['NEXT_REMITTANCE', data.nextRemittance ? `Ajouté au lot du ${formatDate(data.nextRemittance)}` : 'Ajouté au prochain lot'],
-                    ['TRANSFER', 'Remboursé à part, à la main'],
-                  ] as const
-                ).map(([id, hint]) => (
-                  <label key={id} className={css.choice} data-on={followUp === id || undefined}>
-                    <span className={layout.inline}>
-                      <input type="radio" name="suite" checked={followUp === id} onChange={() => setChosen(id)} />
-                      <strong>{CREDIT_NOTE_FOLLOW_UP_LABELS[id]}</strong>
+              {lines.map((item, index) => (
+                <div key={item.line.id} data-line={index} className={`${css.line} ${css.credit}`}>
+                  <span>
+                    <TexteIdentifiants text={item.line.label} />
+                  </span>
+                  <div className={css.amount}>
+                    <span className={css.caption}>Facturé HT</span>
+                    <span>{money(item.line.leftNet)}</span>
+                  </div>
+                  <div data-cell="credit">
+                    <span aria-hidden className={css.caption}>
+                      À créditer HT
                     </span>
-                    <span className={layout.hint}>{hint}</span>
-                  </label>
-                ))}
-              </div>
-            ) : (
-              <span className={layout.text}>
-                <strong>Déduit de la facture</strong>
-                <span className={layout.hint}>Facture non réglée : le reste à payer diminue d’autant.</span>
-              </span>
-            )}
-          </fieldset>
-          {templates.length > 0 && (
+                    <ChampNombre
+                      label={`À créditer, ${item.line.label}`}
+                      hideLabel
+                      kind="amount"
+                      min={0}
+                      suffix="€"
+                      value={item.text}
+                      readOnly={scope === 'TOTAL'}
+                      error={shown ? item.problem : undefined}
+                      onChange={(value) => setAmounts({ ...amounts, [item.line.id]: value })}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Totals
+              rows={[
+                { label: 'Total HT', value: money(net) },
+                { label: 'TVA 20 %', value: money(vat) },
+              ]}
+              grand={{ label: 'Total de l’avoir TTC', value: money(gross) }}
+            />
             <Champ
-              label="7. Modèle"
-              type="select"
-              value={templateId ?? ''}
-              options={[{ value: '', label: 'Avoir' }, ...templates.map((item) => ({ value: item.id, label: item.label }))]}
-              help="Ses textes s’ajoutent au PDF de l’avoir."
-              onChange={setWanted}
-            />
-          )}
-          <dl className={layout.facts}>
-            <div>
-              <dt>Total HT</dt>
-              <dd>{money(net)}</dd>
-            </div>
-            <div>
-              <dt>TVA 20 %</dt>
-              <dd>{money(vat)}</dd>
-            </div>
-            <div className={css.strongFact}>
-              <dt>Total TTC de l’avoir</dt>
-              <dd>{money(gross)}</dd>
-            </div>
-            <div>
-              <dt>
-                Reste facturé sur <Identifiant value={invoice.number} />
-              </dt>
-              <dd>{money(invoice.left - gross)}</dd>
-            </div>
-          </dl>
-          {failure?.kind === 'firm' && (
-            <Alerte
-              tone="danger"
-              title="Identité du cabinet incomplète"
-              text={
-                firmGaps.length
-                  ? `${firmGaps.join(', ')} : à saisir dans Paramètres › Cabinet.`
-                  : 'Une valeur de l’identité du cabinet manque : à compléter dans Paramètres › Cabinet.'
+              label="Motif"
+              type="textarea"
+              required
+              rows={2}
+              value={reason}
+              maxLength={1000}
+              help="Imprimé sur l’avoir. Citez le dossier, jamais le nom du débiteur."
+              error={
+                failure?.kind === 'debtor'
+                  ? 'Le motif contient le nom d’un débiteur : citez plutôt la référence du dossier.'
+                  : shown
+                    ? errors.reason
+                    : undefined
               }
-              actionLabel="Ouvrir Paramètres"
-              actionHref="/parametres/cabinet"
+              onChange={(value) => {
+                setReason(value);
+                if (failure?.kind === 'debtor') setFailure(null);
+              }}
             />
-          )}
-          {failure?.kind === 'changed' && (
-            <Alerte
-              tone="warning"
-              title="Un autre avoir vient d’être émis"
-              text="La facture a changé depuis l’affichage. Vérifiez le reste facturé avant de continuer."
-              actionLabel="Recharger"
-              onAction={onReload}
-            />
-          )}
-          {failure?.kind === 'error' && (
-            <Alerte
-              tone="danger"
-              title="L’avoir n’a pas été émis."
-              text="Aucun numéro n’a été attribué. Votre saisie est conservée : réessayez."
-              actionLabel="Réessayer"
-              onAction={issue}
-            />
-          )}
-          <div className={layout.end}>
-            <Bouton variant="secondary" label="Enregistrer le brouillon" onPress={() => void saveDraft().catch(() => setFailure({ kind: 'error' }))} />
-            <Bouton label="Émettre l’avoir" onPress={issue} />
-          </div>
-        </div>
-        <div className={css.paper}>
-          <article aria-label="Aperçu de l’avoir" tabIndex={0} className={css.sheet}>
-            <header className={css.docHead}>
-              <span className={layout.text}>
-                <strong className={css.firm}>{companyName(data.firm.name)}</strong>
-                <span>Cabinet de recouvrement de créances</span>
-                <span>
-                  {data.firm.address} · <LienTelephone number={data.firm.phone} />
-                </span>
-                <span>
-                  SIREN <Identifiant value={sirenText(data.firm.siren)} /> · TVA <Identifiant value={data.firm.vat} />
-                </span>
-              </span>
-              <span className={`${layout.text} ${css.right}`}>
-                <strong className={css.kind}>Avoir</strong>
-                <span>
-                  <Identifiant value={data.nextNumber} /> (provisoire)
-                </span>
-                <span>Paris, le {formatLongDate(new Date())}</span>
-              </span>
-            </header>
-            <div className={css.client}>
-              <strong>{softCapitals(invoice.client.legalName)}</strong>
-              <span>{invoice.client.address}</span>
-              <span>
-                <TexteIdentifiants text={sirenLine(invoice.client)} />
-              </span>
-            </div>
-            <strong>
-              Objet : Avoir {scope === 'TOTAL' || gross === invoice.left ? 'total' : 'partiel'} sur la facture <Identifiant value={invoice.number} /> du{' '}
-              {formatDate(invoice.issuedOn)}
-            </strong>
-            <table className={css.table}>
-              <thead>
-                <tr>
-                  <th scope="col">Désignation</th>
-                  <th scope="col">Qté</th>
-                  <th scope="col">PU HT</th>
-                  <th scope="col">Total HT</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines
-                  .filter((item) => item.net > 0)
-                  .map((item) => (
-                    <tr key={item.line.id}>
-                      <td>{item.line.label}</td>
-                      <td>1</td>
-                      <td>{money(item.net)}</td>
-                      <td>{money(item.net)}</td>
-                    </tr>
+            <div className={css.fields}>
+              <h3>Suite</h3>
+              {settled ? (
+                <GroupeRadio label="Suite" value={followUp} onChange={setChosen} className={css.choices}>
+                  {(
+                    [
+                      ['NEXT_REMITTANCE', data.nextRemittance ? `Ajouté au lot du ${formatDate(data.nextRemittance)}` : 'Ajouté au prochain lot'],
+                      ['TRANSFER', 'Remboursé à part, à la main'],
+                    ] as const
+                  ).map(([id, hint]) => (
+                    <label key={id} className={css.choice} data-on={followUp === id || undefined}>
+                      <span className={layout.inline}>
+                        <BoutonRadio value={id} />
+                        <strong>{CREDIT_NOTE_FOLLOW_UP_LABELS[id]}</strong>
+                      </span>
+                      <span className={layout.hint}>{hint}</span>
+                    </label>
                   ))}
-              </tbody>
-            </table>
-            <dl className={`${layout.facts} ${css.totals}`}>
-              <div>
-                <dt>Total HT</dt>
-                <dd>{money(net)}</dd>
-              </div>
-              <div>
-                <dt>TVA 20 %</dt>
-                <dd>{money(vat)}</dd>
-              </div>
-              <div>
-                <dt>Total TTC</dt>
-                <dd>{money(gross)}</dd>
-              </div>
-            </dl>
-            {reason.trim() && <p className={css.paragraph}>Motif : {reason.trim()}</p>}
-            <p className={css.paragraph}>{sentence}</p>
-            <p className={css.legal}>
-              Cet avoir corrige la facture <Identifiant value={invoice.number} /> du {formatDate(invoice.issuedOn)} ; la TVA correspondante vient en diminution
-              de la TVA déductible du client. Catégorie de l’opération : prestation de services. {data.firm.rcs}
-            </p>
-          </article>
-        </div>
+                </GroupeRadio>
+              ) : (
+                <span className={layout.text}>
+                  <strong>Déduit de la facture</strong>
+                  <span className={layout.hint}>Le reste à payer diminue d’autant.</span>
+                </span>
+              )}
+            </div>
+            {templates.length > 0 && (
+              <Champ
+                label="Modèle"
+                type="select"
+                value={templateId ?? ''}
+                options={[{ value: '', label: 'Avoir' }, ...templates.map((item) => ({ value: item.id, label: item.label }))]}
+                onChange={setWanted}
+              />
+            )}
+            {/* Its reason and its follow-up are the fields above. */}
+            <Words blocks={(words?.after ?? []).filter((block) => !block.boxed)} waiting={document.waiting} />
+          </div>
+        </Feuille>
+        <SheetSide
+          total={{ label: 'Total de l’avoir TTC', value: money(gross) }}
+          reason={nothing ? errors.total : undefined}
+          draft={<Bouton variant="secondary" label="Enregistrer le brouillon" onPress={() => void saveDraft().catch(() => setFailure({ kind: 'error' }))} />}
+          issue={<Bouton label="Émettre l’avoir" disabled={nothing} onPress={issue} />}
+        >
+          <div ref={alerts} className={css.info} hidden={!failure || failure.kind === 'debtor'}>
+            {failure?.kind === 'firm' && (
+              <Alerte
+                tone="danger"
+                title="Identité du cabinet incomplète"
+                text={
+                  firmGaps.length
+                    ? `${firmGaps.join(', ')} : à saisir dans Paramètres › Cabinet.`
+                    : 'Une valeur de l’identité du cabinet manque : à compléter dans Paramètres › Cabinet.'
+                }
+                actionLabel="Ouvrir Paramètres"
+                actionHref="/parametres/cabinet"
+              />
+            )}
+            {failure?.kind === 'changed' && (
+              <Alerte
+                tone="warning"
+                title="Un autre avoir vient d’être émis"
+                text="La facture a changé depuis l’affichage. Vérifiez le reste facturé avant de continuer."
+                actionLabel="Recharger"
+                onAction={onReload}
+              />
+            )}
+            {failure?.kind === 'error' && (
+              <Alerte
+                tone="danger"
+                title="L’avoir n’a pas été émis."
+                text="Aucun numéro n’a été attribué. Votre saisie est conservée : réessayez."
+                actionLabel="Réessayer"
+                onAction={issue}
+              />
+            )}
+          </div>
+          <DocumentButton title={`Avoir ${data.nextNumber}`} document={document} />
+          <span className={layout.hint}>
+            Reste facturé sur <Identifiant value={invoice.number} /> : {money(invoice.left - gross)}
+          </span>
+        </SheetSide>
       </div>
-    </Carte>
+    </>
   );
 }
 
@@ -661,7 +573,7 @@ export function CreditNotesList({
       <Tableau
         caption="Avoirs"
         hideCaption
-        narrowCards
+        narrowCards="wide"
         tight
         bordered={false}
         rows={pages.shown}

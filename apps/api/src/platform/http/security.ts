@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express';
-import { isOutdatedApp } from '@legarec/contracts';
+import { isOutdatedApp, isOutdatedDesktop } from '@legarec/contracts';
 import type { Config } from '../config/config';
 import { acceptsOrigin, originOfPortal, portalOf } from './origin';
 
@@ -33,7 +33,8 @@ export function portalsOnly(config: Config): RequestHandler {
       response.setHeader('Vary', 'Origin');
       if (origin === expected) {
         response.setHeader('Access-Control-Allow-Origin', expected);
-        response.setHeader('Access-Control-Allow-Credentials', 'true');
+        // Never for the public site: nobody signs in there, and no cookie goes with its requests.
+        if (portal !== 'public') response.setHeader('Access-Control-Allow-Credentials', 'true');
         // Read by the screens of the portal: the separator of the amounts chosen by the firm (14/12/2026), and a scheduled
         // maintenance to announce (17/12/2026).
         response.setHeader('Access-Control-Expose-Headers', 'X-Cents-Separator, X-Maintenance-Starts, X-Maintenance-Ends');
@@ -50,9 +51,10 @@ export function portalsOnly(config: Config): RequestHandler {
   };
 }
 
-/** A phone application too old to read the answers is told to update, rather than left to misread them (24/12/2026). */
+/** A phone or desktop application too old to read the answers is told to update, rather than left to misread them (24/12/2026). */
 export const currentAppOnly: RequestHandler = (request, response, next) => {
-  if (!isOutdatedApp(request.headers['user-agent'] ?? '')) return next();
+  const agent = request.headers['user-agent'] ?? '';
+  if (!isOutdatedApp(agent) && !isOutdatedDesktop(agent)) return next();
   response.status(426).json({ code: 'UPDATE_REQUIRED' });
 };
 

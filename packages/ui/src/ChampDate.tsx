@@ -1,10 +1,11 @@
 import { holidaysOf } from '@legarec/platform';
-import { Popover } from 'radix-ui';
+import { Popover, PopoverAnchor, PopoverContent } from './shadcn/popover';
 import { useRef, useState, type CSSProperties } from 'react';
 import { DayPicker, type Matcher } from 'react-day-picker';
 import { fr } from 'react-day-picker/locale';
 import { Icone } from './Icone';
 import champ from './Champ.module.css';
+import { Input } from './shadcn/input';
 import css from './ChampDate.module.css';
 
 /** « 05/12/2026 », « 5/12/2026 » or « 2026-12-05 » → 2026-12-05; anything else, or a day that does not exist → null. */
@@ -76,10 +77,10 @@ export function ChampDate(props: ChampDateProps) {
   };
   const holidayDays = Object.keys(holidays.known).map(toDate);
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Anchor asChild>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverAnchor asChild>
         <div ref={anchor} className={champ.wrapper}>
-          <input
+          <Input
             id={props.id}
             className={champ.input}
             value={typed ?? (value ? french(value) : '')}
@@ -116,9 +117,10 @@ export function ChampDate(props: ChampDateProps) {
             }}
           />
         </div>
-      </Popover.Anchor>
+      </PopoverAnchor>
       {/* Not in a portal, and fixed: kept on the screen, never cut by a card that hides what overflows it (17/12/2026). */}
-      <Popover.Content
+      <PopoverContent
+        portal={false}
         className={css.calendar}
         aria-label="Calendrier"
         align="start"
@@ -172,7 +174,7 @@ export function ChampDate(props: ChampDateProps) {
             day_button: css.dayButton!,
           }}
         />
-      </Popover.Content>
-    </Popover.Root>
+      </PopoverContent>
+    </Popover>
   );
 }

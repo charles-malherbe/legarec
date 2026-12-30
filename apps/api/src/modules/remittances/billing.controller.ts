@@ -3,6 +3,8 @@ import {
   billingPdfAsked,
   billingRecipients,
   billingPeriodDays,
+  billingPreview,
+  type BillingPreview,
   billingSaved,
   billingStatistics,
   billingStatisticsQuery,
@@ -29,16 +31,20 @@ import { conflict, forbidden, invalid } from '../../platform/errors/api-error';
 import { dayOf } from '../../platform/format';
 import { currentActor } from '../../platform/http/context';
 import { Commits } from '../../platform/http/transaction.interceptor';
-import { RateLimits } from '../../platform/limits/rate-limits';
+import { RateLimits, type RateLimit } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import type { StaffActor } from '../cases/cases.service';
 import { SettingValues } from '../settings/values';
+import { TemplateEngine } from '../templates/engine';
 import { firmToIssue } from './firm';
+import { previewBilling } from './billing-preview';
 import { askBillingPdf, BILLING_PDFS, billingFileName, readBillingPrint, takeBillingPdf } from './billing-pdf.jobs';
 import { commercialFileName, readCommercialPrint } from './commercial-pdf';
 
 const bodies = REQUEST_BODIES.staff;
 type In<K extends keyof typeof bodies> = z.infer<(typeof bodies)[K]>;
+/** The preview follows what is typed: a long day of it, never a flood. Shared with the credit notes. */
+export const BILLING_PREVIEWS: RateLimit = { name: 'billing-previews', max: 1_200, seconds: 3_600 };
 type Data = z.infer<typeof billingData>;
 interface Read {
   invoices: {
@@ -133,6 +139,7 @@ export class BillingController {
     @Inject(Outbox) private readonly outbox: Outbox,
     @Inject(Audit) private readonly audit: Audit,
     @Inject(RateLimits) private readonly limits: RateLimits,
+    @Inject(TemplateEngine) private readonly engine: TemplateEngine,
   ) {}
 
   @Get()
@@ -169,6 +176,7 @@ export class BillingController {
         name: firm('name'),
         address: firm('address'),
         phone: firm('phone'),
+        email: firm('billingEmail'),
         siren: firm('siren'),
         vat: firm('vat'),
         legalForm: firm('legalForm'),
@@ -333,6 +341,21 @@ export class BillingController {
       SELECT invoice AS id, invoice_number AS number FROM app.issue_invoice(${draftId}::uuid, ${body.templateId}, ${body.clientId}::uuid,
         ${linesOf(body.lines)}::jsonb, ${body.expectedGross}::bigint, ${JSON.stringify(firm)}::jsonb)`;
     return made!;
+  }
+
+  /**
+   * The document as it would be issued now (27/12/2026): the template in service, the firm and the client, written by what
+   * writes its PDF. Nothing is kept nor numbered. PostgreSQL says who acts, as for the issuance.
+   */
+  @Post('preview')
+  @HttpCode(200)
+  @ApiOkResponse({ standardSchema: billingPreview })
+  async preview(@Body({ schema: bodies['POST /billing/preview'] }) body: In<'POST /billing/preview'>): Promise<BillingPreview> {
+    const { tx } = this.database;
+    const [{ allowed }] = (await tx.$queryRaw<{ allowed: boolean }[]>`SELECT app.acts_as_director('ADMINISTRATIVE') AS allowed`) as [{ allowed: boolean }];
+    if (!allowed) throw forbidden();
+    await this.limits.take(BILLING_PREVIEWS, (currentActor() as StaffActor).userId);
+    return previewBilling(tx, this.engine, body, dayOf(new Date()));
   }
 
   /** « Supprimer » a draft of invoice, quote or contract: its author's only; another's, or none, is not found. */

@@ -1,4 +1,4 @@
-import { billingPdfAsked, portalBilling } from '@legarec/contracts';
+import { billingPdfAsked, billingPreview, creditNotesData, portalBilling } from '@legarec/contracts';
 import { catalogueZones, TEMPLATE_CATALOGUE } from '@legarec/contracts/templateCatalogue';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -185,7 +185,9 @@ describe('printed from the templates of Paramètres › Modèles (13/12/2026)', 
     expect(await rows('SELECT template_version_id FROM billing_documents WHERE id = $1', [invoice])).toEqual([{ template_version_id: second }]);
     const first = await printed(invoice);
     expect(first).toContain('<h2>Détail de la prestation forfaitaire</h2>');
-    expect(first).toMatch(/<td>Forfait<\/td><td class="num">450\.00\s€<\/td><td class="num">90\.00\s€<\/td><td class="num">540\.00\s€<\/td>/u);
+    expect(first).toMatch(
+      /<td>Forfait<\/td><td class="num">1<\/td><td class="num">450\.00\s€<\/td><td class="num">20\s%<\/td><td class="num">450\.00\s€<\/td>/u,
+    );
     expect(first).not.toContain('{{');
 
     // A new version is published: the invoice issued before keeps its own, the next one takes the new one.
@@ -209,6 +211,203 @@ describe('printed from the templates of Paramètres › Modèles (13/12/2026)', 
     expect(page).not.toContain('<h2>Détail, version 3</h2>');
     expect(page).toContain('Total de l’avoir TTC');
     expect(third).not.toBe(second);
+  });
+
+  it('prints the quantity and the unit price of what is issued since 26/12/2026, and a document of before unchanged', async () => {
+    for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+    const { invoice: commission, credit, creditor } = await documents();
+    const issue = async (type: 'INVOICE' | 'QUOTE', templateId: string) => {
+      const answer = await test.call('POST', '/staff/billing', {
+        as: 'director',
+        body: {
+          type,
+          templateId,
+          clientId: creditor,
+          lines: [
+            { label: 'Frais de greffe (Lyon)', quantity: 2.5, unitPrice: 1_501 },
+            { label: 'Signification', quantity: 1, unitPrice: 8_967 },
+          ],
+          terms: [],
+          draft: false,
+          expectedGross: 15_264,
+        },
+        headers: { 'idempotency-key': randomUUID() },
+      });
+      expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+      return (answer.body as { id: string }).id;
+    };
+    const HEADS = '<th>Désignation</th><th class="num">Qté</th><th class="num">PU HT</th><th class="num">TVA</th><th class="num">Total HT</th>';
+    const FORMER = '<th>Désignation</th><th class="num">Montant HT</th><th class="num">TVA</th><th class="num">Montant TTC</th>';
+    const row = (...cells: string[]) => new RegExp(cells.map((cell, at) => `<td${at === 0 ? '' : ' class="num"'}>${cell}</td>`).join(''), 'u');
+
+    const invoice = await issue('INVOICE', 'forfait');
+    const quote = await issue('QUOTE', 'amiable');
+    for (const id of [invoice, quote]) {
+      const page = await printed(id);
+      expect(page).toContain(HEADS);
+      expect(page).toMatch(row('Frais de greffe \\(Lyon\\)', '2,5', '15\\.01\\s€', '20\\s%', '37\\.53\\s€'));
+      expect(page).toMatch(row('Signification', '1', '89\\.67\\s€', '20\\s%', '89\\.67\\s€'));
+      // In the order typed.
+      expect(page.indexOf('Frais de greffe')).toBeLessThan(page.indexOf('Signification'));
+    }
+    // The label of the screens and of the credit notes keeps the quantity.
+    expect(
+      await rows('SELECT label, designation, quantity::float AS quantity, unit_cents::int AS unit FROM billing_lines WHERE document_id = $1 ORDER BY line_no', [
+        invoice,
+      ]),
+    ).toEqual([
+      { label: 'Frais de greffe (Lyon) (2,5 × 15.01 €)', designation: 'Frais de greffe (Lyon)', quantity: 2.5, unit: 1_501 },
+      { label: 'Signification', designation: 'Signification', quantity: 1, unit: 8_967 },
+    ]);
+    // Nothing typed for a commission: one, at its amount, as the screen shows it.
+    expect(await printed(commission)).toMatch(row('Honoraires de recouvrement', '1', '170\\.00\\s€', '20\\s%', '170\\.00\\s€'));
+    await rows("INSERT INTO billing_lines (document_id, label, net_cents, vat_cents, gross_cents) VALUES ($1, 'Honoraires de recouvrement', 1000, 200, 1200)", [
+      credit,
+    ]);
+    expect(await printed(credit)).toMatch(row('Honoraires de recouvrement', '1', '10\\.00\\s€', '20\\s%', '10\\.00\\s€'));
+
+    // Its e-mail in its frame, kept at the issuance: the one of the day for a commission that kept no firm.
+    // The phone comes first until 30/12/2026, the e-mail since (models of 29/12/2026): the day the test runs chooses.
+    const EMAIL = /01 87 88 02 98 · administratif@legarec\.fr|administratif@legarec\.fr · 01 87 88 02 98/u;
+    for (const id of [invoice, quote, commission]) expect(await printed(id)).toMatch(EMAIL);
+    await setFirm('billingEmail', 'nouvelle@cabinet.example');
+    for (const id of [invoice, quote]) expect(await printed(id)).toMatch(EMAIL);
+    expect(await printed(commission)).toContain('nouvelle@cabinet.example');
+
+    // Issued before the migration: the label, the columns and the mentions of its day.
+    const old = randomUUID();
+    await rows(
+      `INSERT INTO billing_documents (id, kind, number, creditor_id, issued_on, net_cents, vat_cents, gross_cents, quantity_columns, created_by)
+       VALUES ($1, 'INVOICE', $2, $3, '2026-12-20', 17000, 3400, 20400, false, $4)`,
+      [old, `FA-2026-${(number += 1)}`, creditor, test.s.director],
+    );
+    await rows(
+      "INSERT INTO billing_lines (document_id, label, net_cents, vat_cents, gross_cents) VALUES ($1, 'Honoraires de recouvrement', 17000, 3400, 20400)",
+      [old],
+    );
+    const former = await printed(old);
+    expect(former).toContain(FORMER);
+    expect(former).toMatch(row('Honoraires de recouvrement', '170\\.00\\s€', '34\\.00\\s€', '204\\.00\\s€'));
+    expect(former).not.toContain('nouvelle@cabinet.example');
+    await rows("DELETE FROM settings WHERE key = 'firm.cabinet.billingEmail'");
+    // An issued quote never changes, even for the owner of the database: the trigger is set aside for this test alone.
+    await rows('ALTER TABLE commercial_documents DISABLE TRIGGER keep_issued');
+    try {
+      await rows('UPDATE commercial_documents SET quantity_columns = false WHERE id = $1', [quote]);
+    } finally {
+      await rows('ALTER TABLE commercial_documents ENABLE TRIGGER keep_issued');
+    }
+    const formerQuote = await printed(quote);
+    expect(formerQuote).toContain(FORMER);
+    expect(formerQuote).toMatch(row('Frais de greffe \\(Lyon\\) \\(2,5 × 15\\.01 €\\)', '37\\.53\\s€', '7\\.51\\s€', '45\\.04\\s€'));
+  });
+
+  it('previews, before it is issued, the very page the PDF then prints; nothing is kept (27/12/2026)', async () => {
+    for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+    const { creditor } = await documents();
+    const year = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 4);
+    const send = (as: string, path: string, body: unknown) => test.call('POST', `/staff${path}`, { as, body, headers: { 'idempotency-key': randomUUID() } });
+    const seen = async (path: string, body: unknown) => {
+      const answer = await send('director', `${path}/preview`, body);
+      expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+      return billingPreview.parse(answer.body);
+    };
+    const issued = async (path: string, body: unknown) => {
+      const answer = await send('director', path, body);
+      expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+      return answer.body as { id: string; number: string };
+    };
+    const counts = 'SELECT (SELECT count(*) FROM billing_documents)::int + (SELECT count(*) FROM commercial_documents)::int AS count';
+    // Rounded line by line, the last one takes the difference: 0.33 €, 0.33 € and 0.33 € before tax.
+    const lines = [1, 2, 3].map((line) => ({ label: `Prestation ${line}`, quantity: 1, unitPrice: 33 }));
+    const typed = [{ label: 'Frais de greffe', quantity: 2.5, unitPrice: 1_501 }, ...lines];
+    // 37.53 + 3 × 0.33 = 38.52 € before tax, 7.70 € of tax.
+    const gross = 3_852 + 770;
+    const invoice = { type: 'INVOICE', templateId: 'forfait', clientId: creditor, lines: typed, terms: [] };
+    const quote = {
+      type: 'QUOTE',
+      templateId: 'amiable',
+      clientId: null,
+      prospect: { name: 'Boulangeries Rivaud', address: '3 place Bellecour, 69002 Lyon', siren: '512384920', signer: 'Paul Rivaud, gérant' },
+      lines: typed,
+      terms: [],
+    };
+    const contract = {
+      type: 'CONTRACT',
+      templateId: 'convention',
+      clientId: creditor,
+      lines: [],
+      terms: [
+        { id: 'rate', label: 'Taux de commission', value: '7,5 % HT' },
+        { id: 'fee', label: 'Frais d’ouverture par dossier', value: '15 € HT' },
+        { id: 'start', label: 'Date d’effet', value: '01/01/2027' },
+        { id: 'term', label: 'Durée', value: '12 mois, reconductible' },
+        { id: 'notice', label: 'Préavis de résiliation', value: '3 mois' },
+        { id: 'plan', label: 'Échéancier sans accord du créancier', value: 'jusqu’à 6 mois' },
+      ],
+    };
+    let first = '';
+    for (const [body, series] of [
+      [invoice, 'FA'],
+      [quote, 'DE'],
+      [contract, 'CT'],
+    ] as const) {
+      const provisional = `${series}-${year}-9999`;
+      const before = await rows(counts);
+      const preview = await seen('/billing', { ...body, number: provisional });
+      expect(preview.missing, series).toEqual([]);
+      expect(await rows(counts), series).toEqual(before);
+      const made = await issued('/billing', { ...body, draft: false, ...(series === 'CT' ? {} : { expectedGross: gross }) });
+      first ||= made.id;
+      // The number alone was provisional.
+      expect(preview.html.replaceAll(provisional, made.number), series).toBe(await printed(made.id));
+    }
+    // A credit note on that invoice, on its costs: the lines come in no fixed order.
+    const [corrected] = creditNotesData
+      .parse((await test.call('GET', '/staff/credit-notes', { as: 'director' })).body)
+      .invoices.filter((item) => item.id === first);
+    const costs = corrected!.lines.find((line) => line.label.startsWith('Frais de greffe'))!;
+    const credit = {
+      invoiceId: first,
+      scope: 'PARTIAL',
+      lines: [{ lineId: costs.id, net: 1_000 }],
+      reason: 'Erreur de quantité',
+      followUp: 'DEDUCTED',
+    };
+    const preview = await seen('/credit-notes', { ...credit, number: `AV-${year}-9999` });
+    const made = await issued('/credit-notes', { ...credit, expectedLeft: corrected!.left, draftId: null });
+    expect(preview.html.replaceAll(`AV-${year}-9999`, made.number)).toBe(await printed(made.id));
+  });
+
+  it('previews for those who issue alone, a line still empty included, and says what the firm has to fill in', async () => {
+    const { creditor } = await documents();
+    const send = (as: string, change: Record<string, unknown> = {}) =>
+      test.call('POST', '/staff/billing/preview', {
+        as,
+        body: { type: 'INVOICE', templateId: 'forfait', clientId: creditor, lines: [{ label: '', quantity: 1, unitPrice: 0 }], terms: [], ...change },
+        headers: { 'idempotency-key': randomUUID() },
+      });
+    expect((await send('officerA')).status).toBe(403);
+    expect((await send('director', { clientId: randomUUID() })).status).toBe(404);
+    // A template of the firm withdrawn since, or never published.
+    expect((await send('director', { templateId: 'perso-0123456789ab' })).status).toBe(409);
+    await setFirm('lateRate', '[TAUX DES PÉNALITÉS]');
+    await setFirm('address', '');
+    try {
+      const answer = await send('director');
+      expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+      expect(billingPreview.parse(answer.body).missing).toEqual(['address', 'lateRate']);
+    } finally {
+      for (const [field, value] of Object.entries(FIRM)) await setFirm(field, value);
+    }
+    const unknown = { invoiceId: randomUUID(), scope: 'TOTAL', lines: [], reason: '', followUp: null };
+    for (const [as, status] of [
+      ['officerA', 403],
+      ['director', 404],
+    ] as const)
+      expect((await test.call('POST', '/staff/credit-notes/preview', { as, body: unknown, headers: { 'idempotency-key': randomUUID() } })).status, as).toBe(
+        status,
+      );
   });
 
   it('keeps the version of a quote or a contract too, and never lets it be changed', async () => {

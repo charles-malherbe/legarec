@@ -18,7 +18,7 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     const table = await screen.findByRole('table', { name: 'Factures du dossier' });
     const before = await detailOf('cl');
     const first = before.invoices[0]!;
-    expect(within(table).getByText(`Réf. facture ${invoiceReferenceText(first.reference)}`)).toBeVisible();
+    expect(within(table).getByText(invoiceReferenceText(first.reference))).toBeVisible();
     // The pill of its status opens a menu of those it can be given, the current one ticked (20/12/2026).
     await userEvent.click(within(table).getByRole('button', { name: `Statut de la facture ${first.number} : Promesse de paiement` }));
     const menu = await screen.findByRole('menu', { name: new RegExp(`^Statut de la facture ${first.number}`, 'u') });
@@ -71,6 +71,15 @@ describe('the statuses of the invoices (17/12/2026)', () => {
     expect((await detailOf('cl')).totals).toEqual(before.totals);
   });
 
+  it('shows the debtor « Contesté » for one disputed invoice, without anything to lift (27/12/2026)', async () => {
+    const [first] = (await detailOf('cl')).invoices;
+    expect((await call('cl', `/cases/demo/invoices/${first!.id}/state`, { state: 'DISPUTED' }, 'PUT')).ok).toBe(true);
+    expect(await detailOf('cl')).toMatchObject({ status: 'DISPUTE', statusLabel: 'Contesté', disputeHeld: false });
+    openAs('cl', '/debiteurs/demo');
+    expect(await screen.findByText('Facture contestée')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Lever la contestation' })).toBeNull();
+  });
+
   it('lists the principal, then the total to pay as the sum under the list, with what is left once something was paid (23/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo?onglet=factures');
     const table = await screen.findByRole('table', { name: 'Factures du dossier' });
@@ -117,26 +126,15 @@ describe('the statuses of the invoices (17/12/2026)', () => {
 });
 
 describe('the amounts of the debtor page (17/12/2026)', () => {
-  it('writes Principal + Intérêts + Frais = Total à payer, then Total payé and Reste à payer, always with cents', async () => {
+  it('ends with the last invoice: no total of the case under the list, its amounts are in the window of each (27/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo?onglet=factures');
-    const { totals } = await detailOf('cl');
+    const { totals, invoices } = await detailOf('cl');
     expect(totals.total).toBe(totals.principal + totals.interest + totals.fees);
     expect(totals.left).toBe(totals.total - totals.paid);
-    // In the tab « Factures » alone since the card « Montants du dossier » was removed (20/12/2026), in the order of the sum.
-    const figures = await screen.findByRole('table', { name: /^Total des .*factures du dossier$/u });
+    const table = await screen.findByRole('table', { name: 'Factures du dossier' });
+    expect(within(table).getAllByRole('row')).toHaveLength(invoices.length + 1);
+    expect(screen.queryByRole('table', { name: /^Total des/u })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Montants du dossier' })).toBeNull();
-    const rows = within(figures)
-      .getAllByRole('row')
-      .map((row) => [within(row).getByRole('rowheader').textContent, row.lastElementChild!.textContent]);
-    expect(rows).toEqual([
-      ['Montant principal', euros(totals.principal)],
-      ['Intérêts', euros(totals.interest)],
-      ['Frais', euros(totals.fees)],
-      ['Total à payer', euros(totals.total)],
-      ['Total payé', euros(totals.paid)],
-      ['Reste à payer', euros(totals.left)],
-    ]);
-    expect(figures).not.toHaveTextContent('Montant dû');
   });
 
   it('opens the detail of an invoice in a window, then goes from one to the next (23/12/2026)', async () => {
@@ -194,9 +192,16 @@ describe('the amounts of the debtor page (17/12/2026)', () => {
       within(menu)
         .getAllByRole('menuitem', { hidden: true })
         .map((item) => item.textContent),
-    ).toEqual(['Proposer un échéancier', 'Envoyer une relance', 'Envoyer un lien de paiement', 'Modifier le débiteur', 'Suspendre à la demande du créancier']);
+    ).toEqual([
+      'Proposer un échéancier',
+      'Envoyer une relance',
+      'Envoyer un lien de paiement',
+      'Rédiger un courrier',
+      'Modifier le débiteur',
+      'Suspendre à la demande du créancier',
+    ]);
     // The number of the case is in the subtitle (24/12/2026), the other facts each under its label.
-    expect(within(header).getByText('LGR-2026-00142')).toBeVisible();
+    expect(within(header).getByText('Dossier LGR-2026-00142')).toBeVisible();
     const facts = within(header).getByText('Gestionnaire').closest('dl')!;
     expect(within(facts).getByText('Réf. créancier').nextElementSibling).toHaveTextContent('CLI-08812');
   });

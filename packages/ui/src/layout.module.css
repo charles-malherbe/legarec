@@ -106,6 +106,10 @@
   color: var(--text);
   text-decoration: none;
 }
+/* A title of a part of a form takes the navy of the titles (brand charter, 26/12/2026). */
+h3.strong {
+  color: var(--marine-text);
+}
 .link {
   font-size: var(--fs-sm);
   font-weight: 500;
@@ -212,11 +216,17 @@
   margin: 0;
 }
 .figures > div {
-  padding: var(--sp-3h) var(--sp-6);
-  border-left: 1px solid var(--surface-3);
+  padding: var(--sp-3h) var(--sp-5);
 }
-.figures > div:first-child {
-  border-left: 0;
+@media (max-width: 1199px) {
+  .figures > div {
+    padding-inline: var(--sp-4);
+  }
+}
+@media (max-width: 767px) {
+  .figures > div {
+    padding-inline: var(--sp-3);
+  }
 }
 .figures dt {
   font-size: var(--fs-xs);
@@ -242,27 +252,6 @@
   display: inline-block;
   max-width: 100%;
 }
-/* Framed as the key figures of every page header, when they lie on the page itself. */
-.framed {
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-.framed > .figures > div {
-  padding-inline: var(--sp-5);
-}
-@media (max-width: 1199px) {
-  .framed > .figures > div {
-    padding-inline: var(--sp-4);
-  }
-}
-@media (max-width: 767px) {
-  .framed > .figures > div {
-    padding-inline: var(--sp-3);
-  }
-}
-
 /* The head of a debtor or of a creditor, on the page itself since the redesign (20/12/2026): the name and the actions, the
    facts, the figures in their frame, the tabs. */
 .record {
@@ -355,10 +344,11 @@
     column-gap: var(--sp-3);
   }
   .recordActions {
+    justify-content: flex-start;
     margin-top: var(--sp-4);
   }
   /* They fill their line, as on the other pages (23/12/2026). */
-  .recordActions > *,
+  .recordActions > :not([data-icon-only], [data-phone-icon]),
   .recordActions > span > * {
     flex: 1 1 auto;
   }
@@ -516,7 +506,8 @@
 }
 .chip[aria-pressed='true'] {
   border-color: var(--marine);
-  background: var(--bleu-pale);
+  box-shadow: inset 0 0 0 1px var(--marine);
+  background: var(--surface);
   color: var(--marine-text);
 }
 .thread {
@@ -571,13 +562,13 @@ li:nth-child(even) > .rowButton {
   background: none;
 }
 .rowButton.rowButton:hover {
-  background: var(--bleu-pale);
+  background: var(--surface-3);
 }
 .rowButton.rowButton[aria-pressed='true'] {
-  background: var(--bleu-pale);
+  background: var(--surface-3);
 }
 .rowButton.rowButton[aria-current='true'] {
-  background: var(--bleu-pale);
+  background: var(--surface);
   box-shadow: inset 3px 0 0 var(--marine-text);
 }
 .scroll {
@@ -637,17 +628,6 @@ li:nth-child(even) > .rowButton {
 .details {
   margin-top: var(--sp-3);
 }
-.details > summary {
-  width: fit-content;
-  cursor: pointer;
-  color: var(--marine-text);
-  font-weight: 600;
-  font-size: var(--fs-sm);
-  padding: var(--sp-1) 0;
-}
-.details[open] > summary {
-  margin-bottom: var(--sp-2);
-}
 /* What is written to the assistant, before its proposal (24/12/2026): the violet frame of its windows. */
 .assistant {
   --ai-button: var(--surface);
@@ -655,4 +635,36 @@ li:nth-child(even) > .rowButton {
   background: var(--violet-bg);
   border: 1px solid var(--violet-border);
   border-radius: var(--r-lg);
+}
+/*
+ * A file (debtor, creditor) in the window of the desktop application (27/12/2026), with `data-panes="any"`: its name and its
+ * sections stay in sight, the section and what is known of the file each have their own scroll.
+ */
+.file {
+  container: file / inline-size;
+}
+.filePanes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--sp-4);
+  height: 100%;
+}
+.filePanes:has(> :nth-child(2)) {
+  grid-template-columns: minmax(0, 1fr) clamp(17rem, 28cqw, 26rem);
+}
+.file .filePanes > * {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-4);
+  min-width: 0;
+  min-height: 0;
+  /* Room for the shadow of the cards, cut by the scroll otherwise. */
+  margin: -2px;
+  padding: 2px;
+  overflow-y: auto;
+}
+.file .filePanes > * > * {
+  flex: none;
 }

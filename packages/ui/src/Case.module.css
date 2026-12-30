@@ -3,6 +3,8 @@
 .root {
   /* A blue that reads as blue on a small box: the marine looked black (20/12/2026). */
   --case: var(--data-3);
+  /* Positioned: the hidden box Radix adds inside a form stays in it. */
+  position: relative;
   display: inline-grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -10,48 +12,44 @@
   row-gap: var(--sp-0h);
   cursor: pointer;
 }
+/* Without its words, no room kept for them: the box stands in the middle of its cell, or under the title of its column. */
+.root[data-alone] {
+  column-gap: 0;
+  /* The 24 px to click (below) go past the box without moving it. */
+  margin: 0 -3px 0 -4px;
+}
 .input {
   grid-column: 1;
   grid-row: 1;
   width: 18px;
   height: 18px;
+  min-width: 0;
+  min-height: 0;
   margin: 0;
   box-sizing: border-box;
-  appearance: none;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-xs);
   background: var(--surface);
+  color: var(--on-dark);
   cursor: inherit;
   transition:
     background-color 150ms ease,
     border-color 150ms ease;
 }
-.input:is(:checked, :indeterminate) {
-  border-color: var(--case);
-  background: var(--case);
+.input:is([data-state='checked'], [data-state='indeterminate']) {
+  border-color: var(--case, var(--data-3));
+  background: var(--case, var(--data-3));
 }
 .input:hover:not(:disabled) {
-  border-color: var(--case);
+  border-color: var(--case, var(--data-3));
 }
 .input:disabled {
   opacity: 0.6;
 }
-/* The mark, over the box: the click goes through it. */
-.mark {
-  grid-column: 1;
-  grid-row: 1;
-  place-self: center;
-  display: flex;
-  color: var(--on-dark);
-  pointer-events: none;
-}
-/* In the forced colours of the system, the box of the browser, which follows them. */
+/* In the forced colours of the system, the mark follows them. */
 @media (forced-colors: active) {
   .input {
-    appearance: auto;
-  }
-  .mark {
-    display: none;
+    color: CanvasText;
   }
 }
 .text {
@@ -74,4 +72,15 @@
 }
 :root[data-theme='dark'] .root {
   --case: var(--marine);
+}
+/* As tokens.css sizes the boxes of the browser: larger under a finger, larger again in the low-vision mode. */
+@media (pointer: coarse), (max-width: 767px) {
+  .input.input {
+    min-width: 22px;
+    min-height: 22px;
+  }
+}
+:global(:root[data-a11y='malvoyant']) .input.input {
+  min-width: 24px;
+  min-height: 24px;
 }

@@ -1,8 +1,11 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { nativeHost } from '@legarec/platform';
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAffichageAppareil } from './affichage';
 import { AnnonceDePage } from './AnnonceDePage';
 import { BoutonsAffichage } from './BoutonsAffichage';
+import { CadreMarine } from './CadreMarine';
+import cadre from './CadreMarine.module.css';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
 import { Marque } from './Marque';
@@ -43,11 +46,23 @@ export const PORTAILS: Record<Portail, { domain: string; kicker: string; headlin
     ],
   },
 };
-/** `help`: false on the help page itself. */
-export function PageConnexion({ children, help = true }: { children: ReactNode; help?: boolean }) {
+const PILLS = ['Données hébergées en France', 'Conforme RGPD'];
+/** `help`: false on the help page itself. `pills`: what is said at the foot of the presentation, the first one with the padlock. */
+export function PageConnexion({ children, help = true, pills = PILLS }: { children: ReactNode; help?: boolean; pills?: string[] }) {
   const portal = PORTAILS[useContext(PortailContext)];
+  const tools = help && (
+    <>
+      <span>Besoin d&apos;aide ?</span> <Link to={portal.help.href}>{portal.help.label}</Link>
+    </>
+  );
   // Display choices are remembered on the device before login (no session yet), then kept in the profile.
   const [shown, show] = useAffichageAppareil();
+  if (nativeHost())
+    return (
+      <PageApplication kicker={portal.kicker} tools={tools}>
+        {children}
+      </PageApplication>
+    );
   return (
     <div data-brand className={css.root}>
       <section aria-label="Présentation" className={css.intro} data-dark>
@@ -73,22 +88,19 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
           </ul>
         </div>
         <div className={css.pills}>
-          <span>
-            <Icone icon="lock" size={12} color="var(--or)" />
-            Données hébergées en France
-          </span>
-          <span>Conforme RGPD</span>
+          {pills.map((pill, index) => (
+            <span key={pill}>
+              {index === 0 && <Icone icon="lock" size={12} color="var(--or)" />}
+              {pill}
+            </span>
+          ))}
         </div>
       </section>
       <AnnonceDePage section={portal.kicker} />
       <main className={css.side}>
         <div className={css.tools}>
           <BoutonsAffichage value={shown} onChange={show} />
-          {help && (
-            <>
-              <span>Besoin d&apos;aide ?</span> <Link to={portal.help.href}>{portal.help.label}</Link>
-            </>
-          )}
+          {tools}
         </div>
         <div className={css.center}>
           <div className={css.form}>{children}</div>
@@ -96,5 +108,34 @@ export function PageConnexion({ children, help = true }: { children: ReactNode; 
         <PiedDePage variant="integre" note="Blocage 15 min après 5 échecs · Déconnexion après 30 min d'inactivité" />
       </main>
     </div>
+  );
+}
+
+/**
+ * The desktop application (24/12/2026; 25/12/2026, « Améliorer l'interface de connexion »): what is asked, in the frame of
+ * the lock screen, without the presentation nor the foot of a site. The keyboard is in the first empty field from the start.
+ */
+function PageApplication({ children, kicker, tools }: { children: ReactNode; kicker: string; tools: ReactNode }) {
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const fields = main.current?.querySelectorAll<HTMLInputElement>('form input:not([type=checkbox], [type=radio])') ?? [];
+    ([...fields].find((field) => !field.value) ?? fields[fields.length - 1])?.focus();
+  }, []);
+  return (
+    <CadreMarine>
+      <AnnonceDePage section={kicker} />
+      <div className={cadre.place}>
+        <main ref={main} className={cadre.panel}>
+          {children}
+        </main>
+        <div data-dark className={cadre.foot}>
+          {tools && <p>{tools}</p>}
+          <p className={cadre.rules}>
+            <Icone icon="lock" size={14} />
+            <span>Blocage 15 min après 5 échecs · Déconnexion après 30 min d&apos;inactivité</span>
+          </p>
+        </div>
+      </div>
+    </CadreMarine>
   );
 }

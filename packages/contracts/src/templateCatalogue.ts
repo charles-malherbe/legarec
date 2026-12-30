@@ -157,10 +157,10 @@ const CONTRACT_ZONES: CatalogueZone[] = [
 /** The lines of the example of an invoice and of a quote, in cents: the API prints them as an issued document would be. */
 export const BILLING_SAMPLE_LINES = {
   invoice: [
-    { label: 'Commission de recouvrement', detail: 'Sommes recouvrées : 45 200.00 €', net: 542_400, vat: 108_480 },
-    { label: 'Frais refacturés', detail: '3 lettres recommandées', net: 2_340, vat: 468 },
+    { label: 'Commission de recouvrement', detail: 'Sommes recouvrées : 45 200.00 €', quantity: 1, unit: 542_400, net: 542_400, vat: 108_480 },
+    { label: 'Frais refacturés', detail: 'Lettres recommandées', quantity: 3, unit: 780, net: 2_340, vat: 468 },
   ],
-  quote: [{ label: 'Frais d’ouverture de dossier', detail: '10 dossiers à 15.00 €', net: 15_000, vat: 3_000 }],
+  quote: [{ label: 'Frais d’ouverture de dossier', detail: '', quantity: 10, unit: 1_500, net: 15_000, vat: 3_000 }],
 } as const;
 const money = (cents: number) => formatCents(cents, { decimals: 'always' });
 /**
@@ -181,6 +181,8 @@ export function billingSample(item: Pick<StoredTemplate, 'id' | 'kind' | 'quote'
       montant_ht: money(line.net),
       tva: money(line.vat),
       montant_ttc: money(line.net + line.vat),
+      quantite: String(line.quantity),
+      prix_unitaire: money(line.unit),
     })),
     values: {
       'document.facture_corrigee': item.credit ? 'FA-2026-0117 du 05/12/2026' : '',
@@ -240,7 +242,7 @@ export const customTemplate = ({ code, name, kind, date: created }: { code: stri
       return own(kind === 'CONTRACT' ? 'CONTRACT' : 'INVOICE', null, '', {
         quote: kind === 'QUOTE',
         credit: kind === 'CREDIT_NOTE',
-        usedBy: kind === 'CREDIT_NOTE' ? 'Facturation, pour un avoir' : 'Facturation › Créer depuis un modèle',
+        usedBy: kind === 'CREDIT_NOTE' ? 'Facturation, pour un avoir' : 'Facturation',
         zones: OWN_BILLING_ZONES[kind],
       });
     case 'SMS':
@@ -303,7 +305,7 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     '18/10/2026',
     'Thomas Giraud',
     37,
-    'Rédiger un courrier, échéanciers',
+    'Rédaction, échéanciers',
     'Proposition d’échéancier de paiement – dossier {{dossier.reference}}',
     // The words of the cabinet's model (19/12/2026); the installments follow the first paragraph, the signature online the last.
     'Madame, Monsieur,\n\nLe cabinet {{cabinet.nom}}, qui exerce une activité de recouvrement amiable, est mandaté par la société {{creancier.nom}} au titre des factures {{creance.factures}}. Vous restez redevable envers elle de la somme de {{creance.total}}. Pour vous permettre de la régler, et en accord avec notre mandant, nous vous proposons un paiement en {{echeancier.mensualites}} échéances.\n\nPour accepter cette proposition, signez-la en ligne sur {{paiement.lien}} avant le {{date.limite}}. Si une échéance n’est pas réglée à sa date, l’échéancier prendra fin et le solde restant dû redeviendra immédiatement exigible. Sans retour de votre part avant cette date, nous en informerons {{creancier.nom}}, qui pourra décider des suites à donner, y compris par la voie judiciaire.\n\nNous vous prions d’agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
@@ -332,8 +334,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Thomas Giraud',
     402,
     'Scénario préventif, J−3',
-    'Rappel : facture {{creance.factures}} à régler le {{date.limite}}',
-    'Bonjour {{debiteur.contact}},\n\nPour rappel, le règlement de {{creance.principal}} à {{creancier.nom}} est attendu le {{date.limite}}.\n\nLes moyens de paiement sont indiqués ici : {{paiement.lien}}\n\nSi c’est déjà fait, merci et bonne journée.\nL’équipe Legarec',
+    'Rappel : facture(s) {{creance.factures}} à régler avant le {{date.limite}}',
+    'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {{creancier.nom}}.\n\nNous vous rappelons que le règlement de la somme de {{creance.principal}} par {{debiteur.raison_sociale}} est attendu au plus tard le {{date.limite}}. Si votre paiement est déjà programmé, merci de ne pas tenir compte de ce message.\n\nUn règlement à la date prévue vous évite les pénalités de retard et l’indemnité forfaitaire de 40 € pour frais de recouvrement prévues par l’article L441-10 du Code de commerce.\n\nRèglement par virement ou par chèque : {{paiement.lien}}.\n\nUne question ? Contactez-nous.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
   ),
   t(
     'relance-email-1',
@@ -345,7 +347,7 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Legarec',
     0,
     'Relances par e-mail, niveau 1 (relance amiable)',
-    'Relance : facture(s) {{creance.factures}} impayée(s)',
+    'Relance de paiement : facture(s) {{creance.factures}} en attente de règlement',
     'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {{creancier.nom}}.\n\nSauf erreur ou omission de notre part, {{debiteur.raison_sociale}} reste redevable de la somme de {{creance.total}}, au titre des factures {{creance.factures}}.\n\nÀ régler avant le {{date.limite}}. Les pénalités de retard et les intérêts légaux continuent de courir jusqu’au paiement complet. Une indemnité forfaitaire de 40 € pour frais de recouvrement est due par facture (article L441-10 du Code de commerce). À défaut de règlement ou de contact dans ce délai, nous serons contraints de poursuivre le recouvrement de cette créance, y compris par voie judiciaire.\n\nRèglement par virement ou par chèque : {{paiement.lien}}.\n\nEn cas de difficulté, contactez-nous afin de convenir d’un échéancier.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
   ),
   t(
@@ -358,8 +360,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Legarec',
     0,
     'Relances par e-mail, niveau 2 (relance ferme)',
-    'Important : facture(s) {{creance.factures}} toujours impayée(s)',
-    'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {{creancier.nom}}.\n\nNotre première relance est restée sans réponse. {{debiteur.raison_sociale}} reste redevable de la somme de {{creance.total}}, au titre des factures {{creance.factures}}. Le retard de paiement est constitué et le dossier est en voie de transmission à notre service contentieux.\n\nDernier délai amiable : règlement avant le {{date.limite}}. À défaut de règlement ou d’accord écrit sur un échéancier dans ce délai, votre dossier sera transmis à notre service contentieux pour le dépôt d’une requête en injonction de payer devant la juridiction compétente. Les frais de procédure pourront alors être mis à votre charge, en plus des pénalités de retard et des intérêts légaux qui continuent de courir. Régler maintenant est le seul moyen d’éviter ces frais et d’arrêter le cours des intérêts.\n\nRèglement par virement ou par chèque : {{paiement.lien}}.\n\nUn échéancier reste possible si vous nous contactez avant l’expiration du délai. Passé ce délai, cette possibilité ne sera plus offerte.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
+    'Deuxième rappel : dossier en voie de contentieux',
+    'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {{creancier.nom}}.\n\nNotre première relance est restée sans réponse. {{debiteur.raison_sociale}} reste redevable de la somme de {{creance.total}}, au titre des factures {{creance.factures}}. Le retard de paiement est constitué et le dossier est en voie de transmission à notre service contentieux.\n\nDernier délai amiable : règlement avant le {{date.limite}}. À défaut de règlement ou d’accord écrit sur un échéancier dans ce délai, votre dossier sera transmis à notre service contentieux pour le dépôt d’une requête en injonction de payer devant la juridiction compétente. Les frais de procédure pourront alors être mis à votre charge, en plus des pénalités de retard qui continuent de courir. Régler maintenant est le seul moyen d’éviter ces frais et d’arrêter le cours des pénalités de retard.\n\nRèglement par virement ou par chèque : {{paiement.lien}}.\n\nUn échéancier reste possible si vous nous contactez avant l’expiration du délai. Passé ce délai, cette possibilité ne sera plus offerte.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
   ),
   t(
     'relance-email-3',
@@ -371,8 +373,8 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     'Legarec',
     0,
     'Relances par e-mail, niveau 3 (dernier avis avant procédure)',
-    'DERNIER AVIS avant procédure : facture(s) {{creance.factures}}',
-    'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {{creancier.nom}}.\n\nMalgré nos précédentes relances, restées sans effet, {{debiteur.raison_sociale}} reste redevable de la somme de {{creance.total}}, au titre des factures {{creance.factures}}. Cette créance est certaine, liquide et exigible. Le présent message constitue notre dernier avis avant l’engagement d’une procédure judiciaire.\n\nDélai impératif : règlement avant le {{date.limite}}. Passé ce délai, sans règlement ni prise de contact de votre part, nous déposerons sans autre avis une requête en injonction de payer devant la juridiction compétente. Une fois l’ordonnance rendue exécutoire, son exécution forcée sera confiée à un commissaire de justice : saisie sur vos comptes bancaires ou saisie de vos biens, les frais d’exécution étant à la charge du débiteur. Les pénalités de retard et les intérêts légaux continuent de courir jusqu’au paiement complet. Aucun nouveau délai ne sera accordé.\n\nRèglement par virement ou par chèque : {{paiement.lien}}.\n\nSi un règlement partiel immédiat accompagné d’une proposition d’échéancier nous parvient dans le délai, nous suspendrons la procédure. Contactez-nous sans attendre.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
+    'Dernier avis avant procédure judiciaire',
+    'Madame, Monsieur,\n\nNous intervenons en qualité de mandataire de la société {{creancier.nom}}.\n\nMalgré nos précédentes relances, restées sans effet, {{debiteur.raison_sociale}} reste redevable de la somme de {{creance.total}}, au titre des factures {{creance.factures}}. Cette créance est certaine, liquide et exigible. Le présent message constitue notre dernier avis avant l’engagement d’une procédure judiciaire.\n\nDélai impératif : règlement avant le {{date.limite}}. Passé ce délai, sans règlement ni prise de contact de votre part, nous déposerons sans autre avis une requête en injonction de payer devant la juridiction compétente. Une fois l’ordonnance rendue exécutoire, son exécution forcée sera confiée à un commissaire de justice : saisie sur vos comptes bancaires ou saisie de vos biens, les frais d’exécution étant à la charge du débiteur. Les pénalités de retard continuent de courir jusqu’au paiement complet. Aucun nouveau délai ne sera accordé.\n\nRèglement par virement ou par chèque : {{paiement.lien}}.\n\nSi un règlement partiel immédiat accompagné d’une proposition d’échéancier nous parvient dans le délai, nous suspendrons la procédure. Contactez-nous sans attendre.\n\nVous avez déjà réglé ? Répondez simplement à ce message en joignant votre justificatif : nous clôturerons le dossier.\n\nVeuillez agréer, Madame, Monsieur, l’expression de nos salutations distinguées.',
   ),
   t(
     'sms',
@@ -414,6 +416,102 @@ export const TEMPLATE_CATALOGUE: StoredTemplate[] = [
     credit: true,
     zones: OWN_BILLING_ZONES.CREDIT_NOTE,
   }),
+  /*
+   * The SMS a colleague picks in a conversation (30/12/2026, texts validated by the user): no amount, no name of a creditor, no
+   * threat, someone else may read the phone. One SMS each: straight apostrophes, no « ç » nor « ê ». Last of the list: a test
+   * waiting in the queue names a template by its place.
+   */
+  t(
+    'sms-premier',
+    'SMS premier contact',
+    'SMS',
+    'SMS',
+    1,
+    '30/12/2026',
+    'Legarec',
+    0,
+    'Page SMS, au choix',
+    null,
+    'Legarec, cabinet de recouvrement : un courrier vous a été adressé, {{debiteur.identifiant}}. Détail sur {{paiement.lien}}.',
+  ),
+  t(
+    'sms-rappel',
+    'SMS rappel',
+    'SMS',
+    'SMS',
+    1,
+    '30/12/2026',
+    'Legarec',
+    0,
+    'Page SMS, au choix',
+    null,
+    "Legarec : votre dossier, {{debiteur.identifiant}}, reste à régler. Paiement ou demande d'échéancier sur {{paiement.lien}}.",
+  ),
+  t(
+    'sms-silence',
+    'SMS sans réponse',
+    'SMS',
+    'SMS',
+    1,
+    '30/12/2026',
+    'Legarec',
+    0,
+    'Page SMS, au choix',
+    null,
+    'Legarec : sans nouvelles de vous, {{debiteur.identifiant}}. Merci de régler ou de nous répondre : {{paiement.lien}}.',
+  ),
+  t(
+    'sms-promesse',
+    'SMS promesse non tenue',
+    'SMS',
+    'SMS',
+    1,
+    '30/12/2026',
+    'Legarec',
+    0,
+    'Page SMS, au choix',
+    null,
+    'Legarec : le paiement prévu ne nous est pas parvenu, {{debiteur.identifiant}}. Déjà réglé ? Écrivez-nous : {{paiement.lien}}.',
+  ),
+  t(
+    'sms-echeance',
+    'SMS échéance proche',
+    'SMS',
+    'SMS',
+    1,
+    '30/12/2026',
+    'Legarec',
+    0,
+    'Page SMS, au choix',
+    null,
+    'Legarec : votre prochaine échéance approche, {{debiteur.identifiant}}. Détail et paiement : {{paiement.lien}}.',
+  ),
+  t(
+    'sms-echeance-manquee',
+    'SMS échéance manquée',
+    'SMS',
+    'SMS',
+    1,
+    '30/12/2026',
+    'Legarec',
+    0,
+    'Page SMS, au choix',
+    null,
+    "Legarec : une échéance n'a pas été réglée, {{debiteur.identifiant}}. Régularisez ou contactez-nous : {{paiement.lien}}.",
+  ),
+  t(
+    'sms-appel',
+    'SMS appel manqué',
+    'SMS',
+    'SMS',
+    1,
+    '30/12/2026',
+    'Legarec',
+    0,
+    'Page SMS, au choix',
+    null,
+    "Legarec : {{dossier.gestionnaire}} a cherché à vous joindre, {{debiteur.identifiant}}. Répondez à ce SMS pour convenir d'un appel.",
+  ),
 ];
 const example = Object.fromEntries(MERGE_FIELDS.map((item) => [item.code, item.example as string]));
 /** Examples of the preview: fictional debtors of the demonstration. */

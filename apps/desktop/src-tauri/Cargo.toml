@@ -1,0 +1,81 @@
+[workspace]
+members = ["core", "mail"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.90"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+
+[package]
+name = "legarec-desktop"
+# The version of the application is that of tauri.conf.json.
+version = "1.0.15"
+description = "Legarec, application de bureau"
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "legarec_desktop"
+crate-type = ["rlib"]
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", default-features = false }
+
+[dependencies]
+legarec-core = { path = "core" }
+legarec-mail = { path = "mail" }
+tauri = { version = "2.13.1", default-features = false, features = ["wry", "compression", "common-controls-v6", "tray-icon", "image-png", "macos-private-api"] }
+tauri-plugin-autostart = "2.7.0"
+tauri-plugin-dialog = "2.9.0"
+tauri-plugin-global-shortcut = "2.4.1"
+tauri-plugin-opener = "2.7.3"
+tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["native-tls", "zip"] }
+tauri-plugin-window-state = "2.5.1"
+arboard = { version = "3.7.0", default-features = false }
+reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "http2", "gzip", "system-proxy"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1.55.0", features = ["time", "sync"] }
+
+# The session « Rester connecté » is kept by the system, never in a file.
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native"] }
+mac-notification-sys = "0.6.16"
+# The very version of Tauri: its handler tells the entries of the Dock with those of the other menus.
+muda = { version = "0.22", default-features = false }
+objc2 = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
+windows-version = "0.1.7"
+# « windows » is the name of our own module: the crate of Microsoft takes another one here.
+windows-api = { package = "windows", version = "0.62.2", features = [
+    "Data_Xml_Dom",
+    "Foundation",
+    "UI_Notifications",
+    "Win32_Storage_EnhancedStorage",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_LibraryLoader",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Variant",
+    "Win32_UI_Controls",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

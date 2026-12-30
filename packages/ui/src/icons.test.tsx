@@ -9,7 +9,7 @@ import { ICON_FAMILIES, ICONS, isIconName, type IconName } from './icons';
 
 const ROOT = resolve(__dirname, '../../..');
 // Contracts count too: some icons are named by the API (the dashboard cards).
-const SOURCES = ['apps/espace/src', 'apps/partenaires/src', 'apps/paiement/src', 'packages/ui/src', 'packages/contracts/src'];
+const SOURCES = ['apps/espace/src', 'apps/partenaires/src', 'apps/paiement/src', 'apps/desktop/src', 'packages/ui/src', 'packages/contracts/src'];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

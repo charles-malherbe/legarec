@@ -1,3 +1,4 @@
+import { http, HttpResponse } from 'msw';
 import { planApprovals, splitPlan } from '@legarec/contracts';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetCollection } from '../../mocks/routes/collection';
 import { resetSettings } from '../../mocks/routes/settings';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 import { wholeText } from '../../../../../packages/ui/src/testing';
 
-mockApi();
+const server = mockApi();
 beforeEach(resetCollection);
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
 /** Opens the detail of a plan under its row (22/12/2026). */
@@ -44,7 +45,7 @@ describe('payment plans', () => {
     expect(await screen.findByText(/Signé le 28\/09\/2026 à 10:42:17 par Hélène Martin · code par SMS/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier la signature' }));
     expect(await screen.findByText(/Signature vérifiée/)).toBeVisible();
-    expect(screen.getByText('Par SMS au 06 •• •• •• 42')).toBeVisible();
+    expect(screen.getByText('Par SMS au 06 12 34 56 42')).toBeVisible();
   });
   it('shows the installments in a calendar, and back to the list', async () => {
     openAs('cl', '/echeanciers');
@@ -78,7 +79,7 @@ describe('payment plans', () => {
     // Another installment than the next one is refused.
     expect((await call('cl', '/payment-plans/p1/reminder', { number: 12, amount: 1 })).status).toBe(409);
   });
-  it('tells the debtor of a plan that waits for its signature, no longer from Rédiger un courrier (24/12/2026)', async () => {
+  it('tells the debtor of a plan that waits for its signature, no longer from Rédaction (24/12/2026)', async () => {
     openAs('hb', '/echeanciers');
     await openPlan('Groupe Hélio');
     await userEvent.click(await screen.findByRole('button', { name: 'Prévenir le débiteur' }));
@@ -116,7 +117,17 @@ describe('payment plans', () => {
     await newPlanFor('Atelier Mistral');
     await userEvent.click(await screen.findByRole('button', { name: 'Proposer au débiteur' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer au débiteur' }));
-    expect(await screen.findByText(/Échéancier proposé à .+, en attente de signature\./)).toBeVisible();
+    expect(await screen.findByText(/Échéancier proposé à .+, en attente de signature\. E-mail envoyé au débiteur\./)).toBeVisible();
+  });
+  it('says why the e-mail did not leave, the plan proposed all the same (26/12/2026)', async () => {
+    server.use(http.post('/api/payment-plans', () => HttpResponse.json({ notice: 'INDIVIDUAL' })));
+    openAs('cl', '/echeanciers');
+    await newPlanFor('Atelier Mistral');
+    await userEvent.click(await screen.findByRole('button', { name: 'Proposer au débiteur' }));
+    const dialog = await inDialog();
+    expect(dialog.getByText(/Un e-mail part au débiteur/)).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Envoyer au débiteur' }));
+    expect(await screen.findByText(/Échéancier proposé à .+ L’e-mail au débiteur n’est pas parti : .+particulier\./)).toBeVisible();
   });
 });
 
@@ -143,6 +154,7 @@ describe('the follow-up of the plans (17/12/2026)', () => {
   });
   it('says the tolerance before a default, and filters by officer and by installment', async () => {
     openAs('cl', '/echeanciers');
+    await showStatistics();
     expect(await screen.findByText('Après 8 jours de tolérance')).toBeVisible();
     await userEvent.selectOptions(screen.getByLabelText('Gestionnaire'), 'Hugo Benali');
     const table = screen.getByRole('table', { name: 'Plans de paiement' });
@@ -304,7 +316,7 @@ describe('uncertain sendings', () => {
     expect(await screen.findByText('2 envois incertains', {}, { timeout: 5000 })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Partie : Bâtiplus SAS, Relance par e-mail, niveau 2' }));
     const dialog = await inDialog();
-    expect(dialog.getByText('LGR-2026-00142')).toBeVisible();
+    expect(dialog.getByText(wholeText('SIRET 512 334 871 00088'))).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Noter comme parti' }));
     expect(await screen.findByText('Envoi à Bâtiplus SAS noté comme parti.')).toBeVisible();
     expect(await screen.findByText('1 envoi incertain')).toBeVisible();
@@ -442,13 +454,27 @@ describe('reminders', () => {
     expect(await screen.findByText('Relance supprimée.')).toBeVisible();
     expect(screen.queryByText(/Courrier de rappel du solde/u)).toBeNull();
   });
-  it('confirms a send and filters by type', async () => {
+  it('notes a reminder as done without ever saying it left, and filters by type (27/12/2026)', async () => {
     openAs('cl', '/relances');
-    await userEvent.click(await screen.findByRole('button', { name: 'Envoyer : Atelier Mistral' }, { timeout: 5000 }));
-    await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer' }));
-    expect(await screen.findByText('Relance envoyée.')).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: 'Marquer comme faite : Atelier Mistral' }, { timeout: 5000 }));
+    const dialog = await inDialog();
+    expect(dialog.getByText(/^Rien n’est envoyé/u)).toBeVisible();
+    await userEvent.click(dialog.getByRole('button', { name: 'Marquer comme faite' }));
+    expect(await screen.findByText('Relance marquée comme faite.')).toBeVisible();
+    expect(screen.queryByText('Relance envoyée.')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /^E-mail/ }));
     expect(screen.queryByText('Répondre à la contestation')).toBeNull();
+  });
+  it('« Envoyer » opens the window of a reminder on the case, where it really leaves (27/12/2026)', async () => {
+    openAs('cl', '/relances');
+    await userEvent.click(await screen.findByRole('button', { name: 'Envoyer : Atelier Mistral' }, { timeout: 5000 }));
+    expect(await screen.findByRole('button', { name: 'Envoyer la relance' }, { timeout: 5000 })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Atelier Mistral' })).toBeVisible();
+  });
+  it('leads to the letter page from its head (27/12/2026)', async () => {
+    openAs('cl', '/relances');
+    await userEvent.click(await screen.findByRole('link', { name: 'Rédiger un courrier' }, { timeout: 5000 }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rédaction' })).toBeVisible();
   });
   it('shows the day typed in the date field, and the week by the hour', async () => {
     openAs('cl', '/relances');

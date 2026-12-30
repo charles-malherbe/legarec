@@ -20,14 +20,33 @@ export interface DisplayAttributes {
 /** The copy kept on the device, read before the page draws by display-early.js: the display only, never a token. */
 export const DEVICE_DISPLAY = 'lg-display';
 
-/** `textSize` becomes data-text-size, and so on; `lowVision` only says that the preset was applied, nothing shows it. */
+/** `textSize` becomes data-text-size, and so on; `lowVision`, the former « Mode malvoyant », is shown by nothing. */
 const ATTRIBUTES = ['textSize', 'contrast', 'spacing', 'font', 'underlineLinks', 'strongFocus', 'iconLabels', 'messages', 'motion'] as const;
+
+/** The theme last applied: « Système » keeps following the device while the page is open. */
+let followed: ThemeChoice = 'system';
+let listening = false;
+/**
+ * The device changes its theme while the page is open (sunset, a setting): a page on « Système » follows at once, without
+ * a reload (28/12/2026, « Automatique partout »). One listener for the page, whatever the number of calls.
+ */
+function followDevice(choice: ThemeChoice): void {
+  followed = choice;
+  if (listening) return;
+  const device = window.matchMedia?.('(prefers-color-scheme: dark)');
+  if (!device?.addEventListener) return;
+  listening = true;
+  device.addEventListener('change', (now) => {
+    if (followed === 'system') document.documentElement.dataset.theme = now.matches ? 'dark' : 'light';
+  });
+}
 
 /** Applies the theme and the display settings on <html>, and keeps a copy on the device for the next load. */
 export function applyDisplay(choice: ThemeChoice, display: DisplayAttributes): void {
   const root = document.documentElement;
   const dark = choice === 'dark' || (choice === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   root.dataset.theme = dark ? 'dark' : 'light';
+  followDevice(choice);
   // Each setting has its own styles (styles.css): the single data-a11y of the mockup is no longer set.
   delete root.dataset.a11y;
   for (const key of ATTRIBUTES) root.dataset[key] = String(display[key]);
@@ -44,8 +63,7 @@ export function deviceDisplay(): { theme?: ThemeChoice; display?: Partial<Displa
     const kept = localStorage.getItem(DEVICE_DISPLAY);
     if (kept) return JSON.parse(kept) as { theme?: ThemeChoice; display?: Partial<DisplayAttributes> };
     const dark = localStorage.getItem('lg-login-dark') === 'true';
-    const lowVision = localStorage.getItem('lg-login-a11y') === 'true';
-    return { theme: dark ? 'dark' : undefined, display: lowVision ? { lowVision } : undefined };
+    return { theme: dark ? 'dark' : undefined };
   } catch {
     return {};
   }

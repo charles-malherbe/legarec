@@ -2,11 +2,14 @@ import { monthText, todayInParis } from '@legarec/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { figureText } from '../../../../packages/ui/src/testing';
-import { mockApi, openAs } from '../testing';
+import { mockApi, openAs, showStatistics } from '../testing';
 
 mockApi();
 const today = todayInParis();
-const figures = async (name: string) => within(await screen.findByRole('region', { name }));
+const figures = async (name: string) => {
+  await showStatistics();
+  return within(await screen.findByRole('region', { name }));
+};
 
 /** Months, years, rates and colleagues come from today and from the firm: none of the mockup's November 2026 (06/12/2026). */
 describe('the figures say the period the API counts', () => {
@@ -36,6 +39,7 @@ describe('the figures say the period the API counts', () => {
 
   it('Tableau de bord: the current year, and what each creditor recovered since its first mandate', async () => {
     openAs('ad', '/');
+    await showStatistics();
     expect(await screen.findByRole('tab', { name: today.slice(0, 4) })).toBeVisible();
     await waitFor(() => expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toContain('Recouvré'));
   });

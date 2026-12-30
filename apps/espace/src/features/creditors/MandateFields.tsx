@@ -237,6 +237,7 @@ const STATE = { CURRENT: ['En vigueur', 'success'], TO_COME: ['À venir', 'info'
 export function MandateVersions({ versions }: { versions: MandateVersion[] }) {
   return (
     <Tableau
+      narrowCards
       caption="Versions du mandat"
       rows={versions}
       rowId={(row) => row.id}

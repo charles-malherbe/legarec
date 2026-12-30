@@ -127,11 +127,11 @@ export type DocumentHistory = z.infer<typeof documentHistory>;
 
 export const letterTemplate = z.enum(['FRIENDLY', 'FIRM', 'FORMAL_NOTICE', 'PAYMENT_PLAN', 'CLEARANCE']);
 export type LetterTemplate = z.infer<typeof letterTemplate>;
-/** How a letter leaves, with the label of the screen « Rédiger un courrier ». */
+/** How a letter leaves, with the label of the screen « Rédaction ». */
 export const composeChannel = z.enum(['EMAIL_PDF', 'EMAIL_SIGNATURE', 'REGISTERED_LETTER', 'LETTER', 'DOWNLOAD']);
 export type ComposeChannel = z.infer<typeof composeChannel>;
 /**
- * What « Rédiger un courrier » offers (24/12/2026): the proposal of a plan is no longer written there. Its debtor is told of
+ * What « Rédaction » offers (24/12/2026): the proposal of a plan is no longer written there. Its debtor is told of
  * it from the plan itself (« Prévenir le débiteur »), by the e-mail that opens the debtor space.
  */
 export const composedTemplate = letterTemplate.exclude(['PAYMENT_PLAN']);
@@ -255,7 +255,7 @@ export const installmentReminderBody = z.object({
 export const composeChannelOf = (label: string): ComposeChannel =>
   (Object.keys(COMPOSE_CHANNELS) as ComposeChannel[]).find((code) => COMPOSE_CHANNELS[code] === label) ?? 'DOWNLOAD';
 /**
- * Whether a letter of Rédiger un courrier waits for the first letter of its case (question 83), which only a registered
+ * Whether a letter of Rédaction waits for the first letter of its case (question 83), which only a registered
  * letter becomes: the firm reminder and the formal notice quote it, whatever the channel; nothing leaves by e-mail before
  * it; a plain letter never is one, so its reminder waits too. The certificate never waits; the PDF alone of a friendly
  * reminder or of a plan is sent to nobody.
@@ -290,6 +290,7 @@ export const uncertainSendings = z.object({
       id: z.string(),
       caseId: z.string(),
       reference: z.string(),
+      siret: z.string().nullable().optional(),
       debtor: z.string(),
       channel: z.enum(['EMAIL', 'REGISTERED_LETTER']),
       /** Level of an e-mail; null for the reminder of an installment (question 221), and for a letter. */
@@ -364,6 +365,11 @@ export const letterRecipient = z.object({
   settled: z.boolean(),
   /** The last reminder that left, whatever its channel; null when none did. */
   lastReminder: z.iso.date().nullable(),
+  /**
+   * The last sending of the case by e-mail or by post, one still on its way included (29/12/2026). `freeOn`: the day
+   * Rédaction may send a reminder again (`REMINDER_GAP_DAYS`); null when it may today.
+   */
+  lastSending: z.object({ channel: z.enum(['EMAIL', 'LETTER', 'REGISTERED_LETTER']), on: z.iso.date(), freeOn: z.iso.date().nullable() }).nullable(),
   firstLetter: z.object({ reference: z.string(), date: z.iso.date() }).nullable(),
   interest: cents,
   invoices: z.array(z.object({ number: z.string(), due: z.iso.date(), amount: cents })),
@@ -400,6 +406,14 @@ export type DocumentCases = z.infer<typeof documentCases>;
 export const composeData = z.object({
   firm: z.object({ name: z.string(), address: z.string(), phone: z.string(), siren: z.string() }),
   recipients: z.array(letterRecipient),
+  /**
+   * What MySendingBox asks for the shortest letter, in cents, and the day it said so (29/12/2026); null while it has not
+   * answered. A longer letter costs more.
+   */
+  postage: z.object({
+    LETTER: z.object({ price: cents, on: z.iso.date() }).nullable(),
+    REGISTERED_LETTER: z.object({ price: cents, on: z.iso.date() }).nullable(),
+  }),
   /** `withoutFirstLetter`: debtors left out of any reminder that must recall a first letter. */
   batch: z
     .object({
@@ -412,7 +426,42 @@ export const composeData = z.object({
     .nullable(),
 });
 export type ComposeData = z.infer<typeof composeData>;
-/** The selection of a grouped sending (Rédiger un courrier): a creditor or all, and how late the oldest invoice is. */
+/** The debtors a letter may go to, beyond the most recent of `composeData` (26/12/2026): by their words, or the case one comes from. */
+export const letterRecipients = z.object({ items: z.array(letterRecipient) });
+export type LetterRecipients = z.infer<typeof letterRecipients>;
+/**
+ * The very letter that would leave for a case (26/12/2026): the published template, written by what writes the PDF. Without
+ * the access code, which the copy of the case never carries either. `refusal`: the rule that keeps it from being written.
+ */
+export const letterPreview = z.object({
+  html: z.string().nullable(),
+  refusal: sendingRefusal.or(z.literal('UNREADABLE_MESSAGE')).nullable(),
+  /** What the letter asks for, in cents: its total. */
+  amount: cents.nullable(),
+});
+export type LetterPreview = z.infer<typeof letterPreview>;
+/** The e-mail each reminder leaves with, by its level: what it claims depends on it (`reminderAmount`). */
+export const REMINDER_LEVELS = { FRIENDLY: 1, FIRM: 2, FORMAL_NOTICE: 3 } as const;
+export type ReminderTemplate = keyof typeof REMINDER_LEVELS;
+/** The three e-mails of the reminders, named after what the debtor reads (30/12/2026); a letter keeps the name of its template. */
+export const REMINDER_EMAIL_LABELS: Record<ReminderTemplate, string> = {
+  FRIENDLY: 'Niveau 1 : relance de paiement',
+  FIRM: 'Niveau 2 : deuxième rappel',
+  FORMAL_NOTICE: 'Niveau 3 : dernier avis avant procédure',
+};
+/**
+ * `POST /documents/compose/email`: the e-mail of a reminder as it would leave for this case (30/12/2026), the access code
+ * masked. `refusal`: the rule that keeps it from being written; nothing else is then given.
+ */
+export const reminderEmail = z.object({
+  subject: z.string().nullable(),
+  html: z.string().nullable(),
+  /** The same message without its layout, for the application of the phone. */
+  text: z.string().nullable(),
+  refusal: sendingRefusal.or(z.literal('UNREADABLE_MESSAGE')).nullable(),
+});
+export type ReminderEmail = z.infer<typeof reminderEmail>;
+/** The selection of a grouped sending (Rédaction): a creditor or all, and how late the oldest invoice is. */
 export const COMPOSE_AGES = ['0-30', '31-60', '60+'] as const;
 export const composeQuery = z.object({
   creditor: z
@@ -451,6 +500,13 @@ export const planNotice = (caseId: string) => ({
   delay: 8,
   options: { table: false, pay: false, indemnity: false },
 });
+
+/**
+ * What became of the e-mail that tells the debtor of the plan just proposed (26/12/2026): `SENT`, or the rule that held it
+ * back (the plan is proposed all the same). Null while the plan still waits for the Responsable or the creditor.
+ */
+export const planProposed = z.object({ notice: z.union([z.literal('SENT'), sendingRefusal]).nullable() });
+export type PlanProposed = z.infer<typeof planProposed>;
 
 /** « Corbeille » of Documents (17/12/2026): a document stays there 30 days, then is erased for good. */
 export const DOCUMENT_TRASH_DAYS = 30;

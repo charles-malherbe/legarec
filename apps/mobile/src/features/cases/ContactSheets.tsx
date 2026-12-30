@@ -19,7 +19,9 @@ import { ApiError } from '../../lib/client';
 import { useChange } from '../../lib/data';
 import { failureText, Sheet, useConfirm, useToast } from '../../ui/feedback';
 import { Select, Toggle } from '../../ui/forms';
-import { Button, Field, Notice, Problem } from '../../ui/kit';
+import { Button, Field, Notice, Problem, Txt } from '../../ui/kit';
+import { LEAVE } from '../../lib/unsaved';
+import { Sirene } from '../Sirene';
 import { caseOf, issuesOf, type SheetProps } from './shared';
 
 type Kind = 'EMAIL' | 'PHONE';
@@ -224,6 +226,8 @@ export function DebtorSheet({ data, onClose }: SheetProps) {
           if (renamed) await change(`/cases/${data.id}/debtor`, { method: 'PUT', body: identity.data });
           if (moved.length) await change(`/cases/${data.id}/debtor-details`, { method: 'PUT', body: place.data });
         } catch (failure) {
+          if (failure instanceof ApiError && failure.status === 409)
+            return toast({ message: 'Le débiteur vient d’être modifié : vérifiez son nom avant de le modifier.', tone: 'danger' });
           if (!(failure instanceof ApiError) || failure.status !== 422) throw failure;
           return setErrors({ siret: 'Ce SIRET n’appartient pas à l’entreprise du débiteur (son SIREN est déjà connu).' });
         }
@@ -232,14 +236,38 @@ export function DebtorSheet({ data, onClose }: SheetProps) {
       },
     });
   };
+  const keys = Object.keys(DETAIL_LABELS) as (keyof Details)[];
+  const bare = (key: keyof Details, value: string) => (key === 'siret' ? value.replace(/\s/gu, '') : value.trim());
+  const dirty =
+    name.trim() !== known.name ||
+    kind !== known.kind ||
+    keys.some((key) => (key !== 'siret' || !individual) && bare(key, details[key]) !== bare(key, known.details[key]));
+  const field = (key: keyof Details) => (
+    <Field
+      label={key === 'contactName' || key === 'contactTitle' ? `${DETAIL_LABELS[key]} (facultatif)` : DETAIL_LABELS[key]}
+      keyboardType={key === 'siret' || key === 'postalCode' ? 'number-pad' : 'default'}
+      autoComplete="off"
+      autoCorrect={false}
+      value={details[key]}
+      error={errors[key]}
+      onChangeText={(value) => setDetails((current) => ({ ...current, [key]: value }))}
+    />
+  );
   return (
     <Sheet
       title="Modifier le débiteur"
-      description="Nom et type pour tous ses dossiers ; le reste pour ce dossier"
-      onClose={onClose}
-      foot={<Button label="Modifier le débiteur" onPress={submit} />}
+      description={`Dossier ${data.reference}`}
+      onClose={() => (dirty ? confirm({ ...LEAVE, onConfirm: onClose }) : onClose())}
+      foot={
+        <>
+          {Object.values(errors).some(Boolean) && <Problem text="Des champs sont à corriger." />}
+          <Button label="Modifier le débiteur" disabled={!dirty} onPress={submit} />
+        </>
+      }
     >
-      <Field label="Nom du débiteur" value={name} error={errors.name} onChangeText={setName} />
+      <Txt kind="strong">Dans tous ses dossiers</Txt>
+      <Txt kind="small">Le nom et le type changent chez tous les créanciers.</Txt>
+      <Field label="Nom du débiteur" autoComplete="off" autoCorrect={false} value={name} error={errors.name} onChangeText={setName} />
       <Select
         label="Type de débiteur"
         value={kind}
@@ -247,18 +275,28 @@ export function DebtorSheet({ data, onClose }: SheetProps) {
         options={kinds.map((value) => ({ value, label: DEBTOR_KIND_LABELS[value] }))}
         onChange={setKind}
       />
-      {(Object.keys(DETAIL_LABELS) as (keyof Details)[])
-        .filter((key) => key !== 'siret' || !individual)
-        .map((key) => (
-          <Field
-            key={key}
-            label={DETAIL_LABELS[key]}
-            keyboardType={key === 'siret' || key === 'postalCode' ? 'number-pad' : 'default'}
-            value={details[key]}
-            error={errors[key]}
-            onChangeText={(value) => setDetails((current) => ({ ...current, [key]: value }))}
-          />
-        ))}
+      <Txt kind="strong">Dans ce dossier seulement</Txt>
+      {!individual && field('siret')}
+      {!individual && (
+        <Sirene
+          number={details.siret}
+          useLabel="Reprendre le SIRET et l’adresse du siège"
+          onUse={(record) =>
+            setDetails((current) => ({
+              ...current,
+              siret: siretText(record.siret),
+              address: record.line,
+              postalCode: record.postalCode,
+              city: record.city,
+            }))
+          }
+        />
+      )}
+      {field('address')}
+      {field('postalCode')}
+      {field('city')}
+      {field('contactName')}
+      {field('contactTitle')}
     </Sheet>
   );
 }

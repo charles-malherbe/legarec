@@ -17,7 +17,7 @@ import {
   type ServiceSecret,
   type ServiceStatusId,
 } from '@legarec/contracts';
-import { Badge, Carte, Champ, EtatListe, Tableau, type Tone } from '@legarec/ui';
+import { ListeElements, ElementListe, Badge, Carte, Champ, EtatListe, Tableau, type Tone } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -47,17 +47,11 @@ const To = ({ to, children }: { to: string; children: string }) => (
 /** What a service needs to run for real, each line with where it stands. */
 function Lines({ caption, lines }: { caption: string; lines: Line[] }) {
   return (
-    <ul className={layout.list} aria-label={caption}>
+    <ListeElements label={caption}>
       {lines.map((line) => (
-        <li key={line.id} className={css.line}>
-          <span className={layout.text}>
-            <strong>{line.label}</strong>
-            <span className={layout.hint}>{line.hint}</span>
-          </span>
-          <Badge label={line.state} tone={line.tone} />
-        </li>
+        <ElementListe key={line.id} title={line.label} description={line.hint} actions={<Badge label={line.state} tone={line.tone} />} />
       ))}
-    </ul>
+    </ListeElements>
   );
 }
 
@@ -448,7 +442,7 @@ function LettersGuide() {
             'MySendingBox imprime et poste, en noir et blanc, au recto.',
             'MySendingBox et La Poste donnent le suivi ; l’application le relit toutes les six heures.',
             <>
-              Statut, preuve de dépôt et accusé de réception arrivent dans le dossier et dans <To to="/documents/courriers">Suivi des courriers</To>.
+              Statut, preuve de dépôt et accusé de réception arrivent dans le dossier et dans <To to="/documents/courriers">Courriers envoyés</To>.
             </>,
           ]}
         />
@@ -487,7 +481,7 @@ function SmsMeter() {
   const [text, setText] = useState(EXAMPLE);
   const measure = measureSms(text);
   return (
-    <Carte title="Mesurer un SMS" description="Collez un texte pour savoir combien de SMS il compte. Rien n’est envoyé, ni enregistré.">
+    <Carte title="Mesurer un SMS" info="Collez un texte pour savoir combien de SMS il compte. Rien n’est envoyé, ni enregistré.">
       <div className={layout.stack}>
         <Champ type="textarea" label="Texte à mesurer" value={text} rows={3} onChange={setText} />
         <p role="status" className={css.measure}>
@@ -576,7 +570,7 @@ function BankGuide() {
           ]}
         />
       </Carte>
-      <Carte title="Comment un virement est pointé" description="Les cas, du plus sûr au moins sûr, quand le pointage est actif." padding="none">
+      <Carte title="Comment un virement est pointé" info="Les cas, du plus sûr au moins sûr, quand le pointage est actif." padding="none">
         <Cases
           caption="Pointage d’un virement selon le cas"
           heads={['Cas', 'Ce qui se passe']}

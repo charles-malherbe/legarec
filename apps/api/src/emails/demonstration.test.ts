@@ -19,10 +19,6 @@ import { EmailRenderer, TEMPLATES_DIR } from './renderer';
 // Fictitious configuration, as in emails.test.ts: the firm's values stay out of the repository's code.
 const config = emailConfig.parse({
   firm_name: 'LEGAREC',
-  firm_tagline: 'Cabinet de recouvrement amiable',
-  logo_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png',
-  logo_width: 260,
-  logo_dark_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete-negatif.png',
   firm_siren: '[SIREN]',
   phone: '01 87 88 02 98',
   phone_href: '+33187880298',

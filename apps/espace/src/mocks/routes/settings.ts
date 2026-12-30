@@ -19,6 +19,9 @@ import {
   type GdprRequest,
   type Mailbox,
   type SecretItem,
+  API_KEY_DAYS,
+  type ApiKeyItem,
+  newApiKey,
   newServiceAccount,
   type ServiceAccountItem,
   type Session,
@@ -180,8 +183,13 @@ const seedServiceAccounts = (): ServiceAccountItem[] => [
   { id: 'sa-n8n', name: 'n8n', scopes: ['STATUS'], createdBy: 'Thomas Giraud', created: '2 déc. 2026', renewed: 'Hier à 09:12', used: 'il y a 3 min' },
 ];
 let serviceAccounts = seedServiceAccounts();
-const drawServiceToken = () =>
-  `lgs_${[...crypto.getRandomValues(new Uint8Array(32))]
+/** API keys (26/12/2026): drawn here and answered once, never kept. */
+const seedApiKeys = (): ApiKeyItem[] => [
+  { id: 'ak-compta', name: 'Logiciel comptable', createdBy: 'Thomas Giraud', created: '20 décembre 2026', expires: '20 mars 2027', used: 'il y a 12 min' },
+];
+let apiKeys = seedApiKeys();
+const drawServiceToken = (prefix = 'lgs') =>
+  `${prefix}_${[...crypto.getRandomValues(new Uint8Array(32))]
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('')
     .slice(0, 43)}`;
@@ -287,6 +295,7 @@ export const resetSettings = () => {
   groups = seedGroups();
   secrets = seedSecrets();
   serviceAccounts = seedServiceAccounts();
+  apiKeys = seedApiKeys();
   boxes = seedBoxes();
   boxHistory = [];
   registry = seedRegistry();
@@ -560,6 +569,33 @@ export const settingsHandlers = [
         `Secret ${item.name} : ${{ rotate: 'renouvelé', revoke: director ? 'révoqué' : 'révocation demandée', keep: 'révocation refusée' }[String(params.action)]}`,
         'TECHNICAL',
       );
+      return done();
+    }),
+  ),
+  http.get(
+    '/api/api-keys',
+    guarded(canAccessTechnicalSettings, () => HttpResponse.json({ docsUrl: 'https://api.legarec.fr/docs', items: apiKeys })),
+  ),
+  http.post(
+    '/api/api-keys',
+    guarded<Info>(edits, async ({ request }, session) => {
+      const parsed = newApiKey.safeParse(await request.json());
+      if (!parsed.success) return HttpResponse.json({ code: 'INVALID' }, { status: 422 });
+      const { name, days } = parsed.data;
+      if (apiKeys.some((entry) => entry.name === name)) return HttpResponse.json({ code: 'NAME_TAKEN' }, { status: 409 });
+      const expires = `${API_KEY_DAYS[days]} après aujourd’hui`;
+      apiKeys = [...apiKeys, { id: `ak${apiKeys.length + 1}`, name, createdBy: 'Vous', created: 'Aujourd’hui', expires, used: 'jamais' }];
+      audit(session, 'Clé d’API créée', 'TECHNICAL');
+      return HttpResponse.json({ key: drawServiceToken('lga'), expires });
+    }),
+  ),
+  http.post(
+    '/api/api-keys/:id/revoke',
+    guarded<Info>(edits, ({ params }, session) => {
+      const item = apiKeys.find((entry) => entry.id === params.id);
+      if (!item) return notFound();
+      apiKeys = apiKeys.filter((entry) => entry !== item);
+      audit(session, 'Clé d’API révoquée', 'TECHNICAL');
       return done();
     }),
   ),

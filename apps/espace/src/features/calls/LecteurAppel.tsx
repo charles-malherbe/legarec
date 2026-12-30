@@ -1,4 +1,4 @@
-import { Bouton } from '@legarec/ui';
+import { Bouton, Curseur } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { clock } from './callMachine';
 import css from './LecteurAppel.module.css';
@@ -39,25 +39,21 @@ export function LecteurAppel({ name, caption, playing, position, seconds, rate, 
       <Bouton variant="primary" icon={playing ? 'pause' : 'play'} iconOnly label={playing ? 'Mettre en pause' : 'Lire l’enregistrement'} onPress={onToggle} />
       <div className={css.track}>
         {caption && <strong className={css.caption}>{name.charAt(0).toLocaleUpperCase('fr-FR') + name.slice(1)}</strong>}
-        <input
-          type="range"
-          className={css.range}
-          aria-label="Position dans l’enregistrement"
-          aria-valuetext={`${spoken(at)} sur ${spoken(seconds)}`}
-          min={0}
+        <Curseur
+          label="Position dans l’enregistrement"
+          valueText={`${spoken(at)} sur ${spoken(seconds)}`}
           max={Math.max(1, Math.floor(seconds))}
-          step={1}
           value={Math.floor(at)}
           disabled={!seconds}
-          onChange={(event) => onSeek(Number(event.target.value))}
+          onChange={onSeek}
         />
         <span className={`${layout.hint} ${css.time}`}>
           {clock(Math.floor(at))} / {clock(Math.floor(seconds))}
         </span>
       </div>
       <div className={css.tools}>
-        <Bouton variant="ghost" size="xs" label="Reculer 10 s" ariaLabel="Reculer de 10 secondes" disabled={at <= 0} onPress={() => move(-STEP)} />
-        <Bouton variant="ghost" size="xs" label="Avancer 10 s" ariaLabel="Avancer de 10 secondes" disabled={at >= seconds} onPress={() => move(STEP)} />
+        <Bouton variant="ghost" size="xs" label="Reculer 10 s" disabled={at <= 0} onPress={() => move(-STEP)} />
+        <Bouton variant="ghost" size="xs" label="Avancer 10 s" disabled={at >= seconds} onPress={() => move(STEP)} />
         <Bouton
           variant="ghost"
           size="xs"

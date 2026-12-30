@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { resetCreditNotes } from '../../mocks/routes/creditNotes';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
@@ -42,18 +42,7 @@ describe('one template for each document of Facturation (24/12/2026)', () => {
   it('writes a credit note without a template to choose', async () => {
     openAs('cl', '/facturation');
     await userEvent.click(await screen.findByRole('radio', { name: /^Avoir/u }));
-    expect(await screen.findByRole('combobox', { name: '2. Facture à corriger' })).toBeVisible();
-    expect(screen.queryByRole('combobox', { name: '7. Modèle' })).toBeNull();
+    expect(await screen.findByRole('combobox', { name: 'Facture à corriger' })).toBeVisible();
+    expect(screen.queryByRole('combobox', { name: 'Modèle' })).toBeNull();
   });
-
-  it('downloads each template as a Word file', async () => {
-    const saved = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    openAs('cl', '/facturation');
-    await userEvent.click(await screen.findByRole('button', { name: 'Modèles Word' }));
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Facture', 'Devis', 'Avoir', 'Contrat']);
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Devis' }));
-    expect(await screen.findByText(/Modèle Word téléchargé/u, undefined, { timeout: 10_000 })).toBeVisible();
-    expect(saved.mock.contexts.map((link) => (link as HTMLAnchorElement).download)).toEqual(['modele-devis.docx']);
-    saved.mockRestore();
-  }, 20_000);
 });

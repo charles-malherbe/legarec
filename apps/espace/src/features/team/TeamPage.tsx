@@ -1,5 +1,6 @@
 import { companyName, firstNameCase, formatCents, fullName, siretText, teamData, type Agent } from '@legarec/contracts';
 import {
+  Faits,
   Avatar,
   Badge,
   Bouton,
@@ -13,6 +14,8 @@ import {
   Tableau,
   type AvatarProps,
   type Tone,
+  BoutonLibre,
+  lignesEgales,
 } from '@legarec/ui';
 import { useState, type ReactNode } from 'react';
 import { Link, Navigate } from 'react-router';
@@ -40,7 +43,8 @@ const PERIODS = [
   ['month', '30 jours', '30 derniers jours', 'sur 30 jours'],
 ] as const;
 
-const STATS = ['Appels passés', 'Taux de joignabilité', 'Promesses obtenues', 'Encaissé', 'Durée moyenne'];
+/** Four figures (request of the user, 26/12/2026): the promises stay on the line of each manager. */
+const STATS = ['Appels passés', 'Taux de joignabilité', 'Encaissé', 'Durée moyenne'];
 /** The calls of an hour, in the colour the hand-drawn bars had. */
 const HOURS = [{ name: 'Appels', color: 'var(--data-2)' }];
 
@@ -77,7 +81,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
   // Without the calls, the search finds a manager (06/12/2026).
   const shownAgents = telephony ? agents : agents.filter((item) => matches(query, item.name, item.scope));
   const current = agents.find((item) => item.id === selected) ?? shownAgents[0] ?? agents[0];
-  const total = (key: 'calls' | 'goal' | 'reached' | 'promises' | 'promisedAmount' | 'cashed') => agents.reduce((sum, item) => sum + item[key], 0);
+  const total = (key: 'calls' | 'goal' | 'reached' | 'cashed') => agents.reduce((sum, item) => sum + item[key], 0);
   const calls = (data?.calls ?? []).filter(
     (item) =>
       (who === 'all' || item.agentId === who) &&
@@ -99,12 +103,6 @@ function Activity({ sections }: { sections?: ReactNode }) {
   });
   // Promises are read by Legarec from the call sheets and the payment plans: shown without the telephony when the answer says so.
   const promised = telephony || data?.promises === true;
-  const kept = data?.summary?.promisesKept ?? data?.promisesKept ?? null;
-  const promisesStat = {
-    label: 'Promesses obtenues',
-    value: data ? `${total('promises')}\u00a0·\u00a0${formatCents(total('promisedAmount'), { decimals: 'never' })}` : '',
-    sub: kept === null ? 'fiches d’appel et échéanciers' : `${kept} % tenues sur 30 jours`,
-  };
   // The monthly goal of collections, typed in Paramètres: against the 30 days only.
   const goal = period === 'month' && data?.cashGoal ? data.cashGoal : null;
   const cashedStat = {
@@ -122,7 +120,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
       description={span ?? ''}
       sections={sections}
       actions={[
-        { label: 'Exporter le rapport', loading: exporting, onPress: () => void exportFile(`/team/export?period=${period}`) },
+        { label: 'Exporter', icon: 'download', iconOnly: true, loading: exporting, onPress: () => void exportFile(`/team/export?period=${period}`) },
         { label: 'Objectifs de l’équipe', primary: true, kbd: 'N', href: '/parametres/regles' },
       ]}
       figures={{
@@ -147,17 +145,10 @@ function Activity({ sections }: { sections?: ReactNode }) {
                   value: data ? `${Math.round((total('reached') / Math.max(1, total('calls'))) * 100)} %` : '',
                   sub: `${total('reached')} débiteurs joints`,
                 },
-                promisesStat,
                 cashedStat,
                 { label: 'Durée moyenne', value: data.summary?.averageDuration ?? '—', sub: 'par appel abouti' },
               ]
-            : [
-                { label: 'Appels passés', ...unknown },
-                { label: 'Taux de joignabilité', ...unknown },
-                promised ? promisesStat : { label: 'Promesses obtenues', ...unknown },
-                cashedStat,
-                { label: 'Durée moyenne', ...unknown },
-              ],
+            : [{ label: 'Appels passés', ...unknown }, { label: 'Taux de joignabilité', ...unknown }, cashedStat, { label: 'Durée moyenne', ...unknown }],
       }}
       toolbar={{
         label: 'Période et filtres',
@@ -182,15 +173,15 @@ function Activity({ sections }: { sections?: ReactNode }) {
       }}
     >
       {!data ? (
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-        </div>
+        </Carte>
       ) : (
         <>
           {/* What needs acting on first (17/12/2026), above the managers and their detail. */}
           {data.alerts.length > 0 && (
             <Carte title="Points d'attention" padding="none">
-              <ul className={css.alerts}>
+              <ul ref={lignesEgales} className={css.alerts}>
                 {data.alerts.map((text) => (
                   <li key={text}>
                     <span aria-hidden className={layout.dot} data-tone="warning" />
@@ -234,7 +225,8 @@ function Activity({ sections }: { sections?: ReactNode }) {
                 <Tableau
                   caption="Gestionnaires"
                   hideCaption
-                  tight
+                  tight="fit"
+                  narrowCards="medium"
                   bordered={false}
                   rows={shownAgents}
                   rowId={(row) => row.id}
@@ -251,8 +243,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                       key: 'name',
                       label: 'Gestionnaire',
                       render: (row) => (
-                        <button
-                          type="button"
+                        <BoutonLibre
                           aria-pressed={row.id === current?.id}
                           className={css.pick}
                           onClick={() => {
@@ -265,7 +256,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                             <span className={layout.strong}>{fullName(row.name)}</span>
                             <span className={layout.hint}>{row.scope}</span>
                           </span>
-                        </button>
+                        </BoutonLibre>
                       ),
                     },
                     // Without 3CX, what Legarec knows by itself rather than columns of dashes (06/12/2026).
@@ -319,7 +310,9 @@ function Activity({ sections }: { sections?: ReactNode }) {
                       align: 'right' as const,
                       value: (row: Agent) => (row.cashed ? formatCents(row.cashed, { decimals: 'never' }) : '—'),
                     },
-                    ...(!telephony ? [] : [{ key: 'average', label: 'Durée moy.', align: 'right' as const, value: (row: Agent) => row.average }]),
+                    ...(!telephony
+                      ? []
+                      : [{ key: 'average', label: 'Durée moy.', align: 'right' as const, value: (row: Agent) => row.average.replaceAll(' ', '\u00a0') }]),
                   ]}
                 />
               </Carte>
@@ -358,30 +351,14 @@ function Activity({ sections }: { sections?: ReactNode }) {
                         </div>
                       </>
                     )}
-                    <dl className={layout.facts}>
-                      <div>
-                        <dt>Portefeuille suivi</dt>
-                        <dd>{current.book}</dd>
-                      </div>
-                      {promised && (
-                        <div>
-                          <dt>Promesses tenues (30 j)</dt>
-                          <dd>{current.kept === null ? '—' : `${current.kept} %`}</dd>
-                        </div>
-                      )}
-                      {telephony && (
-                        <>
-                          <div>
-                            <dt>Première connexion</dt>
-                            <dd>{current.login}</dd>
-                          </div>
-                          <div>
-                            <dt>Temps en pause</dt>
-                            <dd>{current.pause}</dd>
-                          </div>
-                        </>
-                      )}
-                    </dl>
+                    <Faits
+                      items={[
+                        ['Portefeuille suivi', current.book],
+                        promised && ['Promesses tenues (30 j)', current.kept === null ? '—' : `${current.kept} %`],
+                        telephony && ['Première connexion', current.login],
+                        telephony && ['Temps en pause', current.pause],
+                      ]}
+                    />
                   </div>
                 </Carte>
               )}
@@ -397,9 +374,9 @@ function Activity({ sections }: { sections?: ReactNode }) {
         >
           <div role="group" aria-label="Gestionnaire affiché" className={layout.chips} style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
             {[{ id: 'all', name: 'Tous' }, ...agents.filter((item) => item.calls)].map((item) => (
-              <button key={item.id} type="button" className={layout.chip} aria-pressed={who === item.id} onClick={() => setWho(item.id)}>
+              <BoutonLibre key={item.id} className={layout.chip} aria-pressed={who === item.id} onClick={() => setWho(item.id)}>
                 {firstNameCase(item.name.split(' ')[0] ?? '')}
-              </button>
+              </BoutonLibre>
             ))}
           </div>
           {heardCall && (
@@ -412,6 +389,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
             opens="debtor"
             hideCaption
             tight
+            narrowCards
             bordered={false}
             rows={paged.shown}
             rowId={(row) => row.id}

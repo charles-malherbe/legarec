@@ -1,4 +1,4 @@
-import { DOCUMENT_CATEGORIES, documentList, importedDocument, type CaseDetail, type DocumentCategory } from '@legarec/contracts';
+import { DOCUMENT_CATEGORIES, documentList, importedDocument, type CaseDetail, type DocumentCategory, caseLabel } from '@legarec/contracts';
 import { ApiError, upload } from '@legarec/platform';
 import { Bouton, Carte, DepotFichiers, Onglets, Pagination, tailleFichier, useConfirm, useToast, type EtatFichier } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
@@ -65,7 +65,7 @@ export function CaseDocumentsTab({ data }: { data: CaseDetail }) {
         padding="none"
         actionLabel={data.canAct ? 'Nouveau courrier' : undefined}
         actionSoon={soonAt('/documents/rediger')}
-        actionHref="/documents/rediger"
+        actionHref={`/documents/rediger?dossier=${encodeURIComponent(data.id)}`}
       >
         <div ref={list}>
           {all > 0 && (
@@ -190,7 +190,7 @@ function CaseDrop({ data }: { data: CaseDetail }) {
       body: `Chaque fichier va dans ce dossier seulement ; il s’ouvre une fois analysé par l’antivirus. S’il cite une seule facture du dossier, il est classé dans « ${DOCUMENT_CATEGORIES.INVOICE} » et le débiteur peut le télécharger dans son espace ; sinon, dans « ${DOCUMENT_CATEGORIES.EVIDENCE} ».`,
       confirmLabel: 'Déposer',
       details: [
-        { k: 'Dossier', v: `${data.name} · ${data.reference}` },
+        { k: 'Dossier', v: `${data.name} · ${caseLabel(data.identifier, data.reference)}` },
         ...batch.map((file, index) => ({ k: batch.length > 1 ? `Fichier ${index + 1}` : 'Fichier', v: `${file.name} · ${tailleFichier(file.size)}` })),
         ...(batch.length > 1 ? [{ k: 'Total', v: tailleFichier(batch.reduce((sum, file) => sum + file.size, 0)) }] : []),
       ],

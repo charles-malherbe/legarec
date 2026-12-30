@@ -1,5 +1,7 @@
 /** Only module allowed to open phone calls, system notifications, generated files and external links. */
 
+import { nativeHost, type CallCase } from './host';
+
 /** « 01 87 88 02 98 » → tel:+33187880298; « 0033 1… » and « +32 2 123 45 67 » keep their country. */
 export const toTelHref = (phone: string): string =>
   `tel:${phone
@@ -8,12 +10,21 @@ export const toTelHref = (phone: string): string =>
     .replace(/^00/, '+')
     .replace(/^0/, '+33')}`;
 
-/** Click-to-call through the 3CX client registered for tel: links. */
-export function startCall(phone: string): void {
+/** Copies a password or a key. The desktop application keeps it out of the clipboard history; a browser cannot. */
+export function copySecret(value: string): Promise<void> {
+  return nativeHost()?.copySecret(value) ?? navigator.clipboard.writeText(value);
+}
+
+/** Click-to-call through the 3CX client registered for tel: links. From a case, the desktop application follows the call. */
+export function startCall(phone: string, from?: CallCase): void {
+  const native = nativeHost();
+  if (native) return native.startCall(phone, from);
   window.location.assign(toTelHref(phone));
 }
 
 export async function notify(title: string, body: string): Promise<boolean> {
+  const native = nativeHost();
+  if (native) return native.notify(title, body);
   if (!('Notification' in window)) return false;
   const permission = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
   if (permission !== 'granted') return false;
@@ -25,6 +36,8 @@ export async function notify(title: string, body: string): Promise<boolean> {
 const SAVED_MS = 60_000;
 /** File names must be generated identifiers: no personal data, no access code. */
 export function saveFile(blob: Blob, fileName: string): void {
+  const native = nativeHost();
+  if (native) return native.saveFile(blob, fileName);
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -88,8 +101,11 @@ export function openExternal(url: string): void {
   // The other portal of a development machine.
   const local = import.meta.env.DEV && protocol === 'http:' && hostname === 'localhost';
   if (protocol !== 'https:' && !local) throw new Error('Only https links can be opened');
+  const native = nativeHost();
+  if (native) return native.openExternal(url);
   window.open(url, '_blank', 'noopener,noreferrer');
 }
+export * from './host';
 export * from './http';
 export * from './session';
 export * from './simulation';

@@ -17,6 +17,7 @@ export function PeriodBar({
 }) {
   return (
     <Toolbar
+      main
       label="Période des statistiques"
       tabsLabel="Période"
       noSearch

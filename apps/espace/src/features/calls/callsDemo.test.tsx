@@ -1,5 +1,5 @@
 import { startCall } from '@legarec/platform';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { callState, resetCalls } from '../../mocks/routes/calls';
@@ -38,7 +38,8 @@ describe('the page Appels while the telephony is « Simulé » in production (11
   it('shows the call as 3CX without an API key would leave it: timed by Legarec, mute, hold and transfer in 3CX', async () => {
     callState.demo = true;
     openAs('hb', '/appels');
-    expect(await screen.findByText('Licence 3CX 4 postes, sans clé API')).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: 'En savoir plus' }));
+    expect(screen.getByText('Licence 3CX 4 postes, sans clé API')).toBeVisible();
     expect(screen.getByText('3CX sans clé API · statut des postes non disponible')).toBeVisible();
     expect(screen.queryByRole('tab', { name: /Manqués/u })).toBeNull();
     expect(screen.getByText('Code gardé dans Legarec')).toBeVisible();
@@ -46,7 +47,7 @@ describe('the page Appels while the telephony is « Simulé » in production (11
     await userEvent.click(screen.getByRole('button', { name: 'Appeler' }));
     expect(await screen.findByText('Appel en cours')).toBeVisible();
     expect(screen.getByText('chronomètre Legarec')).toBeVisible();
-    expect(screen.getByText('Muet, attente et transfert se font dans l’application 3CX : sans clé API, Legarec ne pilote pas l’appel.')).toBeVisible();
+    expect(screen.getByText(/muet, attente et transfert s’y font aussi/u)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Muet' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Transférer' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Pas de réponse' }));
@@ -80,7 +81,7 @@ describe('the page Appels while the telephony is « Simulé » in production (11
     await userEvent.click(screen.getByRole('tab', { name: /Sans fiche d’appel/u }));
     await userEvent.click(screen.getByRole('button', { name: 'Qualifier l’appel de 09:12' }));
     expect(await screen.findByRole('heading', { name: "Qualifier l'appel" })).toBeVisible();
-    expect(screen.getByText(/Cabinet Orsay · /u)).toBeVisible();
+    expect(within(screen.getByRole('region', { name: 'Appel en cours' })).getByText('Cabinet Orsay')).toBeVisible();
     expect(written).toEqual([]);
     server.events.removeAllListeners();
   });
@@ -90,8 +91,9 @@ describe('the page Appels while the telephony is « Simulé » in production (11
     openAs('cl', '/appels?onglet=enregistres');
     const track = await screen.findByRole('slider', { name: 'Position dans l’enregistrement' });
     expect(track).toHaveAttribute('aria-valuetext', '0 s sur 4 min 32 s');
-    fireEvent.change(track, { target: { value: '65' } });
-    await userEvent.click(screen.getByRole('button', { name: 'Avancer de 10 secondes' }));
+    act(() => track.focus());
+    await userEvent.keyboard('{PageUp>6/}{ArrowRight>5/}');
+    await userEvent.click(screen.getByRole('button', { name: 'Avancer 10 s' }));
     expect(track).toHaveAttribute('aria-valuetext', '1 min 15 s sur 4 min 32 s');
     await userEvent.click(screen.getByRole('button', { name: 'Vitesse 1 ×, passer à 1,25 ×' }));
     expect(screen.getByRole('button', { name: 'Vitesse 1,25 ×, passer à 1,5 ×' })).toBeVisible();
@@ -146,8 +148,8 @@ describe('the page Appels with the licence of 4 extensions, without the API of 3
       if (request.method !== 'GET' && new URL(request.url).pathname.startsWith('/api/calls/')) written.push(new URL(request.url).pathname);
     });
     openAs('hb', '/appels');
-    expect(await screen.findByText('Licence 3CX 4 postes, sans clé d’API')).toBeVisible();
-    expect(screen.getAllByText(/aucun enregistrement n’est cherché ni écouté depuis Legarec/u)).toHaveLength(1);
+    await userEvent.click(await screen.findByRole('button', { name: 'En savoir plus' }));
+    expect(screen.getByText('Licence 3CX 4 postes, sans clé d’API')).toBeVisible();
     // Not the demonstration: neither its notice, nor its recordings, nor its examples' FTP server.
     expect(screen.queryByText('Démonstration')).toBeNull();
     expect(screen.queryByRole('tab', { name: /Appels enregistrés/u })).toBeNull();
@@ -157,7 +159,7 @@ describe('the page Appels with the licence of 4 extensions, without the API of 3
     expect(screen.queryByText('3CX injoignable')).toBeNull();
     expect(screen.getByText('3CX sans clé API · statut des postes non disponible')).toBeVisible();
     expect(screen.queryByRole('tab', { name: /Manqués/u })).toBeNull();
-    expect(screen.getByText(/l’enregistrement reste dans 3CX : Legarec ne le cherche pas et ne l’écoute pas/u)).toBeVisible();
+    expect(screen.getByText(/L’enregistrement reste dans 3CX : il n’est ni cherché ni écouté depuis Legarec/u)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Appeler' }));
     // The `tel:` link of `packages/platform`, which goes to the 3CX app.
     expect(startCall).toHaveBeenCalledTimes(1);

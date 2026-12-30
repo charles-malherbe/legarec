@@ -1,4 +1,5 @@
 import { issuedServiceToken, newServiceAccount, SERVICE_SCOPES, serviceAccountsData, type ServiceAccountItem, type ServiceScope } from '@legarec/contracts';
+import { copySecret } from '@legarec/platform';
 import { Alerte, Badge, Bouton, Carte, Case, Champ, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -22,9 +23,9 @@ export function ServiceAccountsCard({ canEdit }: { canEdit: boolean }) {
   const [issued, setIssued] = useState<{ name: string; token: string } | null>(null);
   if (!data)
     return (
-      <div className={layout.card}>
+      <Carte padding="none">
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-      </div>
+      </Carte>
     );
   const submit = () => {
     if (!form) return;
@@ -96,7 +97,7 @@ export function ServiceAccountsCard({ canEdit }: { canEdit: boolean }) {
                 size="sm"
                 icon="copy"
                 label="Copier le jeton"
-                onPress={() => void navigator.clipboard.writeText(issued.token).then(() => toast({ message: 'Jeton copié.' }))}
+                onPress={() => void copySecret(issued.token).then(() => toast({ message: 'Jeton copié.' }))}
               />
               <Bouton size="sm" label="Masquer définitivement" onPress={() => setIssued(null)} />
             </div>

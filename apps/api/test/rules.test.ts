@@ -2,7 +2,7 @@ import { Body, Controller, Post, Query, RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants.js';
 import { DiscoveryModule, DiscoveryService, MetadataScanner } from '@nestjs/core';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { HOOK_BODIES, REQUEST_BODIES } from '@legarec/contracts';
+import { HOOK_BODIES, PUBLIC_BODIES, REQUEST_BODIES } from '@legarec/contracts';
 import { ESLint } from 'eslint';
 import { fileURLToPath } from 'node:url';
 import type { INestApplicationContext } from '@nestjs/common';
@@ -52,9 +52,9 @@ const QUERY = 4;
 /** Schema that the portals and the simulations use for the same route. */
 function contractOf(route: string): unknown {
   const [method = '', path = ''] = route.split(' ');
-  const portal = (['staff', 'partner', 'debtor'] as const).find((name) => path.startsWith(`${PREFIX[name as Portal]}/`));
-  // What a provider sends has its own list.
-  if (!portal) return (HOOK_BODIES as Record<string, unknown>)[route];
+  const portal = (['staff', 'partner', 'debtor', 'open'] as const).find((name) => path.startsWith(`${PREFIX[name as Portal]}/`));
+  // What a provider sends has its own list, and so has the public site.
+  if (!portal) return ({ ...HOOK_BODIES, ...PUBLIC_BODIES } as Record<string, unknown>)[route];
   const bodies = REQUEST_BODIES[portal] as Record<string, unknown>;
   // The paths of the debtors' portal already begin with their prefix.
   return bodies[`${method} ${portal === 'debtor' ? path : path.slice(PREFIX[portal].length)}`];
@@ -116,19 +116,31 @@ describe('what a route receives', () => {
       'DELETE /staff/enrichment/jobs/:id',
       // The PDF of an invoice or a credit note for oneself alone: asked again, it replaces the former one; nothing leaves.
       'POST /staff/billing/:id/pdf',
+      // The document as it would be issued (27/12/2026): readings, what is typed in the body; nothing is kept nor numbered.
+      'POST /staff/billing/preview',
+      // The case of a number that rings (26/12/2026): a reading, the number in the body.
+      'POST /staff/calls/incoming',
       'POST /staff/cases/check',
       'POST /staff/cases/exchanges',
       'POST /staff/cases/exchanges/export',
       'POST /staff/cases/export',
       'POST /staff/cases/reminders/preview',
       'POST /staff/cases/search',
+      // The credit note likewise.
+      'POST /staff/credit-notes/preview',
       'POST /staff/documents/:id/cases',
+      // The letter as it would leave, and whom it may go to (26/12/2026): readings, nothing is kept.
+      'POST /staff/documents/compose/email',
+      'POST /staff/documents/compose/preview',
+      'POST /staff/documents/compose/recipients',
       'POST /staff/documents/search',
       // An address checked as it is typed (19/12/2026): a reading, the address in the body.
       'POST /staff/email-check',
       'POST /staff/emails/:id/read',
       // « Destinataire » of a new message: a reading, its text in the body (07/12/2026).
       'POST /staff/emails/recipients',
+      // The search of the page « E-mails »: a reading, its text in the body (26/12/2026).
+      'POST /staff/emails/search',
       'POST /staff/notifications/read',
       // The list of the payment plans in Excel (17/12/2026): its search in the body, nothing leaves.
       'POST /staff/payment-plans/export',

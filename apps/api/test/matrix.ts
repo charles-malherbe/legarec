@@ -510,6 +510,15 @@ const serviceAccount = (then: string) => async (test: TestApp) => {
   return `/staff/service-accounts/${rows[0]!.id}/${then}`;
 };
 const hidden = { ...technical, liar: 404 };
+const apiKey = async (test: TestApp) => {
+  // Ten live keys at most: those of the former callers make room.
+  await test.database.admin.query('UPDATE api_keys SET token_hash = NULL, revoked_at = now(), revoked_by = created_by WHERE revoked_at IS NULL');
+  const { rows } = await test.database.admin.query<{ id: string }>(
+    "INSERT INTO api_keys (name, token_hash, created_by, expires_at) VALUES ($1, $2, $3, now() + interval '90 days') RETURNING id",
+    [`outil ${randomUUID()}`, randomBytes(32), test.s.director],
+  );
+  return `/staff/api-keys/${rows[0]!.id}/revoke`;
+};
 
 /** A function mailbox, done at OVH, with what a route needs on it. */
 const mailbox =
@@ -658,8 +667,27 @@ const signIn = (portal: 'staff' | 'partner'): Record<string, MatrixEntry> => {
 /** Every route of the API, with the answer expected for every caller. A route missing here fails `pnpm verifier`. */
 export const MATRIX: Record<string, MatrixEntry> = {
   'GET /health': { expect: everyone(200) },
+  // The legal notice (26/12/2026), open to whoever is there.
+  'GET /staff/legal-notice': { expect: everyone(200) },
+  'GET /partner/legal-notice': { expect: everyone(200) },
+  'GET /debtor/legal-notice': { expect: everyone(200) },
 
   // Nobody signs in: without the signature of Resend, the same refusal for all (`resend-events.test.ts`).
+  // The public site (26/12/2026): whoever asks, signed in elsewhere or not. A robot (the hidden field) writes nothing.
+  'GET /public/site': { expect: everyone(200) },
+  'POST /public/contact': {
+    body: () => ({
+      id: randomUUID(),
+      profile: 'DEBTOR',
+      name: 'Marc Lefèvre',
+      email: 'marc@exemple.fr',
+      reason: 'OTHER',
+      reference: 'LGR-2026-00142',
+      message: 'Bonjour',
+      website: 'https://exemple.fr',
+    }),
+    expect: everyone(204),
+  },
   'POST /hooks/resend': { body: () => ({ type: 'email.delivered' }), expect: everyone(401) },
   'POST /hooks/mysendingbox': { body: () => ({ event: { name: 'letter.distributed', letter: 'unknown_letter' } }), expect: everyone(204) },
   'POST /hooks/smspartner/:token': { body: () => ({ type: 'response', phone_number: '+33699000101', text: 'Bonjour', message_id: 1 }), expect: everyone(401) },
@@ -674,6 +702,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'PUT /partner/auth/preferences': { body: () => ({ theme: 'light', display: STANDARD_DISPLAY }), expect: only({ partnerA: 204, partnerB: 204 }) },
 
   'GET /staff/account': { expect: staffOf(200) },
+  'GET /staff/account/signature': { expect: staffOf(200) },
   // One's own activity: never the Developer, who sees no case.
   'GET /staff/account/activity': { expect: staffOf(200, { developer: 200 }) },
   'PUT /staff/account/profile': { body: () => ({ personalMobile: '' }), expect: staffOf(204) },
@@ -882,6 +911,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ text: 'Rappeler après le 5.' }),
     expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
   },
+  // The assistant is off: the manager is told so; the Director does not act on the case.
+  'POST /staff/cases/:id/notes/ai-draft': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/notes/ai-draft`,
+    expect: only({ director: 403, manager: 409, managerAlone: 409, officerA: 404, officerB: 404, liar: 404 }),
+  },
+  // A summary nobody asked.
+  'GET /staff/cases/:id/notes/ai-draft/:askId': {
+    path: async (test) => `/staff/cases/${(await newCase(test)).id}/notes/ai-draft/${randomUUID()}`,
+    expect: only({ developer: 404, director: 403, manager: 404, managerAlone: 404, officerA: 404, officerB: 404, liar: 404 }),
+  },
   // « Commentaires » (17/12/2026): read with the case, written on a case one acts on; the officers do not see a case of nobody.
   'GET /staff/cases/:id/comments': {
     path: async (test) => `/staff/cases/${(await newCase(test)).id}/comments`,
@@ -1075,6 +1114,21 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ name: `n8n ${randomUUID().slice(0, 8)}`, scopes: ['STATUS'] }),
     expect: only({ director: 200, developer: 200 }),
   },
+  // API keys (26/12/2026).
+  'GET /staff/api-keys': { expect: only({ director: 200, developer: 200, liar: 200 }) },
+  // The liar is let in by the guard, then refused by PostgreSQL.
+  'POST /staff/api-keys': { body: () => ({ name: `outil ${randomUUID()}`, days: '90' }), expect: only({ director: 200, developer: 200, liar: 403 }) },
+  'POST /staff/api-keys/:id/revoke': { path: apiKey, expect: hidden },
+  // Read with a key of the person; `account` names the key itself, which these made-up ones do not have (open.test.ts).
+  'GET /open/account': { expect: withCases(401) },
+  'POST /open/cases/search': { body: () => ({ query: '' }), expect: withCases(200) },
+  'GET /open/cases/:id': { path: (test) => `/open/cases/${test.s.cases.ofA}`, expect: { ...withCases(200), officerB: 404 } },
+  'GET /open/creditors': { expect: withCases(200) },
+  'GET /open/creditors/:id': { path: (test) => `/open/creditors/${test.s.creditorA}`, expect: withCases(200, { officerB: 404 }) },
+  'GET /open/figures': { expect: withCases(200) },
+  // The documentation, for anyone.
+  'GET /docs': { expect: everyone(200) },
+  'GET /docs/openapi.json': { expect: everyone(200) },
   'POST /staff/service-accounts/:id/renew': { path: serviceAccount('renew'), expect: { ...only({ director: 200, developer: 200 }), liar: 404 } },
   'POST /staff/service-accounts/:id/revoke': { path: serviceAccount('revoke'), expect: hidden },
   // n8n itself: its account, with the scope of the route; no cookie opens it.
@@ -1118,6 +1172,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   'POST /staff/emails/refresh': { expect: withCases(202) },
   'POST /staff/emails/recipients': { body: () => ({ query: 'test' }), expect: withCases(200) },
+  'POST /staff/emails/search': { body: () => ({ query: 'test' }), expect: withCases(200) },
   // A case nobody knows, a subject nobody asked.
   'POST /staff/emails/ai-subject': { body: () => ({ caseId: randomUUID(), text: 'Bonjour, voici votre proposition.' }), expect: withCases(404) },
   'GET /staff/emails/ai-subject/:askId': { path: () => `/staff/emails/ai-subject/${randomUUID()}`, expect: withCases(404) },
@@ -1153,6 +1208,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
   },
   'GET /staff/sms': { expect: withCases(200) },
+  // The templates of SMS filled with the case of the conversation (30/12/2026): whoever acts on it.
+  'GET /staff/sms/:id/templates': { path: smsConversation('/templates'), expect: withCases(404, { director: 403, manager: 200, managerAlone: 200 }) },
   // The draft of the assistant for an SMS (question 376): whoever acts on the case of the conversation; off in the tests (409).
   'POST /staff/sms/:id/ai-draft': {
     path: smsConversation('/ai-draft'),
@@ -1245,6 +1302,11 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ invoiceId: randomUUID(), scope: 'TOTAL', lines: [], reason: 'Erreur de taux', followUp: 'DEDUCTED', expectedLeft: 100, draftId: null }),
     // The identity of the firm is still between brackets in the test set: nothing is issued.
     expect: only({ director: 409, manager: 409, developer: 409 }),
+  },
+  // The document being typed, as it would be issued (27/12/2026): the rights of its issuance, nothing kept.
+  'POST /staff/credit-notes/preview': {
+    body: () => ({ invoiceId: randomUUID(), scope: 'TOTAL', lines: [], reason: '', followUp: null }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
   },
   'POST /staff/credit-notes/drafts': {
     body: () => ({ invoiceId: randomUUID(), scope: 'PARTIAL', lines: [], reason: '', followUp: null }),
@@ -1366,6 +1428,10 @@ export const MATRIX: Record<string, MatrixEntry> = {
   },
   'POST /staff/billing': {
     body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [], draft: true }),
+    expect: only({ director: 404, manager: 404, developer: 404 }),
+  },
+  'POST /staff/billing/preview': {
+    body: () => ({ type: 'INVOICE', templateId: 'forfait', clientId: randomUUID(), lines: [], terms: [] }),
     expect: only({ director: 404, manager: 404, developer: 404 }),
   },
   'DELETE /staff/billing/drafts/:id': { path: () => `/staff/billing/drafts/${randomUUID()}`, expect: only({ director: 404, manager: 404, developer: 404 }) },
@@ -1570,6 +1636,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: withCases(404),
   },
   'PUT /staff/calls/incoming': { body: () => ({ answered: false }), expect: staffOf(204) },
+  // The number that rings, told by the desktop application (26/12/2026): nothing is written.
+  'POST /staff/calls/incoming': { body: () => ({ phone: '0999999999' }), expect: staffOf(200) },
   'POST /staff/calls/:id/hangup': {
     path: async (test) => `/staff/calls/${(await newCase(test)).id}/hangup`,
     expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
@@ -1679,7 +1747,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
       return '/staff/payment-plans';
     },
     body: () => planned,
-    expect: only({ director: 403, manager: 204, managerAlone: 204, officerA: 404, officerB: 404, liar: 404 }),
+    expect: only({ director: 403, manager: 200, managerAlone: 200, officerA: 404, officerB: 404, liar: 404 }),
   },
   // A plan of a case held by nobody: whoever may act on it is let in, then told the installment has changed (409).
   'POST /staff/payment-plans/:id/reminder': {
@@ -1713,7 +1781,7 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/payment-plans/:id/revision': {
     path: async (test) => `/staff/payment-plans/${await runningPlan(test)}/revision`,
     body: () => ({ months: 2, method: 'CHEQUE', expected: 10000, version: 1 }),
-    expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }),
+    expect: withCases(404, { director: 403, manager: 200, managerAlone: 200 }),
   },
   // « Vérifier la signature » (question 449), of a plan on a case held by nobody: whoever reads it.
   'GET /staff/payment-plans/:id/signature': {
@@ -1765,6 +1833,12 @@ export const MATRIX: Record<string, MatrixEntry> = {
     expect: withCases(403, { manager: 409, managerAlone: 409 }),
   },
   // A case nobody holds: not found for whoever acts on cases.
+  'POST /staff/documents/compose/email': { body: () => ({ template: 'FRIENDLY', caseId: '00000000-0000-4000-8000-000000000000' }), expect: withCases(404) },
+  'POST /staff/documents/compose/preview': {
+    body: () => ({ template: 'FRIENDLY', caseId: '00000000-0000-4000-8000-000000000000', channel: 'LETTER', delay: 8, highlight: false }),
+    expect: withCases(404),
+  },
+  'POST /staff/documents/compose/recipients': { body: () => ({ query: 'aucun débiteur' }), expect: withCases(200) },
   'POST /staff/documents/compose/draft': { body: () => ({ template: 'FRIENDLY', caseId: '00000000-0000-4000-8000-000000000000' }), expect: withCases(404) },
   'POST /staff/documents/:id/share': {
     path: (test) => documentPath(test, '/share'),
@@ -2172,6 +2246,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'GET /staff/reminders/targets': 200,
   'GET /staff/sendings/uncertain': 200,
   'GET /staff/sms': 200,
+  'GET /staff/sms/:id/templates': 200,
   'POST /staff/calls/:id/ai-decision': 404,
   'POST /staff/calls/:id/ai-summary': 409,
   'POST /staff/calls/:id/hangup': 204,
@@ -2191,6 +2266,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/cases/:id/hold': 204,
   'POST /staff/cases/:id/hold/lift': 409,
   'POST /staff/cases/:id/notes': 204,
+  'POST /staff/cases/:id/notes/ai-draft': 409,
   'POST /staff/cases/:id/payment-links': 409,
   'POST /staff/cases/:id/payments': 204,
   'POST /staff/cases/:id/portal-messages': 204,
@@ -2209,6 +2285,9 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/documents/:id/trash': 204,
   'POST /staff/documents/compose': 409,
   'POST /staff/documents/compose/draft': 404,
+  'POST /staff/documents/compose/email': 404,
+  'POST /staff/documents/compose/preview': 404,
+  'POST /staff/documents/compose/recipients': 200,
   'POST /staff/documents/import': 200,
   'POST /staff/documents/search': 200,
   'POST /staff/emails/:id/ai-draft': 409,
@@ -2218,15 +2297,16 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/emails/drafts': 200,
   'POST /staff/emails/messages': 409,
   'POST /staff/emails/recipients': 200,
+  'POST /staff/emails/search': 200,
   'POST /staff/emails/ai-subject': 404,
   'POST /staff/gdpr/requests': 204,
   'POST /staff/litigation/:id/consent': 204,
   'POST /staff/litigation/:id/stage': 204,
-  'POST /staff/payment-plans': 204,
+  'POST /staff/payment-plans': 200,
   'POST /staff/payment-plans/:id/reminder': 409,
   'POST /staff/payment-plans/:id/cancellation': 204,
   'POST /staff/payment-plans/:id/deletion': 204,
-  'POST /staff/payment-plans/:id/revision': 204,
+  'POST /staff/payment-plans/:id/revision': 200,
   'POST /staff/reminders': 200,
   'POST /staff/sms/:id/ai-draft': 409,
   'POST /staff/sms/:id/link': 404,

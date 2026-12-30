@@ -45,7 +45,7 @@ export function App() {
               {/* A screen that fails shows the page of the incident, never a blank page (14/12/2026). */}
               <LimiteErreurs portal="paiement">
                 <Routes>
-                  <Route path="/mentions-legales" element={<PageLegale page="mentions" />} />
+                  <Route path="/mentions-legales" element={<PageLegale page="mentions" noticePath="/debtor/legal-notice" />} />
                   <Route path="/confidentialite" element={<PageLegale page="confidentialite" />} />
                   <Route path="/cookies" element={<PageLegale page="cookies" />} />
                   <Route path="/acces-limite" element={<LimitedPage />} />

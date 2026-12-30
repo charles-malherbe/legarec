@@ -2,10 +2,10 @@ import { importedDocument } from '@legarec/contracts';
 import { ApiError, upload } from '@legarec/platform';
 import { Alerte, Bouton, DepotFichiers, useConfirm, useToast, type EtatFichier } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 /** « Déposez vos fichiers ici »: each file attached to its case by invoice number, or left to file. */
-export function ImportPanel({ onImported }: { onImported: () => Promise<unknown> }) {
+export function ImportPanel({ onImported, onFiles }: { onImported: () => Promise<unknown>; onFiles?: (count: number) => void }) {
   const confirm = useConfirm();
   const toast = useToast();
   const [files, setFiles] = useState<File[]>([]);
@@ -13,6 +13,7 @@ export function ImportPanel({ onImported }: { onImported: () => Promise<unknown>
   // Where each file stands once sent, by the file itself: the list may change meanwhile.
   const [sent, setSent] = useState(() => new Map<File, EtatFichier>());
   const [sending, setSending] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
   const toSend = files.filter((file) => !sent.get(file)?.locked);
   const mark = (file: File, state: EtatFichier) => setSent((before) => new Map(before).set(file, state));
   const importFiles = () => {
@@ -56,15 +57,21 @@ export function ImportPanel({ onImported }: { onImported: () => Promise<unknown>
     });
   };
   return (
-    <div id="import-documents" className={layout.stack}>
+    <div ref={panel} id="import-documents" className={layout.stack}>
       <DepotFichiers
         label="Déposez vos fichiers ici"
         hint="PDF, Word, images · 25 Mo max. Rattachement automatique au dossier par n° de facture."
         accept=".pdf,.docx,.png,.jpg,.jpeg"
         maxMb={25}
         multiple
+        wholePage
         files={files}
-        onChange={setFiles}
+        onChange={(next) => {
+          setFiles(next);
+          onFiles?.(next.length);
+          // Dropped elsewhere on the page, or chosen from its title: the list and « Importer » come into view.
+          if (next.length > files.length) requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'nearest' }));
+        }}
         states={files.map((file) => sent.get(file))}
         busy={sending}
       />
@@ -77,6 +84,7 @@ export function ImportPanel({ onImported }: { onImported: () => Promise<unknown>
           label="Effacer les fichiers importés"
           onPress={() => {
             setFiles(toSend);
+            onFiles?.(toSend.length);
             setProblem('');
           }}
         />

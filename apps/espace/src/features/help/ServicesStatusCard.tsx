@@ -8,7 +8,7 @@ import {
   type ServiceStatus,
   type ServiceStatusId,
 } from '@legarec/contracts';
-import { Alerte, Badge, Carte, EtatListe, Icone, type AlerteProps, type IconName } from '@legarec/ui';
+import { Alerte, Badge, Carte, EtatListe, Icone, lignesEgales, type AlerteProps, type IconName } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useRef } from 'react';
@@ -135,7 +135,7 @@ export function ServicesStatusCard() {
                   <h3 id={heading} className={css.familyTitle}>
                     {family}
                   </h3>
-                  <ul aria-labelledby={heading} className={css.list}>
+                  <ul ref={lignesEgales} aria-labelledby={heading} className={css.list}>
                     {services.map(({ id, state, reason }) => {
                       const { icon, section } = PLACES[id];
                       return (

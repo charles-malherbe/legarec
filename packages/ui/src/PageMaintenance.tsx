@@ -1,6 +1,6 @@
 import { maintenanceMoment } from '@legarec/contracts';
 import { maintenanceEndsAt, maintenanceMessage, maintenanceStartsAt, onMaintenance, toTelHref, underMaintenance } from '@legarec/platform';
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 import { Bouton } from './Bouton';
 import { Icone } from './Icone';
 import { EcranDeMarque } from './PageErreur';
@@ -39,7 +39,7 @@ function CompteARebours({ endsAt, onRetry }: { endsAt: string; onRetry: () => vo
     if (over) onRetry();
   }, [over, onRetry]);
   const sameDay = day.format(end) === day.format(now);
-  const when = `${sameDay ? 'aujourd’hui' : `le ${day.format(end)}`} vers ${time.format(end).replace(':', ' h ')}`;
+  const when = `${sameDay ? 'aujourd’hui' : `le ${day.format(end)}`} vers ${time.format(end).replace(':', '\u00a0h\u00a0')}`;
   if (over)
     return (
       <div className={own.countdown}>
@@ -128,13 +128,13 @@ export function PageMaintenance({ onRetry, endsAt = null, startsAt = null, messa
   );
 }
 
-/** The portal as it is, or its maintenance page while the API says so. */
-export function SaufMaintenance({ children }: { children: ReactNode }) {
+/** The portal as it is, or its maintenance page while the API says so; `page`: the one of the desktop application, in its window. */
+export function SaufMaintenance({ children, page: Page = PageMaintenance }: { children: ReactNode; page?: ComponentType<PageMaintenanceProps> }) {
   const closed = useSyncExternalStore(onMaintenance, underMaintenance);
   const endsAt = useSyncExternalStore(onMaintenance, maintenanceEndsAt);
   const startsAt = useSyncExternalStore(onMaintenance, maintenanceStartsAt);
   const message = useSyncExternalStore(onMaintenance, maintenanceMessage);
-  return closed ? <PageMaintenance endsAt={endsAt} startsAt={startsAt} message={message} onRetry={reload} /> : children;
+  return closed ? <Page endsAt={endsAt} startsAt={startsAt} message={message} onRetry={reload} /> : children;
 }
 
 const reload = () => window.location.reload();

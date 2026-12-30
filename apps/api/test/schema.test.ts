@@ -177,6 +177,7 @@ describe('rights of the roles that face the outside', () => {
       'webhook_events INSERT (id, kind, occurred_at, provider, provider_event_id, provider_ref, sending_id, status)',
       'webhook_events SELECT (id, provider, provider_event_id)',
     ],
+    // The public site reads and writes by its two functions alone.
     legarec_public: [],
     // n8n (lot X): the name and the scopes of its own account, never a digest.
     legarec_service: [...IDEMPOTENCY, 'service_accounts SELECT (id, name, revoked_at, scopes)'],
@@ -273,6 +274,8 @@ describe('rights of the roles inside', () => {
       // Scheduled reports (lot U): set by the Director and the manager, read by their recipients (policies).
       // Service accounts of n8n (lot X): read in Paramètres techniques, never the digest of the token; written by their functions.
       'service_accounts SELECT (created_at, created_by, id, last_used_at, name, renewed_at, revoked_at, revoked_by, scopes)',
+      // API keys (26/12/2026): everything but the digest, for the Director and the Developer (policy).
+      'api_keys SELECT (created_at, created_by, expires_at, id, last_used_at, name, revoked_at, revoked_by)',
       'scheduled_reports INSERT (active, frequency, recipients, template_id, title)',
       'scheduled_reports SELECT (active, created_at, created_by, frequency, id, last_run_on, recipients, template_id, title, updated_at)',
       'scheduled_reports UPDATE (active, frequency, recipients, template_id, title, updated_at)',
@@ -293,9 +296,13 @@ describe('rights of the roles inside', () => {
       'email_subject_asks DELETE (*)',
       'email_subject_asks INSERT (case_id, creditor_id, text)',
       'email_subject_asks SELECT (asked_by, case_id, created_at, id)',
+      // Who asked a summary of the conversation for a note (29/12/2026), likewise.
+      'case_note_asks DELETE (*)',
+      'case_note_asks INSERT (case_id, creditor_id)',
+      'case_note_asks SELECT (asked_by, case_id, created_at, id)',
       'sealed_letters SELECT (case_id, created_at, creditor_id, document_id, id)',
       // The proof of a signature (question 449), never the digest of a code.
-      'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, user_agent)',
+      'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, signer_phone, user_agent)',
       'support_tickets SELECT (created_at, id, message, number, status, subject, user_id)',
       'users SELECT (absent_from, absent_until, anonymized_at, auto_reply, created_at, creditor_id, daily_summary, density, disabled_at, email, extension, first_name, id, invited_at, last_name, last_seen_at, login, menu_closed_groups, menu_collapsed, password_changed_at, quiet_hours, role, status, substitute_id, theme, two_factor_required)',
       // One's own line: never the role, the address, the status nor the credentials.
@@ -341,6 +348,8 @@ describe('rights of the roles inside', () => {
       'case_contacts SELECT (case_id, created_at, created_by, creditor_id, email_check, email_check_score, email_checked_at, id, invalidated_at, is_primary, kind, label, replaced_by_id, source, status, value, value_normalized)',
       // What Hunter.io said of each month (13/12/2026): a number, read by the team.
       'email_check_months SELECT (exhausted_at, month, used)',
+      // What MySendingBox asks for a letter (29/12/2026): two amounts, read by the team.
+      'letter_prices SELECT (channel, price_cents, read_at)',
       'case_contacts UPDATE (invalidated_at, is_primary, replaced_by_id, status)',
       'case_invoices INSERT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, state)',
       'case_invoices SELECT (case_id, claimed_cents, created_at, created_by, creditor_id, due_on, external_ref, id, issued_on, number, principal_cents, principal_paid_cents, reference, state, waived_cents)',
@@ -466,7 +475,7 @@ describe('rights of the roles inside', () => {
       // The code of a signature, drawn when it leaves (question 449); the signed PDF, written once.
       'plan_signature_codes SELECT (case_id, channel, closed_at, code_hmac, contact_id, creditor_id, expires_at, id, plan_id, sent_at, used_at)',
       'plan_signature_codes UPDATE (code_hmac, sent_at)',
-      'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, user_agent)',
+      'plan_signatures SELECT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, id, ip, plan_id, seal, signed_at, signed_document_id, signer_name, signer_phone, user_agent)',
       'plan_signatures UPDATE (signed_document_id)',
       // The links leave with the e-mails that it sends, and are kept nowhere.
       'auth_tokens INSERT (expires_at, purpose, token_hash, user_id)',
@@ -494,6 +503,9 @@ describe('rights of the roles inside', () => {
       'webhook_events UPDATE (processed_at, status)',
       'settings SELECT (key, value)',
       // The answers posted by SMS Partner, filed then removed by the worker (07/12/2026).
+      // The messages of the form of the public site, removed once sent (26/12/2026).
+      'contact_messages DELETE (*)',
+      'contact_messages SELECT (amount_cents, claim_age, company, debtor_kind, email, id, message, name, phone, profile, reason, received_at, reference)',
       'sms_inbox DELETE (*)',
       'sms_inbox SELECT (body, id, received_at, sender, stop)',
       'creditor_agreements SELECT (creditor_id, id, scan_status, scanned_at, storage_key)',
@@ -540,6 +552,8 @@ describe('rights of the roles inside', () => {
       'creditor_request_asks SELECT (asked_by, case_id, created_at, id, note, topic)',
       'email_subject_asks DELETE (*)',
       'email_subject_asks SELECT (asked_by, case_id, created_at, id, text)',
+      'case_note_asks DELETE (*)',
+      'case_note_asks SELECT (asked_by, case_id, created_at, id)',
       'report_pdfs UPDATE (failure, pdf, status)',
       'template_previews SELECT (id, requested_by, sample, status, template_code)',
       'template_previews UPDATE (failure, pdf, status)',
@@ -577,6 +591,10 @@ describe('rights of the roles inside', () => {
       'email_check_months INSERT (exhausted_at, month, used)',
       'email_check_months SELECT (exhausted_at, month, used)',
       'email_check_months UPDATE (exhausted_at, used)',
+      // What MySendingBox asks for a letter (29/12/2026).
+      'letter_prices INSERT (channel, price_cents, read_at)',
+      'letter_prices SELECT (channel, price_cents, read_at)',
+      'letter_prices UPDATE (price_cents, read_at)',
       'conversations INSERT (case_id, category, counterpart, counterpart_name, creditor_id, id, kind, last_message_at, mailbox_id, subject, unread)',
       'conversations SELECT (archived_at, case_id, category, counterpart, counterpart_name, creditor_id, id, kind, last_message_at, mailbox_id, read_at, subject, unread)',
       'conversations UPDATE (archived_at, last_message_at, unread)',
@@ -621,6 +639,9 @@ describe('rights of the roles inside', () => {
       'insolvency_reads UPDATE (matched, notices, read_at)',
     ],
     legarec_retention: [
+      // The messages of the public site that never left, after 30 days (26/12/2026).
+      'contact_messages DELETE (*)',
+      'contact_messages SELECT (id, received_at)',
       // Comptabilité (17/12/2026): the lines of the account and of the commissions, ten years after their day.
       'bank_transactions DELETE (*)',
       'bank_transactions SELECT (booked_on, id)',
@@ -641,6 +662,8 @@ describe('rights of the roles inside', () => {
       'creditor_request_asks SELECT (created_at, id)',
       'email_subject_asks DELETE (*)',
       'email_subject_asks SELECT (created_at, id)',
+      'case_note_asks DELETE (*)',
+      'case_note_asks SELECT (created_at, id)',
       // Imports never confirmed, after 30 days; messages without a code, after 6 months.
       'limited_messages DELETE (*)',
       'limited_messages SELECT (created_at, id)',
@@ -798,6 +821,7 @@ describe('rights of the roles inside', () => {
       'settings SELECT (key, on_behalf_of_id, updated_by, value, version)',
       'settings UPDATE (on_behalf_of_id, updated_at, updated_by, value, version)',
       // An answer posted by SMS Partner, written once by app.receive_sms (07/12/2026).
+      'contact_messages INSERT (amount_cents, claim_age, company, debtor_kind, email, id, message, name, phone, profile, reason, reference)',
       'sms_inbox INSERT (body, digest, sender, stop)',
       'sms_inbox SELECT (digest)',
       'support_tickets INSERT (id, message, number, subject, user_id)',
@@ -892,6 +916,9 @@ describe('rights of the roles inside', () => {
       'service_accounts INSERT (created_by, id, name, scopes, token_hash)',
       'service_accounts SELECT (id, last_used_at, name, revoked_at, scopes, token_hash)',
       'service_accounts UPDATE (last_used_at, renewed_at, revoked_at, revoked_by, token_hash)',
+      'api_keys INSERT (created_by, expires_at, id, name, token_hash)',
+      'api_keys SELECT (created_by, expires_at, id, last_used_at, name, revoked_at, token_hash)',
+      'api_keys UPDATE (last_used_at, revoked_at, revoked_by, token_hash)',
       // Remittances and invoices of the firm: their functions only.
       'billing_documents INSERT (*)',
       'billing_documents SELECT (*)',
@@ -986,7 +1013,7 @@ describe('rights of the roles inside', () => {
       'plan_signature_codes INSERT (case_id, channel, contact_id, creditor_id, destination_masked, expires_at, plan_id)',
       'plan_signature_codes SELECT (*)',
       'plan_signature_codes UPDATE (attempts, closed_at, used_at, verified_at)',
-      'plan_signatures INSERT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, ip, plan_id, signer_name, user_agent)',
+      'plan_signatures INSERT (case_id, code_channel, code_destination_masked, consent_text, consent_version, creditor_id, document_id, document_sha256, ip, plan_id, signer_name, signer_phone, user_agent)',
       'plan_signatures SELECT (*)',
       'plan_signatures UPDATE (seal)',
       'conversations INSERT (case_id, counterpart, counterpart_name, creditor_id, id, kind, mailbox_id, subject, unread)',
@@ -1295,6 +1322,11 @@ describe('rights on the functions', () => {
     ['maintenance_state', ['public']],
     // « Séparateur des centimes » (14/12/2026): 'point' or 'comma', read before anyone is known and by each task.
     ['cents_separator', ['public', 'worker']],
+    // The legal notice of the portals (26/12/2026): what the law makes public of the firm, read before anyone is known.
+    ['legal_notice', ['auth']],
+    // The public site (26/12/2026): what it shows of the settings, and a message of its form.
+    ['website', ['public']],
+    ['receive_contact', ['public']],
     // Which keys of the storage a row holds: asked by the sweep of the files without a row.
     ['referenced_files', ['retention']],
     // Which of them the worker copies into the bucket, and back to the disk (13/12/2026): documents and agreements only.
@@ -1333,6 +1365,8 @@ describe('rights on the functions', () => {
     // « Confirmer l'adresse » after a letter came back (lot 7): the function asks who again; its trigger, nobody.
     ['confirm_debtor_address', ['staff']],
     ['firm_signer', ['staff', 'worker']],
+    // The one image in use, for a letter and for its preview (30/12/2026).
+    ['firm_signature_file', ['staff', 'worker']],
     ['address_changed', []],
     ['address_parts', []],
     ['separate_address', []],
@@ -1413,7 +1447,7 @@ describe('rights on the functions', () => {
     ['planned_contacts', ['staff']],
     ['sent_contacts', ['staff']],
     ['service_ready', ['staff']],
-    ...['calls_over_cap', 'take_incoming_call', 'telephony_ready'].map((name) => [name, ['staff']] as [string, string[]]),
+    ...['calls_over_cap', 'take_incoming_call', 'note_incoming_call', 'telephony_ready'].map((name) => [name, ['staff']] as [string, string[]]),
     ...['record_incoming_call', 'telephony_key'].map((name) => [name, ['worker']] as [string, string[]]),
     // The presence of the colleagues (question 243): written by the worker from 3CX, read by the team on the page Appels.
     ['record_presence', ['worker']],
@@ -1421,6 +1455,9 @@ describe('rights on the functions', () => {
     // Service accounts (lot X): managed by the team, resumed by the sign-in of /service alone.
     ...['create_service_account', 'renew_service_account', 'revoke_service_account'].map((name) => [name, ['staff']] as [string, string[]]),
     ['resume_service_account', ['auth']],
+    // API keys (26/12/2026): made and revoked by the team, resumed by the sign-in of /open alone.
+    ...['create_api_key', 'revoke_api_key'].map((name) => [name, ['staff']] as [string, string[]]),
+    ['resume_api_key', ['auth']],
     // A dispute said on the phone (06/12/2026): the case in dispute, and back with the sheet while its toast lasts.
     ...['dispute_by_call', 'undo_call_dispute'].map((name) => [name, ['staff']] as [string, string[]]),
     // « Lever la contestation » (question 305, 07/12/2026): a case in dispute back to « En relance », by whoever acts on it.
@@ -1578,7 +1615,7 @@ describe('rights on the functions', () => {
       'purge_sign_ins anonymize_accounts account_of account_of_link dead_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
-      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end maintenance_state cents_separator',
+      'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end maintenance_state cents_separator legal_notice website receive_contact',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
       'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations copy_to_developers require_for_developer plain_name keep_account_history keep_catalogue_scenarios',
@@ -1616,13 +1653,14 @@ describe('rights on the functions', () => {
       'plan_threshold cancel_plan revise_plan discard_plan follow_plans installment_notices_due queue_installment_notice open_plan plan_coverage plan_days plan_proposed forget_plan_reasons',
       // « Signer l'échéancier » (question 449).
       'mask_contact plan_code_contact debtor_proposed_plan debtor_plan_destinations debtor_plan_code debtor_check_plan_code debtor_sign_plan seal_plan_signature require_plan_seal keep_plan_signature forget_plan_signatures share_signed_plan',
-      'calls_over_cap record_incoming_call take_incoming_call telephony_ready telephony_key',
+      'calls_over_cap record_incoming_call take_incoming_call note_incoming_call telephony_ready telephony_key',
       'record_presence colleague_presence',
       'create_service_account renew_service_account revoke_service_account resume_service_account',
+      'create_api_key revoke_api_key resume_api_key',
       'dispute_by_call undo_call_dispute lift_dispute hold_case resume_case end_hold',
       'partner_file partner_agreement',
       // « Directeur signataire » (question 378).
-      'firm_signer',
+      'firm_signer firm_signature_file',
       'remittance_draft_lines partner_document partner_billing remittance_recipients remittance_mail remittance_clawback_list',
       'invoice_lines save_invoice_draft delete_invoice_draft issue_invoice settle_invoice',
       'check_commercial save_commercial_draft delete_billing_draft issue_commercial decide_commercial commercial_overview keep_commercial_issued commercial_print',
@@ -1789,7 +1827,7 @@ describe('files of the storage', () => {
       'modules/reminders/letter-imports.jobs.ts',
       // documents.storage_key, the registered letters (question 210)
       'modules/reminders/letters.jobs.ts',
-      // documents.storage_key, the letter joined to an e-mail (Rédiger un courrier)
+      // documents.storage_key, the letter joined to an e-mail (Rédaction)
       'modules/reminders/sendings.jobs.ts',
       // frozen_billing_pdfs.storage_key, the PDF of a document of Facturation issued before 15/12/2026 (question 458)
       'modules/remittances/billing-freeze.ts',

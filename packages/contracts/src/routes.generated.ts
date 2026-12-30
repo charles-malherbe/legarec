@@ -512,6 +512,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/account/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AccountController_signature"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/account/profile": {
         parameters: {
             query?: never;
@@ -1328,6 +1344,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/documents/compose/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ComposeController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/documents/compose/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ComposeController_email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/documents/compose/recipients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ComposeController_recipients"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/documents/compose/draft": {
         parameters: {
             query?: never;
@@ -1386,6 +1450,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["HooksController_smsReply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/site": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SiteController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SiteController_contact"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1760,6 +1856,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/credit-notes/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreditNotesController_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/credit-notes/drafts": {
         parameters: {
             query?: never;
@@ -1818,6 +1930,22 @@ export interface paths {
         get: operations["BillingController_statistics"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/billing/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["BillingController_preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2480,6 +2608,190 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ApiKeysController_list"];
+        put?: never;
+        post: operations["ApiKeysController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/api-keys/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ApiKeysController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vérifier sa clé
+         * @description Répond avec le nom de la clé et son dernier jour de validité. À appeler en premier.
+         */
+        get: operations["OpenController_account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/cases/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chercher des dossiers
+         * @description La recherche voyage dans le corps de la requête, jamais dans l’adresse : un nom ne doit pas rester dans un journal.
+         */
+        post: operations["OpenController_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire un dossier
+         * @description Le dossier, ses montants et ses factures. Chaque lecture est notée dans le journal d’audit du cabinet.
+         */
+        get: operations["OpenController_case"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/creditors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les créanciers
+         * @description Tous les créanciers actifs, avec leurs chiffres.
+         */
+        get: operations["OpenController_creditorList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/creditors/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire un créancier
+         * @description Le créancier, ses chiffres et la date de son mandat.
+         */
+        get: operations["OpenController_creditor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/open/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire les chiffres du jour
+         * @description Les chiffres du tableau de bord du cabinet.
+         */
+        get: operations["OpenController_figures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/docs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocsController_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/docs/openapi.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocsController_json"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/service/whoami": {
         parameters: {
             query?: never;
@@ -2618,6 +2930,22 @@ export interface paths {
         get: operations["EmailsController_inbox"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_search"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2864,6 +3192,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/sms/{id}/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsController_templates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/sms/{id}/read": {
         parameters: {
             query?: never;
@@ -2969,6 +3313,54 @@ export interface paths {
         };
         get: operations["SettingsController_section"];
         put: operations["SettingsController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/legal-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffLegalNoticeController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/partner/legal-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PartnerLegalNoticeController_read"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/debtor/legal-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DebtorLegalNoticeController_read"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3936,6 +4328,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/cases/{id}/notes/ai-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CaseNoteDraftsController_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/{id}/notes/ai-draft/{askId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CaseNoteDraftsController_draft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/cases/{id}/creditor-requests": {
         parameters: {
             query?: never;
@@ -4201,7 +4625,7 @@ export interface paths {
         };
         get: operations["CallsController_incoming"];
         put: operations["CallsController_takeIncoming"];
-        post?: never;
+        post: operations["CallsController_told"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7065,6 +7489,33 @@ export interface operations {
             };
         };
     };
+    AccountController_signature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string;
+                        role: string;
+                        address: string;
+                        extension: string | null;
+                        phone: string;
+                        phoneHref: string;
+                        firmAddress: string;
+                    };
+                };
+            };
+        };
+    };
     AccountController_saveProfile: {
         parameters: {
             query?: never;
@@ -7339,9 +7790,16 @@ export interface operations {
                     "application/json": {
                         items: {
                             id: string;
+                            /**
+                             * @default LOGIN
+                             * @enum {string}
+                             */
+                            kind: "LOGIN" | "CODE" | "NOTE";
                             name: string;
                             site: string;
                             login: string;
+                            /** @default false */
+                            twoFactor: boolean;
                             updatedOn: string;
                         }[];
                     };
@@ -7417,6 +7875,8 @@ export interface operations {
                     "application/json": {
                         password: string;
                         note: string;
+                        /** @default  */
+                        totp: string;
                     };
                 };
             };
@@ -7921,7 +8381,7 @@ export interface operations {
                             id: string;
                             at: string;
                             /** @enum {string} */
-                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT" | "REPORT_TEMPLATE" | "CREDITOR_REQUEST_DRAFT" | "EMAIL_SUBJECT";
+                            feature: "CASE_SUMMARY" | "EMAIL_TRIAGE" | "EMAIL_DRAFT" | "SMS_DRAFT" | "CALL_SUMMARY" | "IMPORT_COLUMNS" | "REPORT_COMMENT" | "CREDITOR_REPORT" | "REPORT_TEMPLATE" | "CREDITOR_REQUEST_DRAFT" | "EMAIL_SUBJECT" | "CASE_NOTE_DRAFT";
                             caseReference: string | null;
                             input: string;
                             model: string | null;
@@ -8073,6 +8533,7 @@ export interface operations {
                             name: string;
                             creditor: string;
                             reference?: string;
+                            siret?: string | null;
                         }[];
                     };
                 };
@@ -8225,6 +8686,7 @@ export interface operations {
                             id: string;
                             caseId: string;
                             reference: string;
+                            siret?: string | null;
                             debtor: string;
                             /** @enum {string} */
                             channel: "EMAIL" | "REGISTERED_LETTER";
@@ -8287,6 +8749,7 @@ export interface operations {
                             suggestions: {
                                 id: string;
                                 reference: string;
+                                siret?: string | null;
                                 debtor: string;
                                 creditor: string;
                             }[];
@@ -8392,6 +8855,14 @@ export interface operations {
                             settled: boolean;
                             /** Format: date */
                             lastReminder: string | null;
+                            lastSending: {
+                                /** @enum {string} */
+                                channel: "EMAIL" | "LETTER" | "REGISTERED_LETTER";
+                                /** Format: date */
+                                on: string;
+                                /** Format: date */
+                                freeOn: string | null;
+                            } | null;
                             firstLetter: {
                                 reference: string;
                                 /** Format: date */
@@ -8410,6 +8881,18 @@ export interface operations {
                                 siret: string;
                             } | null;
                         }[];
+                        postage: {
+                            LETTER: {
+                                price: number;
+                                /** Format: date */
+                                on: string;
+                            } | null;
+                            REGISTERED_LETTER: {
+                                price: number;
+                                /** Format: date */
+                                on: string;
+                            } | null;
+                        };
                         batch: {
                             creditors: {
                                 id: string;
@@ -8445,6 +8928,110 @@ export interface operations {
                             id: string;
                             /** @enum {string} */
                             reason: "NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "CASE_ON_HOLD" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK" | "NOTHING_DUE";
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ComposeController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        html: string | null;
+                        refusal: (("NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "CASE_ON_HOLD" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK" | "NOTHING_DUE") | "UNREADABLE_MESSAGE") | null;
+                        amount: number | null;
+                    };
+                };
+            };
+        };
+    };
+    ComposeController_email: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        subject: string | null;
+                        html: string | null;
+                        text: string | null;
+                        refusal: (("NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "CASE_ON_HOLD" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK" | "NOTHING_DUE") | "UNREADABLE_MESSAGE") | null;
+                    };
+                };
+            };
+        };
+    };
+    ComposeController_recipients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            caseId: string;
+                            name: string;
+                            contact: string;
+                            address: string[];
+                            creditor: string;
+                            reference: string;
+                            isIndividual: boolean;
+                            settled: boolean;
+                            /** Format: date */
+                            lastReminder: string | null;
+                            lastSending: {
+                                /** @enum {string} */
+                                channel: "EMAIL" | "LETTER" | "REGISTERED_LETTER";
+                                /** Format: date */
+                                on: string;
+                                /** Format: date */
+                                freeOn: string | null;
+                            } | null;
+                            firstLetter: {
+                                reference: string;
+                                /** Format: date */
+                                date: string;
+                            } | null;
+                            interest: number;
+                            invoices: {
+                                number: string;
+                                /** Format: date */
+                                due: string;
+                                amount: number;
+                            }[];
+                            register: {
+                                /** @enum {string} */
+                                kind: "COMPANY" | "SOLE_TRADER";
+                                siret: string;
+                            } | null;
                         }[];
                     };
                 };
@@ -8503,6 +9090,59 @@ export interface operations {
         };
     };
     HooksController_smsReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SiteController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string | null;
+                        phone: string | null;
+                        address: string | null;
+                        siren: string | null;
+                        vat: string | null;
+                        legalForm: string | null;
+                        rcs: string | null;
+                        publisher: string | null;
+                        host: string | null;
+                        hostAddress: string | null;
+                        hostPhone: string | null;
+                        email: string | null;
+                        insurance: string | null;
+                        mediator: string | null;
+                        retention: string | null;
+                        form: boolean;
+                    };
+                };
+            };
+        };
+    };
+    SiteController_contact: {
         parameters: {
             query?: never;
             header?: never;
@@ -9286,6 +9926,7 @@ export interface operations {
                             name: string;
                             address: string;
                             phone: string;
+                            email: string;
                             siren: string;
                             vat: string;
                             rcs: string;
@@ -9312,6 +9953,28 @@ export interface operations {
                     "application/json": {
                         id: string;
                         number: string;
+                    };
+                };
+            };
+        };
+    };
+    CreditNotesController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        html: string;
+                        missing: string[];
                     };
                 };
             };
@@ -9391,6 +10054,7 @@ export interface operations {
                             name: string;
                             address: string;
                             phone: string;
+                            email: string;
                             siren: string;
                             vat: string;
                             signer: string;
@@ -9564,6 +10228,28 @@ export interface operations {
                             collected: number;
                             due: number;
                         }[];
+                    };
+                };
+            };
+        };
+    };
+    BillingController_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        html: string;
+                        missing: string[];
                     };
                 };
             };
@@ -11107,6 +11793,412 @@ export interface operations {
             };
         };
     };
+    ApiKeysController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        docsUrl: string;
+                        items: {
+                            id: string;
+                            name: string;
+                            createdBy: string;
+                            created: string;
+                            expires: string;
+                            used: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    ApiKeysController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        key: string;
+                        expires: string;
+                    };
+                };
+            };
+        };
+    };
+    ApiKeysController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OpenController_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Nom du cabinet */
+                        firm: string;
+                        /** @description Nom donné à la clé */
+                        key: string;
+                        /**
+                         * Format: date
+                         * @description Dernier jour de validité de la clé (AAAA-MM-JJ)
+                         */
+                        expires: string;
+                        /** @description Personne qui a créé la clé : la clé lit ce que cette personne lit */
+                        owner: string;
+                    };
+                };
+            };
+        };
+    };
+    OpenController_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Nombre de dossiers trouvés */
+                        total: number;
+                        /** @description Page rendue */
+                        page: number;
+                        /** @description Nombre de pages */
+                        pages: number;
+                        /** @description Dossiers de la page */
+                        items: {
+                            /** @description Identifiant du dossier */
+                            id: string;
+                            /** @description Référence du dossier */
+                            reference: string;
+                            /** @description Nom du débiteur */
+                            debtor: string;
+                            /** @description SIRET du débiteur, ou « Particulier » */
+                            identifier: string;
+                            /** @description Identifiant du créancier */
+                            creditorId: string;
+                            /** @description Nom du créancier */
+                            creditor: string;
+                            /**
+                             * @description Statut du dossier
+                             * @enum {string}
+                             */
+                            status: "OVERDUE" | "PROMISE" | "REMINDER" | "DISPUTE" | "SETTLED" | "PLAN" | "FORMAL_NOTICE" | "LITIGATION" | "NEW" | "LOST" | "INSOLVENCY" | "UNREACHABLE" | "ON_HOLD";
+                            /** @description Statut, tel qu’affiché dans l’espace */
+                            statusLabel: string;
+                            /** @description Principal restant dû, en centimes d’euro */
+                            principalLeft: number;
+                            /** @description Jours de retard, ou null si rien n’est échu */
+                            daysLate: number | null;
+                            /** @description Gestionnaire, ou null */
+                            officer: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    OpenController_case: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Identifiant du dossier */
+                        id: string;
+                        /** @description Référence du dossier */
+                        reference: string;
+                        /** @description Nom du débiteur */
+                        debtor: string;
+                        /** @description SIRET du débiteur, ou « Particulier » */
+                        identifier: string;
+                        /** @description Identifiant du créancier */
+                        creditorId: string;
+                        /** @description Nom du créancier */
+                        creditor: string;
+                        /**
+                         * @description Statut du dossier
+                         * @enum {string}
+                         */
+                        status: "OVERDUE" | "PROMISE" | "REMINDER" | "DISPUTE" | "SETTLED" | "PLAN" | "FORMAL_NOTICE" | "LITIGATION" | "NEW" | "LOST" | "INSOLVENCY" | "UNREACHABLE" | "ON_HOLD";
+                        /** @description Statut, tel qu’affiché dans l’espace */
+                        statusLabel: string;
+                        /** @description Principal restant dû, en centimes d’euro */
+                        principalLeft: number;
+                        /** @description Jours de retard, ou null si rien n’est échu */
+                        daysLate: number | null;
+                        /** @description Gestionnaire, ou null */
+                        officer: string | null;
+                        /** @description Référence chez le créancier */
+                        creditorRef: string;
+                        /** @description Montants */
+                        amounts: {
+                            /** @description Principal, en centimes d’euro */
+                            principal: number;
+                            /** @description Intérêts, en centimes d’euro */
+                            interest: number;
+                            /** @description Frais, en centimes d’euro */
+                            fees: number;
+                            /** @description Total, en centimes d’euro */
+                            total: number;
+                            /** @description Déjà payé, en centimes d’euro */
+                            paid: number;
+                            /** @description Reste à payer, en centimes d’euro */
+                            left: number;
+                        };
+                        /** @description Factures du dossier, la plus ancienne d’abord */
+                        invoices: {
+                            /** @description Identifiant de la facture */
+                            id: string;
+                            /** @description Numéro de la facture */
+                            number: string;
+                            /**
+                             * Format: date
+                             * @description Date d’émission (AAAA-MM-JJ)
+                             */
+                            issued: string;
+                            /**
+                             * Format: date
+                             * @description Échéance (AAAA-MM-JJ)
+                             */
+                            due: string;
+                            /** @description État de la facture */
+                            state: string;
+                            /** @description Jours de retard */
+                            daysLate: number;
+                            /** @description Montants */
+                            amounts: {
+                                /** @description Principal, en centimes d’euro */
+                                principal: number;
+                                /** @description Intérêts, en centimes d’euro */
+                                interest: number;
+                                /** @description Frais, en centimes d’euro */
+                                fees: number;
+                                /** @description Total, en centimes d’euro */
+                                total: number;
+                                /** @description Déjà payé, en centimes d’euro */
+                                paid: number;
+                                /** @description Reste à payer, en centimes d’euro */
+                                left: number;
+                            };
+                        }[];
+                        /** @description Adresse du dossier dans l’espace */
+                        url: string;
+                    };
+                };
+            };
+        };
+    };
+    OpenController_creditorList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Créanciers */
+                        items: {
+                            /** @description Identifiant du créancier */
+                            id: string;
+                            /** @description Nom du créancier */
+                            name: string;
+                            /** @description SIREN */
+                            siren: string;
+                            /** @description Nombre de débiteurs */
+                            debtors: number;
+                            /** @description Nombre de factures impayées */
+                            invoices: number;
+                            /** @description Encours confié, en centimes d’euro */
+                            outstanding: number;
+                            /** @description Montant recouvré, en centimes d’euro */
+                            recovered: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    OpenController_creditor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Identifiant du créancier */
+                        id: string;
+                        /** @description Nom du créancier */
+                        name: string;
+                        /** @description SIREN */
+                        siren: string;
+                        /** @description Nombre de débiteurs */
+                        debtors: number;
+                        /** @description Nombre de factures impayées */
+                        invoices: number;
+                        /** @description Encours confié, en centimes d’euro */
+                        outstanding: number;
+                        /** @description Montant recouvré, en centimes d’euro */
+                        recovered: number;
+                        /**
+                         * Format: date
+                         * @description Date du mandat (AAAA-MM-JJ)
+                         */
+                        mandateSince: string;
+                        /** @description Adresse du créancier dans l’espace */
+                        url: string;
+                    };
+                };
+            };
+        };
+    };
+    OpenController_figures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description Jour des chiffres (AAAA-MM-JJ)
+                         */
+                        date: string;
+                        /** @description Encours, en centimes d’euro */
+                        outstanding: number;
+                        /** @description Nombre de débiteurs */
+                        debtors: number;
+                        /** @description Nombre de factures */
+                        invoices: number;
+                        /** @description Échu depuis plus de 30 jours, en centimes d’euro */
+                        overdue30: number;
+                        /** @description Recouvré cette semaine, en centimes d’euro */
+                        recoveredWeek: number;
+                        /** @description Recouvré ce mois, en centimes d’euro */
+                        recoveredMonth: number;
+                        /** @description Recouvré cette année, en centimes d’euro */
+                        recoveredYear: number;
+                    };
+                };
+            };
+        };
+    };
+    DocsController_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page de la documentation (HTML). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DocsController_json: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Description des routes ouvertes par une clé d’API (OpenAPI). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ServiceController_whoami: {
         parameters: {
             query?: never;
@@ -11381,6 +12473,7 @@ export interface operations {
                             recipient?: {
                                 name: string;
                                 reference: string;
+                                siret?: string | null;
                             } | null;
                             creditor?: {
                                 id: string;
@@ -11442,6 +12535,7 @@ export interface operations {
                             creditorId: string;
                             reference: string;
                             siren?: string;
+                            siret?: string | null;
                             due: number;
                             time: string;
                             date: string;
@@ -11481,6 +12575,83 @@ export interface operations {
                             delay: string;
                             automatic: number;
                         };
+                    };
+                };
+            };
+        };
+    };
+    EmailsController_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        threads: {
+                            id: string;
+                            /** @enum {string} */
+                            source: "EMAIL" | "DEBTOR_PORTAL";
+                            verified: boolean;
+                            /** @enum {string} */
+                            category: "PAYMENT_PLAN" | "DISPUTE" | "PAYMENT" | "PROMISE" | "BOUNCE" | "OTHER";
+                            recategorized: boolean;
+                            unread: boolean;
+                            from: string;
+                            email: string;
+                            caseId: string;
+                            debtor: string;
+                            creditor: string;
+                            creditorId: string;
+                            reference: string;
+                            siren?: string;
+                            siret?: string | null;
+                            due: number;
+                            time: string;
+                            date: string;
+                            subject: string;
+                            body: string;
+                            attachment: string | null;
+                            archived: boolean;
+                            canAct?: boolean;
+                            replies: {
+                                id: string;
+                                text: string;
+                                /** @enum {string} */
+                                status: "SENT" | "FAILED";
+                                when: string;
+                            }[];
+                            ai: {
+                                summary: string;
+                                facts: {
+                                    k: string;
+                                    v: string;
+                                }[];
+                                actions: string[];
+                                draft: string | null;
+                                categoryProposed?: boolean;
+                                draftable?: boolean;
+                            } | null;
+                        }[];
+                        automatic: {
+                            id: string;
+                            caseId: string;
+                            debtor: string;
+                            creditorId: string;
+                            creditor: string;
+                            subject: string;
+                            when: string;
+                            /** @enum {string} */
+                            status: "PENDING" | "SENT" | "DELIVERED" | "UNCERTAIN" | "FAILED";
+                        }[];
+                        more: boolean;
                     };
                 };
             };
@@ -11632,6 +12803,7 @@ export interface operations {
                             label: string;
                             caseId: string | null;
                             reference: string | null;
+                            siret?: string | null;
                             creditorId: string;
                         }[];
                         withheld: number;
@@ -11830,6 +13002,31 @@ export interface operations {
             };
         };
     };
+    SmsController_templates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            name: string;
+                            text: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
     SmsController_read: {
         parameters: {
             query?: never;
@@ -12016,6 +13213,96 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    StaffLegalNoticeController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string | null;
+                        address: string | null;
+                        siren: string | null;
+                        vat: string | null;
+                        legalForm: string | null;
+                        rcs: string | null;
+                        publisher: string | null;
+                        host: string | null;
+                        hostAddress: string | null;
+                        hostPhone: string | null;
+                    };
+                };
+            };
+        };
+    };
+    PartnerLegalNoticeController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string | null;
+                        address: string | null;
+                        siren: string | null;
+                        vat: string | null;
+                        legalForm: string | null;
+                        rcs: string | null;
+                        publisher: string | null;
+                        host: string | null;
+                        hostAddress: string | null;
+                        hostPhone: string | null;
+                    };
+                };
+            };
+        };
+    };
+    DebtorLegalNoticeController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        name: string | null;
+                        address: string | null;
+                        siren: string | null;
+                        vat: string | null;
+                        legalForm: string | null;
+                        rcs: string | null;
+                        publisher: string | null;
+                        host: string | null;
+                        hostAddress: string | null;
+                        hostPhone: string | null;
+                    };
+                };
             };
         };
     };
@@ -13370,6 +14657,7 @@ export interface operations {
                             importId?: string;
                             caseId: string;
                             reference: string;
+                            siret?: string | null;
                             debtor: string;
                             isIndividual: boolean;
                             creditor: string;
@@ -13617,6 +14905,7 @@ export interface operations {
                         missing: ("SIRET" | "ADDRESS" | "EMAIL" | "PHONE")[];
                         path: string;
                         creditorRef: string;
+                        disputeHeld: boolean;
                         isIndividual: boolean;
                         principal: number;
                         interest: number;
@@ -13918,6 +15207,7 @@ export interface operations {
                             } | null;
                         }[];
                         creditorRequestAi: boolean;
+                        noteAi: boolean;
                     };
                 };
             };
@@ -14256,6 +15546,67 @@ export interface operations {
                         documentId: string | null;
                     };
                 };
+            };
+        };
+    };
+    CaseNoteDraftsController_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                    };
+                };
+            };
+            /** @description AI_OFF, CASE_CLOSED, NO_CONVERSATION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CaseNoteDraftsController_draft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        waiting: boolean;
+                        last: {
+                            /** @enum {string} */
+                            outcome: "SUGGESTED" | "REFUSED_BY_GUARD" | "FAILED" | "OVER_BUDGET";
+                            text: string | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -14800,6 +16151,7 @@ export interface operations {
                             company: string;
                             phone: string;
                             reference: string;
+                            siret?: string | null;
                             creditor: string;
                             last: string;
                         } | null;
@@ -14822,6 +16174,36 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CallsController_told: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        call: {
+                            caseId: string;
+                            name: string;
+                            company: string;
+                            phone: string;
+                            reference: string;
+                            siret?: string | null;
+                            creditor: string;
+                            last: string;
+                        } | null;
+                    };
+                };
             };
         };
     };
@@ -15092,11 +16474,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        notice: ("SENT" | ("NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "CASE_ON_HOLD" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK" | "NOTHING_DUE")) | null;
+                    };
+                };
             };
         };
     };
@@ -15153,11 +16539,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        notice: ("SENT" | ("NO_FIRST_LETTER" | "CONTACT_CAP" | "OUTSIDE_HOURS" | "NO_EMAIL" | "NO_ADDRESS" | "INDIVIDUAL" | "NOT_SETTLED" | "CASE_CLOSED" | "FIRM_INCOMPLETE" | "NOT_AVAILABLE" | "UNKNOWN_RECIPIENT" | "CASE_DISPUTED" | "CASE_ON_HOLD" | "DEBTOR_INSOLVENT" | "PLAN_RESPECTED" | "PROMISE_PENDING" | "SERVICE_NOT_READY" | "NO_NEXT_REMINDER" | "REMINDER_PENDING" | "TOO_SOON" | "LEVEL_CHANGED" | "NO_NEXT_INSTALLMENT" | "INSTALLMENT_CHANGED" | "NO_PLAN_PROPOSED" | "ADDRESS_TO_CHECK" | "NOTHING_DUE")) | null;
+                    };
+                };
             };
         };
     };
@@ -15235,6 +16625,7 @@ export interface operations {
                         /** @enum {string} */
                         channel: "SMS" | "EMAIL";
                         destination: string;
+                        phone: string | null;
                         consentText: string;
                         consentVersion: string;
                         documentSha256: string;
@@ -16078,7 +17469,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            id: "installment-reminder" | "installment-missed" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                            id: "installment-reminder" | "installment-missed" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "contact-message" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
                             name: string;
                             /** @enum {string} */
                             group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";
@@ -16137,7 +17528,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        id: "installment-reminder" | "installment-missed" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
+                        id: "installment-reminder" | "installment-missed" | "debtor-new-message" | "case-closed" | "plan-signature-code" | "plan-signed" | "reminder-0" | "receipt" | "cheque-bounced" | "payment-plan-decision" | "debtor-request-received" | "creditor-invitation" | "creditor-password-reset" | "creditor-request" | "creditor-request-contact" | "creditor-report-available" | "remittance-invoice" | "creditor-new-activity" | "import-report" | "payment-plan-approval-request" | "staff-invitation" | "staff-password-reset" | "staff-new-device" | "staff-2fa-enabled" | "delegation-changed" | "scheduled-report" | "contact-message" | "ops-alert" | "staff-message" | "notifications-digest" | "email-verification";
                         name: string;
                         /** @enum {string} */
                         group: "DEBTOR" | "CREDITOR" | "STAFF" | "SEVERAL";

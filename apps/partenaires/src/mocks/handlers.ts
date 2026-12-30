@@ -1,6 +1,7 @@
 import type { ImportReport, PartnerSession, PlanApproval, PortalCase, PortalRequest, PortalStatus } from '@legarec/contracts';
 import {
   acceptsBody,
+  legalNoticeOf,
   loginRequest,
   monthlyReportName,
   monthlyReports,
@@ -27,7 +28,7 @@ const ACCOUNTS: PartnerSession[] = [
     email: 'c.besson@materiauxdelta.example',
     creditor: { id: 'md', name: 'Matériaux Delta', initials: 'MD', siren: '401 228 975' },
     officer: 'Thomas Giraud',
-    preferences: { theme: 'light', display: STANDARD_DISPLAY, displayChosen: false },
+    preferences: { theme: 'system', display: STANDARD_DISPLAY, displayChosen: false },
   },
   {
     userId: 'pr',
@@ -36,7 +37,7 @@ const ACCOUNTS: PartnerSession[] = [
     email: 'p.roche@energiesrhone.example',
     creditor: { id: 'er', name: 'Énergies Rhône', initials: 'ER', siren: '626 018 154' },
     officer: 'Camille Laurent',
-    preferences: { theme: 'light', display: STANDARD_DISPLAY, displayChosen: false },
+    preferences: { theme: 'system', display: STANDARD_DISPLAY, displayChosen: false },
   },
 ];
 const STORAGE = 'msw-demo-partner';
@@ -286,6 +287,7 @@ const gone = (token: unknown) =>
 
 export const handlers = [
   checkBody,
+  http.get('/api/legal-notice', () => HttpResponse.json(legalNoticeOf({}))),
   http.get('/api/auth/session', () => {
     const user = current();
     return user ? HttpResponse.json(user) : unauthorized();

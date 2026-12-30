@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
 import { axeViolations } from '../../../../../packages/ui/src/testing';
 import { resetSettings } from '../../mocks/routes/settings';
-import { mockApi, openAs } from '../../testing';
+import { mockApi, openAs, showStatistics } from '../../testing';
 
 const server = mockApi();
 const status = (id: string, state: string, reason: string | null) =>
@@ -104,6 +104,7 @@ it('says on Boîtes e-mail the state that « Messagerie (OVH) » of the help pag
   expect(line(needs, 'Lecture des messages')).toHaveTextContent('En retard');
   expect(line(needs, 'Lecture des messages')).toHaveTextContent('changez le mot de passe de la boîte concernée avec « Gérer »');
   expect(within(needs).getByRole('link', { name: 'Paramètres techniques › E-mails' })).toHaveAttribute('href', '/parametres/techniques/emails');
+  await showStatistics();
   expect(await screen.findByRole('region', { name: 'Synthèse des boîtes' })).toBeVisible();
   expect(await axeViolations(container)).toEqual([]);
 });

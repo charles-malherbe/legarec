@@ -29,6 +29,7 @@ import { RateLimits } from '../../platform/limits/rate-limits';
 import { Outbox } from '../../platform/queue/outbox';
 import { ArchiveError, Recordings } from '../../platform/storage/recordings';
 import type { StaffActor } from '../account/account.service';
+import { normalized } from '../cases/cases.service';
 import { askCreditor, creditorAccountsOf } from '../cases/creditor-requests';
 import { PaymentLinks } from '../cases/payment-links';
 import { lateDays } from '../creditors/late';
@@ -86,6 +87,23 @@ const SPEAKERS = { COLLABORATEUR: 'Vous', INTERLOCUTEUR: 'Interlocuteur' } as co
 
 type Data = z.infer<typeof callsData>;
 type Incoming = z.infer<typeof incomingCall>;
+/** What the window of a call shows of its case. */
+const CALLER = {
+  reference: true,
+  debtorSiret: true,
+  contactName: true,
+  depositedName: true,
+  debtor: { select: { name: true } },
+  creditor: { select: { name: true } },
+} as const;
+interface ShownCase {
+  reference: string;
+  debtorSiret: string | null;
+  contactName: string | null;
+  depositedName: string | null;
+  debtor: { name: string };
+  creditor: { name: string };
+}
 interface Entry {
   caseId: string;
   kind: CallTarget['kind'];
@@ -128,11 +146,76 @@ export class CallsService {
     const now = this.clock.now();
     const today = dayOf(now);
     const settings = await SettingValues.read(tx);
+    const campaign = await this.campaigns.chosen(campaignId);
+    const { kept, today_ } = await this.entries(actor, now, settings, campaign);
+    const me = await tx.user.findUnique({ where: { id: actor.userId }, select: { extension: true } });
+    const tcx = await this.reachable();
+    // The licence of 4 extensions (19/12/2026): no recording is fetched, so nothing is summarized after the call.
+    const api = await this.withApi();
+    const aiAfterCall = tcx === 'CONNECTED' && api && (await this.summaries(settings));
+    const targets = await this.targets(kept, today, actor, aiAfterCall);
+    const done = (caseId: string) => today_.filter((row) => row.caseId === caseId).findLast((row) => row.outcome !== null)?.outcome ?? null;
+    const lastOpen = today_.findLast((row) => row.endedAt === null);
+    const qualified = today_.filter((row) => row.outcome !== null);
+    const reached = qualified.filter((row) => !UNREACHED.has(row.outcome!));
+    const promises = qualified.filter((row) => row.outcome === 'PROMISE_TO_PAY');
+    const promised = promises.reduce((sum, row) => sum + Number(row.promiseCents ?? 0), 0);
+    const durations = today_.filter((row) => row.endedAt).map((row) => row.endedAt!.getTime() - row.startedAt.getTime());
+    const average = durations.length ? Math.round(durations.reduce((sum, value) => sum + value, 0) / durations.length / 1000) : 0;
+    const corrected = await tx.caseContact.count({ where: { createdBy: actor.userId, source: 'CALL', createdAt: { gte: startOfDay(today) } } });
+    const instance = settings.text('technical', 'secrets', 'instance');
+    const demo = await this.examples();
+    return {
+      // The campaign chosen, or the queue of the day without one (question 242).
+      campaign: campaign?.name ?? DAY_CALLS,
+      campaignId: campaign?.id ?? null,
+      line: settings.text('firm', 'cabinet', 'phone'),
+      extension: me?.extension ?? null,
+      pbxUrl: /^https:\/\/[^/?#\s]+$/u.test(instance) ? instance : null,
+      tcx,
+      licence: api ? 'WITH_API' : 'WITHOUT_API',
+      aiAfterCall,
+      targets: demo ? [] : targets.map((target) => ({ ...target, doneOutcome: done(target.caseId) })),
+      active:
+        !demo && lastOpen && targets.some((target) => target.caseId === lastOpen.caseId)
+          ? { caseId: lastOpen.caseId, seconds: Math.max(0, Math.round((now.getTime() - lastOpen.startedAt.getTime()) / 1000)), announced: false, phone: '' }
+          : null,
+      colleagues: await colleaguesOf(tx, actor.userId),
+      stats: {
+        calls: today_.length,
+        // Paramètres › Règles et validations › Objectifs; empty: no ratio is shown (question 97).
+        target: Number.parseInt(settings.text('firm', 'regles', 'call-goal'), 10) || 0,
+        reached: reached.length,
+        promises: promises.length ? `${promises.length} · ${euros(promised)}` : '0',
+        duration: average ? `${Math.floor(average / 60)} min ${String(average % 60).padStart(2, '0')}` : '—',
+        corrected,
+      },
+      demo,
+    };
+  }
+
+  /** The cases of the day still to call, for the menu: those of the queue without a campaign that no call of today qualified. */
+  async waiting(actor: StaffActor): Promise<number> {
+    // The page shows its examples: they are nobody to call.
+    if (await this.examples()) return 0;
+    const { kept, today_ } = await this.entries(actor, this.clock.now(), await SettingValues.read(this.database.tx), null);
+    const done = new Set(today_.filter((row) => row.outcome !== null).map((row) => row.caseId));
+    return kept.filter((entry) => !done.has(entry.caseId)).length;
+  }
+
+  /** In production while the telephony is « Simulé » (11/12/2026): the page shows its examples, the queue is not sent. */
+  private async examples(): Promise<boolean> {
+    return this.config.NODE_ENV === 'production' && !(await readServices(this.database.tx, this.config.NODE_ENV)).telephony;
+  }
+
+  /** The entries of the queue, one per case, and the calls this person placed today. */
+  private async entries(actor: StaffActor, now: Date, settings: SettingValues, campaign: Awaited<ReturnType<CallCampaigns['chosen']>>) {
+    const { tx } = this.database;
+    const today = dayOf(now);
     const relances = (field: string) => settings.text('firm', 'relances', field);
     const mine = actor.role === 'DIRECTOR' ? { officerId: actor.userId } : {};
     const open = { closedOn: null, anonymizedAt: null, ...mine };
-    const campaign = await this.campaigns.chosen(campaignId);
-    const [planned, missed, today_, me, broken, gathered] = await Promise.all([
+    const [planned, missed, today_, broken, gathered] = await Promise.all([
       tx.plannedReminder.findMany({
         where: { kind: 'CALL', doneAt: null, dueOn: { lte: asDate(today) }, case: open },
         orderBy: [{ dueOn: 'asc' }, { dueTime: 'asc' }],
@@ -150,7 +233,6 @@ export class CallsService {
         orderBy: { startedAt: 'asc' },
         select: { caseId: true, startedAt: true, outcome: true, endedAt: true, promiseCents: true },
       }),
-      tx.user.findUnique({ where: { id: actor.userId }, select: { extension: true } }),
       this.brokenPromises(today, actor.role === 'DIRECTOR' ? actor.userId : null),
       campaign ? this.campaigns.cases(campaign, today, actor.role === 'DIRECTOR' ? actor.userId : null) : Promise.resolve([]),
     ]);
@@ -245,50 +327,7 @@ export class CallsService {
         : (await tx.$queryRaw<{ id: string }[]>`SELECT app.calls_over_cap(${ids}::uuid[], ${from}::date, ${to}::date, ${cap}::int) AS id`).map((row) => row.id),
     );
     const kept = unique.filter((entry) => acting.has(entry.caseId) && (entry.exempt || !capped.has(entry.caseId)));
-    const tcx = await this.reachable();
-    // The licence of 4 extensions (19/12/2026): no recording is fetched, so nothing is summarized after the call.
-    const api = await this.withApi();
-    const aiAfterCall = tcx === 'CONNECTED' && api && (await this.summaries(settings));
-    const targets = await this.targets(kept, today, actor, aiAfterCall);
-    const done = (caseId: string) => today_.filter((row) => row.caseId === caseId).findLast((row) => row.outcome !== null)?.outcome ?? null;
-    const lastOpen = today_.findLast((row) => row.endedAt === null);
-    const qualified = today_.filter((row) => row.outcome !== null);
-    const reached = qualified.filter((row) => !UNREACHED.has(row.outcome!));
-    const promises = qualified.filter((row) => row.outcome === 'PROMISE_TO_PAY');
-    const promised = promises.reduce((sum, row) => sum + Number(row.promiseCents ?? 0), 0);
-    const durations = today_.filter((row) => row.endedAt).map((row) => row.endedAt!.getTime() - row.startedAt.getTime());
-    const average = durations.length ? Math.round(durations.reduce((sum, value) => sum + value, 0) / durations.length / 1000) : 0;
-    const corrected = await tx.caseContact.count({ where: { createdBy: actor.userId, source: 'CALL', createdAt: { gte: startOfDay(today) } } });
-    const instance = settings.text('technical', 'secrets', 'instance');
-    // In production while the telephony is « Simulé » (11/12/2026): the page shows its examples, the queue is not sent.
-    const demo = this.config.NODE_ENV === 'production' && !(await readServices(tx, this.config.NODE_ENV)).telephony;
-    return {
-      // The campaign chosen, or the queue of the day without one (question 242).
-      campaign: campaign?.name ?? DAY_CALLS,
-      campaignId: campaign?.id ?? null,
-      line: settings.text('firm', 'cabinet', 'phone'),
-      extension: me?.extension ?? null,
-      pbxUrl: /^https:\/\/[^/?#\s]+$/u.test(instance) ? instance : null,
-      tcx,
-      licence: api ? 'WITH_API' : 'WITHOUT_API',
-      aiAfterCall,
-      targets: demo ? [] : targets.map((target) => ({ ...target, doneOutcome: done(target.caseId) })),
-      active:
-        !demo && lastOpen && targets.some((target) => target.caseId === lastOpen.caseId)
-          ? { caseId: lastOpen.caseId, seconds: Math.max(0, Math.round((now.getTime() - lastOpen.startedAt.getTime()) / 1000)), announced: false, phone: '' }
-          : null,
-      colleagues: await colleaguesOf(tx, actor.userId),
-      stats: {
-        calls: today_.length,
-        // Goals are those of Paramètres › Règles et validations; none for the calls yet (question 97).
-        target: 0,
-        reached: reached.length,
-        promises: promises.length ? `${promises.length} · ${euros(promised)}` : '0',
-        duration: average ? `${Math.floor(average / 60)} min ${String(average % 60).padStart(2, '0')}` : '—',
-        corrected,
-      },
-      demo,
-    };
+    return { kept, today_ };
   }
 
   /**
@@ -836,22 +875,43 @@ export class CallsService {
       select: {
         caseId: true,
         phone: true,
-        case: { select: { reference: true, contactName: true, depositedName: true, debtor: { select: { name: true } }, creditor: { select: { name: true } } } },
+        case: { select: CALLER },
       },
     });
     if (!call) return { call: null };
-    const last = await tx.caseEvent.findFirst({ where: { caseId: call.caseId }, orderBy: { occurredAt: 'desc' }, select: { title: true, occurredAt: true } });
-    const company = call.case.depositedName ?? call.case.debtor.name;
+    return { call: await this.shown(call.caseId, call.phone ?? '', call.case) };
+  }
+
+  /**
+   * The case of a number that rings, told by the extension itself (26/12/2026): the licence of 4 extensions gives no API, but
+   * the application of 3CX starts Legarec with the number. By the rule of `app.record_incoming_call`: a case still open, one's
+   * own first, then the last one the number was added to. PostgreSQL gives only the cases the caller reads.
+   */
+  async told(actor: StaffActor, phone: string): Promise<Incoming> {
+    const caller = normalized('PHONE', phone);
+    const { tx } = this.database;
+    const contacts = await tx.caseContact.findMany({
+      where: { kind: 'PHONE', status: { not: 'INVALID' }, valueNormalized: caller, case: { closedOn: null, anonymizedAt: null } },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      select: { caseId: true, case: { select: { ...CALLER, officerId: true } } },
+    });
+    const found = contacts.find((item) => item.case.officerId === actor.userId) ?? contacts[0];
+    return { call: found ? await this.shown(found.caseId, caller, found.case) : null };
+  }
+
+  private async shown(caseId: string, phone: string, found: ShownCase): Promise<NonNullable<Incoming['call']>> {
+    const last = await this.database.tx.caseEvent.findFirst({ where: { caseId }, orderBy: { occurredAt: 'desc' }, select: { title: true, occurredAt: true } });
+    const company = found.depositedName ?? found.debtor.name;
     return {
-      call: {
-        caseId: call.caseId,
-        name: call.case.contactName ?? company,
-        company,
-        phone: formatPhone(call.phone ?? ''),
-        reference: call.case.reference,
-        creditor: call.case.creditor.name,
-        last: last ? `Dernier échange : ${last.title.toLowerCase()} le ${short(last.occurredAt)}, ${timeOf(last.occurredAt)}` : 'Aucun échange',
-      },
+      caseId,
+      name: found.contactName ?? company,
+      company,
+      phone: formatPhone(phone),
+      reference: found.reference,
+      siret: found.debtorSiret,
+      creditor: found.creditor.name,
+      last: last ? `Dernier échange : ${last.title.toLowerCase()} le ${short(last.occurredAt)}, ${timeOf(last.occurredAt)}` : 'Aucun échange',
     };
   }
 
@@ -859,8 +919,13 @@ export class CallsService {
    * The window was answered or declined: it does not open again. Answered, the call is the caller's; the delegated Developer's
    * is taken for the Director (question 410).
    */
-  async takeIncoming(answered: boolean): Promise<void> {
-    await this.database.tx.$queryRaw`SELECT app.take_incoming_call(${answered}) AS taken`;
+  async takeIncoming(actor: StaffActor, answered: boolean, caseId?: string): Promise<void> {
+    const { tx } = this.database;
+    const [row] = await tx.$queryRaw<{ taken: boolean }[]>`SELECT app.take_incoming_call(${answered}) AS taken`;
+    if (!answered || !caseId || row?.taken) return;
+    // Told by the extension (`told`): noted as received, so that it does not count in the caps of the calls placed.
+    const found = await this.acting(actor, caseId);
+    await tx.$queryRaw`SELECT app.note_incoming_call(${found.id}::uuid) AS noted`;
   }
 }
 

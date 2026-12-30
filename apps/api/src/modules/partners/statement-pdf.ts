@@ -1,5 +1,5 @@
 import { CASE_NOTE_KIND, formatCents, formatSiren, monthlyReportName, PORTAL_STATUS_LABELS, type PortalStatus } from '@legarec/contracts';
-import { renderPage, Statement, type StatementData } from '@legarec/documents';
+import { renderPage, Statement, type StatementData, type FirmLine } from '@legarec/documents';
 import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
 import { conflict, notFound } from '../../platform/errors/api-error';
@@ -9,6 +9,7 @@ import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import type { RateLimit } from '../../platform/limits/rate-limits';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import type { Outbox } from '../../platform/queue/outbox';
+import { firmLine } from '../settings/firm-line';
 import { SettingValues } from '../settings/values';
 
 /** What `app.creditor_statement` reads: amounts in cents, days as `2026-12-05`; `debtor` null on a case anonymized. */
@@ -59,7 +60,8 @@ export interface RemittancePrint {
 /** Chromium writes each one: a few dozen an hour for an account, never hundreds. */
 export const STATEMENT_PDFS: RateLimit = { name: 'statement-pdfs', max: 60, seconds: 3_600 };
 const FIRM_FIELDS = ['name', 'address', 'phone', 'siren'] as const;
-type Firm = Record<(typeof FIRM_FIELDS)[number], string>;
+/** And its e-mail, its legal form and its RCS, printed once typed, never required. */
+type Firm = Record<(typeof FIRM_FIELDS)[number], string> & Pick<FirmLine, 'email' | 'legalForm' | 'rcs'>;
 const STATUS: Record<string, PortalStatus> = { NEW: 'NEW', PLAN: 'PLAN', ON_HOLD: 'ON_HOLD', LITIGATION: 'LITIGATION', SETTLED: 'SETTLED', LOST: 'LOST' };
 const METHODS: Record<string, string> = { TRANSFER: 'Virement', CHEQUE: 'Chèque' };
 /** The status of a case as the creditor reads it in its space. */
@@ -330,7 +332,7 @@ export const statementPdfJobs = (pdf: PdfRenderer, templates: string): Record<st
         const facts = {
           print: print.period,
           remittance: print.remittance,
-          firm: Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm,
+          firm: firmLine(settings),
         };
         const done = (change: { status: 'READY'; pdf: Buffer } | { status: 'FAILED'; failure: string }) =>
           asApplication((tx) =>

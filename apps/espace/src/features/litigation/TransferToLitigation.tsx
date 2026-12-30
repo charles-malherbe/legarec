@@ -1,4 +1,4 @@
-import { caseList, formatCents, type CaseListItem } from '@legarec/contracts';
+import { caseList, formatCents, type CaseListItem, caseLabel } from '@legarec/contracts';
 import { Alerte, Bouton, Case, Champ, ChoixCartes, FenetreModale, useConfirm, useDebouncedValue, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -72,7 +72,7 @@ export function TransferToLitigation({ onClose, onDone }: { onClose: () => void;
       body: 'Les relances amiables s’arrêtent. Quand le mandat du créancier exige son accord écrit, aucune étape qui engage des frais n’est possible avant que cet accord soit noté.',
       details: [
         { k: 'Débiteur', v: picked.name },
-        { k: 'Dossier', v: picked.reference },
+        { k: 'Dossier', v: caseLabel(picked.identifier, picked.reference) },
         { k: 'Créancier', v: picked.creditor },
         { k: 'Montant dû', v: formatCents(picked.amount) },
         { k: 'Motif', v: reason.trim() },
@@ -117,7 +117,7 @@ export function TransferToLitigation({ onClose, onDone }: { onClose: () => void;
               options={shown.map((item) => ({
                 value: item.id,
                 label: item.name,
-                hint: `${item.reference} · ${item.creditor} · ${formatCents(item.amount, { decimals: 'never' })} · ${item.statusLabel}${late(item)}`,
+                hint: `${caseLabel(item.identifier, item.reference)} · ${item.creditor} · ${formatCents(item.amount, { decimals: 'never' })} · ${item.statusLabel}${late(item)}`,
               }))}
               onChange={(value) => {
                 setChosen(value);

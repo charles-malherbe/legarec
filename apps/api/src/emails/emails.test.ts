@@ -34,10 +34,6 @@ for (const sample of Object.values(SAMPLES)) {
 // Fictitious configuration: the firm's values stay out of the repository's code.
 const config = emailConfig.parse({
   firm_name: 'LEGAREC',
-  firm_tagline: 'Cabinet de recouvrement',
-  logo_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png',
-  logo_width: 260,
-  logo_dark_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete-negatif.png',
   firm_siren: '[SIREN]',
   phone: '01 87 88 02 98',
   phone_href: '+33187880298',
@@ -146,26 +142,42 @@ describe('kit', () => {
     const sample = SAMPLES[name] as { case: object };
     const { subject, html, text } = await renderer.renderAutomatic(name, {
       ...sample,
-      case: { ...sample.case, principal: '10 000.00 €', fees: '40.00 €', access_code: 'KXPM' },
+      case: { ...sample.case, access_code: 'KXPM' },
+      invoices: [
+        {
+          number: 'F-1',
+          issue_date: '02/12/2025',
+          due_date: '02/01/2026',
+          principal: '10 000.00 €',
+          paid: '500.00 €',
+          indemnity: '40.00 €',
+          total: '9 540.00 €',
+        },
+        { number: 'F-2', issue_date: '02/12/2025', due_date: '02/01/2026', principal: '100.00 €', late_fees: '3.00 €', total: '103.00 €' },
+      ],
     });
     expect(subject).not.toMatch(/\{\{|undefined|KXPM/u);
     expect(html).not.toMatch(/\{\{|undefined|\[object/u);
     expect(html).toMatch(MSO_HEAD);
     // The firm's blocks: the summary, the means of payment of the settings, its legal reminder and the line of the case.
-    for (const said of ['RÉFÉRENCES DU DOSSIER', 'Récapitulatif', 'Indemnités forfaitaires de recouvrement', 'Total à régler', 'Moyens de paiement'])
-      expect(html).toContain(said);
+    for (const said of ['RÉFÉRENCES DU DOSSIER', 'Total à régler', 'Moyens de paiement']) expect(html).toContain(said);
     for (const said of [`IBAN : ${config.iban}`, `BIC : ${config.bic}`, `À l'ordre de <strong>${config.cheque_payee}</strong>`, 'article L111-8'])
       expect(decoded(html)).toContain(said);
     expect(html).toContain('Vous pouvez répondre directement à ce message.');
+    // Each invoice with its own amounts (30/12/2026), and only the lines it has.
+    expect(visibleText(html)).toMatch(
+      /Facture n° F-1 .*?Montant initial 10 000\.00 € Déjà réglé 500\.00 € Indemnité forfaitaire de recouvrement 40\.00 € Total facture 9 540\.00 € Facture n° F-2 .*?Montant initial 100\.00 € Pénalités de retard 3\.00 € Total facture 103\.00 €/u,
+    );
+    if (name === 'reminder-1') expect(subject).toBe('Relance de paiement : factures F-1 et F-2 en attente de règlement');
     // Legarec's block of the debtor space, after the means of payment: the portal, the SIREN, the code.
     expect(visibleText(html)).toMatch(
-      /Moyens de paiement[\s\S]*VOTRE DOSSIER EN LIGNE Consultez votre dossier sur paiement\.legarec\.fr en vous identifiant avec votre SIREN et votre code de paiement : SIREN \S+ \S+ \S+ Code de paiement KXPM Accéder à mon dossier/u,
+      /Moyens de paiement[\s\S]*VOTRE ESPACE DE PAIEMENT Consultez votre dossier et réglez-le par virement ou par chèque sur paiement\.legarec\.fr, en vous identifiant avec votre SIREN et votre code de paiement : SIREN \S+ \S+ \S+ Code de paiement KXPM Accéder à mon dossier/u,
     );
     expect(html).toContain(`href="${config.portal_url}"`);
     // Never a payment link: no « Payer » button, payment by cheque and transfer only.
     expect(visibleText(html)).not.toMatch(/\bPayer\b|en ligne,/u);
     expect(text).toContain('KXPM');
-    expect(text).toContain('Accéder à mon dossier');
+    expect(text).toContain('Accéder à mon dossier et régler');
     await expect(`${subject}\n\n${html}`).toMatchFileSnapshot(`__snapshots__/${name}.html`);
   });
   it.each(AUTOMATIC_EMAILS.filter((name) => !REPLY_ACCEPTED.includes(name)))('never passes the access code to %s', async (name) => {
@@ -223,6 +235,24 @@ describe('the additions to the kit and the messages of colleagues, rendered with
       kit.renderCreditorRequestContact,
     ],
     ['creditor-request-contact', { request: { topic: 'Pièce', text: 'Le bon', reference: 'LGR-2026-00142' } }, kit.renderCreditorRequestContact],
+    [
+      'contact-message',
+      {
+        contact: {
+          title: 'nouveau dossier à confier',
+          name: 'Bruno',
+          company: 'Delta',
+          email: 'bruno@exemple.fr',
+          phone: '01 23 45 67 89',
+          amount: '4 800.00 €',
+          claim_age: 'Plus de 2 ans',
+          debtor: 'Une entreprise',
+          received_at: '26 décembre 2026 à 10:00',
+          message: 'Bonjour',
+        },
+      },
+      kit.renderContactMessage,
+    ],
     ['plan-signature-code', { code: '042917', minutes: 10, case: { reference: 'LGR-2026-00142' } }, kit.renderPlanSignatureCode],
     [
       'plan-signed',
@@ -272,7 +302,10 @@ describe('the additions to the kit and the messages of colleagues, rendered with
     const { subject, html } = await (render as (data: object, config: EmailConfig) => Promise<{ subject: string; html: string }>).call(kit, data, config);
     const kitted = reference(name, data);
     expect(subject).toBe(kitted.subject);
-    expect(visibleText(html)).toBe(visibleText(kitted.html));
+    // The signature of a colleague follows the model of the user since 26/12/2026: everything around it stays the kit's.
+    const body = (text: string) => (name === 'staff-message' ? text.replace(/Camille LAURENT[\s\S]*?le supprimer\./u, '[signature]') : text);
+    if (name === 'staff-message') expect(visibleText(html)).not.toBe(body(visibleText(html)));
+    expect(body(visibleText(html))).toBe(body(visibleText(kitted.html)));
   });
 });
 
@@ -311,6 +344,27 @@ describe('a request to the main contact of a creditor without any account (quest
     const bare = (await kit.renderCreditorRequestContact({ request: { ...data.request, client_reference: undefined } }, config)).html;
     expect(bare).toContain('Bonjour,');
     expect(bare).not.toContain('votre référence');
+  });
+});
+
+describe('a message of the form of the public site (26/12/2026)', () => {
+  it('shows what the visitor wrote, escaped, says nothing of them in its subject, and does not ask not to answer', async () => {
+    const contact = {
+      title: 'message d’un débiteur',
+      name: 'Marc <b>Lefèvre</b>',
+      email: 'marc@exemple.fr',
+      reason: 'Contester la somme',
+      reference: 'LGR-2026-00142',
+      received_at: '26 décembre 2026 à 10:00',
+      message: 'Première ligne\n<script>alert(1)</script>',
+    };
+    const { subject, html } = await kit.renderContactMessage({ contact }, config);
+    expect(subject).toBe('Site internet : message d’un débiteur');
+    for (const said of ['Marc &lt;b&gt;Lefèvre&lt;/b&gt;', 'mailto:marc@exemple.fr', 'Contester la somme', 'LGR-2026-00142', '&lt;script&gt;'])
+      expect(html).toContain(said);
+    for (const absent of ['<script>alert', 'Société', 'Montant à recouvrer', 'merci de ne pas y répondre', '{{', 'undefined'])
+      expect(html).not.toContain(absent);
+    await expect(`${subject}\n\n${html}`).toMatchFileSnapshot('__snapshots__/contact-message.html');
   });
 });
 
@@ -426,6 +480,9 @@ describe('staff message', () => {
     expect(full).toContain('Responsable du recouvrement');
     expect(full).toContain('poste 101');
     expect(full).toContain('tel:+33187880298,101');
+    expect(full).toContain('href="mailto:cl@legarec.fr"');
+    // Neither picture nor site in what is sent (26/12/2026, requests of the user).
+    expect(full).not.toMatch(/<img|www\.legarec\.fr/u);
     const bare = (await service.build({ ...sender, role: null, extension: null, phone: null }, input)).html;
     expect(bare).not.toContain('Responsable du recouvrement');
     expect(bare).not.toContain('poste');
@@ -493,7 +550,7 @@ it('reads the configuration from the settings of the firm, what it has not typed
     firm_siren: '[À COMPLÉTER]',
     plan_approval_threshold: '6 mois',
     portal_label: 'paiement.legarec.fr',
-    logo_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png',
   });
+  expect(emailConfigOf(values(known), portals).logo_url).toBeUndefined();
   expect(() => emailConfigOf(values({ ...known, 'cabinet.phone': 'bientôt' }), portals)).toThrow();
 });

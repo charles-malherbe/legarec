@@ -3,19 +3,38 @@ import { PaymentPlan, renderPage, SignedPlan } from '@legarec/documents';
 import { createElement } from 'react';
 import type { Transaction } from '../../platform/database/database';
 import { charteAssets } from '../../platform/pdf/charte';
-import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
+import { FirmIncomplete, PLACEHOLDER, type PdfRenderer } from '../../platform/pdf/pdf';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition, Run } from '../../platform/queue/jobs';
 import { dayOf, timeOf } from '../../platform/format';
 import { isInsolvent } from '../insolvency/insolvency';
 import { capOf, capPeriod, LAST_PROMISE, promisedUntil, suspensionOf } from '../reminders/contact-rules';
 import type { Storage } from '../../platform/storage/storage';
+import { firmLine } from '../settings/firm-line';
 import { SettingValues } from '../settings/values';
 import { certificateFingerprint } from './plan-seal';
 import { signedAtText } from './plan-signatures.jobs';
 
 const day = (value: Date) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }).format(value);
 const euros = (cents: number) => formatCents(cents, { decimals: 'always' });
+
+/**
+ * Both means of payment (model of the cabinet, 29/12/2026). The one of the plan as it is: a value between brackets refuses the
+ * PDF; the other is left out until its values are typed.
+ */
+function paymentOf(values: SettingValues, transfer: boolean) {
+  const text = (field: string, own: boolean) => {
+    const value = values.text('firm', 'cabinet', field);
+    return !own && PLACEHOLDER.test(value) ? '' : value;
+  };
+  return {
+    holder: text('holder', transfer),
+    iban: text('iban', transfer),
+    bic: text('bic', transfer),
+    chequePayee: text('chequePayee', !transfer),
+    chequeAddress: text('chequeAddress', !transfer),
+  };
+}
 
 /**
  * The PDF of a plan, once it waits for its debtor: what the debtor reads and accepts in its space (question 76), and whose
@@ -42,6 +61,7 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
               documentId: true,
               caseId: true,
               creditorId: true,
+              createdAt: true,
               totalCents: true,
               method: true,
               installments: { orderBy: { number: 'asc' }, select: { number: true, dueOn: true, amountCents: true } },
@@ -54,22 +74,16 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
         const { plan, values } = facts;
         // Already written, or no longer proposed (accepted, refused, cancelled in the meantime): nothing to write.
         if (plan.documentId || plan.status !== 'WAITING_DEBTOR') return;
-        const firm = (field: string) => values.text('firm', 'cabinet', field);
         const count = plan.installments.length;
         const data = {
-          firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
+          firm: firmLine(values),
           creditor: { name: plan.case.creditor.name },
           debtor: { name: plan.case.debtor.name },
           case: { reference: plan.case.reference },
+          date: day(plan.createdAt),
           plan: { total: euros(plan.totalCents), count, transfer: plan.method === 'TRANSFER' },
           installments: plan.installments.map((row) => ({ number: `${row.number}/${count}`, dueOn: day(row.dueOn), amount: euros(row.amountCents) })),
-          payment: {
-            holder: firm('holder'),
-            iban: firm('iban'),
-            bic: firm('bic'),
-            chequePayee: firm('chequePayee'),
-            chequeAddress: firm('chequeAddress'),
-          },
+          payment: paymentOf(values, plan.method === 'TRANSFER'),
         };
         const html = renderPage(createElement(PaymentPlan, { data, assets }));
         let bytes: Buffer;
@@ -139,10 +153,12 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
               consentText: true,
               consentVersion: true,
               documentSha256: true,
+              signerPhone: true,
               seal: true,
               signedDocumentId: true,
               plan: {
                 select: {
+                  createdAt: true,
                   totalCents: true,
                   method: true,
                   installments: { orderBy: { number: 'asc' }, select: { number: true, dueOn: true, amountCents: true } },
@@ -162,22 +178,16 @@ export const planJobs = (storage: Storage, pdf: PdfRenderer, templates: string):
         if (signature.signedDocumentId) return;
         if (!signature.seal) throw new TryLater('NOT_SEALED');
         const { plan } = signature;
-        const firm = (field: string) => values.text('firm', 'cabinet', field);
         const count = plan.installments.length;
         const data = {
-          firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
+          firm: firmLine(values),
           creditor: { name: plan.case.creditor.name },
           debtor: { name: plan.case.debtor.name },
           case: { reference: plan.case.reference },
+          date: day(plan.createdAt),
           plan: { total: euros(plan.totalCents), count, transfer: plan.method === 'TRANSFER' },
           installments: plan.installments.map((row) => ({ number: `${row.number}/${count}`, dueOn: day(row.dueOn), amount: euros(row.amountCents) })),
-          payment: {
-            holder: firm('holder'),
-            iban: firm('iban'),
-            bic: firm('bic'),
-            chequePayee: firm('chequePayee'),
-            chequeAddress: firm('chequeAddress'),
-          },
+          payment: paymentOf(values, plan.method === 'TRANSFER'),
           signature: {
             signer: signature.signerName,
             signedAt: signedAtText(signature.signedAt),

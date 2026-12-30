@@ -15,11 +15,16 @@
 }
 .debtor > svg {
   flex: none;
-  margin-top: var(--sp-0h);
   color: var(--text-3);
 }
 .debtor[aria-expanded='true'] > svg {
   transform: rotate(90deg);
+}
+.due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-1h);
 }
 .late {
   color: var(--danger-fg);
@@ -101,11 +106,6 @@
 }
 .schedule {
   font-size: var(--fs-sm);
-}
-.schedule summary {
-  cursor: pointer;
-  color: var(--marine-text);
-  font-weight: 500;
 }
 .schedule ol {
   margin: var(--sp-2) 0 0;

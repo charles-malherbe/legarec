@@ -8,6 +8,7 @@ import {
   PAYMENT_STATUS_LABELS,
   type CaseDetail,
   type Payment,
+  caseLabel,
 } from '@legarec/contracts';
 import { euros } from './amounts';
 import { Badge, Bouton, Carte, Case, Champ, ChampNombre, Onglets, Tableau, useConfirm, usePages, useToast, type Tone } from '@legarec/ui';
@@ -64,7 +65,7 @@ export function PaymentForm({ data, onClose }: { data: CaseDetail; onClose: () =
             : 'La quittance sera générée au rapprochement du virement.',
       confirmLabel: 'Enregistrer le paiement',
       details: [
-        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
+        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${caseLabel(data.identifier, data.reference)}` },
         { k: 'Moyen', v: method === 'CHEQUE' ? `Chèque ${chequeNumber} · ${bank}` : `Virement · ${label}` },
         { k: 'Montant', v: euros(value) },
         { k: 'Imputation prévue', v: `Intérêts ${euros(split.interest)} · principal ${euros(split.principal)}` },

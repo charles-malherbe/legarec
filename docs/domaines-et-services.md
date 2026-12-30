@@ -3,17 +3,18 @@
 ## Domaines (seuls ceux-ci existent)
 | Adresse | Rôle |
 |---|---|
-| `legarec.fr` | Domaine principal : site public du cabinet (hors de cette application et hors de Caddy) et boîtes e-mail OVH (`@legarec.fr`, offre MX Plan) |
+| `www.legarec.fr` | Site public du cabinet (`apps/site`), servi par Caddy depuis son image (26/12/2026) |
+| `legarec.fr` | Domaine principal : renvoie vers `www.legarec.fr` ; boîtes e-mail OVH (`@legarec.fr`, offre MX Plan) |
 | `espace.legarec.fr` | Portail interne : collaborateurs (appels, SMS, e-mails, agenda, relances, historique des fichiers…) |
 | `partenaires.legarec.fr` | Portail créanciers : avancement des dossiers, dépôt de créances, transmission des pièces, accord sur les échéanciers |
 | `paiement.legarec.fr` | Espace débiteur : d'abord échanges avec les collaborateurs (messages, pièces), puis solde, échéancier, RIB et consignes pour les chèques ; liens des courriers et SMS |
 | `api.legarec.fr` | API back-end (NestJS), seule porte d'accès aux données |
 | `mail.legarec.fr` | Envoi des e-mails automatiques (Resend) ; pas de réception |
-| `media.legarec.fr` | Fichiers publics (copie de `infra/media` servie par Caddy ; plus de bucket depuis le 11/12/2026) : `e-mails/v1/` et `e-mails/v2/` (logo d’en-tête des e-mails depuis le 14/12/2026), `marque/`, `documents-publics/` |
+| `media.legarec.fr` | Fichiers publics (copie de `infra/media` servie par Caddy ; plus de bucket depuis le 11/12/2026) : `e-mails/v1/` et `e-mails/v2/` (logos des e-mails déjà envoyés), `e-mails/v3/` (Poppins, pour le nom du cabinet en tête des e-mails depuis le 26/12/2026), `marque/`, `documents-publics/` |
 | `n8n.legarec.fr` | Automatisations (accès restreint) |
 
 ## Proxy inverse (Caddy)
-Seul service exposé sur Internet (ports 80 et 443) : HTTPS automatique, en-têtes de sécurité, routage des sous-domaines ci-dessus (sauf legarec.fr). Redirections : http → https ; www.espace, www.partenaires, www.paiement → sans www ; mail.legarec.fr → legarec.fr ; racine de media.legarec.fr → legarec.fr ; racine de api.legarec.fr : 404. status.legarec.fr est retiré depuis le 28/11/2026 (ni page d'état ni Grafana). Référence : `kits/caddy/Caddyfile.exemple`.
+Seul service exposé sur Internet (ports 80 et 443) : HTTPS automatique, en-têtes de sécurité, routage des adresses ci-dessus. Redirections : http → https ; www.espace, www.partenaires, www.paiement → sans www ; legarec.fr, mail.legarec.fr et la racine de media.legarec.fr → www.legarec.fr ; racine de api.legarec.fr : 404. status.legarec.fr est retiré depuis le 28/11/2026 (ni page d'état ni Grafana). Référence : `kits/caddy/Caddyfile.exemple`.
 
 ## Connexion par portail
 - `espace` : comptes des collaborateurs. `partenaires` : créanciers. `paiement` : identifiant et code d'accès, sans compte.

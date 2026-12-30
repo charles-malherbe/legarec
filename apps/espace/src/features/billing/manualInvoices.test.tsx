@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetSettings, setFirmText } from '../../mocks/routes/settings';
 import { resetSteering } from '../../mocks/routes/steering';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, sheetText } from '../../testing';
 import { wholeText } from '../../../../../packages/ui/src/testing';
 
 mockApi();
@@ -34,22 +34,22 @@ describe('invoices typed by hand (question 298)', () => {
     openAs('ad', '/facturation');
     // One template for each type (24/12/2026): nothing to choose, and no amount given as an example to issue by mistake.
     expect(await screen.findByRole('radio', { name: /^Facture/u })).toBeChecked();
-    expect(screen.queryByRole('radiogroup', { name: '2. Modèle' })).toBeNull();
-    expect(screen.getByRole('combobox', { name: '2. Client' })).toBeVisible();
-    expect(screen.getByText(/le reversement émet sa facture/u)).toBeVisible();
+    expect(screen.queryByRole('radiogroup', { name: 'Modèle' })).toBeNull();
+    expect(screen.getByRole('combobox', { name: 'Choisir le client' })).toBeVisible();
+    expect(screen.getByText(/se facture au reversement/u)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Émettre la facture' })).toBeDisabled();
     await fillLine('Frais de greffe · requête en injonction de payer', '35.21');
-    expect(screen.getByText('Objet : Frais de greffe · requête en injonction de payer')).toBeVisible();
+    expect(sheetText()).toMatch(/Net à payer TTC ?42\.25/u);
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
-    expect(await screen.findByText(/Brouillon de facture enregistré pour Matériaux Delta : sans numéro, visible de vous seul\./u)).toBeVisible();
+    expect(await screen.findByText(/Brouillon enregistré pour Matériaux Delta\. Vous seul le voyez\./u)).toBeVisible();
     const draft = await within(await invoices()).findByRole('row', { name: /Brouillon/u });
     expect(draft).toHaveTextContent('Matériaux Delta');
     await userEvent.click(within(draft).getByRole('button', { name: 'Reprendre le brouillon de facture pour Matériaux Delta' }));
     expect(await screen.findByDisplayValue('Frais de greffe · requête en injonction de payer')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Émettre la facture' }));
     const dialog = await inDialog();
-    expect(dialog.getByText('Échéance')).toBeVisible();
-    expect(dialog.getByText(/toute correction passera par un avoir/u)).toBeVisible();
+    expect(dialog.getByText('À payer avant le')).toBeVisible();
+    expect(dialog.getByText(/une erreur se corrige avec un avoir/u)).toBeVisible();
     await userEvent.click(dialog.getByRole('button', { name: 'Émettre la facture' }));
     expect(await screen.findByText(wholeText('Facture FA-2026-0118 émise.'))).toBeVisible();
     // The draft became the invoice: it is no longer listed.

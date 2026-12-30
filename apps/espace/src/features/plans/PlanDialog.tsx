@@ -6,15 +6,17 @@ import {
   PLAN_STATE_LABELS,
   planApprovals,
   planDates,
+  planProposed,
   planSimulation,
   plansData,
   OPEN_PLAN_STATES,
+  SENDING_REFUSALS,
   splitPlan,
   todayInParis,
   type PaymentPlan,
   type PlanSimulation,
 } from '@legarec/contracts';
-import { Alerte, Bouton, Champ, ChoixCartes, EtatListe, FenetreModale, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, ChoixCartes, EtatListe, FenetreModale, useConfirm, useToast, BoutonLibre, Depliant } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -113,8 +115,8 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
           : `Proposer cet échéancier à ${companyName(simulation.debtor)} ?`,
       body: `${revising ? 'L’échéancier en cours est annulé et remplacé par celui-ci, à signer de nouveau par le débiteur. ' : ''}${
         needs
-          ? `Le plan dépasse ${threshold} mois : ${approvals.includes('COLLECTION_MANAGER') ? 'il part en validation chez le Responsable du recouvrement, puis' : 'il part'} chez le créancier, puis chez le débiteur.`
-          : 'Le débiteur reçoit le plan par e-mail avec un lien pour le signer dans son espace.'
+          ? `Le plan dépasse ${threshold} mois : ${approvals.includes('COLLECTION_MANAGER') ? 'il part en validation chez le Responsable du recouvrement, puis' : 'il part'} chez le créancier. Une fois accepté, « Prévenir le débiteur » l’envoie à la signature.`
+          : 'Un e-mail part au débiteur : son bouton ouvre l’espace paiement, où l’échéancier se lit et se signe. Si une règle d’envoi l’empêche, le message suivant le dit.'
       }`,
       confirmLabel: revising ? 'Remplacer le plan' : needs ? 'Envoyer la demande' : 'Envoyer au débiteur',
       details: [
@@ -129,15 +131,26 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
         { k: 'Mode de paiement', v: METHOD[method] },
       ],
       onConfirm: async () => {
-        if (revising)
-          await change(`/payment-plans/${revising.id}/revision`, { body: { months, method, expected: simulation.balance, version: revising.version } });
-        else await change('/payment-plans', { body: { caseId: simulation.caseId, months, method, expected: simulation.balance } });
+        const { notice } = revising
+          ? await change(`/payment-plans/${revising.id}/revision`, {
+              body: { months, method, expected: simulation.balance, version: revising.version },
+              schema: planProposed,
+            })
+          : await change('/payment-plans', {
+              body: { caseId: simulation.caseId, months, method, expected: simulation.balance },
+              schema: planProposed,
+            });
+        // The plan is proposed whatever becomes of its e-mail (26/12/2026): held back, « Prévenir le débiteur » sends it later.
+        const held = notice !== null && notice !== 'SENT' ? notice : null;
+        const told = held ? ` L’e-mail au débiteur n’est pas parti : ${SENDING_REFUSALS[held]}.` : notice === 'SENT' ? ' E-mail envoyé au débiteur.' : '';
         toast({
-          message: revising
-            ? `Échéancier de ${companyName(simulation.debtor)} remplacé par la nouvelle version.`
-            : needs
-              ? `Demande d’accord envoyée à ${companyName(simulation.creditor)}.`
-              : `Échéancier proposé à ${companyName(simulation.debtor)}, en attente de signature.`,
+          tone: held ? 'info' : 'success',
+          message:
+            (revising
+              ? `Échéancier de ${companyName(simulation.debtor)} remplacé par la nouvelle version.`
+              : needs
+                ? `Demande d’accord envoyée à ${companyName(simulation.creditor)}.`
+                : `Échéancier proposé à ${companyName(simulation.debtor)}, en attente de signature.`) + told,
         });
         onDone();
       },
@@ -204,18 +217,17 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
         {/* The usual durations in one click (20/12/2026); beyond the threshold they ask the creditor too. */}
         <div className={css.durations} role="group" aria-label="Durées courantes">
           {[3, 6, 10, 12].map((count) => (
-            <button key={count} type="button" className={css.duration} aria-pressed={months === count} onClick={() => setMonths(count)}>
+            <BoutonLibre key={count} className={css.duration} aria-pressed={months === count} onClick={() => setMonths(count)}>
               <strong>{count} mois</strong>
               <span>{formatExact(splitPlan(simulation.balance, count)[0] ?? 0)} / mois</span>
               {count > threshold && <span>Accord du créancier</span>}
-            </button>
+            </BoutonLibre>
           ))}
         </div>
         <span className={layout.hint}>Jusqu’à {threshold} mois, sans accord du créancier.</span>
       </div>
       {/* Every installment, as the debtor will read it (20/12/2026). */}
-      <details className={css.schedule}>
-        <summary>Voir les {months} échéances</summary>
+      <Depliant className={css.schedule} title={`Voir les ${months} échéances`}>
         <ol aria-label="Échéances du plan">
           {dates.map((day, index) => (
             <li key={day}>
@@ -224,7 +236,7 @@ function Simulator({ simulation, revising, onDone }: { simulation: PlanSimulatio
             </li>
           ))}
         </ol>
-      </details>
+      </Depliant>
       {needs && (
         <Alerte
           tone="warning"

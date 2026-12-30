@@ -710,6 +710,7 @@ describe('purge', () => {
       'letter-imports': 0,
       'letter-import-runs': 0,
       'claim-deposits': 1,
+      'contact-messages': 0,
       'creditor-files': 0,
       'case-history': 0,
       'credit-note-drafts': 0,
@@ -725,6 +726,7 @@ describe('purge', () => {
       'report-template-asks': 0,
       'creditor-request-asks': 0,
       'email-subject-asks': 0,
+      'case-note-asks': 0,
       'gdpr-requests': 0,
       cases: 0,
       'insolvency-notices': 0,
@@ -766,7 +768,7 @@ describe('purge', () => {
     // The purge, the sweep of the files without a row, and the copy of the files of the hour (13/12/2026).
     expect(await valkey.zcard(`${prefix}:maintenance:repeat`)).toBe(3);
     await queue().add('purge', {});
-    await until(() => logged('purge done') === 40);
+    await until(() => logged('purge done') === 42);
   });
 
   it('forgets the schedule of a task that no longer exists, as often as asked, and leaves the others', async () => {

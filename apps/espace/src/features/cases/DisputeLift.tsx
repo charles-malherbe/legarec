@@ -1,4 +1,4 @@
-import { companyName, DISPUTE_LIFT_REASONS, fullName, type CaseDetail, type DisputeLiftReason } from '@legarec/contracts';
+import { companyName, DISPUTE_LIFT_REASONS, fullName, type CaseDetail, type DisputeLiftReason, caseLabel } from '@legarec/contracts';
 import { Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
@@ -22,7 +22,7 @@ export function DisputeLift({ data, onClose }: { data: CaseDetail; onClose: () =
       body: 'Le dossier revient « En relance » : les relances, les rappels d’échéance et les liens de paiement reprennent selon le scénario. La levée et son motif sont ajoutés à l’historique du dossier.',
       confirmLabel: 'Lever la contestation',
       details: [
-        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${data.reference}` },
+        { k: 'Dossier', v: `${data.isIndividual ? fullName(data.name) : companyName(data.name)} · ${caseLabel(data.identifier, data.reference)}` },
         { k: 'Motif', v: reason },
         { k: 'Nouveau statut', v: 'En relance' },
       ],

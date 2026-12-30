@@ -1,4 +1,4 @@
-import { fullName, type CreditorFile } from '@legarec/contracts';
+import { fullName, type CreditorFile, nameKept } from '@legarec/contracts';
 import { View } from 'react-native';
 import { Select, Toggle } from '../../ui/forms';
 import { Button, Field, Problem, Txt } from '../../ui/kit';
@@ -59,7 +59,7 @@ export function IdentityFields(props: {
           onChange({
             ...value,
             legalName: record.name,
-            name: value.name || record.name,
+            name: nameKept(value.name, record.name, value.legalName),
             vatNumber: record.vatNumber,
             sector: record.sector || value.sector,
             address: record.line,
@@ -72,6 +72,9 @@ export function IdentityFields(props: {
       {field('name', 'Nom affiché')}
       {field('sector', 'Secteur (facultatif)')}
       {field('vatNumber', 'N° de TVA (facultatif)', 'Calculé d’après le SIREN, modifiable')}
+      {field('address', 'Adresse')}
+      {field('postalCode', 'Code postal')}
+      {field('city', 'Ville')}
       <Select
         label="Gestionnaire du compte (facultatif)"
         help="Reçoit les messages du créancier"
@@ -80,9 +83,6 @@ export function IdentityFields(props: {
         options={[{ value: '', label: 'Aucun' }, ...managers.map((manager) => ({ value: manager.id, label: fullName(manager.name) }))]}
         onChange={(managerId) => onChange({ ...value, managerId: managerId || null })}
       />
-      {field('address', 'Adresse')}
-      {field('postalCode', 'Code postal')}
-      {field('city', 'Ville')}
     </>
   );
 }

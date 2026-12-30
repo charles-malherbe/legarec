@@ -8,16 +8,17 @@ import {
   formatDate,
   type DocumentItem,
 } from '@legarec/contracts';
-import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps, TexteIdentifiants } from '@legarec/ui';
+import { Badge, Bouton, Tableau, useConfirm, useToast, type EtatListeProps, TexteIdentifiants, BoutonLibre } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
-import { ApiError } from '../../app/api';
-import { useState } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { Link } from 'react-router';
 import { useChange } from '../../app/data';
 import { counted, eachOf, isBigGroup, namesOf } from '../../shared/groupAction';
 import { TexteSuivi } from '../../shared/TexteSuivi';
 import { CATEGORY_TONE, saveDocument } from './documentFiles';
 import css from './Documents.module.css';
+import library from './Library.module.css';
+import { isWaiting, useDocumentActions } from './useDocumentActions';
 import { useTrash } from './useTrash';
 
 interface Props {
@@ -29,30 +30,32 @@ interface Props {
   state: EtatListeProps | undefined;
   current: DocumentItem | undefined;
   onPick: (id: string) => void;
+  /** The arrows, Home and End go from one document to the next, its preview following (26/12/2026); the focus stays in the list. */
+  onBrowse?: (id: string) => void;
+  /** A pane of the window (27/12/2026): the debtor under the name of the file, one row per document whatever the width. */
+  pane?: boolean;
   /** The Director's checkboxes (06/12/2026). */
   selection?: { selected: string[]; onChange: (ids: string[]) => void };
 }
 
 /** « Télécharger » on the line (22/12/2026): the file itself, once the antivirus has read it. */
+/**
+ * « Avisée le 14/11/2026 », from « Lettre recommandée n° … · avisée le 14/11/2026, en instance au bureau de poste »: whole in
+ * its column, dates being never cut. The detail says the rest.
+ */
+function lastStep(tracking: string): string {
+  const step = /[^·]* le \d{2}\/\d{2}\/\d{4}/u.exec(tracking.slice(tracking.lastIndexOf('·') + 1))?.[0].trim() ?? tracking;
+  return step.charAt(0).toUpperCase() + step.slice(1);
+}
+
 function DownloadButton({ item }: { item: DocumentItem }) {
-  const toast = useToast();
+  const { save } = useDocumentActions();
   const [busy, setBusy] = useState(false);
-  const waiting = item.state === 'SCANNING' || item.state === 'BLOCKED';
+  const waiting = isWaiting(item);
   const fetch = async () => {
     setBusy(true);
-    try {
-      await saveDocument(item);
-    } catch (error) {
-      toast({
-        tone: 'danger',
-        message:
-          error instanceof ApiError && error.status === 409
-            ? 'Ce document n’est pas encore disponible : son analyse antivirus n’est pas terminée.'
-            : 'Le document n’a pas pu être téléchargé. Réessayez.',
-      });
-    } finally {
-      setBusy(false);
-    }
+    await save(item);
+    setBusy(false);
   };
   return (
     <Bouton
@@ -91,18 +94,101 @@ function TrashButton({ item }: { item: DocumentItem }) {
 }
 
 /** The documents of the page, as a table or as tiles: picking one shows it in the detail. */
-export function DocumentList({ items, view, state, current, onPick, selection, inCase }: Props) {
+export function DocumentList({ items, view, state, current, onPick, onBrowse, selection, inCase, pane }: Props) {
+  const { open, menu, remove } = useDocumentActions();
+  /** The document of the line, of the tile or of its button. */
+  const under = (target: EventTarget) => {
+    const element = target as Element;
+    const button = element.closest('[data-document]') ?? element.closest('tr')?.querySelector('[data-document]');
+    return items.find((item) => item.id === button?.getAttribute('data-document'));
+  };
+  /** From the document shown to this one, added to those checked. */
+  const reach = (to: DocumentItem) => {
+    if (!selection) return;
+    const [a, b] = [items.findIndex((item) => item.id === current?.id), items.indexOf(to)].sort((x, y) => x - y) as [number, number];
+    selection.onChange([...new Set([...selection.selected, ...items.slice(Math.max(a, 0), b + 1).map((item) => item.id)])]);
+  };
+  // Ctrl, Cmd or Maj on a row checks it, as in the Explorer and the Finder: for whoever has the checkboxes.
+  const checks =
+    pane && selection
+      ? {
+          onMouseDown: (event: MouseEvent) => {
+            if (event.shiftKey) event.preventDefault();
+          },
+          onClickCapture: (event: MouseEvent) => {
+            const several = event.ctrlKey || event.metaKey;
+            const item =
+              (several || event.shiftKey) && !(event.target as Element).closest('a, input, label, button:not([data-document])')
+                ? under(event.target)
+                : undefined;
+            if (!item) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (several)
+              selection.onChange(selection.selected.includes(item.id) ? selection.selected.filter((id) => id !== item.id) : [...selection.selected, item.id]);
+            else reach(item);
+            onPick(item.id);
+          },
+        }
+      : {};
+  // The habits of the Explorer and of the Finder, in the desktop application alone: a double click opens, a right click offers.
+  const asFiles = menu
+    ? {
+        onContextMenu: (event: MouseEvent) => {
+          const item = getSelection()?.toString().trim() ? undefined : under(event.target);
+          if (!item) return;
+          event.preventDefault();
+          onPick(item.id);
+          void menu(item);
+        },
+        onDoubleClick: (event: MouseEvent) => {
+          const item = (event.target as Element).closest('a, button:not([data-document]), input') ? undefined : under(event.target);
+          if (item) void open?.(item);
+        },
+      }
+    : {};
+  const browse = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const item = open ? under(event.currentTarget) : undefined;
+    if (item && (event.key === 'Delete' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o'))) {
+      event.preventDefault();
+      if (event.key === 'Delete') remove(item);
+      else void open?.(item);
+      return;
+    }
+    if (item && pane && event.key === 'Enter') {
+      event.preventDefault();
+      void open?.(item);
+      return;
+    }
+    if (pane && selection && (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') || (event.key === 'Escape' && selection.selected.length))) {
+      event.preventDefault();
+      selection.onChange(event.key === 'Escape' ? [] : items.map((entry) => entry.id));
+      return;
+    }
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[event.key];
+    if (!onBrowse || !step || event.altKey || event.ctrlKey || event.metaKey) return;
+    const rows = [...(event.currentTarget.closest('table, [data-tiles]')?.querySelectorAll<HTMLElement>('[data-document]') ?? [])];
+    const next = rows[Math.max(0, Math.min(rows.length - 1, rows.indexOf(event.currentTarget) + step))];
+    if (!next?.dataset.document) return;
+    event.preventDefault();
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: 'nearest' });
+    const reached = pane && event.shiftKey ? items.find((entry) => entry.id === next.dataset.document) : undefined;
+    if (reached) reach(reached);
+    onBrowse(next.dataset.document);
+  };
   if (view === 'grid' && !state)
     return (
-      <div className={css.tiles}>
+      <div data-tiles className={css.tiles} {...asFiles} {...checks}>
         {items.map((item) => (
-          <button
+          <BoutonLibre
             key={item.id}
-            type="button"
             className={css.tile}
             data-document={item.id}
             aria-pressed={item.id === current?.id}
+            data-checked={(pane && selection?.selected.includes(item.id)) || undefined}
             onClick={() => onPick(item.id)}
+            onKeyDown={browse}
           >
             <span aria-hidden className={css.thumb}>
               <Badge label={item.kind} tone={CATEGORY_TONE[item.category]} />
@@ -113,96 +199,114 @@ export function DocumentList({ items, view, state, current, onPick, selection, i
             <span className={layout.hint}>
               {companyName(item.debtor)} · {formatDate(item.date)}
             </span>
-          </button>
+          </BoutonLibre>
         ))}
       </div>
     );
   return (
-    <Tableau
-      caption="Documents"
-      opens="name"
-      hideCaption
-      tight="fit"
-      narrowCards="compact"
-      bordered={false}
-      rows={items}
-      rowId={(row) => row.id}
-      rowLabel={(row) => row.name}
-      selection={selection}
-      activeRowId={current?.id}
-      state={state}
-      columns={[
-        {
-          key: 'name',
-          label: 'Document',
-          width: '38%',
-          card: 'title',
-          render: (row) => (
-            <button type="button" className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)}>
-              <Badge label={row.kind} tone={CATEGORY_TONE[row.category]} />
-              <span className={layout.text}>
-                <span className={layout.strong}>
-                  <TexteIdentifiants text={row.name} />
-                </span>
-                <span className={layout.hint}>
-                  {DOCUMENT_CATEGORIES[row.category]} · {row.size}
-                </span>
-              </span>
-            </button>
-          ),
-        },
-        inCase
-          ? { key: 'tracking', label: 'Suivi', render: (row: DocumentItem) => <TexteSuivi text={row.tracking} /> }
-          : {
-              key: 'debtor',
-              label: 'Débiteur · créancier',
-              width: '24%',
-              // The debtor leads to its case, the rest of the line to the preview (22/12/2026).
-              render: (row: DocumentItem) => (
+    <div className={css.list} data-pane={pane || undefined} {...asFiles} {...checks}>
+      <Tableau
+        caption="Documents"
+        opens="name"
+        hideCaption
+        tight="fit"
+        narrowCards={pane ? undefined : 'compact'}
+        bordered={false}
+        rows={items}
+        rowId={(row) => row.id}
+        rowLabel={(row) => row.name}
+        selection={selection}
+        activeRowId={current?.id}
+        state={state}
+        columns={[
+          {
+            key: 'name',
+            label: 'Document',
+            width: pane ? '100%' : '42%',
+            card: 'title',
+            render: (row) => (
+              <BoutonLibre className={css.pick} data-document={row.id} aria-pressed={row.id === current?.id} onClick={() => onPick(row.id)} onKeyDown={browse}>
+                <Badge label={row.kind} tone={CATEGORY_TONE[row.category]} />
                 <span className={layout.text}>
-                  {row.caseId ? (
-                    <Link to={`/debiteurs/${row.caseId}`} className={layout.link}>
-                      {companyName(row.debtor)}
-                    </Link>
-                  ) : (
-                    <span>{row.debtor}</span>
+                  <span className={layout.strong}>
+                    <TexteIdentifiants text={row.name} />
+                  </span>
+                  {!pane && (
+                    <span className={layout.hint}>
+                      {DOCUMENT_CATEGORIES[row.category]} · {row.size}
+                    </span>
                   )}
-                  <span className={layout.hint}>{companyName(row.creditor)}</span>
+                  {pane && (
+                    <span className={layout.hint}>
+                      {companyName(row.debtor)} · {companyName(row.creditor)}
+                    </span>
+                  )}
                 </span>
-              ),
-            },
-        {
-          key: 'status',
-          label: 'Statut',
-          render: (row) => (
-            <span className={layout.text}>
-              <span>
-                <Badge label={row.status} tone={row.tone} />
+              </BoutonLibre>
+            ),
+          },
+          ...(pane
+            ? []
+            : [
+                inCase
+                  ? { key: 'tracking', label: 'Suivi', render: (row: DocumentItem) => <TexteSuivi text={row.tracking} /> }
+                  : {
+                      key: 'debtor',
+                      label: 'Débiteur · créancier',
+                      width: '21%',
+                      // The debtor leads to its case, the rest of the line to the preview (22/12/2026).
+                      render: (row: DocumentItem) => (
+                        <span className={layout.text}>
+                          {row.caseId ? (
+                            <Link to={`/debiteurs/${row.caseId}`} className={layout.link}>
+                              {companyName(row.debtor)}
+                            </Link>
+                          ) : (
+                            <span>{row.debtor}</span>
+                          )}
+                          <span className={layout.hint}>{companyName(row.creditor)}</span>
+                        </span>
+                      ),
+                    },
+              ]),
+          {
+            key: 'status',
+            label: 'Statut',
+            render: (row) => (
+              <span className={layout.text}>
+                <span>
+                  <Badge label={row.status} tone={row.tone} />
+                </span>
+                {/* The last sending of a letter, where it was only in the preview. */}
+                {pane && (
+                  <span className={`${layout.hint} ${library.shortDate}`} title={row.tracking === '—' ? undefined : row.tracking}>
+                    {formatDate(row.date)}
+                  </span>
+                )}
+                {!inCase && row.tracking !== '—' && (
+                  <span className={pane ? `${layout.hint} ${library.step}` : layout.hint} title={row.tracking}>
+                    {lastStep(row.tracking)}
+                  </span>
+                )}
               </span>
-              {/* The last sending of a letter, where it was only in the preview. */}
-              {!inCase && row.tracking !== '—' && (
-                <span className={layout.hint}>
-                  <TexteSuivi text={row.tracking} />
-                </span>
-              )}
-            </span>
-          ),
-        },
-        { key: 'date', label: 'Date', align: 'right', value: (row) => formatDate(row.date) },
-        {
-          key: 'file',
-          label: 'Fichier',
-          align: 'right',
-          card: 'end',
-          render: (row) => (
-            <span className={css.rowActions}>
-              <DownloadButton item={row} />
-              <TrashButton item={row} />
-            </span>
-          ),
-        },
-      ]}
-    />
+            ),
+          },
+          { key: 'date', label: 'Date', align: 'right', value: (row) => formatDate(row.date) },
+          {
+            key: 'file',
+            label: 'Fichier',
+            align: 'right',
+            card: 'end',
+            render: (row) => (
+              <span className={css.rowActions}>
+                <DownloadButton item={row} />
+                <TrashButton item={row} />
+              </span>
+            ),
+          },
+        ]}
+      />
+    </div>
   );
 }
 

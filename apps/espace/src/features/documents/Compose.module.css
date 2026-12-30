@@ -1,0 +1,248 @@
+/* « Rédaction » (28/12/2026): one sheet, beside the letter it writes. */
+.compose {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--sp-6);
+  align-items: start;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+}
+.part + .part {
+  border-top: 1px solid var(--surface-3);
+}
+.part h2 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text);
+}
+.partHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+/* The debtor chosen, then where the letter goes and what already left. */
+.whom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.chosen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.chosen > :last-child {
+  flex: none;
+}
+
+/* A debtor, a template or a channel: one line each. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1h);
+}
+.choice {
+  display: flex;
+  min-height: 56px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-base);
+  text-align: left;
+  cursor: pointer;
+}
+.choice:is([aria-checked='true'], [aria-pressed='true']) {
+  border-color: var(--marine);
+  box-shadow: 0 0 0 1px var(--marine);
+}
+.row {
+  flex-direction: column;
+  justify-content: center;
+}
+.recipient {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.line {
+  align-items: center;
+  gap: var(--sp-3);
+  color: var(--marine-text);
+}
+.line strong {
+  color: var(--text);
+}
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-0h) var(--sp-2);
+}
+.advised {
+  color: var(--success-fg);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.price {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.segment {
+  display: inline-flex;
+  gap: var(--sp-0h);
+  padding: var(--sp-1);
+  border-radius: var(--r-md);
+  background: var(--surface-3);
+}
+.segment button {
+  min-height: var(--control-sm);
+  padding: 0 var(--sp-2h);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.segment button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+/* What leaves, what stops it and the buttons: at the foot of the sheet while it scrolls, where the window leaves room. */
+.sendBar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+.sendLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.actions > :last-child {
+  flex: 1 1 auto;
+}
+@media (min-width: 768px) and (min-height: 700px) {
+  .sendBar {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+  }
+}
+
+.preview {
+  min-width: 0;
+}
+.previewHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: 24px;
+  margin-bottom: var(--sp-3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.previewHead strong {
+  color: var(--text);
+  font-size: var(--fs-base);
+}
+.paper {
+  padding: var(--sp-6);
+  border-radius: var(--r-lg);
+  background: var(--border);
+}
+/* The page of the letter, dimmed while the next one is written. */
+.letter {
+  transition: opacity 150ms ease;
+}
+.letter[data-waiting] {
+  opacity: 0.55;
+}
+.note {
+  margin: var(--sp-2) 0 0;
+}
+@media (max-width: 1199px) {
+  .compose {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 639px) {
+  .part {
+    padding-inline: var(--sp-4);
+  }
+  .paper {
+    padding: var(--sp-2);
+  }
+}
+/* On a wide screen the preview stays in view while the sheet scrolls. */
+@media (min-width: 1200px) {
+  .preview {
+    position: sticky;
+    top: var(--sp-4);
+  }
+}
+/* In the desktop application (25/12/2026): the sheet and the letter each scroll in the window. */
+@media (min-width: 1280px) {
+  :global(html[data-frame]) .compose {
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  :global(html[data-frame]) .compose > * {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  :global(html[data-frame]) .column > * {
+    flex: none;
+  }
+  :global(html[data-frame]) .compose > .preview {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  :global(html[data-frame]) .preview > .paper {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}

@@ -1,14 +1,14 @@
 import { proofError, proofNeeded, SENSITIVE_ACTIONS, sensitiveAction, webauthnOptions } from '@legarec/contracts';
-import { api, ApiError, onProofRequired } from '@legarec/platform';
-import { Portal } from 'radix-ui';
-import { PiegeFocus } from './hooks';
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { api, ApiError, onProofRequired, securityKeysAvailable } from '@legarec/platform';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { z } from 'zod';
 import { Bouton } from './Bouton';
 import { Champ } from './Champ';
 import { ChampMotDePasse } from './ChampMotDePasse';
 import css from './Confirm.module.css';
 import { OFFLINE, TOO_MANY } from './FormulaireConnexion';
+import { CadreFenetre } from './CadreFenetre';
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './shadcn/dialog';
 import { Icone } from './Icone';
 
 type Method = z.infer<typeof proofNeeded>['methods'][number];
@@ -72,15 +72,12 @@ export function Reauthentification({ children, onClosed }: { children: ReactNode
 
 function Fenetre({ request, onEnd, onClosed }: { request: Request; onEnd: (given: boolean) => void; onClosed: () => void }) {
   const { methods } = request;
-  const [byKey, setByKey] = useState(methods.includes('WEBAUTHN') && !methods.includes('TOTP'));
+  const keys = methods.includes('WEBAUTHN') && securityKeysAvailable();
+  const [byKey, setByKey] = useState(keys && !methods.includes('TOTP'));
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [closed, setClosed] = useState(false);
-  const [opener] = useState(() => document.activeElement as HTMLElement | null);
-  useEffect(() => () => void setTimeout(() => opener?.focus?.(), 0), [opener]);
-  const titleId = useId();
-  const textId = useId();
   const password = methods.includes('PASSWORD');
 
   const give = async (proof: () => Promise<unknown>) => {
@@ -129,104 +126,88 @@ function Fenetre({ request, onEnd, onClosed }: { request: Request; onEnd: (given
     });
 
   return (
-    <Portal.Root>
-      <div className={css.overlay} data-modal-open="true" role="presentation">
-        <PiegeFocus>
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            aria-describedby={textId}
-            aria-busy={busy}
-            tabIndex={-1}
-            className={css.dialog}
-            onKeyDown={(event) => {
-              if (event.key !== 'Escape') return;
-              event.preventDefault();
-              event.stopPropagation();
-              if (closed) onClosed();
-              else if (!busy) onEnd(false);
-            }}
-          >
-            <div className={css.head}>
-              <span className={css.icon} data-tone={closed ? 'danger' : 'primary'}>
-                <Icone icon="lock" size={20} />
-              </span>
-              <div className={css.text}>
-                <h2 id={titleId} className={css.title}>
-                  {closed ? 'Session fermée' : 'Confirmez que c’est bien vous'}
-                </h2>
-                <p id={textId} className={css.body}>
-                  {closed
-                    ? 'Trop de tentatives. Par sécurité, votre session est fermée. Rien n’a été enregistré.'
-                    : 'Cette action est sensible. Rien n’est enregistré tant que vous n’avez pas confirmé.'}
-                </p>
-              </div>
+    <CadreFenetre
+      role="alertdialog"
+      described
+      overlayClass={css.overlay}
+      className={css.dialog}
+      busy={busy}
+      onEscape={() => (closed ? onClosed() : !busy && onEnd(false))}
+    >
+      <DialogHeader className={css.head}>
+        <span className={css.icon} data-tone={closed ? 'danger' : 'primary'}>
+          <Icone icon="lock" size={20} />
+        </span>
+        <div className={css.text}>
+          <DialogTitle className={css.title}>{closed ? 'Session fermée' : 'Confirmez que c’est bien vous'}</DialogTitle>
+          <DialogDescription className={css.body}>
+            {closed
+              ? 'Trop de tentatives. Par sécurité, votre session est fermée. Rien n’a été enregistré.'
+              : 'Cette action est sensible. Rien n’est enregistré tant que vous n’avez pas confirmé.'}
+          </DialogDescription>
+        </div>
+      </DialogHeader>
+      {closed ? (
+        <DialogFooter className={css.foot}>
+          <Bouton label="Aller à la connexion" autoFocus onPress={onClosed} />
+        </DialogFooter>
+      ) : (
+        <form onSubmit={submit} noValidate autoComplete="off">
+          <dl className={css.details}>
+            <div className={css.detail}>
+              <dt>Action</dt>
+              <dd>{request.action}</dd>
             </div>
-            {closed ? (
-              <div className={css.foot}>
-                <Bouton label="Aller à la connexion" autoFocus onPress={onClosed} />
-              </div>
+          </dl>
+          <div className={css.field}>
+            {byKey ? (
+              <>
+                <p className={css.body}>Insérez ou approchez votre clé de sécurité quand votre navigateur la demande.</p>
+                {error && (
+                  <p role="alert" className={css.failed}>
+                    {error}
+                  </p>
+                )}
+              </>
+            ) : password ? (
+              <ChampMotDePasse label="Mot de passe" autocomplete="current-password" autoFocus value={value} error={error} onChange={setValue} />
             ) : (
-              <form onSubmit={submit} noValidate autoComplete="off">
-                <dl className={css.details}>
-                  <div className={css.detail}>
-                    <dt>Action</dt>
-                    <dd>{request.action}</dd>
-                  </div>
-                </dl>
-                <div className={css.field}>
-                  {byKey ? (
-                    <>
-                      <p className={css.body}>Insérez ou approchez votre clé de sécurité quand votre navigateur la demande.</p>
-                      {error && (
-                        <p role="alert" className={css.failed}>
-                          {error}
-                        </p>
-                      )}
-                    </>
-                  ) : password ? (
-                    <ChampMotDePasse label="Mot de passe" autocomplete="current-password" autoFocus value={value} error={error} onChange={setValue} />
-                  ) : (
-                    <Champ
-                      label="Code à 6 chiffres"
-                      inputMode="numeric"
-                      autocomplete="one-time-code"
-                      maxLength={11}
-                      autoFocus
-                      help="Affiché dans votre application. Un code de secours convient aussi."
-                      value={value}
-                      error={error}
-                      onChange={setValue}
-                    />
-                  )}
-                </div>
-                <div className={css.foot}>
-                  <span className={css.hint}>Échap pour annuler</span>
-                  <Bouton variant="secondary" label="Annuler" disabled={busy} onPress={() => onEnd(false)} />
-                  {methods.includes('WEBAUTHN') && (
-                    <Bouton
-                      variant="link"
-                      label={byKey ? 'Utiliser un code' : 'Utiliser ma clé'}
-                      disabled={busy}
-                      onPress={() => {
-                        setError('');
-                        setValue('');
-                        setByKey(!byKey);
-                      }}
-                    />
-                  )}
-                  {byKey ? (
-                    <Bouton label="Utiliser ma clé" loading={busy} autoFocus onPress={useKey} />
-                  ) : (
-                    <Bouton type="submit" label="Confirmer" loading={busy} disabled={!value.trim()} onPress={() => {}} />
-                  )}
-                </div>
-              </form>
+              <Champ
+                label="Code à 6 chiffres"
+                inputMode="numeric"
+                autocomplete="one-time-code"
+                maxLength={11}
+                autoFocus
+                help="Affiché dans votre application. Un code de secours convient aussi."
+                value={value}
+                error={error}
+                onChange={setValue}
+              />
             )}
           </div>
-        </PiegeFocus>
-      </div>
-    </Portal.Root>
+          <DialogFooter className={css.foot}>
+            <span className={css.hint}>Échap pour annuler</span>
+            <Bouton variant="secondary" label="Annuler" disabled={busy} onPress={() => onEnd(false)} />
+            {keys && (
+              <Bouton
+                variant="link"
+                label={byKey ? 'Utiliser un code' : 'Utiliser ma clé'}
+                disabled={busy}
+                onPress={() => {
+                  setError('');
+                  setValue('');
+                  setByKey(!byKey);
+                }}
+              />
+            )}
+            {byKey ? (
+              <Bouton label="Utiliser ma clé" loading={busy} autoFocus onPress={useKey} />
+            ) : (
+              <Bouton type="submit" label="Confirmer" loading={busy} disabled={!value.trim()} onPress={() => {}} />
+            )}
+          </DialogFooter>
+        </form>
+      )}
+    </CadreFenetre>
   );
 }

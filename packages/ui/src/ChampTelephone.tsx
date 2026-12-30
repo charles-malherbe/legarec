@@ -1,12 +1,13 @@
 import { checkedPhone, formatPhone, phoneCountries, phoneE164 } from '@legarec/contracts';
 import { AsYouType, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js/min';
-import { Popover } from 'radix-ui';
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from './shadcn/popover';
 import { Fragment, useId, useMemo, useRef, useState, type CSSProperties, type HTMLInputAutoCompleteAttribute } from 'react';
 import { CadreChamp, describedByOf } from './CadreChamp';
 import { filtrerChoix } from './ChampChoix';
 import { Drapeau } from './Drapeau';
 import { Icone } from './Icone';
 import { useListe } from './liste';
+import { Input } from './shadcn/input';
 import css from './Champ.module.css';
 import phone from './ChampTelephone.module.css';
 import type { LayoutProps } from './types';
@@ -18,6 +19,8 @@ export interface ChampTelephoneProps extends LayoutProps {
   onChange: (value: string) => void;
   onBlur?: () => void;
   help?: string;
+  /** Who sees the number, behind an « i » beside the label. */
+  info?: string;
   error?: string;
   required?: boolean;
   optional?: boolean;
@@ -178,7 +181,7 @@ export function ChampTelephone(props: ChampTelephoneProps) {
   // The indicative, unless the number typed already begins with one.
   const indicative = props.free && isInternational(props.value) ? '' : `+${dial}`;
   const field = (
-    <input
+    <Input
       ref={input}
       id={id}
       className={`${css.input} ${phone.input}`}
@@ -215,6 +218,7 @@ export function ChampTelephone(props: ChampTelephoneProps) {
         required={props.required}
         optional={props.optional}
         help={help}
+        info={props.info}
         error={error}
         layout={props.layout}
       >
@@ -238,15 +242,16 @@ export function ChampTelephone(props: ChampTelephoneProps) {
       required={props.required}
       optional={props.optional}
       help={help}
+      info={props.info}
       error={error}
       layout={props.layout}
     >
       <div className={css.row}>
-        <Popover.Root open={liste.open} onOpenChange={(next) => (next ? liste.show() : (liste.close(), setSearch('')))}>
-          <Popover.Anchor asChild>
+        <Popover open={liste.open} onOpenChange={(next) => (next ? liste.show() : (liste.close(), setSearch('')))}>
+          <PopoverAnchor asChild>
             <div className={`${css.wrapper} ${phone.wrapper} ${phone.choice}`} style={room}>
               <div className={phone.section}>
-                <Popover.Trigger
+                <PopoverTrigger
                   type="button"
                   className={phone.country}
                   disabled={props.disabled || props.readOnly}
@@ -257,12 +262,13 @@ export function ChampTelephone(props: ChampTelephoneProps) {
                   <Drapeau country={country} />
                   {indicative}
                   <Icone icon="chevron-down" size={14} />
-                </Popover.Trigger>
+                </PopoverTrigger>
               </div>
               {field}
             </div>
-          </Popover.Anchor>
-          <Popover.Content
+          </PopoverAnchor>
+          <PopoverContent
+            portal={false}
             className={`${css.dropdown} ${phone.dropdown}`}
             aria-label="Choisir le pays"
             align="start"
@@ -274,7 +280,7 @@ export function ChampTelephone(props: ChampTelephoneProps) {
             }}
           >
             {searchable && (
-              <input
+              <Input
                 className={`${css.input} ${phone.search}`}
                 {...liste.fieldProps('combobox')}
                 aria-label="Rechercher un pays"
@@ -307,8 +313,8 @@ export function ChampTelephone(props: ChampTelephoneProps) {
                 ))}
               </div>
             )}
-          </Popover.Content>
-        </Popover.Root>
+          </PopoverContent>
+        </Popover>
       </div>
     </CadreChamp>
   );

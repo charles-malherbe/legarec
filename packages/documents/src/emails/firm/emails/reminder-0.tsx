@@ -1,29 +1,36 @@
 import { has } from '../components';
-import { CabinetContact, previewCabinet, RecoveryEmail, type RecoveryData } from '../components/recovery-email';
+import { CabinetContact, invoiceList, plural, previewCabinet, RecoveryEmail, type RecoveryData } from '../components/recovery-email';
 import { colors } from '../theme';
 
-/** Rappel avant échéance (préventif). Destinataire : débiteur. Les réponses sont attendues (reply-to : cabinet.email). */
+/**
+ * Rappel avant échéance (préventif) : ton courtois, ni pénalités ni recouvrement forcé.
+ * Destinataire : débiteur. Les réponses sont attendues (reply-to : cabinet.email).
+ */
 export type Reminder0Props = RecoveryData;
 
-export const subject = (p: Reminder0Props) =>
-  `Rappel avant échéance${has(p.date?.limite) ? ` : à régler au plus tard le ${p.date.limite}` : ''}`;
+/** « avant le 05/01/2027 », ou « avant l'échéance » sans date commune aux factures. */
+const before = (p: Reminder0Props) => (has(p.date?.limite) ? `avant le ${p.date.limite}` : "avant l'échéance");
+
+export const subject = (p: Reminder0Props) => `Rappel : ${invoiceList(p.creance.factures)} à régler ${before(p)}`;
 
 export default function Reminder0(props: Reminder0Props) {
-  const { cabinet, dossier, creance, paiement } = props;
+  const { cabinet, debiteur, creance } = props;
   const limite = props.date?.limite;
+  const s = plural(creance.factures);
+  const list = invoiceList(creance.factures);
   return (
     <RecoveryEmail
       data={props}
       subject={subject(props)}
-      preview={`Dossier ${dossier.reference} : ${creance.total} à régler${has(limite) ? ` au plus tard le ${limite}` : ''}. Règlement ${has(paiement.lien) ? 'en ligne, ' : ''}par virement ou par chèque.`}
-      barColor={colors.navy}
-      accent="navy"
+      preview={`${list.charAt(0).toUpperCase()}${list.slice(1)} : ${creance.total} à régler ${before(props)}.`}
+      barColor={colors.teal}
+      accent="teal"
       badge="RAPPEL AVANT ÉCHÉANCE"
-      badgeColor={colors.navy}
-      title="Facture(s) arrivant à échéance"
+      badgeColor={colors.teal}
+      title={`${s ? 'Vos' : 'Votre'} facture${s} arrive${s ? 'nt' : ''} à échéance${has(limite) ? ` le ${limite}` : ''}`}
       intro={
         <>
-          Sauf erreur de notre part, le règlement de <strong>{creance.total}</strong>, détaillé ci-dessous, est attendu
+          Nous vous rappelons que le règlement de la somme de <strong>{creance.total}</strong> par <strong>{debiteur.raison_sociale}</strong> est attendu
           {has(limite) ? (
             <>
               {' '}
@@ -32,34 +39,22 @@ export default function Reminder0(props: Reminder0Props) {
           ) : (
             " à l'échéance"
           )}
-          .
+          . Si votre paiement est déjà programmé, merci de ne pas tenir compte de ce message.
         </>
       }
-      detailLabel="DÉTAIL DU RÈGLEMENT"
-      amountLabel="Montant à régler"
-      summary={false}
-      calloutTitle={
-        has(limite) ? (
-          <>
-            À régler au plus tard le <strong>{limite}</strong>
-          </>
-        ) : (
-          "À régler à l'échéance"
-        )
-      }
+      calloutTitle={has(limite) ? `Échéance : ${limite}` : "À régler à l'échéance"}
       calloutBody={
         <>
-          Nous vous remercions de prévoir ce règlement à l'échéance. À défaut de paiement à l'échéance, des pénalités de retard
-          seront exigibles et une indemnité forfaitaire de 40 € pour frais de recouvrement sera due par facture (article L441-10 du
-          Code de commerce).
+          Un règlement à la date prévue vous évite les pénalités de retard et l'indemnité forfaitaire de 40 € pour frais de recouvrement prévues par l'article
+          L441-10 du Code de commerce.
         </>
       }
       contact={
         <>
-          Pour toute question sur ce règlement ou en cas de difficulté de paiement, contactez-nous au <CabinetContact cabinet={cabinet} />.
+          Une question sur {s ? 'ces factures' : 'cette facture'} ? Contactez-nous au <CabinetContact cabinet={cabinet} />.
         </>
       }
-      alreadyPaid="Si vous avez déjà réglé, merci de ne pas tenir compte de ce message."
+      totalLabel="Montant à régler"
       team="Le département recouvrement"
     />
   );
@@ -74,8 +69,8 @@ Reminder0.PreviewProps = {
   creance: {
     total: '7 150,00 €',
     factures: [
-      { facture: { numero: '9222600101', date: '05/12/2026', echeance: '05/01/2027', montant: '4 800,00 €' } },
-      { facture: { numero: '9222600154', date: '15/12/2026', echeance: '15/01/2027', montant: '2 350,00 €' } },
+      { facture: { numero: '9222600101', date: '05/12/2026', echeance: '05/01/2027', initial: '4 800,00 €', total: '4 800,00 €' } },
+      { facture: { numero: '9222600154', date: '15/12/2026', echeance: '15/01/2027', initial: '2 350,00 €', total: '2 350,00 €' } },
     ],
   },
   paiement: { iban: 'FR76 1460 7000 2071 3215 1266 527', lien: 'https://paiement.legarec.fr/payer/EXEMPLE' },

@@ -176,7 +176,7 @@ describe('no call left (22/12/2026)', () => {
     expect(targets.length).toBeGreaterThan(0);
     server.use(http.get('/api/calls', () => HttpResponse.json({ ...queue, targets, active: null })));
     openAs('cl', '/appels');
-    await screen.findByPlaceholderText('Débiteur, SIRET, numéro…');
+    await screen.findByRole('region', { name: 'Appel en cours' });
     const rail = screen.queryByRole('button', { name: /Afficher la file d'appels$/u });
     if (rail) await userEvent.click(rail);
     await userEvent.click(screen.getByRole('tab', { name: /^Rappels/u }));

@@ -24,7 +24,8 @@
 }
 .printed {
   flex: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--text-2);
@@ -56,7 +57,8 @@
   place-items: center;
   border: 1px dashed var(--border-strong);
   border-radius: var(--r-sm);
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-lg);
   font-weight: 700;
   color: var(--text-3);
@@ -75,7 +77,8 @@
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-lg);
   font-weight: 700;
   text-align: center;

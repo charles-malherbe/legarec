@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
-import { FenetresProvider, useFenetre } from './Fenetres';
+import { FenetresProvider, useFenetre, useSuiviFenetre } from './Fenetres';
 import { axeViolations, renderUi } from './testing';
 
 function Openers() {
@@ -52,4 +52,33 @@ it('is placed and closed with the keyboard, and gives the focus back', async () 
   await userEvent.keyboard('{Escape}');
   expect(opened()).toEqual([]);
   expect(opener).toHaveFocus();
+});
+it('shows what the page shows now in a window left open, opens none by itself, and closes it', async () => {
+  function Page() {
+    const open = useFenetre();
+    const follow = useSuiviFenetre();
+    return (
+      <>
+        <button onClick={() => open({ id: 'apercu', title: 'Facture 1', content: <p>Première page</p> })}>Voir</button>
+        <button onClick={() => follow('apercu', { title: 'Facture 2', content: <p>Page suivante</p> })}>Écrire</button>
+        <button onClick={() => follow('apercu', null)}>Quitter</button>
+      </>
+    );
+  }
+  renderUi(
+    <FenetresProvider>
+      <Page />
+    </FenetresProvider>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Écrire' }));
+  expect(opened()).toEqual([]);
+  await userEvent.click(screen.getByRole('button', { name: 'Voir' }));
+  const place = screen.getByRole('dialog', { name: 'Facture 1' }).style.left;
+  await userEvent.click(screen.getByRole('button', { name: 'Écrire' }));
+  const window = screen.getByRole('dialog', { name: 'Facture 2' });
+  expect(within(window).getByText('Page suivante')).toBeVisible();
+  expect(within(window).queryByText('Première page')).toBeNull();
+  expect(window.style.left).toBe(place);
+  await userEvent.click(screen.getByRole('button', { name: 'Quitter' }));
+  expect(opened()).toEqual([]);
 });

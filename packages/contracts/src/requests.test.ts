@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { LOW_VISION_PRESET, STANDARD_DISPLAY } from './display';
-import { acceptsBody, REQUEST_BODIES, requestBody } from './requests';
+import { acceptsBody, billingBody, REQUEST_BODIES, requestBody } from './requests';
 import { TEMPLATE_MAX_BYTES } from './templates';
 
 describe('bodies of the requests', () => {
@@ -19,6 +19,20 @@ describe('bodies of the requests', () => {
     expect(acceptsBody('staff', 'POST', '/mailboxes/b1/password', '')).toBe(true);
     expect(acceptsBody('staff', 'POST', '/mailboxes/b1/password', '{}')).toBe(true);
     expect(acceptsBody('staff', 'POST', '/mailboxes/b1/password', '{"password":"x"}')).toBe(false);
+  });
+
+  it('take a quantity of three decimals at most, as the invoice prints it (27/12/2026)', () => {
+    const taken = (quantity: number) =>
+      billingBody.safeParse({
+        type: 'INVOICE',
+        templateId: 'forfait',
+        clientId: null,
+        lines: [{ label: 'x', quantity, unitPrice: 100 }],
+        terms: [],
+        draft: true,
+      }).success;
+    for (const quantity of [0, 1, 2.5, 0.333, 1.005, 999_999.999]) expect(taken(quantity), String(quantity)).toBe(true);
+    for (const quantity of [0.3333, 0.0004, 1.0005]) expect(taken(quantity), String(quantity)).toBe(false);
   });
 
   it('limit every text: no body without a ceiling reaches a message or a letter', () => {
@@ -131,6 +145,7 @@ const letter = { channel: 'REGISTERED_LETTER', delay: 8, months: 4, options: { t
 
 /** Bodies as the screens send them: the calls of the portals, and the demonstration data of the mockup. */
 const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly unknown[]> } = {
+  open: { 'POST /cases/search': [{ query: '' }, { query: 'Société Exemple', creditorId: 'x', page: 2 }] },
   staff: {
     'POST /auth/login': [
       { identifier: 'camille.laurent', password: 'motdepasse12', portal: 'espace', remember: false },
@@ -176,7 +191,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'PUT /delegations/:holder/:kind': [{ active: false }],
     'POST /support-tickets': [{ subject: 'Question sur une fonctionnalité', message: 'Comment exporter la liste des dossiers ?' }],
-    'PUT /calls/incoming': [{ answered: true }],
+    'PUT /calls/incoming': [{ answered: true }, { answered: true, caseId: '0193b1f2-7c1a-7000-8000-000000000001' }],
+    'POST /calls/incoming': [{ phone: '+33612345678' }, { phone: '0612345678' }],
     'POST /calls/:id/qualification': [
       { ...qualification, outcome: 'ABSENT', absent: { voicemail: true, smsLink: false } },
       {
@@ -385,6 +401,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { invoiceId: 'fa-0114', scope: 'TOTAL', lines: [], reason: 'Erreur de taux', followUp: 'DEDUCTED', expectedLeft: 128_400, draftId: 'd1' },
     ],
     'POST /credit-notes/drafts': [{ invoiceId: 'fa-0116', scope: 'PARTIAL', lines: [{ lineId: 'l1', net: 0 }], reason: '', followUp: null }],
+    'POST /credit-notes/preview': [{ invoiceId: 'fa-0116', scope: 'TOTAL', lines: [], reason: '', followUp: null, number: 'AV-2026-0002' }],
     'PUT /credit-notes/drafts/:id': [{ invoiceId: 'fa-0116', scope: 'TOTAL', lines: [], reason: 'Erreur', followUp: 'TRANSFER' }],
     'PUT /gdpr/requests/:id': [
       { status: 'ANSWERED', reason: 'Copie envoyée par courrier' },
@@ -423,11 +440,18 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
       { ...letter, template: 'FRIENDLY', caseIds: null, filters: null, expected: 38 },
     ],
     'POST /documents/compose/draft': [{ template: 'FRIENDLY', caseId: 'demo' }],
+    'POST /documents/compose/preview': [{ template: 'FRIENDLY', caseId: 'demo', channel: 'LETTER', delay: 8, highlight: true }],
+    'POST /documents/compose/email': [
+      { template: 'FIRM', caseId: 'demo' },
+      { template: 'FRIENDLY', caseId: 'demo', recipient: 'compta@batiplus.example' },
+    ],
+    'POST /documents/compose/recipients': [{ caseId: 'demo' }, { query: 'bâti' }],
     'POST /emails/messages': [
       { to: 'compta@batiplus.example', subject: 'Votre dossier', paragraphs: ['Bonjour'], caseId: 'demo', statement: false },
       { to: 'contact@mediatel.example', subject: 'Point mensuel', paragraphs: ['Bonjour'], caseId: null, creditorId: 'md' },
     ],
     'POST /emails/recipients': [{ query: 'bati' }],
+    'POST /emails/search': [{ query: 'échéancier bati' }],
     'POST /emails/ai-subject': [{ caseId: 'demo', text: 'Bonjour,\n\nVoici votre proposition d’échéancier.' }],
     'POST /emails/drafts': [
       { to: '', subject: 'Confirmation de votre engagement', text: 'Bonjour,\n\nMerci.', caseId: null },
@@ -463,6 +487,18 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
         draft: false,
         draftId: 'd1',
         expectedGross: 3_600,
+      },
+    ],
+    // The document being typed: a line, a name still empty.
+    'POST /billing/preview': [
+      { type: 'INVOICE', templateId: 'forfait', clientId: 'md', lines: [{ quantity: 1, unitPrice: 0, label: '' }], terms: [], number: 'FA-2026-0118' },
+      {
+        type: 'QUOTE',
+        templateId: 'amiable',
+        clientId: null,
+        prospect: { name: '', address: '', siren: null, signer: '' },
+        lines: [],
+        terms: [],
       },
     ],
     'POST /billing/:id/settlement': [{ paidOn: '2026-12-04', method: 'TRANSFER', expectedLeft: 3_600 }],
@@ -512,6 +548,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     'POST /secrets': [{ name: 'IA_API_KEY', value: 'valeur-fictive-de-test', rotation: '90' }],
     'POST /secrets/:id/rotate': [{ value: 'valeur-fictive-de-test' }, {}],
     'POST /service-accounts': [{ name: 'n8n', scopes: ['STATUS'] }],
+    'POST /api-keys': [{ name: 'Logiciel comptable', days: '90' }],
     'POST /mailboxes': [
       { local: 'ac', holderId: null, sizeMb: 5000, requestId: '646c222a-4b11-4a27-acc8-6cf1909fc115' },
       { local: 'ac', holderId: 'hb', sizeMb: 5000 },

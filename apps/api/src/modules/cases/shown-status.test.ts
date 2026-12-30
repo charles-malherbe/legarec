@@ -72,6 +72,73 @@ describe('the status a case is shown with (21/12/2026)', () => {
   });
 });
 
+describe('the status drawn from the invoices still owed (27/12/2026)', () => {
+  let invoice = 0;
+  const add = async (id: string, state = 'TO_PROCESS', due = '2026-01-31') => {
+    invoice += 1;
+    const [made] = await rows<{ id: string }>(
+      `INSERT INTO case_invoices (case_id, creditor_id, number, issued_on, due_on, claimed_cents, principal_cents, state)
+       VALUES ($1, $2, $3, '2026-01-01', $4, 10000, 10000, $5::invoice_state) RETURNING id`,
+      [id, test.s.creditorA, `ST-${reference}-${invoice}`, due, state],
+    );
+    return made!.id;
+  };
+  const become = (invoiceId: string, state: string) => rows('UPDATE case_invoices SET state = $2::invoice_state WHERE id = $1', [invoiceId, state]);
+  const inTab = async (id: string, tab: string) => {
+    const search = await test.call('POST', `/staff/cases/search?creditor=all&status=${tab}&officer=all`, { as: 'officerA', body: { query: '' } });
+    return caseList.parse(search.body).items.some((item) => item.id === id);
+  };
+
+  it('shows the weightiest: disputed, then a plan, then a promise, and finds it in its tab', async () => {
+    const { id } = await make('REMINDER');
+    await add(id);
+    const promised = await add(id, 'PROMISE');
+    expect(await shown(id)).toEqual(['PROMISE', 'Promesse']);
+    const planned = await add(id, 'PLAN');
+    expect(await shown(id)).toEqual(['PLAN', 'Échéancier']);
+    expect(await inTab(id, 'promise')).toBe(true);
+    const disputed = await add(id, 'DISPUTED');
+    expect(await shown(id)).toEqual(['DISPUTE', 'Contesté']);
+    expect([await inTab(id, 'dispute'), await inTab(id, 'promise')]).toEqual([true, false]);
+    // Shown only: nothing of the case changed.
+    expect(await stored(id)).toBe('REMINDER');
+    for (const one of [disputed, planned, promised]) await become(one, 'IN_PROGRESS');
+    expect(await shown(id)).toEqual(['REMINDER', 'En relance']);
+  });
+
+  it('leaves out an invoice no longer owed', async () => {
+    const { id } = await make('REMINDER');
+    await add(id);
+    const promised = await add(id, 'PROMISE');
+    await become(promised, 'CREDITED');
+    expect(await shown(id)).toEqual(['REMINDER', 'En relance']);
+  });
+
+  it('stays « Nouveau » until something was done, then « En retard » once past due', async () => {
+    const { id } = await make('NEW');
+    const first = await add(id);
+    expect(await shown(id)).toEqual(['NEW', 'Nouveau']);
+    await become(first, 'IN_PROGRESS');
+    expect(await shown(id)).toEqual(['OVERDUE', 'En retard']);
+    await rows("UPDATE case_invoices SET due_on = '2099-12-31' WHERE id = $1", [first]);
+    expect(await shown(id)).toEqual(['NEW', 'Nouveau']);
+  });
+
+  it('comes after a suspension, a litigation and a procedure, and only a dispute of the whole case can be lifted', async () => {
+    const { id } = await make('OVERDUE');
+    await add(id, 'DISPUTED');
+    const held = async () => caseDetail.parse((await test.call('GET', `/staff/cases/${id}`, { as: 'officerA' })).body).disputeHeld;
+    expect([await shown(id), await held()]).toEqual([['DISPUTE', 'Contesté'], false]);
+    expect(await post('officerA', id, 'dispute/lift', { reason: 'Contestation non fondée' })).toMatchObject({ status: 409, body: { code: 'CHANGED' } });
+    expect((await post('officerA', id, 'hold', { reason: 'Geste commercial en cours' })).status).toBe(204);
+    expect(await shown(id)).toEqual(['ON_HOLD', 'Suspendu']);
+    await rows("UPDATE cases SET status = 'LITIGATION' WHERE id = $1", [id]);
+    expect(await shown(id)).toEqual(['LITIGATION', 'Contentieux']);
+    await rows("UPDATE cases SET status = 'DISPUTE' WHERE id = $1", [id]);
+    expect(await held()).toBe(true);
+  });
+});
+
 describe('« Suspendre à la demande du créancier » (21/12/2026)', () => {
   it('holds the case, then gives back its status, each in its history', async () => {
     const { id } = await make('FORMAL_NOTICE');

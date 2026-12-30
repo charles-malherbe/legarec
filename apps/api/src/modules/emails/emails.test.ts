@@ -1,4 +1,4 @@
-import { mailboxData } from '@legarec/contracts';
+import { mailboxData, mailboxFound, shellData } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -15,6 +15,8 @@ const rows = async <T extends object = Record<string, unknown>>(sql: string, val
 const call = (as: string, method: string, path: string, body?: unknown) =>
   test.call(method, `/staff/emails${path}`, { as, body, headers: method === 'GET' ? {} : { 'idempotency-key': randomUUID() } });
 const inbox = async (as = 'officerA') => mailboxData.parse((await call(as, 'GET', '')).body);
+/** The counter of the menu (25/12/2026). */
+const counted = async (as: string) => shellData.parse((await test.call('GET', '/staff/shell', { as })).body).counts.unreadEmails;
 const read = () =>
   readMailboxes(worker.asWorker, {
     vault: new Vault(test.config),
@@ -228,9 +230,17 @@ describe('the messages of a collaborator', () => {
     };
     // The contacts of the cases acted on only: never the debtor of a case of B.
     expect((await search('debiteur')).map((item) => [item.kind, item.email, item.caseId])).toEqual([['DEBTOR', DEBTOR, test.s.cases.ofA]]);
+    // By the SIRET too, however it is typed: what a case is told by on every screen (26/12/2026).
+    await rows("UPDATE cases SET debtor_siret = '73282932000074' WHERE id = $1", [test.s.cases.ofA]);
+    expect(await search('732 829 320')).toEqual([expect.objectContaining({ caseId: test.s.cases.ofA, siret: '73282932000074' })]);
+    await rows('UPDATE cases SET debtor_siret = NULL WHERE id = $1', [test.s.cases.ofA]);
     expect(await search('creancier-a')).toEqual([
       expect.objectContaining({ kind: 'CREDITOR', email: 'compta@creancier-a.example', caseId: null, creditorId: test.s.creditorA }),
     ]);
+    // Each word on its own, in any order (26/12/2026): the person and the company, the debtor and a piece of the address.
+    expect((await search('vidal creancier-a')).map((item) => item.email)).toEqual(['compta@creancier-a.example']);
+    expect((await search('UN débiteur compta')).map((item) => item.email)).toEqual([DEBTOR]);
+    expect(await search('debiteur introuvable')).toEqual([]);
     // Those of a case only read are counted, never given (22/12/2026).
     expect((await call('director', 'POST', '/recipients', { query: 'debiteur' })).body).toMatchObject({ withheld: expect.any(Number) });
     expect(((await call('director', 'POST', '/recipients', { query: 'debiteur' })).body as { withheld: number }).withheld).toBeGreaterThan(0);
@@ -245,6 +255,54 @@ describe('the messages of a collaborator', () => {
       { case_id: null, creditor_id: test.s.creditorA },
     ]);
     expect(await rows("SELECT creditor_id FROM exchanges WHERE counterpart = 'compta@creancier-a.example'")).toEqual([{ creditor_id: test.s.creditorA }]);
+  });
+
+  it('are searched in the whole mailbox as it is typed, each word in every message and in the case (26/12/2026)', async () => {
+    const found = async (query: string, as = 'officerA') => {
+      const answer = await call(as, 'POST', '/search', { query });
+      expect(answer.status, query).toBe(200);
+      return mailboxFound.parse(answer.body);
+    };
+    arrive('alba@legarec.fr', DEBTOR, {
+      subject: 'Écluse numéro sept',
+      text: 'Le virement de 12\u202f500 € part demain.',
+      attachmentName: 'preuve-virement.pdf',
+    });
+    await read();
+    const kept = await threadFrom(DEBTOR);
+    // Older than every message the page loads: the list no longer has it, the search does.
+    await rows("UPDATE conversations SET last_message_at = now() - interval '2 years' WHERE id = $1", [kept.id]);
+    const [{ id: box }] = (await rows<{ id: string }>("SELECT id FROM mailboxes WHERE address = 'alba@legarec.fr'")) as [{ id: string }];
+    await rows(
+      `WITH made AS (
+         INSERT INTO conversations (kind, mailbox_id, counterpart, counterpart_name, subject)
+         SELECT 'EMAIL', $1, 'foule' || n || '@exemple.test', 'Foule ' || n, 'Sujet ' || n FROM generate_series(1, 210) n RETURNING id, mailbox_id, counterpart)
+       INSERT INTO exchanges (conversation_id, channel, direction, state, mailbox_id, counterpart, text) SELECT id, 'EMAIL', 'IN', 'RECEIVED', mailbox_id, counterpart, 'Rien.' FROM made`,
+      [box],
+    );
+    try {
+      expect((await inbox()).threads.some((item) => item.id === kept.id)).toBe(false);
+      const words = ['ecluse', 'ECLUSE sept', 'virement 12500', '12 500', 'preuve-virement', 'débiteur un ecluse', 'LGR-2026-00001 écluse'];
+      for (const query of words)
+        expect(
+          (await found(query)).threads.map((item) => item.id),
+          query,
+        ).toContain(kept.id);
+      expect((await found('ecluse introuvable')).threads).toEqual([]);
+      // Its signs are looked for as they are.
+      expect((await found('%%')).threads).toEqual([]);
+      const many = await found('foule');
+      expect([many.threads.length, many.more]).toEqual([200, true]);
+      expect((await found('foule 207')).threads.map((item) => item.email)).toEqual(['foule207@exemple.test']);
+      // PostgreSQL decides: nothing for a colleague who does not read the case, nor the mailbox.
+      expect((await found('ecluse', 'officerB')).threads).toEqual([]);
+      expect((await found('foule', 'officerB')).threads).toEqual([]);
+      expect((await call('officerA', 'POST', '/search', { query: 'e' })).status).toBe(422);
+    } finally {
+      await rows("DELETE FROM exchanges WHERE counterpart LIKE 'foule%'");
+      await rows("DELETE FROM conversations WHERE counterpart LIKE 'foule%'");
+      await rows('UPDATE conversations SET last_message_at = now() WHERE id = $1', [kept.id]);
+    }
   });
 
   it('carry the account statement of their case when asked, written as they leave, never outside a case (question 240)', async () => {
@@ -317,7 +375,7 @@ describe('the messages of a collaborator', () => {
     expect(saved.status).toBe(200);
     const { id } = saved.body as { id: string };
     expect((await inbox()).drafts).toEqual([
-      expect.objectContaining({ id, subject: 'Brouillon', recipient: { name: 'Débiteur UN', reference: 'LGR-2026-00001' } }),
+      expect.objectContaining({ id, subject: 'Brouillon', recipient: { name: 'Débiteur UN', reference: 'LGR-2026-00001', siret: null } }),
     ]);
     expect((await call('officerA', 'POST', '/drafts', { id, to: DEBTOR, subject: 'Brouillon 2', text: 'À finir', caseId: null })).body).toEqual({ id });
     expect((await inbox()).drafts).toEqual([expect.objectContaining({ id, subject: 'Brouillon 2', caseId: null, recipient: null })]);
@@ -420,8 +478,12 @@ describe('the messages of a collaborator', () => {
     // A new message of the debtor: unread again, then read from the list.
     await write('Merci, j’attends la proposition.');
     expect(portal(await inbox('officerB'))).toMatchObject({ unread: true, category: 'OTHER', subject: 'Message de l’espace paiement' });
+    const unread = (await inbox('officerB')).stats.unread;
+    expect(await counted('officerB')).toBe(unread);
     expect((await call('officerB', 'POST', `/${caseId}/read`)).status).toBe(204);
     expect(portal(await inbox('officerB'))).toMatchObject({ unread: false });
+    expect((await inbox('officerB')).stats.unread).toBe(unread - 1);
+    expect(await counted('officerB')).toBe(unread - 1);
   });
 
   it('show the messages written without the access code to the manager alone, answered by e-mail', async () => {
@@ -435,6 +497,9 @@ describe('the messages of a collaborator', () => {
     const [withAddress] = await write('Paul Martin', 'paul.martin@exemple-particulier.example', 'LGR-2026-00999', 'Je ne retrouve plus mon code.');
     const [without] = await write('Anne Leroy', null, null, 'Rappelez-moi.');
     const unverified = (box: Awaited<ReturnType<typeof inbox>>, id: string) => box.threads.find((item) => item.id === id);
+    // The counter of the menu says what the page does, for each one.
+    for (const as of ['officerA', 'manager', 'director']) expect(await counted(as)).toBe((await inbox(as)).stats.unread);
+    expect(await counted('manager')).toBeGreaterThanOrEqual(2);
     // The claims officers and the Director never see them.
     for (const as of ['officerA', 'director']) expect(unverified(await inbox(as), withAddress!.id)).toBeUndefined();
     expect((await call('officerA', 'POST', `/${withAddress!.id}/read`)).status).toBe(404);

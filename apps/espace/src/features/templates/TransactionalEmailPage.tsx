@@ -9,7 +9,22 @@ import {
   type TransactionalEmailDetail,
 } from '@legarec/contracts';
 import { saveFile } from '@legarec/platform';
-import { Alerte, Badge, Bouton, Carte, Case, DepotFichiers, Differences, EtatListe, PageHeader, useConfirm, useFenetre, useToast } from '@legarec/ui';
+import {
+  ListeElements,
+  ElementListe,
+  Alerte,
+  Badge,
+  Bouton,
+  Carte,
+  Case,
+  DepotFichiers,
+  Differences,
+  EtatListe,
+  PageHeader,
+  useConfirm,
+  useFenetre,
+  useToast,
+} from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useParams } from 'react-router';
@@ -56,7 +71,7 @@ export function TransactionalEmailPage() {
         <PageHeader
           title="E-mail transactionnel"
           description="Message envoyé automatiquement"
-          actions={[{ label: 'Retour aux e-mails transactionnels', href: LIST }]}
+          actions={[{ label: 'Retour aux e-mails transactionnels', icon: 'arrow-left', href: LIST }]}
         />
         <div className={layout.card}>
           {error instanceof ApiError && error.status === 404 ? (
@@ -170,7 +185,7 @@ function Email({ item }: { item: TransactionalEmailDetail }) {
         description={`E-mail transactionnel · ${TRANSACTIONAL_EMAIL_GROUP_LABELS[item.group]} · ${item.to}`}
         status={status}
         actions={[
-          { label: 'Retour aux e-mails transactionnels', href: LIST },
+          { label: 'Retour aux e-mails transactionnels', icon: 'arrow-left', href: LIST },
           ...(item.editable ? [{ label: 'Télécharger le modèle', primary: true, onPress: download }] : []),
         ]}
       />
@@ -238,7 +253,7 @@ function Email({ item }: { item: TransactionalEmailDetail }) {
             {item.editable && (
               <Carte
                 title="Fichier du modèle"
-                description="Modifiez le modèle dans l’espace, contrôlé à mesure que vous écrivez ; ou téléchargez-le, modifiez-le dans votre éditeur, puis importez la nouvelle version. La première ligne donne l’objet ; le texte reste entre {{#> layout}} et {{/layout}}, et les champs s’écrivent {{case.reference}}."
+                info="Modifiez le modèle dans l’espace, contrôlé à mesure que vous écrivez ; ou téléchargez-le, modifiez-le dans votre éditeur, puis importez la nouvelle version. La première ligne donne l’objet ; le texte reste entre {{#> layout}} et {{/layout}}, et les champs s’écrivent {{case.reference}}."
               >
                 <div className={layout.stack}>
                   <div className={css.file}>
@@ -331,27 +346,30 @@ function Email({ item }: { item: TransactionalEmailDetail }) {
               </Carte>
             )}
             <Carte title="Historique des versions" padding="none">
-              <ol className={layout.list}>
+              <ListeElements>
                 {item.versions.map((version) => (
-                  <li key={version.number}>
-                    <span className={layout.strong}>v{version.number}</span>
-                    <span className={`${layout.text} ${layout.grow}`}>
-                      <span>{version.what}</span>
-                      <span className={layout.hint}>{version.who}</span>
-                    </span>
-                    <Badge label={version.state === 'PUBLISHED' ? 'En service' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
-                    {version.state === 'ARCHIVED' && item.canImport && item.status === 'PUBLISHED' && (
-                      <Bouton
-                        variant="ghost"
-                        size="sm"
-                        label={version.number === 1 ? 'Revenir au modèle du kit' : 'Restaurer'}
-                        ariaLabel={version.number === 1 ? 'Revenir au modèle du kit' : `Restaurer : v${version.number}`}
-                        onPress={() => restore(version.number)}
-                      />
-                    )}
-                  </li>
+                  <ElementListe
+                    key={version.number}
+                    media={`v${version.number}`}
+                    title={version.what}
+                    description={version.who}
+                    actions={
+                      <>
+                        <Badge label={version.state === 'PUBLISHED' ? 'En service' : 'Archivée'} tone={version.state === 'PUBLISHED' ? 'success' : 'neutral'} />
+                        {version.state === 'ARCHIVED' && item.canImport && item.status === 'PUBLISHED' && (
+                          <Bouton
+                            variant="ghost"
+                            size="sm"
+                            label={version.number === 1 ? 'Revenir au modèle du kit' : 'Restaurer'}
+                            ariaLabel={version.number === 1 ? 'Revenir au modèle du kit' : `Restaurer : v${version.number}`}
+                            onPress={() => restore(version.number)}
+                          />
+                        )}
+                      </>
+                    }
+                  />
                 ))}
-              </ol>
+              </ListeElements>
             </Carte>
           </div>
           <section aria-labelledby="apercu-titre" className={layout.stack}>

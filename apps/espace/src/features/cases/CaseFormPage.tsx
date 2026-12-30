@@ -18,6 +18,7 @@ import {
   siretText,
   type NewCase,
   directs,
+  nameKept,
 } from '@legarec/contracts';
 import {
   Alerte,
@@ -37,6 +38,9 @@ import {
   useToast,
   ChampEmail,
   useDebouncedValue,
+  BoutonRadio,
+  GroupeRadio,
+  Faits,
 } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
@@ -121,6 +125,8 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
   const [params] = useSearchParams();
   const asked = params.get('creancier') ?? '';
   const [form, setForm] = useState({ ...EMPTY, creditorId: choices.creditors.some((creditor) => creditor.id === asked) ? asked : '' });
+  /** The name taken from the register, which nobody typed: another entry replaces it. */
+  const [filled, setFilled] = useState('');
   const [contacts, setContacts] = useState<ContactText[]>([]);
   const [invoices, setInvoices] = useState<InvoiceText[]>([INVOICE]);
   const [officer, setOfficer] = useState('');
@@ -320,18 +326,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
             {field('externalReference', 'Réf. créancier', { optional: true, help: 'Numéro de client chez le créancier' })}
           </div>
           {mandate && (
-            <dl className={layout.facts}>
-              <div>
-                <dt>Mandat</dt>
-                <dd>Actif depuis le {formatDate(mandate.since)}</dd>
-              </div>
-              {mandate.terms.map((term) => (
-                <div key={term.label}>
-                  <dt>{term.label}</dt>
-                  <dd>{term.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <Faits items={[['Mandat', `Actif depuis le ${formatDate(mandate.since)}`], ...mandate.terms.map((term) => [term.label, term.value] as const)]} />
           )}
           {mandate && !mandate.hasContract && (
             <Alerte
@@ -359,17 +354,19 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
       </Carte>
       <Carte title="2. Débiteur">
         <div className={layout.stack}>
-          <fieldset className={css.kinds}>
+          <fieldset role="presentation" className={css.kinds}>
             <legend>Type de débiteur</legend>
-            {(Object.keys(DEBTOR_KIND_LABELS) as Kind[]).map((kind) => (
-              <label key={kind} className={css.kind} data-on={form.kind === kind || undefined}>
-                <input type="radio" name="kind" checked={form.kind === kind} onChange={() => set({ kind, nameConfirmed: false })} />
-                <span className={layout.text}>
-                  <span className={layout.strong}>{DEBTOR_KIND_LABELS[kind]}</span>
-                  <span className={layout.hint}>{KIND_HELP[kind]}</span>
-                </span>
-              </label>
-            ))}
+            <GroupeRadio label="Type de débiteur" value={form.kind} onChange={(kind: Kind) => set({ kind, nameConfirmed: false })}>
+              {(Object.keys(DEBTOR_KIND_LABELS) as Kind[]).map((kind) => (
+                <label key={kind} className={css.kind} data-on={form.kind === kind || undefined}>
+                  <BoutonRadio value={kind} />
+                  <span className={layout.text}>
+                    <span className={layout.strong}>{DEBTOR_KIND_LABELS[kind]}</span>
+                    <span className={layout.hint}>{KIND_HELP[kind]}</span>
+                  </span>
+                </label>
+              ))}
+            </GroupeRadio>
           </fieldset>
           <div className={layout.form}>
             {!individual && field('number', 'SIRET', { required: true, mask: 'siret' })}
@@ -384,15 +381,16 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
             {!individual && (
               <FicheSirene
                 number={form.number}
-                onUse={(record) =>
+                onUse={(record) => {
                   set({
-                    name: record.name,
+                    name: nameKept(form.name, record.name, filled),
                     legalForm: record.legalCategory in LEGAL_FORMS ? record.legalCategory : form.legalForm,
                     address: record.line,
                     postalCode: record.postalCode,
                     city: record.city,
-                  })
-                }
+                  });
+                  setFilled(record.name);
+                }}
               />
             )}
             <ChampAdresse
@@ -493,10 +491,16 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
                     )}
                   </div>
                   <div className={layout.between}>
-                    <label className={css.radio}>
-                      <input type="radio" name={`primary-${contact.kind}`} checked={contact.primary} onChange={() => changeContact(index, { primary: true })} />
-                      Principal
-                    </label>
+                    <GroupeRadio
+                      label={`Principal : ${kind.toLowerCase()} ${index + 1}`}
+                      value={contact.primary ? 'primary' : ''}
+                      onChange={() => changeContact(index, { primary: true })}
+                    >
+                      <label className={css.radio}>
+                        <BoutonRadio value="primary" />
+                        Principal
+                      </label>
+                    </GroupeRadio>
                     <Bouton
                       variant="ghost"
                       size="sm"
@@ -515,7 +519,7 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
           </div>
         </Carte>
       )}
-      <Carte title="4. Factures impayées" description="Une ligne par facture. Le PDF de la facture se joindra depuis le dossier.">
+      <Carte title="4. Factures impayées" info="Une ligne par facture. Le PDF de la facture se joindra depuis le dossier.">
         <div className={layout.stack}>
           {errors.invoices && (
             <p role="alert" className={css.error}>
@@ -626,22 +630,15 @@ function Form({ choices }: { choices: { creditors: { id: string; name: string }[
         </Carte>
       )}
       <Carte title="Récapitulatif">
-        <dl className={layout.facts}>
-          {(
-            [
-              ['Factures', String(invoices.length)],
-              ['Principal', formatCents(principal, { decimals: 'always' })],
-              [`Indemnités (${indemnity / 4000} × 40 €)`, formatCents(indemnity, { decimals: 'always' })],
-              ['Retard max.', `${daysLate} j`],
-              ['Total hors intérêts', formatCents(principal + indemnity, { decimals: 'always' })],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <Faits
+          items={[
+            ['Factures', String(invoices.length)],
+            ['Principal', formatCents(principal, { decimals: 'always' })],
+            [`Indemnités (${indemnity / 4000} × 40 €)`, formatCents(indemnity, { decimals: 'always' })],
+            ['Retard max.', `${daysLate} j`],
+            ['Total hors intérêts', formatCents(principal + indemnity, { decimals: 'always' })],
+          ]}
+        />
       </Carte>
       <div className={css.bar}>
         <span>Dossier non enregistré</span>

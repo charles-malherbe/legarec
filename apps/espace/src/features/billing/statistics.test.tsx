@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetCreditNotes } from '../../mocks/routes/creditNotes';
 import { resetSteering } from '../../mocks/routes/steering';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 
 const server = mockApi();
 beforeEach(() => {
@@ -16,7 +16,10 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
-const figures = async () => screen.findByRole('region', { name: 'Facturation du cabinet' });
+const figures = async () => {
+  if (!screen.queryByRole('region', { name: 'Facturation du cabinet' })) await showStatistics();
+  return screen.findByRole('region', { name: 'Facturation du cabinet' });
+};
 const figure = async (name: RegExp) => within(await figures()).findByRole('button', { name });
 const numbers = async () =>
   within(await screen.findByRole('table', { name: 'Documents' }))
@@ -58,6 +61,7 @@ describe('the statistics of the billing', () => {
 
   it('gives the months and the creditors as tables, each creditor leading to its invoices', async () => {
     openAs('ad', '/facturation');
+    await showStatistics();
     await userEvent.click(await screen.findByText('Voir les données par mois'));
     const months = within(screen.getByRole('table', { name: 'Facturé et encaissé par mois' }));
     expect(months.getByRole('row', { name: /^Novembre 2026/u })).toHaveTextContent(/19.060.€.*15.158.€/u);
@@ -70,6 +74,10 @@ describe('the statistics of the billing', () => {
 
   it('counts an invoice marked settled as collected, with its delay', async () => {
     openAs('ad', '/facturation');
+    // Put away when the page opens (27/12/2026): the sheet comes first.
+    await screen.findByRole('region', { name: 'Facture à remplir' });
+    expect(screen.queryByRole('toolbar', { name: 'Période des statistiques' })).toBeNull();
+    await showStatistics();
     expect(await screen.findByText('aucune facture saisie à la main réglée')).toBeVisible();
     expect((await call('ad', '/billing/FA-2026-0114/settlement', { paidOn: '2026-12-08', method: 'CHEQUE', expectedLeft: 128_400 })).status).toBe(204);
     const read = (await (await call('ad', '/billing/statistics?period=month')).json()) as { collected: unknown; delay: unknown };
@@ -79,6 +87,7 @@ describe('the statistics of the billing', () => {
   it('keeps the rest of the page when they cannot be read, and is refused to a claims officer', async () => {
     server.use(http.get('/api/billing/statistics', () => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })));
     openAs('ad', '/facturation');
+    await showStatistics();
     expect(await screen.findByText('Statistiques indisponibles', {}, { timeout: 8_000 })).toBeVisible();
     expect(await numbers()).toHaveLength(5);
     server.resetHandlers();

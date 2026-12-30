@@ -1,4 +1,4 @@
-import { companyName, emailText, forwardRecipients, fullName, type EmailThread } from '@legarec/contracts';
+import { companyName, emailText, forwardRecipients, fullName, type EmailThread, caseLabel } from '@legarec/contracts';
 import { Alerte, Bouton, Champ, ChampChoix, useConfirm, useToast, ChampEmail } from '@legarec/ui';
 import { checkEmail } from '../../app/emailCheck';
 import layout from '@legarec/ui/layout.module.css';
@@ -35,7 +35,7 @@ export function ForwardMessage({ mail, from, onClose }: { mail: EmailThread; fro
   const common = [
     { k: 'Expéditeur', v: from },
     { k: 'Message', v: mail.subject },
-    ...(mail.caseId ? [{ k: 'Dossier', v: `${companyName(mail.debtor)} · ${mail.reference}` }] : []),
+    ...(mail.caseId ? [{ k: 'Dossier', v: `${companyName(mail.debtor)} · ${caseLabel(mail.siret, mail.reference)}` }] : []),
     ...(mail.attachment ? [{ k: 'Pièce jointe', v: `${mail.attachment}, non transférée` }] : []),
   ];
   const withNote = note.trim() ? { note: note.trim() } : {};

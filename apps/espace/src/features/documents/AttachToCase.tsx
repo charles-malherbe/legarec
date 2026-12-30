@@ -1,6 +1,6 @@
-import { documentCases, type DocumentCase, type DocumentItem } from '@legarec/contracts';
+import { documentCases, type DocumentCase, type DocumentItem, caseLabel } from '@legarec/contracts';
 import { ApiError } from '@legarec/platform';
-import { Bouton, Champ, EtatListe, TexteIdentifiants, useConfirm, useToast, useDebouncedValue } from '@legarec/ui';
+import { Bouton, Champ, ElementListe, EtatListe, ListeElements, TexteIdentifiants, useConfirm, useToast, useDebouncedValue } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -34,7 +34,7 @@ export function AttachToCase({ item }: { item: DocumentItem }) {
       confirmLabel: 'Rattacher',
       details: [
         { k: 'Document', v: item.name },
-        { k: 'Dossier', v: `${chosen.debtor} · ${chosen.reference}` },
+        { k: 'Dossier', v: `${chosen.debtor} · ${caseLabel(chosen.identifier, chosen.reference)}` },
         { k: 'Créancier', v: chosen.creditor },
       ],
       onConfirm: async () => {
@@ -74,19 +74,16 @@ export function AttachToCase({ item }: { item: DocumentItem }) {
                 compact
               />
             ) : (
-              <ul className={css.cases} aria-label="Dossiers proposés">
+              <ListeElements framed dense label="Dossiers proposés">
                 {data.items.map((entry) => (
-                  <li key={entry.id} className={layout.between}>
-                    <span className={layout.text}>
-                      <strong className={layout.strong}>{entry.debtor}</strong>
-                      <span className={layout.hint}>
-                        <TexteIdentifiants text={entry.identifier} /> · {entry.creditor} · {entry.reference}
-                      </span>
-                    </span>
-                    <Bouton variant="secondary" size="sm" label="Rattacher" ariaLabel={`Rattacher à ${entry.debtor}`} onPress={() => attach(entry)} />
-                  </li>
+                  <ElementListe
+                    key={entry.id}
+                    title={entry.debtor}
+                    description={<TexteIdentifiants text={`${caseLabel(entry.identifier, entry.reference)} · ${entry.creditor}`} />}
+                    actions={<Bouton variant="secondary" size="sm" label="Rattacher" ariaLabel={`Rattacher à ${entry.debtor}`} onPress={() => attach(entry)} />}
+                  />
                 ))}
-              </ul>
+              </ListeElements>
             ))}
         </div>
       )}

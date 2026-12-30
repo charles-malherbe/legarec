@@ -1,0 +1,298 @@
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  overflow-y: auto;
+}
+.add > * {
+  max-width: 38rem;
+}
+.add :is(h2, p) {
+  margin: 0;
+}
+.add h2,
+.title h2,
+.heading {
+  margin: 0;
+  color: var(--marine-text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.servers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--sp-4);
+}
+.role {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-4);
+}
+.list,
+.reader {
+  min-height: 0;
+  overflow-y: auto;
+}
+.list ul,
+.pieces {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.row:hover {
+  background: var(--surface-2);
+}
+.row[aria-current='true'] {
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--marine-text);
+}
+.lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0h);
+  min-width: 0;
+}
+.subject {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--marine-text);
+}
+/* « Aujourd’hui », « Hier »: kept in sight over the messages of the day. */
+.period {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--sp-1h) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 96%, var(--text));
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.row strong {
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+.row[data-unread] :is(strong, .subject) {
+  color: var(--text);
+  font-weight: 600;
+}
+.head,
+.title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.head > :last-child {
+  flex-shrink: 0;
+}
+.title {
+  align-items: center;
+}
+.sender {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--border);
+}
+.sender p {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+.more {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-4);
+}
+.reader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+}
+.reader p {
+  margin: 0;
+}
+.pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+/* As it was written, never as a page: nothing in it can load nor run. */
+.text {
+  max-width: 80ch;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+/* « Envoyer » stays in sight under a long message. */
+.reader > .actions {
+  position: sticky;
+  bottom: calc(-1 * var(--sp-5));
+  z-index: 1;
+  margin: auto calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5));
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+/* « Tester la connexion »: one line for each server. */
+.tried {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+  list-style: none;
+}
+.tried li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+.tried svg {
+  flex: none;
+  margin-top: 1px;
+}
+.tried [data-tone='success'] svg {
+  color: var(--success-fg);
+}
+.tried [data-tone='danger'] svg {
+  color: var(--danger-fg);
+}
+/* The settings of a mailbox. */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-width: 46rem;
+}
+.settings section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+}
+.settings :is(h2, p) {
+  margin: 0;
+}
+.settings h2 {
+  color: var(--marine-text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.leave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+/* What the correspondents see, under the two fields of the name. */
+.seen {
+  margin: calc(-1 * var(--sp-2)) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+/* « Créer ma signature »: the fields, and what the correspondents will see beside them, in sight while they scroll; above them
+   when the window is narrow. */
+.signaturePage,
+.settings section {
+  outline: none;
+}
+.signaturePage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  container-type: inline-size;
+}
+.signature {
+  display: grid;
+  gap: var(--sp-4);
+}
+.signatureFields,
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.fields > p {
+  margin-bottom: 0;
+}
+.keepBar {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-3) 0;
+  background: var(--surface);
+}
+@container (min-width: 56rem) {
+  .signature {
+    grid-template-columns: minmax(0, 1.25fr) minmax(24rem, 1fr);
+    align-items: start;
+  }
+  .seenBy {
+    position: sticky;
+    top: var(--sp-4);
+    order: 1;
+  }
+}
+.preview {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 10.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: #fff;
+}
+/* With the notice under the signature of the firm. */
+.preview[data-firm] {
+  height: 13rem;
+}

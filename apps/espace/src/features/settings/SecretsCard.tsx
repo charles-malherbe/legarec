@@ -33,9 +33,9 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   if (!data)
     return (
-      <div className={layout.card}>
+      <Carte padding="none">
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-      </div>
+      </Carte>
     );
   const saved = data.items.filter((item) => item.status !== 'REVOKED');
   const active = saved.length;

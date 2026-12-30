@@ -1,0 +1,184 @@
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import {
+  CONTACT_CLAIM_AGES,
+  CONTACT_COMPANY_MAX,
+  CONTACT_DEBTOR_KINDS,
+  CONTACT_MESSAGE_MAX,
+  CONTACT_REASONS,
+  EMAIL_MAX,
+  NAME_MAX,
+  NUMBER_MAX,
+} from '../packages/contracts/src/index';
+
+/** apps/site: the page is plain HTML, without a build: what it repeats of the contracts is compared here. */
+const page = readFileSync(fileURLToPath(new URL('../apps/site/index.html', import.meta.url)), 'utf8');
+const optionsOf = (id: string) => {
+  const list = new RegExp(`<select id="${id}"[^>]*>(.*?)</select>`, 'u').exec(page)?.[1] ?? '';
+  return Object.fromEntries([...list.matchAll(/<option value="([A-Z0-9_]+)">([^<]+)<\/option>/gu)].map(([, code, label]) => [code, label]));
+};
+
+describe('the page of www.legarec.fr', () => {
+  it.each([
+    ['anciennete', CONTACT_CLAIM_AGES],
+    ['debiteur', CONTACT_DEBTOR_KINDS],
+    ['motif', CONTACT_REASONS],
+  ])('offers the choices of the contract: %s', (id, labels) => {
+    expect(optionsOf(id)).toEqual(labels);
+  });
+  it.each([
+    ['nom', NAME_MAX],
+    ['societe', CONTACT_COMPANY_MAX],
+    ['email', EMAIL_MAX],
+    ['phone', NUMBER_MAX],
+    ['ref', NAME_MAX],
+    ['msg', CONTACT_MESSAGE_MAX],
+  ])('stops the typing at the ceiling of the contract: %s', (id, max) => {
+    expect(page).toMatch(new RegExp(`id="${id}"[^>]*maxlength="${max}"`, 'u'));
+  });
+  it('holds no key', () => {
+    expect(page).not.toMatch(/\bre_[A-Za-z0-9]{8,}|Bearer |api[_-]?key/iu);
+  });
+
+  it('announces no payment by card, and asks nothing of a third party (26/12/2026)', () => {
+    expect(page).not.toMatch(/carte bancaire|googleapis|gstatic/iu);
+    expect(page).not.toMatch(/Modèle à adapter/u);
+  });
+
+  it('holds every file it names: images, fonts, and what the search engines read', () => {
+    const named = [...page.matchAll(/(?:src|href)="([\w/.-]+\.(?:png|woff2?))"|url\(([\w/.-]+)\)/gu)].map((match) => match[1] ?? match[2]!);
+    expect(named).toContain('polices/roboto-latin-wght-normal.woff2');
+    for (const file of [...named, 'partage.png', 'robots.txt', 'sitemap.xml'])
+      expect(existsSync(new URL(`../apps/site/${file}`, import.meta.url)), file).toBe(true);
+  });
+
+  it('runs with the scripts Caddy allows, by their fingerprints: after a change, copy these in infra/caddy/Caddyfile', () => {
+    const fingerprints = [...page.matchAll(/<script>(.*?)<\/script>/gsu)].map(
+      ([, script]) => `'sha256-${createHash('sha256').update(script!).digest('base64')}'`,
+    );
+    const caddy = readFileSync(fileURLToPath(new URL('../infra/caddy/Caddyfile', import.meta.url)), 'utf8');
+    expect(/script-src ('sha256-[^;]+);/u.exec(caddy)?.[1]).toBe(fingerprints.join(' '));
+    // The only script with an attribute is the description read by the search engines: data, never run.
+    expect(page).not.toMatch(/\son\w+="|<script (?!type="application\/ld\+json">)[^>]*>/u);
+  });
+
+  /** The values of the firm written in the page, used until the API answers, or when no script runs. */
+  const fallback = Object.fromEntries(
+    [.../(\w+):'([^']*)'/gu[Symbol.matchAll](/const SITE=\{(.*?)\};/su.exec(page)?.[1] ?? '')].map(([, key, value]) => [key, value]),
+  );
+
+  it('says the same without its scripts: every value of the firm is also written where it shows', () => {
+    const shown = [...page.matchAll(/<(\w+)[^>]* data-c="(\w+)"[^>]*>((?:<span class="todo">[^<]*<\/span>|[^<])*)<\/\1>/gu)];
+    expect(new Set(shown.map(([, , key]) => key))).toEqual(new Set(Object.keys(fallback)));
+    for (const [, , key, text] of shown) expect(text, key).toBe(fallback[key!] || '<span class="todo">À compléter</span>');
+  });
+
+  it('describes the firm to the search engines with the same telephone, e-mail and address', () => {
+    const described = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/su.exec(page)?.[1] ?? 'null') as {
+      telephone: string;
+      email: string;
+      address: Record<string, string>;
+    };
+    expect(described.telephone).toBe(fallback.tel!.replace(/\s/gu, '').replace(/^0/u, '+33'));
+    expect(described.email).toBe(fallback.mail);
+    expect(`${described.address.streetAddress}, ${described.address.postalCode} ${described.address.addressLocality}`).toBe(fallback.adresse);
+  });
+  // 28/12/2026 (request of the user): the page follows the device, and digits that are no link are not drawn as one.
+  it('follows the theme of the device, and draws no link on the RCS number or any other run of digits', () => {
+    expect(page).toContain(':root{color-scheme:light dark;');
+    expect(page).not.toMatch(/<html[^>]*data-theme/u);
+    expect(page).toContain('<meta name="format-detection" content="telephone=no">');
+    expect(page).toContain('tcxspan{color:inherit!important;text-decoration:none!important;cursor:inherit!important;pointer-events:none!important}');
+    // The telephone of the firm stays a real link.
+    expect(page).toContain('<a data-tel href="tel:+33187880298"');
+  });
+});
+
+/** The guides (29/12/2026, search engines): plain pages in their own folder, without a script. */
+describe('the guides of www.legarec.fr', () => {
+  const read = (path: string) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8');
+  const guides = ['facture-impayee', 'mise-en-demeure', 'penalites-de-retard', 'courrier-de-recouvrement'];
+  const sitemap = read('apps/site/sitemap.xml');
+  const text = (html: string, tag: RegExp) => tag.exec(html)?.[1] ?? '';
+
+  it('lists every page in the sitemap, once, and nothing else', () => {
+    expect([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1])).toEqual(
+      ['', ...guides.map((guide) => `${guide}/`)].map((path) => `https://www.legarec.fr/${path}`),
+    );
+  });
+  it('gives each page a title, a description and a first heading of its own, short enough for a result', () => {
+    const pages = [page, ...guides.map((guide) => read(`apps/site/${guide}/index.html`))];
+    const titles = pages.map((html) => text(html, /<title>([^<]+)<\/title>/u));
+    const descriptions = pages.map((html) => text(html, /<meta name="description" content="([^"]+)"/u));
+    expect(new Set(titles).size).toBe(pages.length);
+    expect(new Set(descriptions).size).toBe(pages.length);
+    for (const title of titles) expect(title.length, title).toBeLessThanOrEqual(65);
+    for (const description of descriptions) {
+      expect(description.length, description).toBeGreaterThan(110);
+      expect(description.length, description).toBeLessThanOrEqual(160);
+    }
+  });
+  it.each(guides)('%s: its own address, no script, the telephone of the firm, links that exist, served by Caddy and by the home', (guide) => {
+    const html = read(`apps/site/${guide}/index.html`);
+    expect(html).toContain(`<link rel="canonical" href="https://www.legarec.fr/${guide}/">`);
+    expect(html.match(/<h1[ >]/gu)).toHaveLength(1);
+    expect(html).not.toMatch(/\son\w+="|<script (?!type="application\/ld\+json">)[^>]*>|<script>|carte bancaire|noindex/u);
+    for (const [, data] of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gsu)) expect(() => JSON.parse(data!) as unknown).not.toThrow();
+    for (const [, phone] of html.matchAll(/href="tel:([^"]+)"/gu)) expect(phone).toBe('+33187880298');
+    for (const [, path] of html.matchAll(/(?:href|src|srcset)="\/([^"]*)"/gu)) {
+      const [file, anchor] = path!.split('#');
+      expect(existsSync(new URL(`../apps/site/${!file || file.endsWith('/') ? `${file}index.html` : file}`, import.meta.url)), path).toBe(true);
+      if (anchor) expect(page, path).toContain(` id="${anchor}"`);
+    }
+    expect(read('infra/docker/caddy.Dockerfile')).toContain(`COPY apps/site/${guide} /srv/site/${guide}`);
+    expect(page).toContain(`href="/${guide}/"`);
+  });
+  it('keeps the page of a wrong address out of the search engines', () => {
+    expect(read('apps/site/404.html')).toContain('<meta name="robots" content="noindex">');
+  });
+});
+
+/** The guides (29/12/2026, search engines): plain pages in their own folder, without a script. */
+describe('the guides of www.legarec.fr', () => {
+  const read = (path: string) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8');
+  const guides = ['facture-impayee', 'mise-en-demeure', 'penalites-de-retard', 'courrier-de-recouvrement'];
+  const text = (html: string, tag: RegExp) => tag.exec(html)?.[1] ?? '';
+
+  it('lists every page in the sitemap, once, and nothing else', () => {
+    expect([...read('apps/site/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1])).toEqual(
+      ['', ...guides.map((guide) => `${guide}/`)].map((path) => `https://www.legarec.fr/${path}`),
+    );
+  });
+  it('gives each page a title and a description of its own, short enough for a result', () => {
+    const pages = [page, ...guides.map((guide) => read(`apps/site/${guide}/index.html`))];
+    const titles = pages.map((html) => text(html, /<title>([^<]+)<\/title>/u));
+    const descriptions = pages.map((html) => text(html, /<meta name="description" content="([^"]+)"/u).replaceAll('&#x27;', "'"));
+    expect(new Set(titles).size).toBe(pages.length);
+    expect(new Set(descriptions).size).toBe(pages.length);
+    for (const title of titles) expect(title.length, title).toBeLessThanOrEqual(65);
+    for (const description of descriptions) {
+      expect(description.length, description).toBeGreaterThan(110);
+      expect(description.length, description).toBeLessThanOrEqual(160);
+    }
+  });
+  it.each(guides)('%s: its own address, no script, the telephone of the firm, links that exist, copied in the image, named on the home', (guide) => {
+    const html = read(`apps/site/${guide}/index.html`);
+    expect(html).toContain(`<link rel="canonical" href="https://www.legarec.fr/${guide}/">`);
+    expect(html.match(/<h1[ >]/gu)).toHaveLength(1);
+    expect(html).not.toMatch(/\son\w+="|<script(?! type="application\/ld\+json">)|carte bancaire|noindex/u);
+    for (const [, data] of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gsu)) expect(() => JSON.parse(data!) as unknown).not.toThrow();
+    for (const [, phone] of html.matchAll(/href="tel:([^"]+)"/gu)) expect(phone).toBe('+33187880298');
+    for (const [, path] of html.matchAll(/(?:href|src|srcset)="\/([^"]*)"/gu)) {
+      const [file, anchor] = path!.split('#');
+      expect(existsSync(new URL(`../apps/site/${!file || file.endsWith('/') ? `${file}index.html` : file}`, import.meta.url)), path).toBe(true);
+      if (anchor) expect(page, path).toContain(` id="${anchor}"`);
+    }
+    expect(read('infra/docker/caddy.Dockerfile')).toContain(`COPY apps/site/${guide} /srv/site/${guide}`);
+    expect(page).toContain(`href="/${guide}/"`);
+  });
+  it('keeps the page of a wrong address out of the search engines', () => {
+    expect(read('apps/site/404.html')).toContain('<meta name="robots" content="noindex">');
+  });
+});

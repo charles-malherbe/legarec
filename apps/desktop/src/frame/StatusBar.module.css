@@ -1,0 +1,60 @@
+.root {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-5);
+  min-height: 28px;
+  padding: 0 var(--sp-3h);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1h);
+  white-space: nowrap;
+}
+button.item {
+  min-height: 24px;
+  padding: var(--sp-0h) var(--sp-1h);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button.item:hover {
+  background: var(--surface-3);
+}
+.page {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--success);
+}
+.dot[data-tone='warning'] {
+  background: var(--warning);
+}
+.dot[data-tone='danger'] {
+  background: var(--danger);
+}
+/* A narrow window keeps what can be pressed: the hour of the last answer gives its place. */
+@media (max-width: 960px) {
+  .root {
+    gap: var(--sp-3);
+    padding: 0 var(--sp-2);
+  }
+  .roomy {
+    display: none;
+  }
+}

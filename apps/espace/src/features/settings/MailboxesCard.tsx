@@ -1,5 +1,9 @@
 import { emailText, fullName, issuedPassword, mailboxesData, newMailbox, redirectionTarget, type Mailbox } from '@legarec/contracts';
 import {
+  Chronologie,
+  Faits,
+  ListeElements,
+  ElementListe,
   LigneChiffres,
   Alerte,
   Badge,
@@ -13,9 +17,12 @@ import {
   Tableau,
   useConfirm,
   useToast,
+  lignesEgales,
+  useStatistiques,
 } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
+import { copySecret } from '@legarec/platform';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
@@ -54,6 +61,7 @@ const size = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toLocaleString('fr-FR'
 
 /** OVH MX Plan mailboxes. Every password is drawn by the API and shown once, never kept in a cache. */
 export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
+  const statistics = useStatistiques();
   const { data, error, refetch } = useApi(mailboxesData, '/mailboxes');
   const change = useChange();
   const confirm = useConfirm();
@@ -77,9 +85,9 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
   };
   if (!data)
     return (
-      <div className={layout.card}>
+      <Carte padding="none">
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-      </div>
+      </Carte>
     );
   const current = data.items.find((item) => item.id === openId);
   const attention = data.items.filter((item) => trouble(item));
@@ -158,53 +166,57 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
                 size="sm"
                 icon="copy"
                 label="Copier le mot de passe"
-                onPress={() => void navigator.clipboard.writeText(issued.password).then(() => toast({ message: 'Mot de passe copié.' }))}
+                onPress={() => void copySecret(issued.password).then(() => toast({ message: 'Mot de passe copié.' }))}
               />
               <Bouton size="sm" label="Masquer définitivement" onPress={() => setIssued(null)} />
             </div>
           </div>
         </Alerte>
       )}
-      <LigneChiffres label="Synthèse des boîtes" className={layout.card}>
-        <div className={css.figures}>
-          {figures.map((figure) => (
-            <div key={figure.label} className={css.figure}>
-              <Indicateur variant="cell" {...figure} />
-            </div>
-          ))}
-        </div>
-      </LigneChiffres>
+      <div className={layout.end}>
+        <Bouton {...statistics.action} variant="secondary" size="sm" />
+      </div>
+      {statistics.shown && (
+        <LigneChiffres label="Synthèse des boîtes" cards>
+          <div>
+            {figures.map((figure) => (
+              <div key={figure.label} className={css.figure}>
+                <Indicateur variant="cell" {...figure} />
+              </div>
+            ))}
+          </div>
+        </LigneChiffres>
+      )}
       {data.requests.length > 0 && (
         <Carte title="Demandes de boîte" description="Créées à l’invitation d’un collaborateur." padding="none">
-          <ul className={layout.list}>
+          <ListeElements>
             {data.requests.map((request) => (
-              <li key={request.id}>
-                <span className={`${layout.text} ${layout.grow}`}>
-                  <span className={layout.strong}>{request.local}@legarec.fr</span>
-                  <span className={layout.hint}>
-                    {fullName(request.holder)} · demandée par {fullName(request.requestedBy)}
-                  </span>
-                  {request.taken && (
-                    <span className={layout.hint}>Cette adresse existe déjà dans la liste des boîtes : la demande ne peut plus qu’être refusée.</span>
-                  )}
-                </span>
-                {request.taken && <Badge label="Adresse déjà prise" tone="warning" />}
-                {canEdit && (
+              <ElementListe
+                key={request.id}
+                title={`${request.local}@legarec.fr`}
+                description={[
+                  `${fullName(request.holder)} · demandée par ${fullName(request.requestedBy)}`,
+                  request.taken && 'Cette adresse existe déjà dans la liste des boîtes : la demande ne peut plus qu’être refusée.',
+                ]}
+                actions={
                   <>
-                    {!request.taken && (
+                    {request.taken && <Badge label="Adresse déjà prise" tone="warning" />}
+                    {canEdit && !request.taken && (
                       <Bouton size="sm" label="Créer la boîte" ariaLabel={`Créer la boîte ${request.local}@legarec.fr`} onPress={() => create(request)} />
                     )}
-                    <Bouton variant="ghost" size="sm" label="Refuser" ariaLabel={`Refuser : ${request.local}@legarec.fr`} onPress={() => refuse(request)} />
+                    {canEdit && (
+                      <Bouton variant="ghost" size="sm" label="Refuser" ariaLabel={`Refuser : ${request.local}@legarec.fr`} onPress={() => refuse(request)} />
+                    )}
                   </>
-                )}
-              </li>
+                }
+              />
             ))}
-          </ul>
+          </ListeElements>
         </Carte>
       )}
       <Carte
         title="Boîtes e-mail"
-        description="Boîtes OVH MX Plan du domaine legarec.fr. Toute action est inscrite à l’historique."
+        info="Boîtes OVH MX Plan du domaine legarec.fr. Toute action est inscrite à l’historique."
         actionLabel={canEdit ? 'Créer une boîte' : undefined}
         onAction={() => setCreating(true)}
         padding="none"
@@ -270,19 +282,13 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
       {current && <Manage key={current.id} item={current} canEdit={canEdit} attempt={attempt} onIssued={setIssued} onClose={() => setOpenId(null)} />}
       {data.history.length > 0 && (
         <Carte title="Historique des boîtes" description={`${data.history.length} action${data.history.length > 1 ? 's' : ''}, la plus récente en premier.`}>
-          <ul className={layout.list}>
-            {history.map((item) => (
-              <li key={item.id}>
-                <span className={layout.text}>
-                  <span className={layout.strong}>{item.what}</span>
-                  <span className={layout.hint}>
-                    {item.when} · {fullName(item.who)}
-                    {item.onBehalfOf && `, pour le compte de ${fullName(item.onBehalfOf)}`}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Chronologie
+            items={history.map((item) => ({
+              id: item.id,
+              title: item.what,
+              lines: [`${item.when} · ${fullName(item.who)}${item.onBehalfOf ? `, pour le compte de ${fullName(item.onBehalfOf)}` : ''}`],
+            }))}
+          />
           {data.history.length > HISTORY_SHOWN && (
             <Bouton
               variant="link"
@@ -550,26 +556,20 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
               <h3 id={idOf('state')} className={css.manageTitle}>
                 État de la boîte
               </h3>
-              <dl className={layout.facts}>
-                <div>
-                  <dt>Rattachée à</dt>
-                  <dd>{item.holder ? fullName(item.holder) : KIND[item.kind]}</dd>
-                </div>
-                <div>
-                  <dt>SMTP / IMAP</dt>
-                  <dd>{connection[0]}</dd>
-                </div>
-                <div>
-                  <dt>Mot de passe</dt>
-                  <dd>
-                    {item.protected
+              <Faits
+                items={[
+                  ['Rattachée à', item.holder ? fullName(item.holder) : KIND[item.kind]],
+                  ['SMTP / IMAP', connection[0]],
+                  [
+                    'Mot de passe',
+                    item.protected
                       ? 'Gardé dans le coffre'
                       : item.passwordChangedOn
                         ? `Changé le ${item.passwordChangedOn}`
-                        : 'Inconnu de l’application : à changer'}
-                  </dd>
-                </div>
-              </dl>
+                        : 'Inconnu de l’application : à changer',
+                  ],
+                ]}
+              />
               <Progression
                 value={share}
                 tone={spaceTone(share)}
@@ -589,7 +589,7 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
               {item.redirections.length === 0 ? (
                 <p className={layout.muted}>Aucune redirection : les messages restent dans la boîte.</p>
               ) : (
-                <ul className={css.manageList}>
+                <ul ref={lignesEgales} className={css.manageList}>
                   {item.redirections.map((entry) => (
                     <li key={entry.id}>
                       <EmailLink address={entry.to} className={layout.strong} />
@@ -680,7 +680,7 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
                   Départ du collaborateur
                 </h3>
                 <p className={layout.muted}>Trois étapes, chacune confirmée. Le compte se désactive ensuite depuis Équipe.</p>
-                <ol className={css.manageList}>
+                <ol ref={lignesEgales} className={css.manageList}>
                   {steps.map((step, index) => (
                     <li key={step.id}>
                       <span className={layout.strong}>

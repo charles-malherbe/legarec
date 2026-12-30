@@ -45,8 +45,17 @@
   flex: 1 1 auto;
   width: min-content;
 }
-.head[data-action='link'] .title {
+.named {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
   min-width: 0;
+}
+.title {
+  min-width: 0;
+}
+/* Stronger than the `anywhere` of every title (styles.css). */
+.head[data-action='link'] .title {
   overflow-wrap: break-word;
 }
 /* « Suivi détaillé → » keeps its arrow on its line (13/12/2026). */
@@ -73,13 +82,31 @@
   margin: 0;
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--marine-text);
+}
+.title a {
+  color: inherit;
+  text-decoration: none;
+}
+.title a:hover {
+  text-decoration: underline;
 }
 .description {
   margin: 0;
   font-size: var(--fs-sm);
   line-height: 1.45;
   color: var(--text-3);
+}
+.head:has(> .tools) > .text {
+  flex-basis: 7rem;
+}
+.tools {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2h);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
 }
 .body[data-padding='sm'] {
   padding: var(--sp-3) var(--sp-4);
@@ -97,7 +124,10 @@
 .foot {
   padding: var(--sp-3) var(--sp-5);
   border-top: 1px solid var(--border);
-  background: var(--surface-2);
   font-size: var(--fs-sm);
   color: var(--text-3);
+}
+/* A title alone sits on the line of what is at its right. */
+.head:has(> .tools):not(:has(.description)) {
+  align-items: center;
 }

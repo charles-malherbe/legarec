@@ -19,10 +19,8 @@
 .hero p {
   margin: 0;
 }
-.search {
-  width: 100%;
-  max-width: 560px;
-  text-align: left;
+.sought {
+  padding: var(--sp-3) var(--sp-5);
 }
 .popular {
   min-height: 28px;
@@ -98,29 +96,10 @@
 .category :is(strong) {
   font-size: var(--fs-md);
   font-weight: 600;
-  color: var(--text);
+  color: var(--marine-text);
 }
 .category[aria-pressed='true'] {
   outline: 2px solid var(--marine);
-}
-.article {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-3);
-  color: var(--text-3);
-  text-decoration: none;
-}
-.article > :nth-child(2) {
-  flex: 1 1 180px;
-}
-.empty {
-  margin: 0;
-  padding: var(--sp-5);
-  font-size: var(--fs-base);
-  color: var(--text-2);
 }
 .content {
   max-width: 760px;
@@ -133,13 +112,17 @@
   font-size: var(--fs-3xl);
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: var(--text);
+  color: var(--marine-text);
+}
+/* In the desktop application, whose titles are smaller, above the others without towering over them. */
+:global(html[data-frame]) .content h1 {
+  font-size: var(--fs-2xl);
 }
 .content h2 {
   margin: 0 0 var(--sp-3);
   font-size: var(--fs-xl);
   font-weight: 600;
-  color: var(--text);
+  color: var(--marine-text);
 }
 .content p {
   margin: 0 0 var(--sp-2h);
@@ -304,7 +287,7 @@
   margin: 0;
   font-size: var(--fs-base);
   font-weight: 600;
-  color: var(--text);
+  color: var(--marine-text);
 }
 .themes {
   column-gap: var(--sp-4);
@@ -321,4 +304,38 @@
   .content h1 {
     font-size: var(--fs-2xl);
   }
+}
+
+/* In the desktop application (25/12/2026), the help opens as any other page: its title, the search, then the themes. */
+:global(html[data-frame]) .hero {
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font-size: var(--fs-base);
+}
+:global(html[data-frame]) .hero h1 {
+  color: var(--marine-text);
+}
+:global(html[data-frame]) .hero p {
+  margin-top: calc(-1 * var(--sp-2));
+  color: var(--text-3);
+}
+:global(html[data-frame]) .frequent {
+  justify-content: flex-start;
+}
+:global(html[data-frame]) .popular {
+  border-color: var(--border-strong);
+}
+:global(html[data-frame]) .category {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-3);
+}
+:global(html[data-frame]) .category > :first-child {
+  grid-row: 1 / span 2;
 }

@@ -325,15 +325,15 @@ describe('case list', () => {
       resetSettings();
     }
   });
-  it('covers no result and error states, without putting the search in the URL', async () => {
-    const urls: string[] = [];
-    server.events.on('request:start', ({ request }) => void urls.push(request.url));
+  it('has no search field of its own, the one of the top bar is enough (28/12/2026), and covers the error state', async () => {
     openAs('cl', '/debiteurs');
-    await userEvent.type(await screen.findByRole('searchbox'), 'zzz');
-    expect(await screen.findByText('Aucun résultat pour « zzz »')).toBeVisible();
-    expect(urls.some((url) => url.includes('zzz'))).toBe(false);
+    expect(await screen.findByRole('tab', { name: /Contestés/ })).toBeVisible();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByPlaceholderText('Débiteur, SIRET, facture…')).toBeNull();
+    // One search on the page: the button of the top bar, which names what it finds.
+    expect(screen.getAllByRole('search')).toHaveLength(1);
+    expect(within(screen.getByRole('search')).getByRole('button', { name: /Rechercher dans Legarec/ })).toBeVisible();
     server.use(http.post('/api/cases/search', () => HttpResponse.json({}, { status: 500 })));
-    await userEvent.click(screen.getByRole('button', { name: 'Effacer la recherche' }));
     await userEvent.click(screen.getByRole('tab', { name: /Contestés/ }));
     expect(await screen.findByText('Impossible de charger les débiteurs', {}, { timeout: 4000 })).toBeVisible();
   });
@@ -396,9 +396,21 @@ describe('case file', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     // By e-mail, to an address of the case.
     await userEvent.selectOptions(screen.getByLabelText('Canal'), 'EMAIL');
+    expect(screen.getByLabelText('Modèle')).toHaveDisplayValue('Niveau 2 : deuxième rappel');
+    // What the debtor will read, before it leaves (30/12/2026): the subject, then the whole message, its code masked.
+    expect(await screen.findByText('Deuxième rappel : dossier en voie de contentieux')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Aperçu de l’e-mail' }));
+    const seen = await screen.findByRole('dialog', { name: 'Aperçu de l’e-mail' });
+    expect(
+      within(seen)
+        .getByTitle(/^E-mail de relance à /u)
+        .getAttribute('srcdoc'),
+    ).toMatch(/Total facture[\s\S]*••••/u);
+    await userEvent.click(within(seen).getByRole('button', { name: 'Fermer' }));
     await userEvent.click(screen.getByRole('button', { name: 'Envoyer la relance' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Envoyer cette relance ?' });
-    expect(within(dialog).getByText('Relance ferme (niveau 3)')).toBeVisible();
+    expect(within(dialog).getByText('Niveau 2 : deuxième rappel')).toBeVisible();
+    expect(within(dialog).getByText('Deuxième rappel : dossier en voie de contentieux')).toBeVisible();
     expect(within(dialog).getByText('E-mail')).toBeVisible();
     // What the e-mail of this level announces: the principal and the indemnities, without the interest of a formal notice.
     const shown = (await (await call('cl', '/cases/demo')).json()) as { principal: number; fees: number; interest: number };
@@ -530,6 +542,20 @@ describe('case file', () => {
     // Neither an officer.
     expect((await call('hb', '/cases/demo/debtor', { kind: 'COMPANY', name: 'X', seen: 'Bâti Plus Rénovation' }, 'PUT')).status).toBe(403);
   });
+  it('changes a debtor in a window that says what the change reaches, and loses nothing typed (30/12/2026)', async () => {
+    openAs('cl', '/debiteurs/demo');
+    await userEvent.click(await screen.findByRole('button', { name: 'Modifier le débiteur' }));
+    const form = within(await screen.findByRole('dialog', { name: 'Modifier le débiteur' }));
+    expect(form.getByRole('region', { name: 'Dans tous ses dossiers' })).toContainElement(form.getByLabelText(/^Nom du débiteur/));
+    expect(form.getByRole('region', { name: 'Dans ce dossier seulement' })).toContainElement(form.getByLabelText(/^Adresse/));
+    expect(form.getByRole('button', { name: 'Modifier le débiteur' })).toBeDisabled();
+    await userEvent.clear(form.getByLabelText(/^SIRET/));
+    await userEvent.click(form.getByRole('button', { name: 'Modifier le débiteur' }));
+    await waitFor(() => expect(form.getByLabelText(/^SIRET/)).toHaveFocus());
+    await userEvent.click(form.getByRole('button', { name: 'Fermer' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Quitter sans enregistrer' }));
+    await waitFor(() => expect(screen.queryByLabelText(/^Nom du débiteur/)).toBeNull());
+  });
   it('keeps a note in the team, or writes it for the creditor too once confirmed (21/12/2026)', async () => {
     openAs('cl', '/debiteurs/demo?onglet=historique');
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une note' }));
@@ -546,6 +572,42 @@ describe('case file', () => {
     await confirmWith('Ajouter la note');
     expect(await screen.findByText('Note ajoutée : le créancier peut la lire.')).toBeVisible();
     expect(await screen.findByText('Note visible du créancier')).toBeVisible();
+  });
+  it('proposes a summary of the conversation for the note, kept only once added (29/12/2026)', async () => {
+    const sent: unknown[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'POST' && request.url.endsWith('/notes'))
+        void request
+          .clone()
+          .json()
+          .then((body) => sent.push(body));
+    });
+    onTestFinished(() => void server.events.removeAllListeners());
+    openAs('cl', '/debiteurs/demo?onglet=historique');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une note' }));
+    const form = within(screen.getByRole('form', { name: 'Ajouter une note' }));
+    const suggestion = () => within(screen.getByRole('region', { name: 'Résumé de la conversation' }));
+    await userEvent.type(form.getByLabelText(/^Note/u), 'Mon texte');
+    await userEvent.click(form.getByRole('button', { name: 'Résumer la conversation avec l’IA' }));
+    expect(await form.findByText(/^Le débiteur reconnaît la créance/u)).toBeVisible();
+    expect(form.getByLabelText(/^Note/u)).toHaveValue('Mon texte');
+    await userEvent.click(suggestion().getByRole('button', { name: 'Appliquer' }));
+    expect((form.getByLabelText(/^Note/u) as HTMLTextAreaElement).value).toMatch(/^Le débiteur reconnaît la créance/u);
+    await userEvent.click(suggestion().getByRole('button', { name: 'Annuler' }));
+    expect(form.getByLabelText(/^Note/u)).toHaveValue('Mon texte');
+    await userEvent.click(suggestion().getByRole('button', { name: 'Appliquer' }));
+    expect(sent).toEqual([]);
+    await userEvent.click(form.getByRole('button', { name: 'Ajouter la note' }));
+    expect(await screen.findByText('Note ajoutée à l’historique.')).toBeVisible();
+    expect(sent).toMatchObject([{ visibleToCreditor: false, draft: { applied: true } }]);
+  });
+  it('says why the summary cannot be asked while the firm keeps it off (29/12/2026)', async () => {
+    assistant.notes = false;
+    onTestFinished(() => void (assistant.notes = true));
+    openAs('cl', '/debiteurs/demo?onglet=historique');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter une note' }));
+    expect(screen.getByRole('button', { name: 'Résumer la conversation avec l’IA' })).toBeDisabled();
+    expect(screen.getByText(/« Notes de suivi » s’active dans Paramètres › Assistant IA/u)).toBeVisible();
   });
   it('refuses a case of someone else, and does not find an unknown one (question 141)', async () => {
     const first = openAs('hb', '/debiteurs/demo');
@@ -641,7 +703,7 @@ describe('case file', () => {
     openAs('cl', '/debiteurs/demo');
     const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
     expect(within(contacts).getByText('Adresse invalide')).toBeVisible();
-    expect(within(contacts).getByText('· rebond Resend le 12/11')).toBeVisible();
+    expect(within(contacts).getByText('Rebond Resend le 12/11')).toBeVisible();
     // Never offered to write to.
     expect(within(contacts).queryByRole('button', { name: 'Écrire à j.ferrand@batiplus.fr' })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /Échanges/ }));
@@ -652,7 +714,7 @@ describe('case file', () => {
     checkedEmails.set('demo/e2', '2026-12-13');
     openAs('cl', '/debiteurs/demo');
     const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
-    expect(within(contacts).getByText('· vérification Hunter.io le 13/12')).toBeVisible();
+    expect(within(contacts).getByText('Vérification Hunter.io le 13/12')).toBeVisible();
     expect(within(contacts).getAllByText('Adresse invalide')).toHaveLength(2);
     // A bounce is not offered back from here.
     expect(within(contacts).getAllByRole('button', { name: /^Utiliser quand même/ })).toHaveLength(1);
@@ -681,10 +743,10 @@ describe('case file', () => {
   it('greys the box of the cases one only reads, instead of ignoring the click (20/12/2026)', async () => {
     openAs('ad', '/debiteurs');
     const boxes = await screen.findAllByRole('checkbox', { name: /^Sélectionner /u });
-    expect(boxes.some((box) => (box as HTMLInputElement).disabled)).toBe(true);
-    const free = boxes.filter((box) => !(box as HTMLInputElement).disabled);
+    expect(boxes.some((box) => (box as HTMLButtonElement).disabled)).toBe(true);
+    const free = boxes.filter((box) => !(box as HTMLButtonElement).disabled);
     await userEvent.click(screen.getByRole('checkbox', { name: 'Tout sélectionner' }));
-    expect(boxes.filter((box) => (box as HTMLInputElement).checked)).toEqual(free);
+    expect(boxes.filter((box) => box.getAttribute('aria-checked') === 'true')).toEqual(free);
   });
   it('rounds the amounts of the list to the euro, without cents (20/12/2026)', async () => {
     openAs('cl', '/debiteurs');
@@ -1158,7 +1220,12 @@ describe('company of the debtor (Sirene register, 06/12/2026)', () => {
   it('marks a ceased company in the list of the debtors', async () => {
     openAs('cl', '/debiteurs');
     const row = (await screen.findByRole('link', { name: /Nordis Logistique/ })).closest('tr') ?? document.body;
-    expect(within(row as HTMLElement).getByText('Entreprise cessée')).toBeVisible();
+    // Beside the status, not under the name: one badge there made every row of the list higher (26/12/2026).
+    expect(
+      within(row as HTMLElement)
+        .getByText('Entreprise cessée')
+        .closest('td'),
+    ).toHaveAttribute('data-label', 'Statut');
     expect(screen.getAllByText('Entreprise cessée')).toHaveLength(1);
   });
   it('shows the company of a creditor, without its managers', async () => {

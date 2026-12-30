@@ -1,3 +1,4 @@
+import { nativeHost } from '@legarec/platform';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { EventBus, PDFFindController, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
 import 'pdfjs-dist/web/pdf_viewer.css';
@@ -5,7 +6,10 @@ import 'pdfjs-dist/web/pdf_viewer.css';
 import worker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Bouton } from './Bouton';
+import { Button } from './shadcn/button';
 import { Champ } from './Champ';
+import { clearPrint, printImage, printPdf } from './impression';
+import './impression.css';
 import css from './VisionneuseDocument.module.css';
 
 /** Nothing else is fetched: no WebAssembly, font, CMap or colour profile from an address (the policy of the site refuses them). */
@@ -73,27 +77,68 @@ function Toolbar({ children, root }: { children?: React.ReactNode; root: React.R
   );
 }
 
+/** « Imprimer », in the desktop application only: its print window is that of the system. Ctrl + P, ⌘ P on a Mac. */
+function Print({ run }: { run: (print: () => Promise<void>) => Promise<void> }) {
+  const print = nativeHost()?.print;
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const start = useRef(() => undefined as void);
+  useEffect(() => {
+    start.current = () => {
+      if (!print || state === 'busy') return;
+      setState('busy');
+      run(print).then(
+        () => setState('idle'),
+        () => setState('failed'),
+      );
+    };
+  });
+  useEffect(() => {
+    if (!print) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'p') return;
+      event.preventDefault();
+      start.current();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      clearPrint();
+    };
+  }, [print]);
+  if (!print) return null;
+  return (
+    <>
+      <Bouton variant="ghost" size="sm" iconOnly icon="print" label="Imprimer" loading={state === 'busy'} onPress={() => start.current()} />
+      {state === 'failed' && (
+        <span role="alert" className={css.found}>
+          L’impression n’a pas pu être préparée. Réessayez.
+        </span>
+      )}
+    </>
+  );
+}
+
 function Zoom({ scale, onScale, onFit }: { scale: number; onScale: (scale: number) => void; onFit?: (mode: 'page-width' | 'page-fit') => void }) {
   const smaller = [...ZOOMS].reverse().find((zoom) => zoom < scale - 0.01);
   const larger = ZOOMS.find((zoom) => zoom > scale + 0.01);
   return (
     <span className={css.group}>
       <Bouton variant="ghost" size="sm" iconOnly icon="search-minus" label="Réduire" disabled={!smaller} onPress={() => smaller && onScale(smaller)} />
-      <button
-        type="button"
+      <Button
+        variant="bare"
         className={css.percent}
         title="Revenir à 100 %"
         aria-label={`Zoom ${Math.round(scale * 100)} %, revenir à 100 %`}
         onClick={() => onScale(1)}
       >
         {Math.round(scale * 100)} %
-      </button>
+      </Button>
       <Bouton variant="ghost" size="sm" iconOnly icon="search-plus" label="Agrandir" disabled={!larger} onPress={() => larger && onScale(larger)} />
       {onFit && (
-        <>
+        <span className={css.extra}>
           <Bouton variant="ghost" size="sm" iconOnly icon="fit-width" label="Toute la largeur" onPress={() => onFit('page-width')} />
           <Bouton variant="ghost" size="sm" iconOnly icon="fit-page" label="Page entière" onPress={() => onFit('page-fit')} />
-        </>
+        </span>
       )}
     </span>
   );
@@ -108,6 +153,7 @@ function Image({ url, name, onError }: VisionneuseMoteurProps & { url: string })
       <Toolbar root={root}>
         <Zoom scale={scale} onScale={setScale} />
         <Bouton variant="ghost" size="sm" iconOnly icon="rotate" label="Tourner" onPress={() => setTurn((now) => (now + 90) % 360)} />
+        <Print run={(print) => printImage(url, print)} />
       </Toolbar>
       <div className={css.pages} role="document" aria-label={name}>
         <img src={url} alt={name} className={css.image} style={{ transform: `rotate(${turn}deg) scale(${scale})` }} onError={onError} />
@@ -189,6 +235,20 @@ function Pdf({ bytes, name, onError }: VisionneuseMoteurProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bytes]);
 
+  // The width of the page follows that of its box: first drawn while the box is still hidden, it had none; then the panes
+  // of a window open and close beside it (27/12/2026). A zoom chosen by hand is kept.
+  useEffect(() => {
+    const box = container.current;
+    if (state !== 'ready' || !box || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => {
+      const shown = tools.current?.viewer;
+      const fit = shown?.currentScaleValue;
+      if (shown?.pagesCount && box.clientWidth && (fit === 'page-width' || fit === 'page-fit')) shown.currentScaleValue = fit;
+    });
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [state]);
+
   const viewer = () => tools.current?.viewer;
   const go = (number: number) => {
     const shown = viewer();
@@ -248,17 +308,19 @@ function Pdf({ bytes, name, onError }: VisionneuseMoteurProps) {
               if (shown) shown.currentScaleValue = mode;
             }}
           />
-          <Bouton
-            variant="ghost"
-            size="sm"
-            iconOnly
-            icon="rotate"
-            label="Tourner"
-            onPress={() => {
-              const shown = viewer();
-              if (shown) shown.pagesRotation = (shown.pagesRotation + 90) % 360;
-            }}
-          />
+          <span className={css.extra}>
+            <Bouton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon="rotate"
+              label="Tourner"
+              onPress={() => {
+                const shown = viewer();
+                if (shown) shown.pagesRotation = (shown.pagesRotation + 90) % 360;
+              }}
+            />
+          </span>
           <Bouton
             variant="ghost"
             size="sm"
@@ -267,6 +329,9 @@ function Pdf({ bytes, name, onError }: VisionneuseMoteurProps) {
             label="Rechercher dans le document"
             onPress={() => setSearch((now) => ({ ...now, open: !now.open }))}
           />
+          <span className={css.extra}>
+            <Print run={(print) => (tools.current ? printPdf(tools.current.doc, print) : Promise.reject(new Error('closed')))} />
+          </span>
         </Toolbar>
       )}
       {state === 'ready' && search.open && (

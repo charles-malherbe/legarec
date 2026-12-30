@@ -8,6 +8,7 @@ on:
       - 'apps/paiement/**'
       - 'apps/partenaires/**'
       - 'e2e/**'
+      - 'infra/media/**'
       - 'package.json'
       - 'packages/**'
       - 'playwright.config.ts'
@@ -22,9 +23,16 @@ concurrency:
   group: e2e-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  e2e:
+  # The same tests in two halves at the same time: whole, they took 28 to 40 minutes according to the machine lent by GitHub,
+  # and a run whose 605 tests had passed was cut at the limit (26/12/2026).
+  part:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      # The other half goes to its end: every failure is known at once.
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     # The three portals answer from their simulated API (MSW), as on a computer of the team: no API, no database, no secret.
     # Actions are named by their digest, as in verifier.yml.
     steps:
@@ -38,11 +46,21 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium-headless-shell
-      - run: pnpm e2e
+      - run: pnpm e2e --shard=${{ matrix.part }}/2
       # Demonstration data only: what a failed test saw, kept a week.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-test-results
+          name: e2e-test-results-${{ matrix.part }}
           path: test-results/
           retention-days: 7
+  # One result under the name the merges wait for: green only when both halves are, never when one was cut or skipped.
+  e2e:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.part.result }}
+        run: test "$RESULT" = success

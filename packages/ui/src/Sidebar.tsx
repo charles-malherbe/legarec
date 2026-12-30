@@ -2,9 +2,12 @@ import { companyName, sirenText } from '@legarec/contracts';
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { useFocusTrap } from './hooks';
+import { Input } from './shadcn/input';
+import { Button } from './shadcn/button';
 import { Logo } from './Logo';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
+import { NonLus, unreadText } from './NonLus';
 import { Identifiant } from './Identifiant';
 import {
   Sidebar as SidebarPanel,
@@ -29,8 +32,8 @@ export interface SidebarItem {
   label: string;
   icon: IconName;
   count?: number;
-  /** `action`: it waits for someone of the firm, in gold; `plain` (by default): a figure, no more. */
-  countTone?: 'action' | 'plain';
+  /** `action`: it waits for someone of the firm, in gold; `new`: it has just come, in blue; `plain` (by default): a figure, no more. */
+  countTone?: 'action' | 'new' | 'plain';
   countLabel?: string;
   /** A page not finished yet: greyed with « Bientôt », still a link to it (DECISIONS.md, 28/11/2026). */
   soon?: boolean;
@@ -64,7 +67,6 @@ export interface SidebarProps {
   onClosedGroups?: (ids: string[]) => void;
 }
 
-const cap = (count: number) => (count > 99 ? '99+' : String(count));
 /** Beyond this number of entries, the creditor switcher offers a search field. */
 const SEARCH_FROM = 8;
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -131,10 +133,12 @@ export function Sidebar({
   const item = (entry: SidebarItem) => {
     const on = entry.href === active;
     const has = !!entry.count;
+    const tone = entry.countTone === 'plain' ? undefined : entry.countTone;
     const name = `${entry.label}${entry.soon ? ', bientôt disponible' : ''}`;
     return (
       <SidebarMenuItem key={entry.href}>
-        <SidebarMenuButton asChild isActive={on} tooltip={name}>
+        {/* Folded, the bubble says the number too: the pill alone does not say of what (27/12/2026). */}
+        <SidebarMenuButton asChild isActive={on} tooltip={has ? `${name} · ${unreadText(entry.count ?? 0)} ${entry.countLabel ?? ''}`.trim() : name}>
           <Link
             to={entry.href}
             aria-current={on ? 'page' : undefined}
@@ -150,12 +154,17 @@ export function Sidebar({
               </span>
             )}
             {expanded && has && (
-              <SidebarMenuBadge tone={entry.countTone}>
-                {cap(entry.count ?? 0)}
-                <span className={css.hidden}> {entry.countLabel}</span>
+              <SidebarMenuBadge tone={tone}>
+                {tone ? <NonLus count={entry.count} label={entry.countLabel} tone={tone} /> : unreadText(entry.count ?? 0)}
+                {!tone && <span className={css.hidden}> {entry.countLabel}</span>}
               </SidebarMenuBadge>
             )}
-            {!expanded && has && entry.countTone === 'action' && <span aria-hidden className={css.dot} />}
+            {/* Folded, the number stays, over the corner of the icon (26/12/2026): the link says it. */}
+            {!expanded && has && tone && (
+              <span aria-hidden className={css.corner}>
+                <NonLus count={entry.count} tone={tone} corner />
+              </span>
+            )}
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>
@@ -166,13 +175,16 @@ export function Sidebar({
   // What the menu holds, in rows of a link (a title and the gap above it take one): its styles share the height of the screen between
   // them, so that nothing scrolls. A closed group counts too: opening one moves nothing else.
   const rows = groups.reduce((sum, group) => sum + group.items.length + (group.label ? 1 : 0), 0);
+  const switcher = current && (
+    <CreditorSwitcher creditors={creditors} creditorId={creditorId} creditorsHref={creditorsHref} expanded={expanded} onCreditor={onCreditor} />
+  );
   return (
     <SidebarProvider open={!collapsed} onOpenChange={toggleCollapsed} openMobile={drawer} onOpenMobileChange={setDrawer}>
       <div ref={root} className={css.root}>
         <section aria-label="Menu et créancier actif" className={css.mobile}>
-          <button ref={burger} type="button" className={css.burger} aria-label="Ouvrir le menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
+          <Button variant="bare" ref={burger} className={css.burger} aria-label="Ouvrir le menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
             <Icone icon="menu" size={18} />
-          </button>
+          </Button>
           <Link to="/" className={css.brand}>
             <Logo size="sm" label="Legarec, retour au tableau de bord" />
           </Link>
@@ -193,8 +205,9 @@ export function Sidebar({
                   <Logo iconOnly label="" />
                 )}
               </Link>
-              <button
-                type="button"
+              <Button
+                variant="bare"
+
                 className={css.close}
                 aria-label="Fermer le menu"
                 onClick={() => {
@@ -203,20 +216,28 @@ export function Sidebar({
                 }}
               >
                 <Icone icon="x" size={18} />
-              </button>
+              </Button>
             </div>
-            {current && <Switcher creditors={creditors} creditorId={creditorId} creditorsHref={creditorsHref} expanded={expanded} onCreditor={onCreditor} />}
+            {switcher}
           </SidebarHeader>
           {/* Only the groups scroll: the head, the creditor and the footer stay in view (DECISIONS.md, 28/11/2026). */}
           <SidebarContent className={css.groups}>
             {groups.map((group) => {
               // Folded, the menu shows every icon, whatever was closed.
               const open = !expanded || !group.label || !closed.includes(group.id);
+              // Closed, a group still says what waits in it (27/12/2026).
+              const waiting = open ? [] : group.items.filter((entry) => entry.count && entry.countTone && entry.countTone !== 'plain');
+              const count = waiting.reduce((sum, entry) => sum + (entry.count ?? 0), 0);
               return (
                 <SidebarSection key={group.id} open={open} onOpenChange={() => toggleGroup(group.id, open)}>
                   {!group.label ? null : expanded ? (
                     <SidebarGroupLabel>
                       {group.label}
+                      {count > 0 && (
+                        <span className={css.waiting}>
+                          <NonLus count={count} label="en attente" tone={waiting.some((entry) => entry.countTone === 'action') ? 'action' : 'new'} />
+                        </span>
+                      )}
                       <Icone icon="chevron-right" size={14} />
                     </SidebarGroupLabel>
                   ) : (
@@ -259,6 +280,8 @@ interface SwitcherProps {
   creditorsHref: string;
   expanded: boolean;
   onCreditor: (id: string) => void;
+  /** At the foot of the menu of the desktop application: a lower button, whose list opens above it. */
+  up?: boolean;
 }
 
 /**
@@ -266,7 +289,7 @@ interface SwitcherProps {
  * chooses; Escape, a click or the focus elsewhere close it, Escape giving the focus back to the button. Beyond
  * SEARCH_FROM entries, a search field leads (DECISIONS.md, 28/11/2026).
  */
-function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }: SwitcherProps) {
+export function CreditorSwitcher({ creditors, creditorId, creditorsHref, expanded, onCreditor, up = false }: SwitcherProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [wasExpanded, setWasExpanded] = useState(expanded);
@@ -341,6 +364,8 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
     <div
       ref={box}
       className={css.switcher}
+      data-up={up || undefined}
+      data-folded={(up && !expanded) || undefined}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return;
         // Only the list closes, not the drawer around it.
@@ -351,9 +376,9 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
         if (open && event.relatedTarget && !box.current?.contains(event.relatedTarget)) close(false);
       }}
     >
-      <button
+      <Button
+        variant="bare"
         ref={button}
-        type="button"
         className={css.switch}
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -390,12 +415,13 @@ function Switcher({ creditors, creditorId, creditorsHref, expanded, onCreditor }
             <Icone icon="selector" size={16} color="var(--text-3)" />
           </>
         )}
-      </button>
+      </Button>
       {open && (
         <div className={css.menu}>
           <span className={css.menuTitle}>Afficher les données de</span>
           {searchable && (
-            <input
+            <Input
+              bare
               ref={search}
               type="search"
               className={css.search}

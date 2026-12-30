@@ -5,10 +5,15 @@ import {
   DOCUMENT_TRASH_DAYS,
   documentSearchQuery,
   FILE_MAX_BYTES,
+  formatCents,
   handlesAsManager,
   LETTER_TEMPLATES,
+  letterAmount,
+  letterTotals,
   linkBody,
   needsFirstLetter,
+  REMINDER_LEVELS,
+  type ReminderTemplate,
   searchBody,
   creditorFileBody,
   type ComposeChannel,
@@ -28,7 +33,8 @@ import { demoPdf } from '../demoPdf';
 import { done, forbidden, guarded, notFound, readsCases } from '../http';
 import { commentsStand } from './caseComments';
 import { actsOn, commentedCase, readable, registerOfCase } from './cases';
-import { offeredTemplate } from './templates';
+import { firmText } from './settings';
+import { letterFor, offeredTemplate } from './templates';
 
 type Info = { request: Request; params: Record<string, unknown> };
 /** As the API: the tone of each state of a document. */
@@ -281,6 +287,8 @@ const r = (
   isIndividual,
   settled: false,
   lastReminder,
+  // Long enough ago in the demonstration: a reminder may leave.
+  lastSending: { channel: firstLetter ? 'EMAIL' : 'REGISTERED_LETTER', on: lastReminder, freeOn: null },
   firstLetter,
   interest,
   invoices: invoices.map(([number, due, euros]) => ({ number, due, amount: euros * 100 })),
@@ -741,6 +749,8 @@ export const documentHandlers = [
       return HttpResponse.json({
         firm: { name: 'LEGAREC', address: '[ADRESSE DU CABINET]', phone: '01 87 88 02 98', siren: '[SIREN]' },
         recipients: RECIPIENTS.filter((item) => allowed.includes(item.caseId)).map((item) => ({ ...item, register: registerOfCase(item.caseId) })),
+        // Prices of the demonstration: the API gives those MySendingBox answered.
+        postage: { LETTER: { price: 150, on: '2026-11-27' }, REGISTERED_LETTER: { price: 700, on: '2026-11-27' } },
         // A grouped sending: the manager's, and the Developer's for the Director (question 410), as the API.
         batch: handlesAsManager(session) ? { creditors: BATCH_CREDITORS, ...batchOf(params.get('creditor') ?? '', params.get('age') ?? '') } : null,
       });
@@ -775,6 +785,128 @@ export const documentHandlers = [
         .filter((item) => session.role !== 'DIRECTOR' || item.officerId === session.userId)
         .map((item) => item.id);
       return caseIds.every((id) => allowed.includes(id)) ? HttpResponse.json({ queued: caseIds.length, skipped: [] }) : forbidden();
+    }),
+  ),
+  // The debtors found by their words, or the one of a case, among those one acts on (26/12/2026).
+  http.post(
+    '/api/documents/compose/recipients',
+    guarded<Info>(readsCases, async ({ request }, session) => {
+      const { caseId, query } = (await request.json()) as { caseId?: string; query?: string };
+      const text = plain(query ?? '');
+      const items = RECIPIENTS.filter((item) => actsOn(session, item.caseId)).filter((item) =>
+        caseId
+          ? item.caseId === caseId
+          : [item.name, item.creditor, item.reference, ...item.invoices.map((one) => one.number)].some((field) => plain(field).includes(text)),
+      );
+      return HttpResponse.json({ items: items.map((item) => ({ ...item, register: registerOfCase(item.caseId) })) });
+    }),
+  ),
+  // The e-mail of a reminder, written as the API writes it, with the figures of this debtor; the access code masked.
+  http.post(
+    '/api/documents/compose/email',
+    guarded<Info>(readsCases, async ({ request }, session) => {
+      const { template, caseId, recipient } = (await request.json()) as { template: ReminderTemplate; caseId: string; recipient?: string };
+      const item = RECIPIENTS.find((entry) => entry.caseId === caseId);
+      if (!item) return notFound();
+      if (!actsOn(session, caseId)) return forbidden();
+      const refused = (refusal: string) => HttpResponse.json({ subject: null, html: null, text: null, refusal });
+      if (!item.firstLetter) return refused('NO_FIRST_LETTER');
+      if (recipient !== undefined && !recipient.includes('@')) return refused('UNKNOWN_RECIPIENT');
+      const level = REMINDER_LEVELS[template];
+      const { indemnity } = letterTotals(item, level >= 2);
+      const money = (cents: number) => formatCents(cents, { decimals: 'always' });
+      const day = (iso: string) => iso.split('-').reverse().join('/');
+      const { renderEmail } = await import('@legarec/documents');
+      const count = item.invoices.length;
+      const lines = item.invoices.map((invoice) => ({ invoice, fees: level >= 2 ? Math.round(indemnity / count) : 0 }));
+      const email = await renderEmail(
+        `reminder-${level}`,
+        {
+          case: {
+            reference: item.reference,
+            total_due: money(lines.reduce((sum, { invoice, fees }) => sum + invoice.amount + fees, 0)),
+            access_code: 'QZXW',
+          },
+          creditor: { name: item.creditor },
+          debtor: { company_name: item.name, siren: '732 829 007' },
+          invoices: lines.map(({ invoice, fees }) => ({
+            number: invoice.number,
+            issue_date: day(new Date(Date.parse(invoice.due) - 30 * 86_400_000).toISOString().slice(0, 10)),
+            due_date: day(invoice.due),
+            principal: money(invoice.amount),
+            ...(fees > 0 ? { indemnity: money(fees) } : {}),
+            total: money(invoice.amount + fees),
+          })),
+        },
+        {
+          firm_name: firmText('name'),
+          firm_siren: firmText('siren'),
+          phone: firmText('phone'),
+          phone_href: firmText('phone'),
+          collection_email: 'recouvrement@legarec.fr',
+          support_email: 'support@legarec.fr',
+          portal_url: 'https://paiement.legarec.fr',
+          portal_label: 'paiement.legarec.fr',
+          account_holder: firmText('holder'),
+          iban: firmText('iban'),
+          bic: firmText('bic'),
+          cheque_payee: firmText('chequePayee'),
+          cheque_address: firmText('chequeAddress'),
+          plan_approval_threshold: firmText('duration') || '12',
+          firm_address: firmText('address'),
+          website_url: 'https://www.legarec.fr',
+          website_label: 'www.legarec.fr',
+        },
+      );
+      const masked = (body: string) => body.replace(/\bQZXW\b/gu, '••••');
+      return HttpResponse.json({ subject: email.subject, html: masked(email.html), text: masked(email.text), refusal: null });
+    }),
+  ),
+  // The letter as it would leave: the template in service, with this debtor and these invoices; or the rule that stops it.
+  http.post(
+    '/api/documents/compose/preview',
+    guarded<Info>(readsCases, async ({ request }, session) => {
+      const { template, caseId, channel, delay, highlight } = (await request.json()) as {
+        template: LetterTemplate;
+        caseId: string;
+        channel: ComposeChannel;
+        delay: number;
+        highlight: boolean;
+      };
+      const item = RECIPIENTS.find((entry) => entry.caseId === caseId);
+      if (!item) return notFound();
+      if (!actsOn(session, caseId)) return forbidden();
+      const refused = (refusal: string) => HttpResponse.json({ html: null, refusal, amount: null });
+      if (template === 'CLEARANCE' && !item.settled) return refused('NOT_SETTLED');
+      if ((template === 'FIRM' || template === 'FORMAL_NOTICE') && !item.firstLetter) return refused('NO_FIRST_LETTER');
+      const { principal, interest, indemnity } = letterTotals(item, template !== 'FRIENDLY');
+      const amount = letterAmount(template, item, true);
+      const money = (cents: number) => formatCents(cents, { decimals: 'always' });
+      const day = (iso: string) => iso.split('-').reverse().join('/');
+      const limit = new Date(Date.now() + delay * 86_400_000).toISOString().slice(0, 10);
+      const html = letterFor(
+        LETTER_TEMPLATES[template].slug,
+        {
+          'dossier.reference': item.reference,
+          ...(item.firstLetter
+            ? { 'dossier.premier_courrier_reference': item.firstLetter.reference, 'dossier.premier_courrier_date': day(item.firstLetter.date) }
+            : {}),
+          'debiteur.raison_sociale': item.name,
+          'debiteur.adresse': item.address.join('\n'),
+          'debiteur.contact': item.contact,
+          'creance.principal': money(principal),
+          'creance.interets': money(interest),
+          'creance.indemnites': money(indemnity),
+          'creance.total': money(amount),
+          'creance.factures': item.invoices.map((invoice) => invoice.number).join(', '),
+          'creancier.nom': item.creditor,
+          'date.limite': day(limit),
+        },
+        item.invoices.map((invoice) => ({ numero: invoice.number, date: day(invoice.due), echeance: day(invoice.due), montant: money(invoice.amount) })),
+        channel === 'REGISTERED_LETTER' ? 'Lettre recommandée avec accusé de réception' : 'Lettre simple',
+        highlight,
+      );
+      return HttpResponse.json({ html, refusal: html ? null : 'NOT_AVAILABLE', amount: html ? amount : null });
     }),
   ),
   http.post(

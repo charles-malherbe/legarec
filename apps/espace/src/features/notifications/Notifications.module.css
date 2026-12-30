@@ -1,5 +1,4 @@
-/* The notification centre as the mockup draws it (maquette/Notifications.dc.html): each day a small title above its
-   list, each notification a round mark of its kind. */
+/* The notification centre: each day a small title above its list (`ListeElements`). */
 .days {
   display: flex;
   flex-direction: column;
@@ -17,90 +16,7 @@
   font-weight: 600;
   color: var(--text-3);
 }
-.items {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-}
-.items > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-4) var(--sp-5);
-  /* As in the mockup, the first line too: the list starts one pixel lower. */
-  border-top: 1px solid var(--surface-3);
-}
-.items > li:nth-child(even) {
-  background: var(--surface-2);
-}
-/* Blue, as the grey is now that of one row in two (24/12/2026). */
-.items > li[data-unread] {
-  background: var(--bleu-pale);
-  box-shadow: inset 3px 0 0 var(--marine);
-}
-.mark {
-  width: var(--control-md);
-  height: var(--control-md);
-  border-radius: var(--r-full);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--fs-base);
-  font-weight: 700;
-}
-.mark[data-kind='PAYMENT'] {
-  background: var(--success-bg);
-  color: var(--success-fg);
-}
-.mark[data-kind='MESSAGE'] {
-  background: var(--info-bg);
-  color: var(--info-fg);
-}
-.mark[data-kind='REMINDER'] {
-  background: var(--warning-bg);
-  color: var(--warning-fg);
-}
-.mark[data-kind='LITIGATION'] {
-  background: var(--danger-bg);
-  color: var(--danger-fg);
-}
-.mark[data-kind='CREDITOR'] {
-  background: var(--bleu-200);
-  /* The marine of the mockup, kept readable in the dark theme. */
-  color: var(--marine-text);
-}
-.mark[data-kind='SYSTEM'] {
-  background: var(--surface-3);
-  color: var(--text-2);
-}
-.text {
-  flex: 1;
-  min-width: min(15rem, 100%);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-.title {
-  font-size: var(--fs-base);
-  line-height: 1.4;
-}
-.items > li[data-unread] .title {
-  font-weight: 600;
-}
-.meta {
-  font-size: var(--fs-xs);
-  color: var(--text-3);
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-/* Category chips as in the mockup: the count smaller and lighter, a little apart from the label. */
+/* Category chips as in the mockup: the count in its own pill, beside the label. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -108,9 +24,38 @@
   padding: 0 var(--sp-3h);
 }
 .count {
+  box-sizing: border-box;
+  min-width: var(--sp-5);
+  padding: 0 var(--sp-1h);
+  border-radius: var(--r-full);
+  background: var(--surface-3);
   font-size: var(--fs-xs);
-  color: var(--text-3);
+  line-height: var(--sp-5);
+  text-align: center;
+  color: var(--text-2);
 }
 .chip[aria-pressed='true'] .count {
+  background: var(--bleu-200);
+  color: var(--marine-text);
+}
+/* The mark its notifications carry in the list, in the same colour. */
+.kind {
+  display: flex;
+  flex: none;
+  color: var(--text-3);
+}
+.kind[data-tone='success'] {
+  color: var(--success-fg);
+}
+.kind[data-tone='info'] {
+  color: var(--info-fg);
+}
+.kind[data-tone='warning'] {
+  color: var(--warning-fg);
+}
+.kind[data-tone='danger'] {
+  color: var(--danger-fg);
+}
+.kind[data-tone='marine'] {
   color: var(--marine-text);
 }

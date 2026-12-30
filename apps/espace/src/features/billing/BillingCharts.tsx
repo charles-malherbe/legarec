@@ -1,31 +1,57 @@
+import { Fragment } from 'react';
 import { type BillingStatistics, companyName, monthText } from '@legarec/contracts';
-import { Bouton, Carte, Progression, Tableau } from '@legarec/ui';
+import { Faits, Bouton, Carte, Progression, Tableau, Depliant } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
+import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import css from './Billing.module.css';
 import { capital, euros, plural } from './billingFigures';
 
+/** Room of « 12/26 » under its bars, and of the amounts beside them. */
+const MONTH_REM = 3;
+const AMOUNTS_PX = 88;
+
+/** A label written as it is: the one of the library measures each word in the page first. */
+const label = (anchor: 'middle' | 'end', drop: string, text: (value: string | number) => string) =>
+  function Label({ x, y, payload }: { x: number | string; y: number | string; payload: { value: string | number } }) {
+    return (
+      <text x={x} y={y} dy={drop} textAnchor={anchor} fill="var(--text-2)" fontSize="var(--fs-xs)">
+        {text(payload.value)}
+      </text>
+    );
+  };
+const MonthLabel = label('middle', '0.71em', String);
+const AmountLabel = label('end', '0.355em', (value) => euros(Math.round(Number(value) * 100)));
+
 /** The charts of the statistics, read apart from the page: their library is heavy. */
 export default function BillingCharts({ data, onCreditor }: { data: BillingStatistics; onCreditor: (name: string) => void }) {
   const top = data.creditors.filter((item) => item.invoiced > 0).slice(0, 5);
+  // One month out of how many is written. Left to the chart, each label is measured in the page, which is laid out again each
+  // time: almost a second on the first opening (26/12/2026).
+  const [every, setEvery] = useState(1);
+  const fit = (width: number) => {
+    const month = (width - AMOUNTS_PX) / Math.max(1, data.months.length);
+    if (month > 0) setEvery(Math.ceil((MONTH_REM * parseFloat(getComputedStyle(document.documentElement).fontSize)) / month));
+  };
   const largest = top[0]?.invoiced ?? 0;
   const empty = data.months.every((item) => item.invoiced === 0 && item.collected === 0);
   return (
-    <div className={layout.columns}>
+    <div className={`${layout.columns} ${layout.even}`}>
       <div className={layout.wide}>
-        <Carte title="Facturé et encaissé par mois" description="Montants TTC, avoirs déduits · douze mois">
+        <Carte fill title="Facturé et encaissé par mois" description="Montants TTC, avoirs déduits · douze mois">
           {empty ? (
             <p className={layout.body}>Aucune facture sur ces douze mois.</p>
           ) : (
             <>
               <div
                 role="img"
+                className={css.chart}
                 aria-label={`Facturé et encaissé par mois : ${data.months
                   .filter((item) => item.invoiced !== 0 || item.collected !== 0)
                   .map((item) => `${monthText(item.month)} ${euros(item.invoiced)} et ${euros(item.collected)}`)
                   .join(', ')}`}
               >
-                <ResponsiveContainer width="100%" height={220}>
+                <ResponsiveContainer width="100%" height="100%" onResize={fit}>
                   <BarChart
                     data={data.months.map((item) => ({
                       label: `${item.month.slice(5, 7)}/${item.month.slice(2, 4)}`,
@@ -45,28 +71,15 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
                       itemSorter={(item) => (item.dataKey === 'Facturé' ? 0 : 1)}
                       formatter={(value: string) => <span className={css.legend}>{value}</span>}
                     />
-                    <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="5 5" />
-                    <XAxis
-                      dataKey="label"
-                      interval="preserveStartEnd"
-                      tickLine={false}
-                      axisLine={false}
-                      tick={{ fill: 'var(--text-2)', fontSize: 'var(--fs-xs)' }}
-                    />
-                    <YAxis
-                      width={80}
-                      tickLine={false}
-                      axisLine={false}
-                      tick={{ fill: 'var(--text-2)', fontSize: 'var(--fs-xs)' }}
-                      tickFormatter={(value: number) => euros(Math.round(value * 100))}
-                    />
+                    <CartesianGrid vertical={false} verticalCoordinatesGenerator={() => []} stroke="var(--border)" strokeDasharray="5 5" />
+                    <XAxis dataKey="label" interval={every - 1} tickLine={false} axisLine={false} tick={MonthLabel} />
+                    <YAxis width={80} interval={0} tickLine={false} axisLine={false} tick={AmountLabel} />
                     <Bar dataKey="Facturé" fill="var(--data-1)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                     <Bar dataKey="Encaissé" fill="var(--marine)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <details className={layout.details}>
-                <summary>Voir les données par mois</summary>
+              <Depliant className={layout.details} title="Voir les données par mois">
                 <Tableau
                   caption="Facturé et encaissé par mois"
                   hideCaption
@@ -80,7 +93,7 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
                   rows={data.months}
                   rowId={(row) => row.month}
                 />
-              </details>
+              </Depliant>
             </>
           )}
         </Carte>
@@ -105,8 +118,7 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
               </div>
             ))}
             {data.creditors.length > 0 && (
-              <details className={layout.details}>
-                <summary>Voir tous les créanciers</summary>
+              <Depliant className={layout.details} title="Voir tous les créanciers">
                 <Tableau
                   caption={`Facturation par créancier ${data.inLabel}, montants TTC`}
                   hideCaption
@@ -122,25 +134,26 @@ export default function BillingCharts({ data, onCreditor }: { data: BillingStati
                   rows={data.creditors}
                   rowId={(row) => row.id}
                 />
-              </details>
+              </Depliant>
             )}
-            <dl className={`${layout.facts} ${css.periodFacts}`}>
-              <div>
-                <dt>Avoirs émis</dt>
-                <dd>{data.creditNotes.count > 0 ? `${data.creditNotes.count} · ${euros(data.creditNotes.net)} HT` : 'Aucun'}</dd>
-              </div>
-              <div>
-                <dt>Délai moyen de paiement</dt>
-                <dd>
-                  {data.delay.days === null ? '—' : plural(data.delay.days, 'jour', 'jours')}
-                  <span className={layout.hint}>
-                    {data.delay.days === null
-                      ? ' aucune facture saisie à la main réglée'
-                      : ` sur ${plural(data.delay.count, 'facture', 'factures')} saisies à la main`}
-                  </span>
-                </dd>
-              </div>
-            </dl>
+            <div className={css.periodFacts}>
+              <Faits
+                items={[
+                  ['Avoirs émis', data.creditNotes.count > 0 ? `${data.creditNotes.count} · ${euros(data.creditNotes.net)} HT` : 'Aucun'],
+                  [
+                    'Délai moyen de paiement',
+                    <Fragment key="delai">
+                      {data.delay.days === null ? '—' : plural(data.delay.days, 'jour', 'jours')}
+                      <span className={layout.hint}>
+                        {data.delay.days === null
+                          ? ' aucune facture saisie à la main réglée'
+                          : ` sur ${plural(data.delay.count, 'facture', 'factures')} saisies à la main`}
+                      </span>
+                    </Fragment>,
+                  ],
+                ]}
+              />
+            </div>
           </div>
         </Carte>
       </aside>

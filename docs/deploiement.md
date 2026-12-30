@@ -61,7 +61,31 @@ Conteneurs permanents : 8,3 Go au plus (8,8 Go avec `enrichissement`), dont 2,4 
 
 ### DNS (enregistrements A, et AAAA si le serveur a une adresse IPv6)
 - [ ] `espace`, `partenaires`, `paiement`, `api`, `status`, `n8n`, `media`, `mail` et `www.espace`, `www.partenaires`, `www.paiement`. Pour `mail`, ne pas toucher aux enregistrements MX, SPF et DKIM de Resend.
-- `legarec.fr` et `www.legarec.fr` restent chez leur hébergeur.
+- `www.legarec.fr` mène déjà à ce serveur ; `legarec.fr` y viendra à la dernière étape de « Site vitrine », ci-dessous.
+
+### Site vitrine (`www.legarec.fr`, 26/12/2026)
+Servi par Caddy, depuis la copie d'`apps/site` gardée dans son image : une nouvelle version part avec un déploiement. Dans cet ordre :
+
+- [ ] Garder une copie de l'ancien site WordPress (fichiers et base) chez OVH : il ne sera plus visible.
+- [ ] Déployer. `https://www.legarec.fr` s'ouvre alors avec un certificat valide, sans changement DNS. Dans les journaux de Caddy, les échecs de certificat pour `legarec.fr` sont normaux jusqu'à l'étape DNS.
+- [ ] Remplir Paramètres techniques › Site vitrine et Paramètres › Cabinet, puis vérifier qu'aucun « À compléter » ne reste dans les mentions légales et la confidentialité.
+- [ ] Envoyer un message par le formulaire et le retrouver dans contact@legarec.fr (question 538).
+- [ ] DNS chez OVH, zone `legarec.fr` : enregistrement A de `legarec.fr` (sans sous-domaine) → `158.69.191.56` ; AAAA → l'adresse IPv6 de ce serveur, celle d'`espace.legarec.fr`, ou le supprimer. **Ne toucher ni aux MX, ni aux TXT** (SPF, DKIM) : les e-mails en dépendent.
+- [ ] Une fois le DNS à jour, demander le certificat tout de suite plutôt que d'attendre le prochain essai :
+
+  ```bash
+  legarec restart caddy
+  ```
+
+- [ ] `https://legarec.fr` mène à `https://www.legarec.fr`. Retour en arrière : remettre les anciennes adresses A et AAAA.
+
+**Référencement** (29/12/2026), à faire une fois avec le compte Google du cabinet :
+
+- [ ] [Google Search Console](https://search.google.com/search-console) : ajouter la propriété « Domaine » `legarec.fr`, créer chez OVH l'enregistrement TXT donné par Google **sans toucher aux TXT existants** (SPF, DKIM), puis envoyer `https://www.legarec.fr/sitemap.xml` et demander l'indexation de l'accueil et des quatre guides.
+- [ ] [Fiche d'établissement Google](https://business.google.com) : même nom, adresse et téléphone que le site, vrais horaires, lien vers `https://www.legarec.fr`.
+- [ ] [Bing Webmaster Tools](https://www.bing.com/webmasters) : importer le site depuis Search Console.
+
+Après un changement des scripts de la page, `scripts/site.test.ts` donne leurs nouvelles empreintes, à recopier dans `infra/caddy/Caddyfile` : sans elles, le navigateur les bloque.
 
 ### OVHcloud Object Storage (région Paris `eu-west-par`)
 Décision du 26/11/2026, au lieu de Scaleway. Adresse du service : `s3.eu-west-par.io.cloud.ovh.net` (déjà écrite dans les modèles de `infra/valeurs/`, avec la région). Sauvegardes chez le même fournisseur que le serveur, sans seconde copie : risque accepté par le cabinet (question 167).
@@ -288,7 +312,8 @@ Après le premier déploiement, puis après chaque changement de ces fichiers.
 
 **Accès**
 - [ ] Les trois portails s'ouvrent en HTTPS, cadenas valide, aucune erreur dans la console du navigateur.
-- [ ] `http://` et `www.` mènent à l'adresse en `https://` sans `www`.
+- [ ] `http://` et `www.` mènent à l'adresse en `https://` sans `www`, sauf pour le site public : `legarec.fr` mène à `https://www.legarec.fr`.
+- [ ] `https://www.legarec.fr` s'ouvre sans erreur dans la console, formulaire compris ; `https://www.legarec.fr/CLAUDE.md` répond 404.
 - [ ] `https://api.legarec.fr/health` répond ; `https://api.legarec.fr/service/x` répond 404.
 - [ ] Depuis un téléphone hors du Wi-Fi du cabinet : `n8n.legarec.fr` répond 403.
 - [ ] En IPv4 et en IPv6 : deux appareils de réseaux différents sont vus avec deux adresses différentes (journal d'audit).
@@ -626,7 +651,7 @@ Décision 194, revue le 28/11/2026 (`DECISIONS.md`) : un écran dont les routes 
 | `emails` | Page E-mails, avec son entrée et `G M` (sans le compteur « e-mails non lus ») ; dans le dossier, « Écrire un e-mail » et « E-mail » (contact principal, échanges) ; les adresses du dossier et du contact d'un créancier restent affichées, en texte | 8 | **Dans `VITE_FEATURES`** depuis le 06/12/2026, avec `mailboxes` : plus grisé. Sa mise en service attend les clés OVH, `COLLECTION_MAILBOX_PASSWORD` et « Mode des boîtes OVH » sur Production dans Paramètres techniques › E-mails (« E-mails des collaborateurs », plus bas) |
 | `sms` | Page « Conversations SMS » (nom du 24/12/2026), avec son entrée et `G S` (sans le compteur « SMS non lus ») ; « SMS » des échanges du dossier | 4 | **Dans `VITE_FEATURES`** depuis le 06/12/2026 : plus grisé. Sa mise en service attend la clé `SMSPARTNER_API_KEY` saisie et « Mode des SMS » sur Production dans Paramètres techniques › SMS (SMS Partner depuis le 07/12/2026, « SMS de l'équipe », plus bas) |
 | `mailboxes` | Section « Boîtes e-mail » de Paramètres techniques | 9 | **Dans `VITE_FEATURES`** depuis le 06/12/2026, avec `emails` : plus grisé. Les boîtes ne se créent chez OVH qu'avec « Mode des boîtes OVH » sur Production (Paramètres techniques › E-mails) et les trois clés `OVH_API_*` saisies dans Paramètres techniques > Secrets (« Boîtes OVH », plus bas) |
-| `letters` | Page Rédiger un courrier, avec son entrée ; « Courrier » de « Créer », « Nouveau courrier » (Documents, dossier), « Envoi groupé » (SMS) | 3 | Ses 3 routes sont sur l'API (04/12/2026) : courrier recommandé, simple, e-mail avec PDF joint, « Télécharger seulement », attestation de solde (PDF seul), envoi groupé du Responsable, brouillon, proposition d'échéancier par la poste ou en PDF. Restent, sans route à ajouter, le lien de signature, l'e-mail de la proposition d'échéancier et l'envoi de l'attestation : l'API les refuse (« ce mode d’envoi n’est pas encore disponible », question 210). **Dans `VITE_FEATURES`** depuis le 07/12/2026, à la demande de l'utilisateur : plus grisé. Un courrier n'est réellement posté qu'avec `MYSENDINGBOX_ENV=production` ; sinon il part sur le compte de test |
+| `letters` | Page Rédaction, avec son entrée ; « Courrier » de « Créer », « Nouveau courrier » (Documents, dossier), « Envoi groupé » (SMS) | 3 | Ses 3 routes sont sur l'API (04/12/2026) : courrier recommandé, simple, e-mail avec PDF joint, « Télécharger seulement », attestation de solde (PDF seul), envoi groupé du Responsable, brouillon, proposition d'échéancier par la poste ou en PDF. Restent, sans route à ajouter, le lien de signature, l'e-mail de la proposition d'échéancier et l'envoi de l'attestation : l'API les refuse (« ce mode d’envoi n’est pas encore disponible », question 210). **Dans `VITE_FEATURES`** depuis le 07/12/2026, à la demande de l'utilisateur : plus grisé. Un courrier n'est réellement posté qu'avec `MYSENDINGBOX_ENV=production` ; sinon il part sur le compte de test |
 | `document-sending` | « Envoyer » du détail d'un document (Documents) | 1 | Sur l'API depuis `lot/q-courriers` (04/12/2026) : le PDF d'un dossier posté tel quel en courrier simple par MySendingBox, avec les règles des courriers. **Dans `VITE_FEATURES`** depuis le 07/12/2026, avec `letters` : plus grisé |
 | `template-tests` | « M’envoyer un test » d'un modèle d'e-mail ou de SMS | 1 | Sur l'API depuis `lot/q-courriers` (04/12/2026) pour un modèle d'e-mail (Resend, à sa propre adresse) ; un modèle de SMS est refusé (« ce mode d’envoi n’est pas encore disponible ») jusqu'au lot R (bouton grisé pour un modèle de SMS). **Dans `VITE_FEATURES`** depuis le 07/12/2026, avec `letters` : plus grisé |
 | `enrichment` | Page Enrichissement, hors du menu depuis le 22/12/2026 (Directeur et Responsable) | 4 | **Dans `VITE_FEATURES`** depuis le 19/12/2026 : plus grisé. Sa mise en service attend `/etc/legarec/enrichissement.env` et `ENRICHMENT_API_KEY` dans `/etc/legarec/api.env` (« Enrichissement », plus haut) |

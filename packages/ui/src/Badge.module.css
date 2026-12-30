@@ -25,6 +25,11 @@
   background: transparent;
   border-color: var(--t-border);
 }
+/* Never blue on blue (26/12/2026, request of the user): the blue and grey badges are white with a frame, on any row. */
+.root[data-look='soft']:is([data-tone='info'], [data-tone='marine'], [data-tone='neutral']) {
+  border-color: var(--t-border);
+  background: var(--surface);
+}
 .dot {
   width: 6px;
   height: 6px;

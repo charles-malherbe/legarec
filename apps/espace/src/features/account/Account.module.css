@@ -1,13 +1,23 @@
+/* As it is read in an e-mail, on white whatever the theme. */
 .signature {
-  margin: var(--sp-2) 0 0;
-  padding: var(--sp-3) var(--sp-4);
+  padding: var(--sp-1);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  background: var(--surface-2);
-  font-size: var(--fs-sm);
-  line-height: 1.6;
-  white-space: pre-line;
+  background: var(--brand-blanc);
   overflow-wrap: anywhere;
+}
+/* The rows of its tables are no list: nothing changes under the mouse. */
+.signature tr:hover {
+  background: none;
+}
+/* Its links, 24 px high at least; with more contrast, its greys darker. The copy keeps what the e-mail has. */
+.signature a {
+  display: inline-flex;
+  align-items: flex-start;
+  min-height: 24px;
+}
+:global(:root:is([data-contrast='enhanced'], [data-contrast='high'])) .signature td {
+  color: var(--brand-marine) !important;
 }
 .pad {
   padding: var(--sp-4) var(--sp-5);
@@ -45,9 +55,6 @@
   background: var(--bleu-pale);
   color: var(--marine-text);
 }
-.choice input {
-  accent-color: var(--marine);
-}
 /* A password needs no more room than this: longer lines would push « Afficher » away from what it shows. */
 .password {
   display: flex;
@@ -55,23 +62,49 @@
   gap: var(--sp-4);
   max-width: calc(var(--control-md) * 12);
 }
-/* « Coffre » (24/12/2026): the list and its two windows. */
+/* « Coffre » (24/12/2026): the list, the line opened in it, and the page that adds or changes one. */
 .vault {
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
   min-width: 0;
 }
-.site {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
+.vault a {
+  color: var(--marine-text);
   overflow-wrap: anywhere;
 }
-.site a {
+.vaultFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+}
+.vaultFilters > :first-child {
+  flex: 1 1 calc(var(--control-md) * 7);
+  min-width: 0;
+}
+.vaultForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-width: calc(var(--control-md) * 20);
+}
+.opened {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+  padding-top: var(--sp-2);
+}
+.openedFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
   font-size: var(--fs-sm);
-  color: var(--marine-text);
+  color: var(--text-2);
 }
 .vaultActions {
   display: inline-flex;
@@ -94,4 +127,10 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--sp-3);
+}
+/* The longest role, « Responsable du recouvrement », in full. */
+.identity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: var(--sp-4);
 }

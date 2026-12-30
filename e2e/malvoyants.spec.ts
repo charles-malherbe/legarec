@@ -1,10 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { expect, test } from './fixtures';
 
 /**
  * Low vision plan, verification (docs/propositions/malvoyants.md, section 5; DECISIONS.md, 04/12/2026). For each
- * screen of scripts/ecrans.json: three conditions (standard, « Mode malvoyant », text at 150 %, the largest size since
+ * screen of scripts/ecrans.json: three conditions (standard, every reading setting on together, text at 150 %, the largest size since
  * 13/12/2026), two widths (1440 and
  * 320 px), four checks (axe WCAG 2.2 AA, and AAA for the contrast in enhanced contrast; no horizontal scroll; no amount
  * nor date cut; the text spacing of WCAG 1.4.12 cutting no amount nor date). Captures in forced colours and with
@@ -31,12 +32,12 @@ const STANDARD = {
   messages: 'normal',
   motion: 'device',
 };
-/** LOW_VISION_PRESET of packages/contracts (13/12/2026), as attributes of <html>; its theme, « Clair », is the default here. */
+/** Every setting of Mon compte › Préférences that helps to read, on together: what the former « Mode malvoyant » applied. */
 const CONDITIONS = {
   standard: STANDARD,
-  malvoyant: {
+  lisible: {
     ...STANDARD,
-    textSize: '110',
+    textSize: '130',
     contrast: 'enhanced',
     font: 'legible',
     underlineLinks: 'true',

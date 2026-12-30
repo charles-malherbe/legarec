@@ -7,6 +7,8 @@ export interface LigneChiffresProps {
   label: string;
   /** One element that holds the figures, each of them its direct child: a `div` of `Indicateur`, or a `dl`. */
   children: ReactNode;
+  /** One card per figure, on the page itself (26/12/2026); without it, the figures share the frame around them. */
+  cards?: boolean;
   className?: string;
 }
 
@@ -16,7 +18,7 @@ export interface LigneChiffresProps {
  * frame, and the page itself never does. On a phone, three figures share the row; from four, it shows two at a time, whole,
  * and slides to the next ones, which dots under it announce (24/12/2026): no figure cut at the edge.
  */
-export function LigneChiffres({ label, children, className }: LigneChiffresProps) {
+export function LigneChiffres({ label, children, cards, className }: LigneChiffresProps) {
   const row = useRef<HTMLElement>(null);
   const [scrolls, setScrolls] = useState(false);
   // How many widths of the row the figures take, and which one is shown: the dots under it, on a phone (24/12/2026).
@@ -49,7 +51,7 @@ export function LigneChiffres({ label, children, className }: LigneChiffresProps
   return (
     <div className={css.box}>
       {/* In the order of the keyboard only while there is something to scroll. */}
-      <section ref={row} aria-label={label} className={cn(css.root, className)} tabIndex={scrolls ? 0 : undefined}>
+      <section ref={row} aria-label={label} className={cn(css.root, className)} data-cards={cards || undefined} tabIndex={scrolls ? 0 : undefined}>
         {children}
       </section>
       {views > 1 && (

@@ -35,7 +35,7 @@ import { http, HttpResponse } from 'msw';
 import type { z } from 'zod';
 import { audit } from '../audit';
 import { done, exportResponse, forbidden, guarded, notFound, readsCases } from '../http';
-import { actsOn, OFFICERS, readable, readPlansWith, remindInstallment } from './cases';
+import { actsOn, OFFICERS, readable, readPlansWith, remindInstallment, siretOfCase } from './cases';
 import { contactCap, relancesText } from './settings';
 import { reportPlansWith } from './steering';
 
@@ -282,7 +282,7 @@ const seedPlans = (): StoredPlan[] => [
 ];
 let plans = seedPlans();
 /** The days of Paramètres › Règles et validations (17/12/2026), as the API reads them. */
-const PLAN_DAYS_DEMO = { tolerance: 8, expiry: 15, reminder: 3 };
+const PLAN_DAYS_DEMO = { tolerance: 8, expiry: 5, reminder: 3 };
 /** Never signed, still open or ended: « Supprimer » (22/12/2026). */
 const neverSigned = (plan: Pick<PaymentPlan, 'state' | 'signature' | 'installments'>) =>
   DISCARDABLE_PLAN_STATES.includes(plan.state) && !plan.signature && plan.installments.every((item) => item.state !== 'PAID');
@@ -497,6 +497,7 @@ const seedUncertain = () => [
     id: 'u1',
     caseId: 'demo',
     reference: 'LGR-2026-00142',
+    siret: '51233487100088',
     debtor: 'Bâtiplus SAS',
     channel: 'EMAIL' as const,
     level: 2,
@@ -508,6 +509,7 @@ const seedUncertain = () => [
     id: 'u2',
     caseId: 'demo',
     reference: 'LGR-2026-00142',
+    siret: '51233487100088',
     debtor: 'Bâtiplus SAS',
     channel: 'REGISTERED_LETTER' as const,
     level: null,
@@ -610,7 +612,7 @@ export const collectionHandlers = [
       HttpResponse.json({
         items: readable(session)
           .filter((item) => actsOn(session, item.id))
-          .map(({ id, name, creditor, reference }) => ({ id, name, creditor, reference })),
+          .map((item) => ({ id: item.id, name: item.name, creditor: item.creditor, reference: item.reference, siret: siretOfCase(item) })),
       }),
     ),
   ),
@@ -740,6 +742,7 @@ export const collectionHandlers = [
         userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)',
         channel: plan.signature.channel,
         destination: '06 •• •• •• 42',
+        phone: plan.signature.channel === 'SMS' ? '0612345642' : null,
         consentText: PLAN_CONSENT.text,
         consentVersion: PLAN_CONSENT.version,
         documentSha256: '3f6c'.repeat(16),
@@ -798,10 +801,10 @@ export const collectionHandlers = [
           state: 'UPCOMING',
         })),
         officerId: entry.officerId ?? session.userId,
-        expiresOn: body.months > 6 ? null : new Date(Date.parse(`${today}T12:00:00Z`) + 15 * 86_400_000).toISOString().slice(0, 10),
+        expiresOn: body.months > 6 ? null : new Date(Date.parse(`${today}T12:00:00Z`) + 5 * 86_400_000).toISOString().slice(0, 10),
       });
       audit(session, `Échéancier proposé en ${body.months} mensualités`);
-      return done();
+      return HttpResponse.json({ notice: body.months > 6 ? null : 'SENT' });
     }),
   ),
   http.put(
@@ -890,10 +893,10 @@ export const collectionHandlers = [
         installments: amounts.map((amount, index) => ({ number: index + 1, date: dates[index] ?? today, amount, state: 'UPCOMING' })),
         officerId: plan.officerId,
         replacesOn: today,
-        expiresOn: body.data.months > 6 ? null : new Date(Date.parse(`${today}T12:00:00Z`) + 15 * 86_400_000).toISOString().slice(0, 10),
+        expiresOn: body.data.months > 6 ? null : new Date(Date.parse(`${today}T12:00:00Z`) + 5 * 86_400_000).toISOString().slice(0, 10),
       });
       audit(session, `Échéancier modifié : nouvelle version en ${body.data.months} mensualités`);
-      return done();
+      return HttpResponse.json({ notice: body.data.months > 6 ? null : 'SENT' });
     }),
   ),
   // Rates of each semester (question 75): read by the team, typed by the Director or the manager on their behalf.

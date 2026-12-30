@@ -61,6 +61,22 @@ model ServiceAccount {
   @@map("service_accounts")
 }
 
+/// API keys (26/12/2026): a tool of the firm reads Legarec through `/open`, with the rights of whoever made the key. Only
+/// the keyed digest is kept, and erased when revoked.
+model ApiKey {
+  id         String    @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid
+  name       String
+  tokenHash  Bytes?    @unique @map("token_hash")
+  createdBy  String    @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedBy  String?   @map("revoked_by") @db.Uuid
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  @@map("api_keys")
+}
+
 /// « Coffre » of Mon compte (24/12/2026): the sign-ins of a member of the team, theirs alone. Everything typed is encrypted.
 model PersonalVaultEntry {
   id            String   @id @default(dbgenerated("app.uuid_v7()")) @db.Uuid

@@ -6,6 +6,14 @@
   --font-title: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-text: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --font-brand: Roboto, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  /* The brand charter knows one family (26/12/2026): numbers, codes to type and merge fields are in the font of the text
+     too, and follow the very legible one. The fixed-width font stays where a letter must never be taken for another or
+     where lines must match: a password shown, recovery codes, the source of a template. */
+  --font-mono: var(--font-text);
+  --font-code: ui-monospace, SFMono-Regular, Menlo, 'Cascadia Mono', Consolas, monospace;
+  /* Fields marked on the preview of a letter: the sheet is white in both themes, so are its marks (26/12/2026). */
+  --champ-repere: #eef2f8;
+  --champ-repere-trait: #d6e0f0;
   /* Ink of the sign-in and lock screens (DECISIONS.md, 17/12/2026), not in the mockup. */
   --encre: #16233b;
   /* Sign-in and lock screens (18/12/2026): the navy of the logo lights the ink from the top left, the gold of the
@@ -18,6 +26,8 @@
   --brand-marine: #002b74;
   --brand-or: #fcbe03;
   --brand-blanc: #ffffff;
+  /* The veil behind every window (26/12/2026): lighter than `--overlay`, the page stays readable. */
+  --voile: color-mix(in srgb, var(--overlay) 70%, transparent);
 }
 /* Palette harmonised with the logo (request of the user, 18/12/2026; DECISIONS.md): the tones of the mockup were generic
    (emerald, amber, rose, sky); they now share the logo's navy, gold and slate. Each text colour keeps 4.5:1 or more on
@@ -59,6 +69,8 @@
   --teal: #1f8a80;
   --teal-fg: #14605a;
   --solid-teal: #14605a;
+  /* The blue of Microsoft Word, for the button of a Word file alone (29/12/2026). */
+  --word: #185abd;
 }
 :root[data-theme='dark'] {
   /* A deeper ink than the page, so that the two sides of the sign-in stay apart. */
@@ -102,17 +114,20 @@
 }
 /* Sizes of the text and the controls in rem instead of the px of the mockup (DECISIONS.md, 28/11/2026): the size chosen
    in the browser counts, 16 px giving the mockup. No text under 12 px: --fs-2xs, 11 px in the mockup, is 12 px. The
-   sizes of the documents (--fs-doc-*) stay those of the paper. */
+   sizes of the documents (--fs-doc-*) stay those of the paper.
+   Since 29/12/2026 (request of the user: the text of the web interface is far too large), what is read is back to the
+   13 px of the mockup, 12 px for what goes with it, and the titles are smaller than there. The desktop application keeps
+   its own sizes (apps/desktop/src/natif.css). */
 :root {
   --fs-2xs: 0.75rem;
   --fs-xs: 0.75rem;
   --fs-sm: 0.8125rem;
   --fs-base: 0.875rem;
-  --fs-md: 1rem;
-  --fs-lg: 1.125rem;
-  --fs-xl: 1.25rem;
-  --fs-2xl: 1.625rem;
-  --fs-3xl: 2.125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1rem;
+  --fs-xl: 1.125rem;
+  --fs-2xl: 1.375rem;
+  --fs-3xl: 1.75rem;
   --control-xs: 1.75rem;
   --control-sm: 2.25rem;
   --control-md: 2.5rem;
@@ -171,13 +186,11 @@ figcaption {
 :root[data-text-size='150'] {
   font-size: 150%;
 }
-/* At 150 %, the menu of the espace widens with its text. */
-:root[data-text-size='150'] [data-sb-nav][style*='width: 264px'] {
-  width: 19.5rem !important;
-}
 
 /* Enhanced contrast: text of 7:1 at least (WCAG AAA), no light grey, sharp borders, dark badges. */
 :root[data-contrast='enhanced'] {
+  /* The blue of Word, deepened to 7:1 under its white text. */
+  --word: #134a9c;
   --text-3: var(--text-2);
   --ardoise: var(--text-2);
   --border: var(--border-strong);
@@ -225,6 +238,18 @@ figcaption {
 }
 :root[data-font='legible'] body {
   font-family: var(--font-text);
+}
+
+/*
+ * The 3CX extension of the browser wraps every run of digits it takes for a phone number (RCS, SIREN, IBAN, references) in
+ * a <tcxspan> drawn as a link (28/12/2026, request of the user). It is not a link of ours: no link style and no call on a
+ * click. A real phone number is one of our own tel: links or buttons, which still call through 3CX.
+ */
+tcxspan {
+  color: inherit !important;
+  text-decoration: none !important;
+  cursor: inherit !important;
+  pointer-events: none !important;
 }
 
 /* Markers. */
@@ -369,6 +394,124 @@ figcaption {
   text-decoration: underline;
 }
 
+/* A sheet one types on (27/12/2026, « feuille blanche modifiable directement »): paper, light in both modes. Every colour
+   the dark mode changes is given back here, checked by tokens.test.ts; the contrast chosen in « Affichage » still counts. */
+:root {
+  --feuille-bleue: #e3edfa;
+}
+[data-feuille] {
+  color: var(--text);
+  color-scheme: light;
+}
+:root[data-theme='dark'] [data-feuille] {
+  --marine: #002b74;
+  --marine-hover: #00225c;
+  --marine-text: #002b74;
+  --app-icon-bg: #002b74;
+  --nuit: #001b4d;
+  --or-clair: #fff3c4;
+  --ardoise: #5d7087;
+  --bleu-pale: #eef2f8;
+  --gris-clair: #f6f8fb;
+  --bleu-200: #d6e0f0;
+  --white: #ffffff;
+  --text: #0f1b2d;
+  --text-2: #33455c;
+  --text-3: #5d7087;
+  --surface: #ffffff;
+  --surface-2: #f5f7fa;
+  --surface-3: #f1f4f9;
+  --border: #e1e7ef;
+  --border-strong: #7d8da1;
+  --surface-dark: #001b4d;
+  --surface-dark-2: #0b2d63;
+  --border-dark: #2a4a7d;
+  --data-1: #c9d6ec;
+  --data-2: #7f9cd0;
+  --data-3: #345da8;
+  --success-bg: #eaf6ef;
+  --success-border: #b7dfc6;
+  --success-fg: #1e6b43;
+  --warning-bg: #fff6d6;
+  --warning-border: #f2d58a;
+  --warning-fg: #7a4e05;
+  --danger-bg: #fceeec;
+  --danger-border: #f3c5bf;
+  --danger-fg: #a52a1f;
+  --info-bg: #edf3fb;
+  --info-border: #c3d5ee;
+  --info-fg: #1f5596;
+  --violet-bg: #f4f2fc;
+  --violet-border: #d9d2f3;
+  --violet-fg: #5b3fb0;
+  --teal-bg: #e3f4f2;
+  --teal-fg: #14605a;
+  --shadow-sm: 0 1px 2px 0 rgba(0, 27, 77, 0.06);
+  --shadow-md: 0 10px 15px -3px rgba(0, 27, 77, 0.1), 0 4px 6px -4px rgba(0, 27, 77, 0.1);
+  --shadow-lg: 0 20px 25px -5px rgba(0, 27, 77, 0.18), 0 8px 10px -6px rgba(0, 27, 77, 0.12);
+  --overlay: rgba(0, 27, 77, 0.55);
+  --encre: #16233b;
+  --encre-glow: rgba(0, 43, 116, 0.75);
+  --success: #2e8b57;
+  --warning: #b37708;
+  --danger: #c8382b;
+  --info: #2f6db5;
+  --violet: #6e50c8;
+  --teal: #1f8a80;
+}
+:root[data-contrast='enhanced'][data-theme='dark'] [data-feuille] {
+  --text: #0f1b2d;
+  --text-2: #33455c;
+  --text-3: var(--text-2);
+  --ardoise: var(--text-2);
+  --marine-text: #002b74;
+  --success-fg: #05503b;
+  --warning-fg: #7a3e06;
+  --danger-fg: #9f1239;
+  --info-fg: #064a70;
+  --violet-fg: #5b21b6;
+  --teal-fg: #134e4a;
+  --border: var(--border-strong);
+}
+:root[data-contrast='high'][data-theme='dark'] [data-feuille] {
+  --text: #000000;
+  --text-2: #000000;
+  --text-3: #000000;
+  --ardoise: #000000;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --surface-3: #ffffff;
+  --bleu-pale: #ffffff;
+  --gris-clair: #ffffff;
+  --white: #ffffff;
+  --border: #000000;
+  --border-strong: #000000;
+  --marine-text: #002b74;
+  --success-bg: #ffffff;
+  --warning-bg: #ffffff;
+  --danger-bg: #ffffff;
+  --info-bg: #ffffff;
+  --violet-bg: #ffffff;
+  --teal-bg: #ffffff;
+  --success-border: #000000;
+  --warning-border: #000000;
+  --danger-border: #000000;
+  --info-border: #000000;
+  --violet-border: #000000;
+  --success-fg: #000000;
+  --warning-fg: #000000;
+  --danger-fg: #000000;
+  --info-fg: #000000;
+  --violet-fg: #000000;
+  --teal-fg: #000000;
+  --shadow-lg: 0 0 0 2px #000000;
+  --shadow-sm: none;
+  --shadow-md: none;
+}
+:root[data-contrast='high'] {
+  --feuille-bleue: #ffffff;
+}
+
 /* Forced colours (contrast themes of Windows): the system colours, and the states drawn by a frame or a line, which the
    system keeps where it drops the backgrounds (audit, point 6). */
 @media (forced-colors: active) {
@@ -409,4 +552,10 @@ figcaption {
   :root:not([data-strong-focus='true']) :is(:focus, :focus-visible, :focus-within) {
     outline: none !important;
   }
+}
+/* The brand charter: every title is in marine, the text in ink and slate, gold never written on a light ground (26/12/2026). */
+h2,
+h3,
+:root[data-theme='dark'] :is(h2, h3) {
+  color: var(--marine-text);
 }

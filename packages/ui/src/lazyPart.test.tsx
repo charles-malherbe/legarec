@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Suspense } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { lazyPart } from './lazyPart';
+import { lazyPart, loadParts } from './lazyPart';
 
 const reload = vi.fn();
 beforeEach(() => {
@@ -46,4 +46,15 @@ it('asks before it reads again a page one works in', async () => {
   expect(reload).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole('button', { name: 'Recharger la page' }));
   expect(reload).toHaveBeenCalledTimes(1);
+});
+
+it('is drawn with the page once its file was read in advance, unless it is heavy', async () => {
+  const heavy = vi.fn(async () => ({ Part: () => <p>La visionneuse</p> }));
+  lazyPart(heavy, 'Part', { heavy: true });
+  const Part = lazyPart(async () => ({ Part: () => <p>Le graphique</p> }), 'Part');
+  await loadParts();
+  show(Part);
+  // At once: nothing stands for it, even for an instant.
+  expect(screen.getByText('Le graphique')).toBeVisible();
+  expect(heavy).not.toHaveBeenCalled();
 });

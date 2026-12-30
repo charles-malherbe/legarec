@@ -1,4 +1,4 @@
-import { isOwnTemplate, sirenText, vatText, withCentsMark } from '@legarec/contracts';
+import { formatCents, isOwnTemplate, sirenText, vatText, withCentsMark } from '@legarec/contracts';
 import type { Zones } from '@legarec/contracts';
 import {
   BILLING_SAMPLE_LINES,
@@ -35,6 +35,38 @@ export function printedZones(pinned: PinnedTemplate | null, catalogue: string): 
   if (pinned && kept) return { code: pinned.code, zones: kept };
   return { code: catalogue, zones: catalogueZones(TEMPLATE_CATALOGUE.find((item) => item.id === catalogue)!) };
 }
+
+/** A line as PostgreSQL reads it for a PDF, in cents; `quantity` and `unit` for a document issued since 26/12/2026 only. */
+export interface PrintedLine {
+  label: string;
+  /** The precision of a line, given by the example of a preview only. */
+  detail?: string;
+  net: number;
+  vat: number;
+  gross: number;
+  quantity?: number;
+  unit?: number;
+}
+/** Its values as written: the quantity and the unit price together, or neither (a document of before reprints unchanged). */
+export function lineView(line: PrintedLine) {
+  const money = (cents: number) => formatCents(cents, { decimals: 'always' });
+  return {
+    label: line.label,
+    detail: line.detail ?? '',
+    net: money(line.net),
+    vat: money(line.vat),
+    gross: money(line.gross),
+    ...(line.quantity === undefined || line.unit === undefined
+      ? {}
+      : { quantity: line.quantity.toLocaleString('fr-FR', { maximumFractionDigits: 3 }), unit: money(line.unit) }),
+  };
+}
+
+/** An invoice, a credit note, a quote or a contract issued from this day follows the models of 29/12/2026; one issued before reprints as it left. */
+const MODELS_SINCE = '2026-12-31';
+/** The example of Paramètres › Modèles, dated in the past: always the layout of the day. A document being typed has its own day. */
+export const SAMPLE_ID = 'exemple';
+export const onModels = (print: { id: string; issuedOn: string }) => print.id === SAMPLE_ID || print.issuedOn >= MODELS_SINCE;
 
 /** The rate the lines were taxed at, as they add up (« 20 % »): never a rate typed here. */
 export const vatRate = (net: number, vat: number) => (net > 0 ? `${(Math.round((vat * 1000) / net) / 10).toLocaleString('fr-FR')} %` : '');
@@ -92,7 +124,14 @@ export function billingFields(view: InvoiceView | OfferView): BillingFields {
       'contrat.duree': offer ? view.terms.term : '',
       'contrat.preavis': offer ? view.terms.notice : '',
     },
-    lines: view.lines.map((line) => ({ designation: line.label, detail: line.detail, montant_ht: line.net, tva: line.vat, montant_ttc: line.gross })),
+    lines: view.lines.map((line) => ({
+      designation: line.label,
+      detail: line.detail,
+      montant_ht: line.net,
+      tva: line.vat,
+      montant_ttc: line.gross,
+      ...(line.quantity !== undefined && line.unit !== undefined ? { quantite: line.quantity, prix_unitaire: line.unit } : {}),
+    })),
     bloc: {
       titre: view.document.title,
       numero: view.document.number,
@@ -103,10 +142,12 @@ export function billingFields(view: InvoiceView | OfferView): BillingFields {
       facture: !offer && !credit,
       avoir: credit,
       devis: offer && !contract,
+      ...(!offer && view.detailed ? { avoir_detaille: true, motif: view.motive, suite: view.settlement } : {}),
       notes: offer ? [] : view.notes,
       conditions: offer ? view.conditions : view.terms,
       decisions: offer ? view.notes : [],
       identite: view.identity,
+      ...(view.onModels ? { modele: { forme: firm.legalForm ?? '', rcs: firm.rcs ?? '' } } : {}),
     },
   };
 }
@@ -156,7 +197,7 @@ export function samplePrint(
     const term = (id: string, code: string) => ({ id, label: id, value: values[code] ?? '' });
     return {
       offer: {
-        id: 'apercu',
+        id: SAMPLE_ID,
         kind: item.quote ? 'QUOTE' : 'CONTRACT',
         templateId: item.quote ? 'amiable' : 'convention',
         topic: isOwnTemplate(item.id) ? item.name : null,
@@ -188,7 +229,7 @@ export function samplePrint(
   const commission = item.id === 'fac-com';
   return {
     print: {
-      id: 'apercu',
+      id: SAMPLE_ID,
       kind: item.credit ? 'CREDIT_NOTE' : 'INVOICE',
       number: item.credit ? 'AV-2026-0012' : (values['document.numero'] ?? ''),
       issuedOn,

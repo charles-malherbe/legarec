@@ -105,6 +105,11 @@
     "route": "/parametres/techniques/smspartner",
     "account": "dev"
   },
+  "SiteSettings": {
+    "app": "espace",
+    "route": "/parametres/techniques/site",
+    "account": "dev"
+  },
   "BankSettings": {
     "app": "espace",
     "route": "/parametres/techniques/banque",
@@ -154,5 +159,7 @@
   },
   "ComptabiliteBanque": { "app": "espace", "route": "/tresorerie?onglet=banque", "account": "ad" },
   "CompteCoffre": { "app": "espace", "route": "/compte?onglet=coffre" },
-  "CompteKitMedia": { "app": "espace", "route": "/compte?onglet=kit-media" }
+  "CompteKitMedia": { "app": "espace", "route": "/compte?onglet=kit-media" },
+  "CompteKitModeles": { "app": "espace", "route": "/compte?onglet=kit-modeles" },
+  "Application": { "app": "espace", "route": "/app" }
 }

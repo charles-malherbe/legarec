@@ -11,8 +11,8 @@ import {
   type PlanDueFilter,
   type PlanTab,
 } from '@legarec/contracts';
-import { Carte, EtatListe, lazyPart, PageHeader, Toolbar } from '@legarec/ui';
-import { Suspense, useRef, useState } from 'react';
+import { AffichageCompact, Carte, EtatListe, lazyPart, PageHeader, Toolbar, VoletDetail } from '@legarec/ui';
+import { Suspense, use, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCreditorScope } from '../../app/creditorScope';
 import { useApi } from '../../app/data';
@@ -58,6 +58,7 @@ export function PlansPage() {
   const [asking, setAsking] = useState<'debtor' | { caseId: string; revising: PaymentPlan | null } | null>(
     params.get('dossier') ? { caseId: params.get('dossier')!, revising: null } : null,
   );
+  const compact = use(AffichageCompact);
   const under = useRef<HTMLDivElement>(null);
   const today = todayInParis();
   const tab = tabOf(params.get('onglet'));
@@ -97,6 +98,24 @@ export function PlansPage() {
   const revise = (plan: PaymentPlan) => setAsking({ caseId: plan.caseId, revising: plan });
   const refuse = (id: string, text: string | null) => setRefusals((before) => ({ ...before, [id]: text }));
   const s = data?.stats;
+  const list = (
+    <Carte title={compact ? undefined : 'Plans de paiement'} padding="none">
+      {view === 'calendar' && !state ? (
+        <Suspense fallback={<EtatListe kind="loading" compact />}>
+          <PlansCalendar
+            plans={rows}
+            onPick={(id) => {
+              setOpen(id);
+              // Under the calendar, out of sight: brought into view once drawn.
+              requestAnimationFrame(() => under.current?.scrollIntoView({ block: 'nearest' }));
+            }}
+          />
+        </Suspense>
+      ) : (
+        <PlansList plans={rows} state={state} open={open} onOpen={setOpen} onRevise={revise} refusals={refusals} onRefusal={refuse} beside={compact} />
+      )}
+    </Carte>
+  );
   return (
     <>
       <PageHeader
@@ -129,6 +148,8 @@ export function PlansPage() {
         actions={[
           {
             label: 'Exporter',
+            icon: 'download',
+            iconOnly: true,
             loading: exporting,
             onPress: () => void exportFile(`/payment-plans/export?${new URLSearchParams(chosen)}`, { query }),
           },
@@ -137,6 +158,7 @@ export function PlansPage() {
       />
       {data && <PlanRequests data={data} onPropose={(caseId) => setAsking({ caseId, revising: null })} />}
       <Toolbar
+        main
         label="Filtrer les échéanciers"
         tabsLabel="État des plans"
         placeholder="Débiteur, SIRET, n° de plan…"
@@ -186,23 +208,29 @@ export function PlansPage() {
         ]}
         views={VIEWS.map(([id, label]) => ({ label, selected: view === id, pick: () => setView(id) }))}
       />
-      <Carte title="Plans de paiement" padding="none">
-        {view === 'calendar' && !state ? (
-          <Suspense fallback={<EtatListe kind="loading" compact />}>
-            <PlansCalendar
-              plans={rows}
-              onPick={(id) => {
-                setOpen(id);
-                // Under the calendar, out of sight: brought into view once drawn.
-                requestAnimationFrame(() => under.current?.scrollIntoView({ block: 'nearest' }));
-              }}
-            />
-          </Suspense>
-        ) : (
-          <PlansList plans={rows} state={state} open={open} onOpen={setOpen} onRevise={revise} refusals={refusals} onRefusal={refuse} />
-        )}
-      </Carte>
-      {view === 'calendar' && current && (
+      {compact ? (
+        <VoletDetail
+          label="Détail de l’échéancier"
+          shown={open ?? undefined}
+          onClose={() => setOpen(null)}
+          detail={
+            current && (
+              <PlanCard
+                key={current.id}
+                plan={current}
+                onRevise={revise}
+                refusal={refusals[current.id] ?? null}
+                onRefusal={(text) => refuse(current.id, text)}
+              />
+            )
+          }
+        >
+          {list}
+        </VoletDetail>
+      ) : (
+        list
+      )}
+      {!compact && view === 'calendar' && current && (
         <div ref={under}>
           <PlanCard key={current.id} plan={current} onRevise={revise} refusal={refusals[current.id] ?? null} onRefusal={(text) => refuse(current.id, text)} />
         </div>

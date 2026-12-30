@@ -5,8 +5,6 @@ import { EMAIL_NAMES, renderEmail } from './render';
 
 const config = emailConfig.parse({
   firm_name: 'LEGAREC',
-  logo_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete.png',
-  logo_dark_url: 'https://media.legarec.fr/e-mails/v2/legarec-logo-en-tete-negatif.png',
   firm_siren: '[SIREN]',
   phone: '01 87 88 02 98',
   phone_href: '+33187880298',
@@ -27,8 +25,8 @@ const config = emailConfig.parse({
 const closed = { case: { reference: 'LGR-2026-00142', closed_date: '07/12/2026' }, creditor: { name: 'Matériaux <Delta>' } };
 
 describe('the e-mails rendered by React Email', () => {
-  it('know the 25 e-mails of the kit, the firm’s « Rappel avant échéance », the message of a colleague and the six additions', () => {
-    expect(EMAIL_NAMES).toHaveLength(33);
+  it('know the 25 e-mails of the kit, the firm’s « Rappel avant échéance », the message of a colleague and the seven additions', () => {
+    expect(EMAIL_NAMES).toHaveLength(34);
     expect(EMAIL_NAMES).toContain('reminder-0');
     expect(AUTOMATIC_EMAILS.every((name) => EMAIL_NAMES.includes(name))).toBe(true);
     expect(EMAIL_NAMES).toContain('staff-message');

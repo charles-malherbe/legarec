@@ -26,6 +26,7 @@ export const SENTENCES: Record<string, string> = {
   RESEND_HOOK_REFUSED: 'Le suivi des e-mails demande votre attention.',
   RESEND_HOOK_BUSY: 'Le suivi des e-mails demande votre attention.',
   ACCOUNT_EMAIL_FAILED: 'Un e-mail de compte n’est pas parti.',
+  CONTACT_EMAIL_FAILED: 'Un message du site vitrine n’est pas parti.',
   EMAIL_BOUNCED: 'Une adresse e-mail ne fonctionne plus.',
   EMAIL_COMPLAINED: 'Un destinataire a signalé un e-mail.',
   DEBTOR_INSOLVENT: 'Une procédure collective concerne un dossier.',

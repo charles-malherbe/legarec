@@ -1,6 +1,4 @@
-/* The window of the search. The page behind is neither darkened nor blurred (HANDOFF.md, « Recherche globale »): the
-   window carries its own border and shadow. */
-/* The layer of the window, transparent; a click on it closes the window. */
+/* The window of the search. A click on the veil (`CadreFenetre`) closes it. */
 .inner {
   position: fixed;
   inset: 0;
@@ -21,8 +19,20 @@
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow-lg);
+  animation: in 0.16s ease-out;
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .searchModal {
+    animation: none;
+  }
 }
 .command {
   display: flex;

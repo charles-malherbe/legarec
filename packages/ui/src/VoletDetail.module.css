@@ -1,0 +1,67 @@
+/* In rem, on the room the page has: a larger text also needs more of it. */
+.window {
+  container: detail / size;
+}
+.panes {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--sp-3);
+  height: 100%;
+}
+.panes[data-open] {
+  grid-template-columns: minmax(0, 1fr) clamp(21rem, 34cqw, 34rem);
+}
+.list,
+.detail {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+/* A card that is the whole list fills the pane; its table scrolls inside, its pages stay under it. */
+.list > :only-child {
+  box-sizing: border-box;
+  min-height: 100%;
+}
+.detail {
+  position: relative;
+}
+/* The card of the page, without its frame: the pane is one. */
+.detail > section,
+.detail > article {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* In sight while the pane scrolls, and without a line nor a column of its own. */
+.close {
+  position: sticky;
+  top: var(--sp-2);
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  height: 0;
+  margin-right: var(--sp-2);
+}
+.close > * {
+  background: var(--surface);
+}
+.close + * > :first-child {
+  padding-right: var(--sp-12);
+}
+@container detail (max-width: 56rem) {
+  .panes[data-open]:not([data-fixed]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panes:not([data-fixed]) > .detail {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 5;
+    width: min(26rem, 100%);
+    box-shadow: var(--shadow-md);
+  }
+  .panes[data-fixed] {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+}

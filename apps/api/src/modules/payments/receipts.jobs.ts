@@ -7,6 +7,7 @@ import { FirmIncomplete, type PdfRenderer } from '../../platform/pdf/pdf';
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import type { JobDefinition } from '../../platform/queue/jobs';
 import type { Storage } from '../../platform/storage/storage';
+import { firmLine } from '../settings/firm-line';
 import { SettingValues } from '../settings/values';
 
 const day = (value: Date) => new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' }).format(value);
@@ -52,12 +53,11 @@ export const receiptJobs = (storage: Storage, pdf: PdfRenderer, templates: strin
         if (!facts) throw new GiveUp('UNKNOWN_RECEIPT');
         const { receipt, values } = facts;
         if (receipt.documentId) return;
-        const firm = (field: string) => values.text('firm', 'cabinet', field);
         const sums = new Map<string, number>();
         for (const entry of receipt.payment.allocations.filter((item) => item.reversesId === null))
           sums.set(entry.component, (sums.get(entry.component) ?? 0) + entry.amountCents);
         const data = {
-          firm: { name: firm('name'), address: firm('address'), phone: firm('phone'), siren: firm('siren') },
+          firm: firmLine(values),
           receipt: { number: receipt.number, date: day(receipt.issuedAt) },
           creditor: { name: receipt.case.creditor.name },
           debtor: { name: receipt.case.debtor.name },

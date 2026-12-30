@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { mockApi, openAs } from '../../testing';
+import { mockApi, openAs, showStatistics } from '../../testing';
 
 mockApi();
 
@@ -12,6 +12,9 @@ describe('the bands of the dashboard (14/12/2026)', () => {
     openAs('cl', '/');
     const priorities = await screen.findByRole('region', { name: 'Priorités du jour' });
     const live = screen.getByRole('region', { name: 'En direct' });
+    // The figures and their period wait to be asked for (27/12/2026).
+    expect(screen.queryByRole('region', { name: 'Indicateurs clés' })).toBeNull();
+    await showStatistics();
     const period = screen.getByRole('toolbar', { name: 'Période' });
     const figures = screen.getByRole('region', { name: 'Indicateurs clés' });
     const months = screen.getByRole('region', { name: 'Montants recouvrés' });

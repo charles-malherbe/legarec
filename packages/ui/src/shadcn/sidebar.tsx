@@ -153,18 +153,18 @@ export function SidebarMenuButton({ asChild = false, isActive = false, tooltip, 
 }
 
 export interface SidebarMenuBadgeProps extends ComponentProps<'span'> {
-  /** `action`: it waits for someone of the firm, in gold; `plain`: a figure, no more. */
-  tone?: 'action' | 'plain';
+  /** `action` or `new`: a `NonLus` is in it, which draws its own ground; without it, a figure, on grey. */
+  tone?: 'action' | 'new';
 }
 /** The count of an entry: inside its link, which says it too. */
-export function SidebarMenuBadge({ className, tone = 'plain', ...props }: SidebarMenuBadgeProps) {
+export function SidebarMenuBadge({ className, tone, ...props }: SidebarMenuBadgeProps) {
   return (
     <span
       data-slot="sidebar-menu-badge"
       data-tone={tone}
       className={cn(
-        'pointer-events-none ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full text-xs font-medium text-text-3 tabular-nums select-none',
-        'data-[tone=action]:bg-or data-[tone=action]:px-1.5 data-[tone=action]:font-bold data-[tone=action]:text-brand-marine',
+        'pointer-events-none ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-surface-3 px-1.5 text-xs font-medium text-text-2 tabular-nums select-none',
+        'data-[tone]:bg-transparent data-[tone]:px-0',
         className,
       )}
       {...props}

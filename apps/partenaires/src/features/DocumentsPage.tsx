@@ -1,6 +1,5 @@
 import { formatDate, portalAgreement, portalDocuments, portalReports } from '@legarec/contracts';
-import { Badge, Bouton, EtatListe, usePages, PageHeader } from '@legarec/ui';
-import css from '../app/Portal.module.css';
+import { Badge, Bouton, Carte, ElementListe, EtatListe, ListeElements, PageHeader, usePages } from '@legarec/ui';
 import { useApi, useDownload, usePreparedPdf } from '../app/data';
 
 /** « Rapports mensuels » (lot P): the statement of each month, in PDF or CSV, from the reporting day of the mandate. */
@@ -10,48 +9,48 @@ function MonthlyReports() {
   const { prepare, pending } = usePreparedPdf();
   const pages = usePages(data?.items ?? [], 'rapports', 'Pagination des rapports mensuels');
   return (
-    <section className={css.panel} data-flush aria-labelledby="rapports-titre">
-      <h2 id="rapports-titre">Rapports mensuels</h2>
+    <Carte region padding="none" title="Rapports mensuels">
       {!data ? (
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
       ) : data.items.length === 0 ? (
         <EtatListe kind="empty" title="Aucun rapport" text="Votre premier rapport mensuel apparaîtra ici." />
       ) : (
-        <ul className={css.activity}>
+        <ListeElements>
           {pages.shown.map((item) => (
-            <li key={item.month}>
-              <Badge label="PDF" tone="marine" />
-              <span className={css.lines}>
-                <strong>{item.name}</strong>
-                <small>{item.available ? 'PDF ou CSV' : `Disponible le ${formatDate(item.availableOn)}`}</small>
-              </span>
-              <span className={css.when}>
-                <Bouton
-                  variant="link"
-                  size="sm"
-                  label="PDF"
-                  ariaLabel={`PDF : ${item.name}`}
-                  disabled={!item.available}
-                  loading={pending === item.month}
-                  onPress={() =>
-                    void prepare(item.month, '/portal/statement/pdf', { from: item.from, to: item.to }, (id) => `/portal/statement/pdfs/${id}/file`)
-                  }
-                />
-                <Bouton
-                  variant="link"
-                  size="sm"
-                  label="CSV"
-                  ariaLabel={`CSV : ${item.name}`}
-                  disabled={!item.available}
-                  onPress={() => void save(`/portal/statement?from=${item.from}&to=${item.to}`)}
-                />
-              </span>
-            </li>
+            <ElementListe
+              key={item.month}
+              media={<Badge label="PDF" tone="marine" />}
+              title={item.name}
+              description={<>{item.available ? 'PDF ou CSV' : `Disponible le ${formatDate(item.availableOn)}`}</>}
+              actions={
+                <>
+                  <Bouton
+                    variant="link"
+                    size="sm"
+                    label="PDF"
+                    ariaLabel={`PDF : ${item.name}`}
+                    disabled={!item.available}
+                    loading={pending === item.month}
+                    onPress={() =>
+                      void prepare(item.month, '/portal/statement/pdf', { from: item.from, to: item.to }, (id) => `/portal/statement/pdfs/${id}/file`)
+                    }
+                  />
+                  <Bouton
+                    variant="link"
+                    size="sm"
+                    label="CSV"
+                    ariaLabel={`CSV : ${item.name}`}
+                    disabled={!item.available}
+                    onPress={() => void save(`/portal/statement?from=${item.from}&to=${item.to}`)}
+                  />
+                </>
+              }
+            />
           ))}
-        </ul>
+        </ListeElements>
       )}
       {pages.bar}
-    </section>
+    </Carte>
   );
 }
 
@@ -60,33 +59,32 @@ function Agreement() {
   const { data, error, refetch } = useApi(portalAgreement, '/portal/agreement');
   const save = useDownload();
   return (
-    <section className={css.panel} data-flush aria-labelledby="convention-titre">
-      <h2 id="convention-titre">Convention de mandat</h2>
+    <Carte region padding="none" title="Convention de mandat">
       {!data ? (
         <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
       ) : !data.agreement ? (
         <EtatListe kind="empty" title="Aucune convention" text="Votre convention de mandat signée apparaîtra ici dès que le cabinet l’aura déposée." />
       ) : (
-        <ul className={css.activity}>
-          <li>
-            <Badge label="PDF" tone="marine" />
-            <span className={css.lines}>
-              <strong>Convention de mandat signée</strong>
-              <small>PDF · {formatDate(data.agreement.on)}</small>
-            </span>
-            <span className={css.when}>
-              <Bouton
-                variant="link"
-                size="sm"
-                label="Télécharger"
-                ariaLabel="Télécharger : Convention de mandat signée"
-                onPress={() => void save('/portal/agreement/file')}
-              />
-            </span>
-          </li>
-        </ul>
+        <ListeElements>
+          <ElementListe
+            media={<Badge label="PDF" tone="marine" />}
+            title="Convention de mandat signée"
+            description={<>PDF · {formatDate(data.agreement.on)}</>}
+            actions={
+              <>
+                <Bouton
+                  variant="link"
+                  size="sm"
+                  label="Télécharger"
+                  ariaLabel="Télécharger : Convention de mandat signée"
+                  onPress={() => void save('/portal/agreement/file')}
+                />
+              </>
+            }
+          />
+        </ListeElements>
       )}
-    </section>
+    </Carte>
   );
 }
 
@@ -99,37 +97,37 @@ export function DocumentsPage() {
     <>
       <PageHeader title="Relevés et rapports" description="Rapports mensuels, mandat et documents" />
       <MonthlyReports />
-      <section className={css.panel} data-flush aria-labelledby="documents-titre">
-        <h2 id="documents-titre">Documents partagés</h2>
+      <Carte region padding="none" title="Documents partagés">
         {!data ? (
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
         ) : data.items.length === 0 ? (
           <EtatListe kind="empty" title="Aucun document" text="Vos relevés et rapports apparaîtront ici." />
         ) : (
-          <ul className={css.activity}>
+          <ListeElements>
             {pages.shown.map((item) => (
-              <li key={item.id}>
-                <Badge label={item.extension} tone="marine" />
-                <span className={css.lines}>
-                  <strong>{item.name}</strong>
-                  <small>{item.meta}</small>
-                </span>
-                <span className={css.when}>
-                  <Bouton
-                    variant="link"
-                    size="sm"
-                    label="Télécharger"
-                    ariaLabel={`Télécharger : ${item.name}`}
-                    disabled={!item.available}
-                    onPress={() => void save(`/portal/documents/${item.id}/file`)}
-                  />
-                </span>
-              </li>
+              <ElementListe
+                key={item.id}
+                media={<Badge label={item.extension} tone="marine" />}
+                title={item.name}
+                description={item.meta}
+                actions={
+                  <>
+                    <Bouton
+                      variant="link"
+                      size="sm"
+                      label="Télécharger"
+                      ariaLabel={`Télécharger : ${item.name}`}
+                      disabled={!item.available}
+                      onPress={() => void save(`/portal/documents/${item.id}/file`)}
+                    />
+                  </>
+                }
+              />
             ))}
-          </ul>
+          </ListeElements>
         )}
         {pages.bar}
-      </section>
+      </Carte>
       <Agreement />
     </>
   );

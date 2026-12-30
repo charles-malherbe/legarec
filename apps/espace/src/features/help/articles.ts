@@ -34,7 +34,7 @@ export type Article = {
 
 export const CATEGORIES = [
   { id: 'start', label: 'Prise en main', text: 'Premiers pas, navigation, recherche et raccourcis', icon: 'layers', tone: 'bleu-pale|marine-text' },
-  { id: 'display', label: 'Affichage et mode malvoyant', text: 'Taille du texte, contraste, thème, repères', icon: 'eye', tone: 'surface-3|text-2' },
+  { id: 'display', label: 'Affichage', text: 'Taille du texte, contraste, thème, repères', icon: 'eye', tone: 'surface-3|text-2' },
   { id: 'cases', label: 'Dossiers et débiteurs', text: 'Créer, affecter et suivre un dossier', icon: 'user', tone: 'surface-3|text-2' },
   {
     id: 'creditors',
@@ -77,7 +77,7 @@ export type CategoryId = (typeof CATEGORIES)[number]['id'];
 
 const UPDATED = '07/12/2026';
 const SOON =
-  'Toutes les parties de l’espace sont reliées depuis le 07/12/2026, Appels et Rédiger un courrier compris. Un appel n’aboutit qu’une fois la téléphonie 3CX configurée dans Paramètres techniques ; un courrier n’est réellement posté qu’une fois MySendingBox passé en production (sinon, il part sur le compte de test du cabinet). Une partie qui ne serait pas encore reliée garderait son entrée de menu, grisée avec « Bientôt », et sa page afficherait « Bientôt disponible ».';
+  'Toutes les parties de l’espace sont reliées depuis le 07/12/2026, Appels et Rédaction compris. Un appel n’aboutit qu’une fois la téléphonie 3CX configurée dans Paramètres techniques ; un courrier n’est réellement posté qu’une fois MySendingBox passé en production (sinon, il part sur le compte de test du cabinet). Une partie qui ne serait pas encore reliée garderait son entrée de menu, grisée avec « Bientôt », et sa page afficherait « Bientôt disponible ».';
 
 export const ARTICLES: Article[] = [
   // Prise en main
@@ -105,26 +105,36 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'applications',
+        title: 'Applications pour téléphone et ordinateur',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'La page [Applications Legarec](/app) (espace.legarec.fr/app) réunit les téléchargements. Android : scannez le QR code avec le téléphone, ou touchez « Télécharger sur Google Play » ; si la page est introuvable, demandez votre invitation au support. Windows et Mac : téléchargez l’application avec le bouton de votre ordinateur ; le bouton « i » dit quoi faire si Windows ou Mac affiche un avertissement.',
+          },
+        ],
+      },
+      {
         id: 'menu',
         title: 'Le menu',
         blocks: [
           {
             kind: 'p',
-            text: 'Le menu de gauche commence par « Tableau de bord » et « Rapports », puis regroupe les pages en quatre rubriques, dans cet ordre :',
+            text: 'Le menu de gauche commence par « Tableau de bord » et « Rapports », puis regroupe les pages en quatre rubriques, dans cet ordre (depuis le 28/12/2026) :',
           },
           {
             kind: 'table',
             head: ['Rubrique', 'Pages'],
             rows: [
-              ['Portefeuille', 'Débiteurs, Créanciers'],
-              ['Recouvrement', 'Relances, Appels, Échéanciers, Contentieux'],
-              ['Communication', 'E-mails, Conversations SMS, Suivi des courriers, Tous les documents'],
+              ['Recouvrement', 'Débiteurs, Relances, Appels, Échéanciers, Contentieux'],
+              ['Messages', 'E-mails, SMS'],
+              ['Documents', 'Rédaction, Courriers envoyés, Bibliothèque'],
               ['Finances', 'Facturation, Trésorerie (reversements, banque, commission)'],
             ],
           },
           {
             kind: 'p',
-            text: 'Paramètres se trouve en bas du menu ; l’icône à côté réduit le menu aux seules icônes, ou l’agrandit. Les liens se resserrent sur un petit écran pour que tout le menu reste visible. Une page que votre rôle n’ouvre pas n’est pas proposée : un Gestionnaire de créances ne voit pas la rubrique Finances. Pour écrire un courrier, « Créer › Courrier » en haut de l’écran. Un nombre sur fond or attend une action du cabinet : les relances du jour et les accords de créancier en attente au contentieux ; les autres nombres (appels en file, e-mails et SMS non lus, gestionnaires en ligne) informent seulement. Le menu peut être réduit à ses icônes, avec « Réduire le menu » ou d’un clic sur son bord droit (le nom de chaque page s’affiche alors au survol), et chaque rubrique se replie : ces choix sont gardés dans votre profil. Sous 1024 px de large, le menu s’ouvre en tiroir.',
+            text: 'Paramètres se trouve en bas du menu ; l’icône à côté réduit le menu aux seules icônes, ou l’agrandit. Les liens se resserrent sur un petit écran pour que tout le menu reste visible. Une page que votre rôle n’ouvre pas n’est pas proposée : un Gestionnaire de créances ne voit pas la rubrique Finances. Pour écrire un courrier, « Rédaction » dans la rubrique Documents, ou « Créer › Courrier » en haut de l’écran. La page Créanciers n’est plus dans le menu : ouvrez-la par « Ajouter ou gérer les créanciers » (la liste du créancier, en bas du menu), par le fil d’Ariane d’une fiche ou par la recherche. Un nombre sur fond or attend une action du cabinet : les relances du jour et les accords de créancier en attente au contentieux ; les autres nombres (appels en file, e-mails et SMS non lus, gestionnaires en ligne) informent seulement. Le menu peut être réduit à ses icônes, avec « Réduire le menu » ou d’un clic sur son bord droit (le nom de chaque page s’affiche alors au survol), et chaque rubrique se replie : ces choix sont gardés dans votre profil. Sous 1024 px de large, le menu s’ouvre en tiroir. Dans l’application Windows ou Mac, le bouton du menu est en haut à gauche (Ctrl + B, ou ⌘ + B sur un Mac), à côté de « Page précédente » et « Page suivante » ; les flèches ↑ et ↓ passent d’une page à l’autre du menu.',
           },
           { kind: 'note', text: SOON },
         ],
@@ -136,11 +146,12 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Le fil d’Ariane indique où vous êtes (par exemple Portefeuille › Débiteurs › nom du débiteur).',
+              'Le fil d’Ariane indique où vous êtes (par exemple Recouvrement › Débiteurs, ou Créanciers › nom du créancier › nom du débiteur sur une fiche).',
               'La recherche trouve débiteurs, créanciers, factures et pages. Avant toute saisie, elle propose vos derniers dossiers ouverts.',
-              '« Créer » range ses actions comme le menu : débiteur, créancier ou import de factures ; relance planifiée ou échéancier ; courrier, selon vos droits. La lettre affichée à droite ouvre l’action quand la liste est ouverte.',
-              'Au survol, le point d’interrogation (« Centre d’aide ») et la cloche disent leur nom. La cloche affiche les notifications, chacune avec l’icône de son sujet (paiement, message, échéance, créancier, système) ; la pastille rouge compte celles non lues (« 99+ » au-delà). Un message d’information ou de réussite se ferme avec sa croix « Masquer le message » ; il revient s’il change. Un avertissement, une erreur ou un message qui demande une action reste affiché. Votre avatar, tout à droite, suivi de votre nom sur un grand écran (1440 px et plus), ouvre le menu du compte, dans cet ordre : votre nom et « Voir mon profil » ; le statut 3CX si vous avez un poste (« Disponible », « En pause », « Absent », côte à côte, le détail du statut choisi en dessous) ; « Affichage », avec « Mode malvoyant » (voir [régler l’affichage](/aide/regler-l-affichage)) et le thème ; « Raccourcis clavier » ; puis, en bas, « Verrouiller » et « Se déconnecter ».',
+              '« Créer » range ses actions comme le menu : débiteur, créancier, import de factures, relance planifiée ou échéancier (Recouvrement) ; courrier (Documents), selon vos droits. La lettre affichée à droite ouvre l’action quand la liste est ouverte.',
+              'Au survol, le point d’interrogation (« Centre d’aide ») et la cloche disent leur nom. La cloche affiche les notifications, chacune avec l’icône de son sujet (paiement, message, échéance, créancier, système) ; la pastille rouge compte celles non lues (« 99+ » au-delà). Un message d’information ou de réussite se ferme avec sa croix « Masquer le message » ; il revient s’il change. Un avertissement, une erreur ou un message qui demande une action reste affiché. Votre avatar, tout à droite, suivi de votre nom sur un grand écran (1440 px et plus), ouvre le menu du compte, dans cet ordre : votre nom et « Voir mon profil » ; le statut 3CX si vous avez un poste (« Disponible », « En pause », « Absent », côte à côte, le détail du statut choisi en dessous) ; « Affichage », avec le thème (voir [régler l’affichage](/aide/regler-l-affichage)) ; « Raccourcis clavier » ; puis, en bas, « Verrouiller » et « Se déconnecter ».',
               'Le menu de votre compte mène à votre profil par le bouton « Voir mon profil », en haut à droite ; Sécurité et connexion, Notifications et Préférences sont des onglets de [Mon compte](/compte). « Se déconnecter » demande confirmation : ce qui n’est pas enregistré sera perdu.',
+              'Un petit « i » à côté d’un titre ou d’un champ ouvre une fenêtre avec les explications complémentaires. Fermez-la avec la croix, la touche Échap ou un clic à côté.',
             ],
           },
         ],
@@ -272,7 +283,51 @@ export const ARTICLES: Article[] = [
             items: [
               'Quand l’API a donné un numéro à la demande qui a échoué, il s’affiche sous « Référence à communiquer au support » : le citer dans le message permet de retrouver l’incident. Sans numéro, rien n’est affiché ; aucune référence n’est inventée.',
               'Aucune page d’erreur n’affiche le détail technique de l’erreur ni une donnée d’un dossier.',
-              'Les boutons « Mode malvoyant » et « Mode sombre » restent en haut de ces pages. Pour les créanciers et les débiteurs, voir [Guide de l’espace créancier](/aide/espace-creancier) et [Questions fréquentes des débiteurs](/aide/espace-debiteur).',
+              'Le bouton « Mode sombre » reste en haut de ces pages. Pour les créanciers et les débiteurs, voir [Guide de l’espace créancier](/aide/espace-creancier) et [Questions fréquentes des débiteurs](/aide/espace-debiteur).',
+            ],
+          },
+          {
+            kind: 'p',
+            text: 'Dans l’application de bureau, ces écrans sont écrits pour la fenêtre, sans en-tête ni pied de page. Une fois connecté, le menu, la barre du haut et la recherche restent en place : l’écran d’erreur prend seulement la place de la page.',
+          },
+          {
+            kind: 'table',
+            head: ['Écran de l’application', 'Quand, et pour repartir'],
+            rows: [
+              [
+                '« Page introuvable » (Erreur 404)',
+                'Adresse qui ne mène à aucun écran, ou dossier archivé. « Retour au tableau de bord », « Rechercher un dossier », « Centre d’aide ».',
+              ],
+              [
+                '« Accès réservé » (Erreur 403)',
+                'Écran réservé à d’autres rôles. « Retour au tableau de bord », « Voir mes droits », « Rôles et permissions ».',
+              ],
+              [
+                '« Cet écran n’a pas pu s’afficher »',
+                'Une erreur a interrompu l’écran ; ce qui était enregistré est conservé. « Réessayer », « Recharger la fenêtre », « Retour au tableau de bord ».',
+              ],
+              [
+                '« Connexion impossible »',
+                'L’ordinateur ne joint pas le service : vérifiez sa connexion à Internet. L’application reprend d’elle-même ; « Réessayer » demande tout de suite.',
+              ],
+              [
+                '« Le service est momentanément indisponible » (Erreur 502, 503 ou 504)',
+                'Le serveur ne répond pas pour l’instant. L’application reprend d’elle-même ; « Réessayer ».',
+              ],
+              ['« Un incident technique est en cours » (Erreur 500)', 'Le service a rencontré une erreur. « Réessayer », « Recharger la fenêtre ».'],
+              ['« Fonction pas encore disponible » (Erreur 501)', 'Le service ne propose pas encore ce qui est demandé ; rien n’a été modifié.'],
+              ['« Trop de demandes à la fois » (Erreur 429)', 'Patientez une minute, puis « Réessayer ».'],
+              [
+                '« Legarec est en maintenance »',
+                'Le message du cabinet, le retour prévu et le temps restant ; l’application redemande d’elle-même à l’heure dite.',
+              ],
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              '« Copier les détails » copie une ligne à coller dans un message au support : la version de l’application, ce qui s’est passé, le numéro de l’erreur et la référence donnée par le service s’il y en a, la date et l’heure. Elle ne contient ni adresse, ni nom, ni donnée d’un dossier.',
+              'Dans la fenêtre d’un dossier ouvert à part, l’écran propose « Fermer la fenêtre » : les autres pages sont dans la fenêtre principale.',
             ],
           },
         ],
@@ -280,7 +335,221 @@ export const ARTICLES: Article[] = [
     ],
     related: ['recherche-et-raccourcis', 'regler-l-affichage', 'roles-et-permissions'],
     // « État des services » (13/12/2026), then its summary and its families (13/12/2026).
-    updated: '23/12/2026',
+    updated: '30/12/2026',
+  },
+  {
+    slug: 'application-de-bureau',
+    category: 'start',
+    title: 'Utiliser l’application Windows ou Mac',
+    summary: 'Les mêmes écrans que l’espace, avec les notifications de votre ordinateur.',
+    audience: 'Tous',
+    screens: [{ label: 'Débiteurs', href: '/debiteurs' }],
+    sections: [
+      {
+        id: 'installer',
+        title: 'Installer l’application',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Ouvrez espace.legarec.fr/app sur votre ordinateur, puis cliquez sur « Télécharger pour Windows » ou « Télécharger pour Mac ».',
+              'Windows : ouvrez le fichier. Si « Windows a protégé votre ordinateur » s’affiche, cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».',
+              'Mac : glissez Legarec dans Applications. Si l’ouverture est refusée, autorisez-la dans Réglages Système › Confidentialité et sécurité.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'connexion',
+        title: 'Se connecter',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Vos identifiants, vos droits et vos dossiers sont ceux de l’espace : tout ce que vous faites dans l’application s’y retrouve, et inversement.',
+              '« Rester connecté » garde aussi votre identifiant sur cet ordinateur, jamais votre mot de passe : à la prochaine connexion, il s’affiche et il ne reste que le mot de passe à saisir. « Changer » laisse la place à quelqu’un d’autre. Décochez la case en vous connectant pour l’oublier.',
+              '« Mot de passe oublié ? » envoie un lien valable 1 heure, qui s’ouvre dans votre navigateur. Choisissez-y votre nouveau mot de passe, puis revenez dans l’application. Vous pouvez demander un autre lien au bout d’une minute ; seul le dernier reçu fonctionne.',
+              'La clé de sécurité n’est pas proposée dans l’application : prenez le code de votre application d’authentification, ou un code de secours.',
+              'Comme dans l’espace, la session se ferme après 30 minutes sans activité. Les appels et les notifications reprennent quand vous vous reconnectez.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'notifications',
+        title: 'Recevoir les notifications',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Quand vous regardez Legarec, une nouvelle notification s’affiche en bas à droite de sa fenêtre. Sinon, c’est un bandeau de Windows ou de macOS, gardé dans son centre de notifications.',
+              'Chaque notification propose « Ouvrir » (ou « Ouvrir le dossier »), « Marquer comme lue » et « Plus tard ». Sur Mac, ces choix sont dans son menu « Options ». Ouvrir une notification la marque comme lue partout ; sur Windows, une notification lue ailleurs disparaît.',
+              'La cloche, en haut à droite, ouvre le centre de notifications de Legarec : les non lues ont un trait de la couleur de leur sujet et un texte gras. Cliquez sur une ligne pour l’ouvrir.',
+              '« Ne pas déranger », dans ce centre, dure 1 heure, jusqu’au lendemain à 8:00, ou jusqu’à ce que vous cliquiez sur « Reprendre ». Les notifications sont alors rangées sans bandeau ni son. Il en va de même pendant un appel.',
+              'Dans [Mon compte › Notifications](/compte?onglet=notifications), la carte « Sur cet ordinateur » règle chaque sujet : « Bandeau », « Sans bandeau » ou « Cloche seulement ». Vous y réglez aussi le son, la durée de « Plus tard » et l’affichage des noms et des montants, utile sur un écran partagé.',
+              'Rien ne s’affiche ? Cliquez sur « Essayer » dans cette carte. Sur Windows, elle vous prévient si les notifications de Legarec sont bloquées, et ouvre le bon réglage.',
+              'Pour les e-mails, une seule notification compte ceux que vous n’avez pas encore vus, sans leur expéditeur. Rien ne s’affiche si vous êtes déjà sur la page [E-mails](/e-mails).',
+              '« Plus tard » ne rappelle rien si vous vous êtes déconnecté ou si l’écran a été verrouillé entre-temps.',
+              'Fermer la fenêtre ne quitte pas Legarec : l’icône reste dans la zone de notification, en bas à droite sur Windows, en haut sur Mac. Son menu porte « Recherche rapide », « Ne pas déranger », « Son des notifications », « Demander où enregistrer les fichiers », « Lancer au démarrage », « Rechercher une mise à jour… » et « Quitter Legarec ».',
+              'Legarec cherche ses mises à jour peu après son ouverture, chaque heure, et quand vous revenez à sa fenêtre. Après « Plus tard », la même version est proposée de nouveau au bout de six heures. Pour la chercher tout de suite : « Rechercher une mise à jour », en bas à droite de la fenêtre, à côté du numéro de version.',
+              'Un clic droit sur l’icône de Legarec, dans la barre des tâches ou le Dock, mène à « Rechercher », « Nouveau débiteur », « Appels » et « Relances ».',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'pages',
+        title: 'Se repérer dans une page',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans le menu de gauche, la page ouverte est sur fond bleu marine : son nom n’est pas répété au-dessus. Menu réduit, c’est son icône ; rubrique repliée, c’est le nom de la rubrique.',
+              'Les filtres et les boutons sont réunis dans une barre, qui reste en haut quand vous faites défiler la page.',
+              'Il n’y a qu’un champ de recherche, celui de la barre du haut (Ctrl + K). Il trouve un débiteur, un créancier, une facture, une page, un paramètre ou un article d’aide où que vous soyez. Pour filtrer la liste affichée (un e-mail par son objet, une relance par un nom), tapez les mots puis choisissez la ligne « Dans cette page », par exemple « Filtrer les débiteurs : « dupont » ». Les mots gardés s’affichent dans la barre de la page, avec une croix pour les effacer.',
+              'Le nombre de dossiers ou de factures et l’heure de la dernière synchronisation se lisent tout en bas de la fenêtre.',
+              'Le bouton « Statistiques » n’affiche que son icône (un graphique), en haut d’une page comme dans une carte : son nom apparaît au survol, et un clic affiche ou masque les chiffres.',
+              'Dans [Échéanciers](/echeanciers), [Contentieux](/contentieux) et [Courriers envoyés](/documents/courriers), cliquez sur une ligne ou une carte : son détail et ses actions s’ouvrent dans un volet, à côté de la liste. La croix ou la touche Échap le ferme. [Créanciers](/creanciers) est un tableau : cliquez sur le titre d’une colonne pour trier.',
+              'Dans la fiche d’un débiteur ou d’un créancier, le nom, les boutons et les onglets restent en vue. Pour un débiteur, la carte « Où en est le dossier » garde la prochaine action, les relances et les scores à côté de chaque onglet.',
+              'Dans [Paramètres](/parametres), [Mon compte](/compte), les [notifications](/notifications) et l’aide, une colonne garde toutes les sections à côté de la page : un clic suffit pour passer de l’une à l’autre. Pour chercher un paramètre ou un article, utilisez la recherche de la barre du haut ; un point orange signale un réglage à compléter. Dans une petite fenêtre, il ne reste que les icônes.',
+              'Dans [Paramètres](/parametres), le Directeur et le Développeur voient en tête de la colonne deux familles, « Cabinet » et « Technique » : la première règle l’organisation du cabinet (équipe, recouvrement, documents, finances), la seconde le fonctionnement de l’application (téléphonie, e-mails, services, sécurité). Un clic passe de l’une à l’autre, et la vue d’ensemble porte le nom de la famille affichée. Quand un sujet se règle des deux côtés (SMS, Assistant IA), chaque page dit ce qu’elle règle et mène à l’autre : « SMS, côté technique », « SMS, côté cabinet ».',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'widget',
+        title: 'Garder les chiffres du jour à l’écran',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Cliquez sur « Ouvrir le widget », en bas de la fenêtre, ou sur « Widget » dans le menu de l’icône Legarec, près de l’heure.',
+              'Deux cartes s’ouvrent, comme les widgets de l’application Android. « À traiter » : relances du jour en grand, à côté des dépôts à valider (Directeur et Responsable) ou des appels en file, puis appels, e-mails et SMS non lus, contentieux. L’autre carte : le mois en cours et son objectif, les débiteurs, les retards de plus de 30 jours et le délai moyen. Cliquez sur un chiffre à traiter pour ouvrir sa page, sur la loupe pour rechercher un débiteur.',
+              'Déplacez le widget par le titre d’une carte. Il garde sa place et s’ouvre à chaque connexion, jusqu’à « Fermer le widget ».',
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              'Le Directeur voit les chiffres du cabinet, le Responsable ceux de son équipe, un gestionnaire ceux de ses dossiers : les mêmes que sur le [Tableau de bord](/).',
+              'Passez la souris sur « À traiter » pour voir l’œil, l’épingle et la croix, à la place de l’heure de lecture. L’œil montre ou masque les montants. Ils sont masqués au départ : toute personne qui passe devant l’écran peut lire le widget. Aucun nom de débiteur n’y figure.',
+              'L’épingle garde le widget devant les autres fenêtres, ou le laisse passer derrière.',
+              'Les chiffres se mettent à jour chaque minute. Le widget disparaît quand Legarec se verrouille ou se ferme.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'theme',
+        title: 'Choisir le thème clair ou sombre',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Sans rien choisir, l’application suit le thème de Windows ou de macOS : c’est le réglage « Système », celui de tout nouveau compte.',
+              'Pour en changer, cliquez une fois connecté sur vos initiales en haut à droite, puis sur « Clair », « Sombre » ou « Système ». L’écran de connexion garde le dernier choix fait sur cet ordinateur.',
+              'Avec « Système », l’application suit Windows ou macOS, même quand il change pendant la journée. Les menus de l’application prennent le même thème.',
+              'La taille du texte, le contraste et les repères se choisissent un par un dans [Mon compte › Préférences](/compte?onglet=preferences), sous « Réglages détaillés ».',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'boite-personnelle',
+        title: 'Ajouter mes autres messageries',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Dans [E-mails](/e-mails), cliquez sur « Mes messageries », en bas de la colonne de gauche, saisissez votre adresse et son mot de passe, puis cliquez sur « Ajouter ma boîte ». « Messagerie du cabinet », en haut de cette colonne, revient à la boîte partagée. « Mes messageries » n’existe que dans l’application.',
+              '« Tester la connexion » essaie la réception (IMAP) et l’envoi (SMTP), et dit lequel est refusé ou ne répond pas. Rien n’est enregistré ni envoyé. « Ajouter ma boîte » refait ce test : la boîte n’est ajoutée que si les deux réussissent. Le même bouton se trouve dans « Réglages de la boîte ».',
+              'Une pastille montre les messages non lus de chaque adresse, relevés toutes les deux minutes. Une notification annonce les nouveaux, sans dire qui écrit.',
+              '« Ajouter une boîte », dans la colonne de gauche, en ajoute d’autres, huit au plus. Un clic sur une adresse de cette colonne ouvre sa boîte ; en écrivant, « De » choisit celle qui envoie.',
+              '« Réglages de la boîte » règle, pour chaque adresse, votre nom et votre prénom (tels que vos correspondants les voient), la signature et les serveurs. La signature se place sous vos nouveaux messages ; cochez « Ajouter aussi la signature aux réponses » pour l’avoir partout. Vous pouvez toujours la modifier avant l’envoi.',
+              'Dans ces réglages, « Créer ma signature » ouvre une page où composer votre signature : nom, prénom, fonction, téléphone, poste, adresse et deux couleurs. La fonction se choisit dans une liste ; « Autre… » permet de l’écrire. Une adresse @legarec.fr a le modèle de Legarec, le même que vos e-mails envoyés depuis l’espace, dont les couleurs ne changent pas. Pour une autre adresse, tapez un SIREN : « Chercher dans le répertoire Sirene », puis « Reprendre cette adresse », remplit l’adresse postale ; cochez « Afficher le SIREN dans la signature » pour l’écrire dessous. L’aperçu, à côté des champs, montre ce que vos correspondants verront. Chez eux, un clic sur le téléphone ou l’adresse e-mail l’ouvre. Si vous modifiez cette signature dans un message, il part en texte simple, sans couleurs.',
+              'Votre mot de passe a changé chez votre fournisseur ? Saisissez-le dans « Réglages de la boîte », sous « Nouveau mot de passe ».',
+              'Vous seul voyez ces messages. Ils viennent directement de votre fournisseur, sans passer par Legarec, et ne sont liés à aucun dossier.',
+              'Gmail, iCloud et Yahoo refusent votre mot de passe habituel : créez un « mot de passe d’application » dans les réglages de sécurité de votre compte. Les adresses Outlook et Hotmail ne sont pas encore possibles.',
+              'Les messages s’affichent en texte simple, sans image. Vous pouvez y répondre et enregistrer leurs pièces jointes.',
+              '« Retirer cette boîte », en bas de ses réglages, l’efface de cet ordinateur, avec sa signature. Vos messages restent chez votre fournisseur.',
+              'Pour écrire à un débiteur ou à un créancier, prenez toujours « Messagerie du cabinet » : l’envoi est noté dans le dossier.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'appels-3cx',
+        title: 'Téléphoner avec 3CX',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Dans un dossier, « Appeler » compose le numéro dans 3CX. Une petite fenêtre suit l’appel : cliquez sur « Appel terminé », puis sur son résultat, ou tapez son chiffre (1 à 8). « Absent », « Pas de réponse » et « Mauvais numéro » sont notés aussitôt. Les autres résultats demandent leur détail sur place (montant et factures d’une promesse, mensualités, rappel, motif, référence du paiement), avec vos notes, puis « Enregistrer ». Rien n’est envoyé depuis cette fenêtre : le récapitulatif par e-mail, le SMS et la demande d’avis au créancier se font dans [Appels](/appels) ou depuis le dossier (« Noter dans le dossier »).',
+              'Quand un débiteur appelle, Legarec peut montrer son dossier. Cliquez sur « 3CX » tout en bas de la fenêtre, puis copiez dans les réglages de 3CX les deux lignes affichées. Ce réglage se fait une fois par ordinateur Windows.',
+              'Décrochez toujours dans 3CX, puis cliquez sur « Ouvrir le dossier ». Si vous ne faites rien, une notification « Appel reçu » garde le lien vers le dossier.',
+              '« Essayer », au même endroit, montre ce qui se passe pour un numéro, sans téléphoner.',
+              'Dans la recherche rapide, tapez un numéro : Legarec montre le dossier qui le porte et propose de l’appeler. Vous pouvez aussi sélectionner un numéro dans une page, puis faire un clic droit et « Appeler ce numéro ».',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'ecrire-e-mail',
+        title: 'Écrire et recevoir des e-mails',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Dans le menu, une pastille bleue compte les messages non lus à côté de « E-mails » (messagerie du cabinet) et de « SMS ». Menu réduit, elle reste sur l’icône, et le nom affiché au survol dit le nombre ; quand un groupe du menu est refermé, son titre porte le total de ce qui attend dedans. Au-delà de 99, elle affiche « 99+ », et elle disparaît quand tout est lu. « Mes messageries » a la sienne dans la colonne de gauche de la page E-mails.',
+              'La page [E-mails](/e-mails) montre trois volets : les dossiers, la liste et le message choisi. La liste range les messages par jour ; un objet trop long y finit par « … » : il se lit en entier au survol ou à l’ouverture du message. « Répondre », ou la touche R, ouvre votre réponse sous le message, qui reste lisible ; « Réduire la réponse » la referme sans rien perdre. Les flèches haut et bas montrent chaque message au passage ; il n’est marqué comme lu, pour tout le cabinet, que si vous vous y arrêtez.',
+              'Un clic droit sur un message propose « Répondre », « Transférer », « Archiver » et « Voir le dossier du débiteur ».',
+              'La page [SMS](/sms) fonctionne de la même façon : la liste, puis la conversation avec le montant dû et le retard. « Appeler » compose le numéro qui a écrit ; « Proposer un échéancier » s’ouvre sur ce dossier ; « Réponse rapide » remplit votre SMS, et « Modèle » y met un texte du cabinet déjà rempli avec le dossier, à relire avant l’envoi. Ctrl et Entrée envoient, après confirmation.',
+              'Une notification annonce les nouveaux e-mails de la messagerie du cabinet, sans montrer qui écrit. Cliquez dessus pour ouvrir [E-mails](/e-mails).',
+              'Pour écrire : clic droit sur l’icône de Legarec dans la barre des tâches ou le Dock, puis « Écrire un e-mail ». Une adresse tapée dans la recherche rapide, ou sélectionnée puis cliquée à droite, ouvre aussi un nouveau message.',
+              'Legarec peut s’ouvrir quand vous cliquez sur une adresse e-mail dans une autre application. Windows : Paramètres › Applications › Applications par défaut, puis Legarec. Mac : Mail › Réglages › Général, « Logiciel de courrier par défaut ». Le message est prêt, et ne part que si vous l’envoyez.',
+              'Un mot de passe copié depuis votre coffre s’efface du presse-papiers au bout d’une minute, et n’entre pas dans son historique.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'fenetres',
+        title: 'Travailler avec plusieurs fenêtres',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Dans [Débiteurs](/debiteurs), la liste est celle d’un logiciel : une ligne par débiteur, des titres de colonnes qui restent visibles, et autant de colonnes que la fenêtre peut en montrer (dans une fenêtre étroite, l’identifiant et les factures passent sous le nom). Un clic sur une ligne montre le dossier à droite ; un double-clic ou « Ouvrir le dossier » l’ouvre. Le bouton en haut du volet, ou le clic droit sur la ligne, l’ouvre dans sa propre fenêtre. Avec un texte très agrandi, le volet n’a plus la place : un clic ouvre le dossier, et le menu s’ouvre par le bouton à gauche du logo.',
+              'Au clavier, dans cette liste : ↑ et ↓ passent d’un débiteur à l’autre, Début et Fin vont au premier et au dernier, Entrée ouvre le dossier, Espace coche la ligne, Ctrl + A coche toutes celles sur lesquelles vous pouvez agir et Échap les décoche. Un clic sur le titre « Débiteur », « Montant dû », « Retard » ou « Score de risque » trie la liste ; un troisième clic rend l’ordre d’origine. La liste montre tous les débiteurs trouvés, sans pages ; au-delà de 500, précisez les filtres ou la recherche.',
+              'E-mails, SMS, appels, courriers et modèles remplissent la fenêtre : chaque volet défile seul, et la conversation ou l’aperçu reste visible.',
+              'Dans [Contentieux](/contentieux), le suivi du dossier choisi s’affiche à droite quand la fenêtre est assez large, sinon sous le tableau.',
+              'Ce qui attend tient sur une ligne en haut de la page : son bouton l’ouvre, « Masquer » le referme. À partir de trois filtres, ils sont réunis sous « Filtres ».',
+              'Ctrl + Alt + L (⌥ ⌘ L sur Mac) ouvre la recherche rapide depuis n’importe quelle application.',
+              'F5 relit les données de la page.',
+              'Sur Windows : Alt + ← et Alt + → pour la page précédente ou suivante, Ctrl + W pour fermer la fenêtre, Ctrl + , pour vos préférences. Sur Mac, ces commandes sont dans la barre des menus.',
+              'La fenêtre principale occupe toujours tout l’écran : elle se réduit ou se ferme, sans changer de taille. Avec deux écrans, Windows + Maj + flèche la fait passer de l’un à l’autre. Un dossier ouvert dans sa propre fenêtre se déplace et s’agrandit ; sur Windows 11, laissez la souris sur son bouton « Agrandir » pour le placer à côté d’une autre fenêtre.',
+            ],
+          },
+        ],
+      },
+      {
+        id: 'fichiers',
+        title: 'Enregistrer, imprimer et partager',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Un fichier va dans votre dossier Téléchargements : le message propose « Ouvrir » et « Afficher dans le dossier ». Pour choisir l’endroit à chaque fois, cochez « Demander où enregistrer les fichiers » dans le menu de l’icône, près de l’horloge.',
+              'Pour imprimer un document affiché, cliquez sur l’imprimante de sa barre d’outils, ou appuyez sur Ctrl + P (⌘ P sur Mac). Aucun fichier n’est gardé sur l’ordinateur.',
+              'Dans [Débiteurs](/debiteurs), clic droit sur une ligne puis « Copier le lien » : collé dans un e-mail, il ouvre le dossier dans l’application, ou dans le navigateur pour qui ne l’a pas. Il n’ouvre le dossier qu’à une personne connectée qui y a accès.',
+            ],
+          },
+        ],
+      },
+    ],
+    related: ['decouvrir-legarec', 'recherche-et-raccourcis'],
+    updated: '28/12/2026',
   },
   {
     slug: 'recherche-et-raccourcis',
@@ -307,6 +576,10 @@ export const ARTICLES: Article[] = [
             ],
           },
           { kind: 'p', text: 'La recherche ne montre que les dossiers auxquels votre rôle donne accès.' },
+          {
+            kind: 'p',
+            text: 'C’est le seul champ de recherche des listes (28/12/2026) : Débiteurs, Créanciers, Échéanciers, Relances, Appels, E-mails, SMS, Contentieux, Bibliothèque, Courriers envoyés, Facturation, Champs de fusion et les onglets « Activité de l’équipe » et « Collaborateurs » de Rapports n’ont plus le leur. Dans l’application web, leurs onglets et leurs filtres les réduisent ; pour un débiteur précis, ouvrez sa fiche par la recherche : ses factures, ses échanges, ses documents et son échéancier y sont réunis. Dans l’application de bureau, tapez les mots dans la recherche puis choisissez la ligne « Dans cette page » pour filtrer la liste affichée. Les Paramètres, la liste des comptes et l’aide n’ont plus de champ non plus : la recherche du haut trouve un paramètre par son nom et un article par les mots de son texte. Les fenêtres où l’on choisit un dossier et le coffre gardent le leur, car la recherche du haut ne peut pas y répondre.',
+          },
         ],
       },
       {
@@ -333,7 +606,6 @@ export const ARTICLES: Article[] = [
               ['Équipe', 'G puis T'],
               ['Paramètres', 'G puis P'],
               ['Action principale de la page', 'N'],
-              ['Rechercher dans la liste', 'F'],
               ['Choisir l’onglet 1 à 9', '1 … 9'],
               ['Valider une fenêtre de confirmation', 'Entrée'],
             ],
@@ -346,14 +618,14 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'qualifier-un-appel'],
-    updated: '19/12/2026',
+    updated: '30/12/2026',
   },
   // Affichage
   {
     slug: 'regler-l-affichage',
     category: 'display',
-    title: 'Régler l’affichage et activer le mode malvoyant',
-    summary: 'Agrandir le texte, renforcer le contraste ou passer en thème sombre, en un clic ou réglage par réglage.',
+    title: 'Régler l’affichage',
+    summary: 'Agrandir le texte, renforcer le contraste ou passer en thème sombre.',
     audience: 'Tous les utilisateurs, collaborateurs, créanciers et débiteurs',
     popular: true,
     screens: [{ label: 'Mon compte › Préférences', href: '/compte?onglet=preferences' }],
@@ -365,32 +637,15 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Dans l’espace, « Mode malvoyant » est dans le menu du compte, ouvert en cliquant sur votre avatar en haut à droite : un clic l’active ou le retire. Sur les pages publiques, le bouton « Mode malvoyant » (un œil) est en haut de l’écran, et la lune y règle le mode sombre.',
-              'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système ; tous les autres réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences).',
-              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Mode malvoyant » (deux boutons, « Activé » et « Désactivé », comme « Densité des tableaux ») et « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
+              'Sans rien régler, l’espace, l’espace créancier, l’espace de paiement et le site www.legarec.fr suivent le thème de votre appareil, clair ou sombre, et changent avec lui sans recharger la page.',
+              'Sur les pages publiques, la lune en haut de l’écran règle le mode sombre.',
+              'Le menu du compte (le rond à vos initiales) choisit le thème clair, sombre ou système ; « Système », le réglage de départ de chaque compte, suit l’appareil. Tous les autres réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences).',
+              'Tous les réglages sont dans [Mon compte › Préférences](/compte?onglet=preferences) : « Thème » en tête, le reste sous « Réglages détaillés », qui s’ouvre d’un clic (et de lui-même quand vous avez réglé un affichage à vous). Chaque changement s’applique tout de suite.',
             ],
           },
           {
             kind: 'p',
-            text: 'Les réglages sont gardés dans votre profil et vous suivent sur chaque appareil. Le bouton « Aa » a été retiré le 13/12/2026.',
-          },
-        ],
-      },
-      {
-        id: 'malvoyant',
-        title: 'Le mode malvoyant',
-        blocks: [
-          {
-            kind: 'p',
-            text: '« Mode malvoyant », dans le menu ouvert par votre avatar en haut à droite (et en haut des pages publiques), l’active ou le retire en un clic ; une coche le signale tant que le mode est actif.',
-          },
-          {
-            kind: 'p',
-            text: 'Activé, il applique en un clic un affichage complet : thème clair, texte à 110 %, contraste renforcé, espacement standard, police très lisible, liens soulignés, focus renforcé, icônes avec libellé, messages persistants et animations réduites. Vous pouvez ensuite ajuster chaque réglage dans Mon compte › Préférences, qui indique combien ont été modifiés, thème compris. Le retirer revient à l’affichage standard, sans changer le thème.',
-          },
-          {
-            kind: 'p',
-            text: 'Pour un texte plus grand, choisissez jusqu’à 150 % dans « Taille du texte ». À 150 %, la plus grande taille, les tableaux s’affichent en fiches, et les choix de vue « Mois », « Semaine », « Jour » et « Liste » passent à la ligne si la place manque : tout reste lisible sans défilement horizontal.',
+            text: 'Les réglages sont gardés dans votre profil et vous suivent sur chaque appareil. « Mode malvoyant » a été retiré le 27/12/2026 : qui l’avait activé retrouve l’affichage standard.',
           },
         ],
       },
@@ -405,14 +660,14 @@ export const ARTICLES: Article[] = [
               'Contraste.',
               'Espacement.',
               'Police.',
-              'Repères : Liens soulignés, Focus renforcé (sans lui, aucun cadre n’entoure l’élément actif, même au clavier ; avec lui, un cadre doré et marine, et le Mode malvoyant l’active), Icônes avec libellé (le nom s’affiche à côté des boutons qui n’ont qu’une icône).',
+              'Repères : Liens soulignés, Focus renforcé (sans lui, aucun cadre n’entoure l’élément actif, même au clavier ; avec lui, un cadre doré et marine), Icônes avec libellé (le nom s’affiche à côté des boutons qui n’ont qu’une icône, comme « Statistiques », « Exporter », « Importer » et « Actualiser » en haut des pages).',
               'Messages : combien de temps les messages de confirmation restent à l’écran.',
               'Animations.',
             ],
           },
           {
             kind: 'p',
-            text: '« Thème » (clair, sombre ou celui de l’appareil) reste visible sous « Mode malvoyant ». « Réinitialiser » revient à l’affichage standard.',
+            text: '« Thème » (clair, sombre ou celui de l’appareil) reste visible en tête. À 150 %, la plus grande taille de texte, les tableaux s’affichent en fiches : tout reste lisible sans défilement horizontal. « Réinitialiser » revient à l’affichage standard.',
           },
           {
             kind: 'p',
@@ -427,7 +682,7 @@ export const ARTICLES: Article[] = [
           { kind: 'p', text: 'Dans Mon compte › Préférences, « Densité des tableaux » choisit entre Confortable et Compacte.' },
           {
             kind: 'p',
-            text: 'Au-delà de 25 lignes, une liste se découpe en pages : « Lignes par page » propose 25, 50 ou 100, et les flèches passent d’une page à l’autre. Changer un filtre ou une recherche revient à la première page. C’est le cas de toutes les listes longues : débiteurs, documents, échéanciers, contentieux, e-mails, SMS, facturation, reversements, notifications, modèles, registre RGPD, et dans l’espace créancier les dossiers, reversements, factures, documents, rapports et demandes répondues.',
+            text: 'Au-delà de 25 lignes, une liste se découpe en pages : « Lignes par page » propose 25, 50 ou 100, et les flèches passent d’une page à l’autre. Changer un filtre revient à la première page. C’est le cas de toutes les listes longues : débiteurs, documents, échéanciers, contentieux, e-mails, SMS, facturation, reversements, notifications, modèles, registre RGPD, et dans l’espace créancier les dossiers, reversements, factures, documents, rapports et demandes répondues.',
           },
         ],
       },
@@ -439,10 +694,11 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Une personne s’écrit prénom puis NOM : « Marie DUBREUIL », quelle que soit la façon dont elle a été saisie.',
-              'Une société s’affiche sous son nom usuel plutôt que sa raison sociale, jamais tout en majuscules (les formes juridiques comme SAS ou SARL restent en capitales, comme les sigles : un mot de 2 à 5 lettres sans voyelle, « LG » ou « GHD », s’écrit en capitales même saisi « Lg » ; « Bd », « St » ou « Mr » restent des abréviations).',
+              'Une société s’affiche sous le nom saisi par le cabinet plutôt que la raison sociale du répertoire Sirene, qui ne remplace jamais un nom déjà saisi. Les e-mails, les SMS, la relance amiable et la relance ferme portent aussi ce nom ; la mise en demeure, l’échéancier et la facturation gardent la raison sociale du créancier. Les noms ne sont jamais tout en majuscules (les formes juridiques comme SAS ou SARL restent en capitales, comme les sigles : un mot de 2 à 5 lettres sans voyelle, « LG » ou « GHD », s’écrit en capitales même saisi « Lg » ; « Bd », « St » ou « Mr » restent des abréviations).',
               'Un téléphone de France s’écrit « 01 87 88 02 98 », un numéro étranger avec son indicatif (« +32 2 123 45 67 ») ; un clic l’appelle par votre poste.',
               'Une adresse e-mail s’affiche en minuscules ; un clic ouvre votre messagerie.',
               'SIREN « 512 384 920 », SIRET « 512 384 920 00027 », IBAN par groupes de quatre, BIC en capitales sans espace.',
+              'Un numéro qui n’est pas un téléphone (RCS, SIREN, IBAN, référence) n’est jamais un lien : l’extension 3CX du navigateur ne le souligne plus et un clic n’appelle personne ; un iPhone ne le prend plus pour un numéro à appeler. Les vrais numéros de téléphone restent cliquables.',
               'Un montant s’écrit avec une espace fine entre les milliers et, par défaut, un point avant les centimes : « 13 547.25 € », ou « 48 200 € » quand il est rond. Le cabinet peut choisir la virgule (« 13 547,25 € ») dans [Paramètres › Cabinet](/parametres/cabinet), « Séparateur des centimes » : le choix vaut pour tous, dans les trois espaces, les PDF, les e-mails, les SMS et les courriers. Les pourcentages et les taux gardent la virgule (« 10,15 % »). Dans un champ, tapez le montant avec le point ou la virgule : « 1250.50 » et « 1 250,50 » sont lus pareil.',
               'Dans les listes (débiteurs, dépôts à valider, plans de paiement, contentieux, appels, fiche d’un créancier, « Mes dossiers » de l’espace créancier) et dans les statistiques (tableau de bord, rapports, chiffres clés), les montants sont arrondis à l’euro, sans centimes ; le montant exact se lit dans la fiche du dossier. Facturation, avoirs, reversements et comptabilité gardent leurs centimes : l’argent y est facturé, encaissé ou viré.',
             ],
@@ -483,8 +739,8 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Débiteurs](/debiteurs) et cliquez sur « Nouveau débiteur » (touche N), ou passez par « Créer › Débiteur ».',
-              'Dans la liste, chaque débiteur tient sur trois lignes : son nom, la référence du dossier (LGR-…), puis son SIRET (ou « Particulier »).',
+              'Ouvrez [Débiteurs](/debiteurs) et cliquez sur « Nouveau » (touche N), ou passez par « Créer › Débiteur ».',
+              'Dans la liste, sous le nom de chaque débiteur : son SIRET. Un particulier, ou une entreprise dont le SIRET manque, garde la référence du dossier (LGR-…). La même règle vaut dans tout l’espace ; la fiche du débiteur montre toujours les deux.',
               '1. Créancier : choisissez le créancier. Il doit avoir un mandat actif.',
               '2. Débiteur : entreprise ou particulier. Pour une entreprise, saisissez son SIRET (14 chiffres) : la recherche dans les registres pré-remplit la fiche.',
               '3. Coordonnées : téléphones, e-mails et adresses (« Ajouter un numéro », « Ajouter une adresse »). Une adresse e-mail est contrôlée quand vous quittez le champ : voir [Adresse e-mail contrôlée à la saisie](/aide/enrichir-un-fichier#adresse-saisie).',
@@ -512,7 +768,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Pour une société, la carte se remplit à l’ouverture du dossier. Pour un entrepreneur individuel, dont le numéro désigne une personne, cliquez sur « Chercher dans le répertoire Sirene ».',
               'Legarec garde aussi ces informations pour chaque entreprise débitrice dont un dossier est ouvert, et pour chaque créancier : il les relit tous les mois, avec le SIREN seul. Si le registre ne répond pas à l’ouverture du dossier, la carte montre la dernière lecture, avec sa date. Rien de ce que vous avez saisi n’est remplacé.',
-              'Une entreprise cessée porte « Entreprise cessée » dans la liste des débiteurs et sur la page du créancier. Rien n’est bloqué : à vous de décider de la suite.',
+              'Une entreprise cessée porte « Entreprise cessée » dans la colonne « Statut » de la liste des débiteurs et sur la page du créancier. Rien n’est bloqué : à vous de décider de la suite.',
               'La page d’un créancier, section « Convention et contacts », montre la même carte, sans la direction.',
               'Les particuliers et les entrepreneurs individuels débiteurs ne sont jamais interrogés ainsi ; les dates de naissance publiées par le registre ne sont ni lues ni gardées.',
               '« Entreprise cessée » ou « Établissement fermé » : vérifiez une éventuelle procédure avant toute relance.',
@@ -573,7 +829,11 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un clic n’importe où sur la ligne d’un débiteur ouvre son dossier, comme un clic sur son nom (Ctrl + clic : dans un nouvel onglet) ; la case à cocher et les factures gardent leur propre clic. Il en va de même dans les autres listes : créanciers, relances du jour, courriers, appels passés. En tête, les chiffres clés : Encours total, En retard, Promesses à contrôler et Recouvré du mois. Les filtres Ancienneté, Score de risque (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu »), Fiche et Gestionnaire affinent la liste. « Fiche » trouve les dossiers ouverts à compléter (« À compléter », « Sans SIRET », « Sans adresse », « Sans e-mail », « Sans téléphone ») et écrit sous chaque nom ce qui manque. Le SIRET et l’adresse vides d’une société se remplissent seuls, en quelques minutes, avec ceux de son siège au registre des entreprises, si le nom est le même et si la société n’a pas cessé ; ce que vous avez saisi n’est jamais remplacé, et l’historique du dossier le note. Dans la liste, la colonne « Score de risque » donne en pastille le niveau du score BODACC du débiteur, « Non applicable » pour un particulier ; la note sur 100 est sur sa fiche. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée : choisissez « Fichier Excel » (.xlsx), ou « Fichier CSV » pour un autre logiciel.',
+            text: 'Pour trouver un débiteur, utilisez la recherche de la barre du haut (« / » ou Ctrl K) : elle cherche par nom, SIRET, SIREN ou numéro de facture, depuis n’importe quelle page. Comme les autres listes de Legarec, la liste n’a plus son propre champ de recherche (28/12/2026) ; les onglets et les filtres « Ancienneté », « Score de risque », « Fiche » et « Gestionnaire » la réduisent, et « Exporter » enregistre la liste telle qu’elle est affichée. Dans l’application de bureau, la ligne « Dans cette page » de la recherche la filtre aussi par mots.',
+          },
+          {
+            kind: 'p',
+            text: 'Un clic n’importe où sur la ligne d’un débiteur ouvre son dossier, comme un clic sur son nom (Ctrl + clic : dans un nouvel onglet) ; la case à cocher et les factures gardent leur propre clic. Il en va de même dans les autres listes : créanciers, relances du jour, courriers, appels passés. « Statistiques », en haut de la page, affiche les chiffres clés (Encours total, En retard, Promesses à contrôler et Recouvré du mois) et les masque de nouveau ; il en va de même sur les autres pages, où ils sont masqués à chaque ouverture. Les filtres Ancienneté, Score de risque (Faible, Moyen, Élevé, Critique, ou « Non applicable ou non lu »), Fiche et Gestionnaire affinent la liste. « Fiche » trouve les dossiers ouverts à compléter (« À compléter », « Sans SIRET », « Sans adresse », « Sans e-mail », « Sans téléphone ») et écrit sous chaque nom ce qui manque. Le SIRET et l’adresse vides d’une société se remplissent seuls, en quelques minutes, avec ceux de son siège au registre des entreprises, si le nom est le même et si la société n’a pas cessé ; ce que vous avez saisi n’est jamais remplacé, et l’historique du dossier le note. Dans la liste, la colonne « Score de risque » donne en pastille le niveau du score BODACC du débiteur, « Non applicable » pour un particulier ; la note sur 100 est sur sa fiche. La prochaine action ne figure pas dans la liste : elle est sur la fiche du débiteur. « Exporter » télécharge la liste filtrée : choisissez « Fichier Excel » (.xlsx), ou « Fichier CSV » pour un autre logiciel.',
           },
         ],
       },
@@ -584,6 +844,9 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
+              'Quand un débiteur a plusieurs factures, son statut suit la plus importante de celles qui restent dues : une facture contestée d’abord, puis un échéancier, puis une promesse. Chaque facture garde son propre statut, dans l’onglet Factures. « Contentieux », « Procédure collective » et « Suspendu » passent avant.',
+              '« Nouveau » : rien n’a encore été fait. Dès le premier courrier, ou dès que le statut d’une facture change, le débiteur passe « En retard » si une échéance est dépassée.',
+              'Si une seule facture est contestée, le débiteur s’affiche « Contesté », mais seule cette facture n’est plus réclamée. Les relances continuent pour les autres.',
               '« Contesté » (auparavant « Litige ») : le débiteur conteste la créance, depuis l’espace de paiement ou au téléphone. Relances, rappels d’échéance et liens de paiement sont arrêtés jusqu’à « Lever la contestation », sur la fiche.',
               '« Procédure collective » : s’affiche seul dès qu’une procédure du débiteur est publiée au BODACC (sauvegarde, redressement, liquidation), et disparaît quand le Responsable ou un Directeur lève la suspension. Les relances sont arrêtées et la fiche indique la date limite pour déclarer la créance. Un dossier au contentieux garde « Contentieux ».',
               '« Injoignable » : s’affiche seul quand tous les numéros et adresses e-mail du dossier sont invalides et que les courriers reviennent, ou qu’il n’y a pas d’adresse postale. Ajoutez un contact ou corrigez l’adresse : le dossier retrouve son statut. Un dossier où rien n’a encore été saisi n’est pas « Injoignable ».',
@@ -600,15 +863,16 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Vue d’ensemble : synthèse, contacts (nom et fonction s’ils sont connus, sinon « Contact principal non renseigné » ; adresse sur deux lignes, rue puis code postal et ville), mandat, scénario de relance, et les 5 dernières actions de l’historique (« Voir tout l’historique » ouvre l’onglet « Historique », page par page, 25 actions par page).',
-              'Factures (17/12/2026) : chaque facture du dossier, avec son « N° facture » (celui du créancier), sa « Réf. facture » (la référence Legarec, « LGR- » suivi de 8 lettres et chiffres, unique et jamais modifiée, affichée en deux blocs de quatre, « LGR-7KQ2-MZ9P », pour la lire au téléphone ; la recherche en haut de page la retrouve tapée en minuscules, avec ou sans tirets ni espaces), son échéance et son retard, « Montant principal », « Total à payer » (intérêts et frais compris, avec ce qu’il reste dès qu’un paiement est enregistré) et son statut (sur un téléphone, une fiche par facture). Chaque statut a sa couleur, en pastille ; un clic sur la pastille d’une facture ouvre la liste des statuts. Les pastilles « Statut des factures », au-dessus du tableau, n’affichent que les factures d’un statut (« Tous les statuts » les montre toutes) ; seuls les statuts présents dans le dossier y sont. Un clic sur une facture, ou sur « Détail », ouvre une fenêtre avec son statut, ses dates, son retard, la part déjà payée et le ticket de ses montants : Montant principal + Intérêts + Frais = Total à payer, puis − Total payé = Reste à payer quand un paiement lui a été imputé (« Précédente » et « Suivante » passent d’une facture à l’autre) ; sous le tableau, le même ticket pour toutes les factures du dossier.',
+              'Factures (17/12/2026) : chaque facture du dossier, avec son « N° facture » (celui du créancier), sa « Réf. facture » (la référence Legarec, « LGR- » suivi de 8 lettres et chiffres, unique et jamais modifiée, affichée en deux blocs de quatre, « LGR-7KQ2-MZ9P », pour la lire au téléphone ; la recherche en haut de page la retrouve tapée en minuscules, avec ou sans tirets ni espaces), son échéance et son retard, « Montant principal », « Total à payer » (intérêts et frais compris, avec ce qu’il reste dès qu’un paiement est enregistré) et son statut (sur un téléphone, une fiche par facture). Chaque statut a sa couleur, en pastille ; un clic sur la pastille d’une facture ouvre la liste des statuts. Les pastilles « Statut des factures », au-dessus du tableau, n’affichent que les factures d’un statut (« Tous les statuts » les montre toutes) ; seuls les statuts présents dans le dossier y sont. Un clic sur une facture, ou sur « Détail », ouvre une fenêtre avec son statut, ses dates, son retard, la part déjà payée et le ticket de ses montants : Montant principal + Intérêts + Frais = Total à payer, puis − Total payé = Reste à payer quand un paiement lui a été imputé (« Précédente » et « Suivante » passent d’une facture à l’autre).',
               'Historique : toutes les actions, avec leur auteur. Quand le débiteur se connecte à l’espace de paiement avec son code d’accès, la ligne « Espace consulté le … » (date et heure) s’y ajoute, au plus une fois par jour ; le créancier ne la voit pas.',
               'Échanges : courriers, relances par e-mail, e-mails des collaborateurs et du débiteur, SMS envoyés et reçus, appels (« Écouter » sur un appel dont l’enregistrement est gardé, « Lire la transcription » sur un appel résumé par l’assistant IA, pour le Directeur, le Responsable du recouvrement et le Développeur, chaque écoute et chaque lecture au journal d’audit) et messages de l’espace paiement, du plus récent au plus ancien. Un e-mail porte son objet, un SMS son texte, avec « De … » (l’expéditeur) ou « Par … » (le collaborateur) et son état (« En attente », « Envoyé », « Distribué » pour un SMS confirmé, « Erreur ») ; « Ouvrir la conversation » ouvre sa conversation dans E-mails ou SMS. Un texte reçu s’affiche sans le code d’accès. « Envois automatiques » ne garde que ce qui est parti par Resend (e-mails), SMS Partner (SMS) ou MySendingBox (courriers), le nom du service sur chaque ligne ; les fichiers (copie du courrier, preuve de dépôt, accusé de réception) sont dans l’onglet « Documents » ([Suivre un courrier](/aide/envoyer-une-relance#suivi-courrier)).',
-              'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Documents](/documents) ; « Retour à la liste » le referme.',
+              'Documents : les courriers, pièces et quittances du dossier, par catégorie. Un clic sur un document l’ouvre sous la liste : aperçu, statut, « Télécharger », « Partager au créancier », « Envoyer » et « Historique », comme dans [Bibliothèque](/documents) ; « Retour à la liste » le referme.',
               'Déposer des fichiers dans un dossier : au-dessus des documents d’un dossier ouvert sur lequel vous agissez, glissez des PDF ou des images dans « Déposez des fichiers dans ce dossier » (10 Mo au plus par fichier, plusieurs à la fois), ou utilisez « Choisir des fichiers », puis « Déposer ». La confirmation récapitule le dossier, chaque fichier et sa taille. Chaque fichier affiche ensuite son état : « Envoi en cours… », « Déposé », ou « Refusé » avec la raison ; la liste se met à jour. Un fichier déposé va dans ce dossier seulement, même s’il cite la facture d’un autre dossier : dans « Factures du créancier » s’il cite une seule facture du dossier (le débiteur la télécharge alors dans son espace, une fois le fichier analysé par l’antivirus), sinon dans « Justificatifs et preuves ». Le Directeur, en lecture seule sur le dossier d’un autre collaborateur, ne voit pas cette zone, et un dossier réglé ou irrécouvrable n’en a pas.',
               'Échanges : chaque échange sur une frise, derrière l’icône de son canal, ce que le débiteur a envoyé sur fond bleu ; chaque filtre dit combien il en garde.',
               'Contacts (22/12/2026) : l’interlocuteur principal et l’adresse postale, puis les adresses e-mail et les téléphones du débiteur, avec leur état, « Appeler » ou « Écrire », et « Modifier » pour vérifier un contact, le marquer invalide ou en faire celui par défaut. Quand le dossier ne dit pas à qui est une adresse, l’écran affiche le nom qu’elle laisse deviner (« p.nom@… ») : il est supposé, vérifiez-le avant de vous y fier. « Ajouter un contact » en saisit un. « Contacts proposés » montre ce que l’entreprise publie d’après Société Contacts, le premier e-mail et le premier téléphone étant « Suggéré par défaut » ; rien n’entre dans le dossier sans « Ajouter ». Cette lecture demande une clé dans Secrets et clés, ne concerne que les sociétés et se refait au plus une fois par mois. À l’ouverture de l’onglet, une recherche des e-mails et des téléphones part aussi seule avec le SIRET du débiteur : elle prend quelques minutes, compte dans votre abonnement Société Contacts et se fait au plus une fois par mois et par SIRET. Legarec la suit jusqu’au bout, même si elle dure plusieurs heures : vous pouvez quitter la page. Si elle n’aboutit pas, l’écran dit pourquoi (clé refusée, abonnement, quota atteint, service indisponible, réponse trop longue) et « Relancer la recherche » en lance une autre, comptée elle aussi.',
               'Documents : les catégories, puis la liste, et sous elle la zone pour déposer des fichiers.',
               '« Ajouter une note », dans l’historique : par défaut, la note reste dans l’équipe. Avec « Visible aussi du créancier », et après confirmation, le créancier la lit dans le détail du dossier de son espace (« Note du cabinet ») et dans son rapport mensuel, sans votre nom ; le code d’accès du débiteur y est masqué. Une note ne se modifie ni ne se retire.',
+              '« Résumer la conversation avec l’IA », sous la note, lit les derniers échanges du dossier (e-mails, SMS, messages de l’espace paiement, résultats et notes d’appel) et propose un texte de suivi. « Appliquer » le place dans « Note », où vous le relisez et le corrigez ; « Annuler » remet le vôtre. Rien n’entre dans l’historique sans « Ajouter la note ». Les noms et coordonnées connus et le code d’accès sont masqués avant l’envoi à l’IA ; les commentaires internes ne partent jamais. La fonction « Notes de suivi » s’active dans [Paramètres › Assistant IA](/parametres/ia).',
               'Score : pour une entreprise ou un entrepreneur individuel, le score BODACC en jauge, ce qui le fait et les annonces publiées ([détail](/aide/statuts-dossier#score-bodacc)).',
             ],
           },
@@ -618,7 +882,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET, Dossier, Réf. créancier et Gestionnaire, chacun sous son libellé. Dessous, « Relances envoyées », « Score de risque », « Score BODACC » et « Prochaine action », avec sa date. Les montants du dossier sont dans l’onglet « Factures », sous la liste : une addition posée, montants alignés et toujours avec leurs centimes (Montant principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer). La carte « Espace paiement » (pour qui agit sur le dossier) donne ce que le débiteur saisit pour se connecter : son identifiant (SIREN d’une entreprise, référence du dossier d’un particulier) et son code d’accès, avec « Ouvrir » et « Copier le lien » vers paiement.legarec.fr ; ni l’identifiant ni le code ne sont dans ce lien. Dans « Identité de l’entreprise », l’activité tient sur une ligne : le code et l’intitulé court de l’Insee, l’intitulé complet au survol. La carte « Contacts », à droite, réunit l’interlocuteur (ses initiales, son nom et sa fonction), puis les « Téléphones » et les « E-mails » du débiteur, chacun derrière son icône avec sa vérification ; une adresse écartée est barrée, avec « Adresse invalide » et sa raison ; enfin l’adresse postale. Dans l’onglet « Contacts », tout est réuni dans la liste et la carte ne s’affiche pas. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais. Sous « Relances envoyées », où en est le scénario de relance du dossier : étapes faites sur le total et la prochaine, ou « Aucun scénario de relance ».',
+            text: 'En tête de la fiche : le nom du débiteur et son statut, les boutons d’action, puis Créancier, SIRET, Dossier, Réf. créancier et Gestionnaire, chacun sous son libellé. Dessous, « Relances envoyées », « Score de risque », « Score BODACC » et « Prochaine action », avec sa date. Les montants de chaque facture sont dans l’onglet « Factures » : « Détail » ouvre une addition posée, montants alignés et toujours avec leurs centimes (Montant principal + Intérêts + Frais = Total à payer, − Total payé = Reste à payer). La carte « Espace paiement » (pour qui agit sur le dossier) donne ce que le débiteur saisit pour se connecter : son identifiant (SIREN d’une entreprise, référence du dossier d’un particulier) et son code d’accès, avec à côté le bouton qui le régénère après confirmation, puis « Ouvrir » et « Copier le lien » vers paiement.legarec.fr ; ni l’identifiant ni le code ne sont dans ce lien. Dans « Identité de l’entreprise », l’activité tient sur une ligne : le code et l’intitulé court de l’Insee, l’intitulé complet au survol. La carte « Contacts », à droite, réunit l’interlocuteur (ses initiales, son nom et sa fonction), puis les « Téléphones » et les « E-mails » du débiteur, chacun derrière son icône avec sa vérification ; une adresse écartée est barrée, avec « Adresse invalide » et sa raison ; enfin l’adresse postale. Dans l’onglet « Contacts », tout est réuni dans la liste et la carte ne s’affiche pas. Les intérêts et les frais sont ceux que l’application calcule déjà : intérêts de retard au taux du mandat, indemnité de 40 € par facture entre professionnels si le mandat la prévoit, jamais pour un particulier ; un paiement va d’abord aux intérêts, puis au principal de la facture la plus ancienne, puis aux frais. Sous « Relances envoyées », où en est le scénario de relance du dossier : étapes faites sur le total et la prochaine, ou « Aucun scénario de relance ».',
           },
           {
             kind: 'list',
@@ -632,11 +896,15 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement » et « Modifier le débiteur »).',
+            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement », « Rédiger un courrier » et « Modifier le débiteur »). Sur un très grand écran, « Rédiger un courrier » est dans « Autres actions ».',
           },
           {
             kind: 'p',
             text: 'Les boutons d’action : « Proposer un échéancier », « Enregistrer un paiement », « Envoyer une relance », « Envoyer un lien de paiement » et « Appeler ». L’adresse de la fiche porte le SIRET du débiteur (/debiteurs/ suivi du SIRET), suivi de la référence du dossier quand vous lisez plusieurs dossiers de ce débiteur ; pour un particulier ou un entrepreneur individuel, un identifiant interne le remplace. La fiche d’un créancier s’ouvre de même par son SIREN (/creanciers/ suivi du SIREN). Les anciens liens restent valables. La section ouverte est dans l’adresse (?onglet=factures, par exemple) : un lien copié rouvre la même section. « Modifier le débiteur » (Responsable du recouvrement, Directeur et Développeur, sur un dossier où ils agissent) corrige le nom et le type, pour tous les dossiers du débiteur, ainsi que le SIRET, l’adresse et l’interlocuteur de ce dossier, après confirmation ; la modification est notée dans l’historique et au journal d’audit. Une entreprise est identifiée par son SIRET : sans SIRET connu, la fiche affiche « SIRET à compléter ».',
+          },
+          {
+            kind: 'p',
+            text: '« Modifier le débiteur » (Directeur et Responsable du recouvrement) ouvre une fenêtre au-dessus du dossier, en deux parties. « Dans tous ses dossiers » : le nom et le type, chez tous les créanciers. « Dans ce dossier seulement » : le SIRET, l’adresse (proposée pendant la saisie), l’interlocuteur et sa fonction ; « Chercher dans le répertoire Sirene » peut reprendre le SIRET et l’adresse du siège. Une confirmation récapitule ce qui change. Fermer la fenêtre avec une saisie en cours demande d’abord si vous voulez la perdre.',
           },
           {
             kind: 'p',
@@ -742,7 +1010,7 @@ export const ARTICLES: Article[] = [
               'Chaque dossier ouvert du débiteur, quel que soit le créancier, reçoit la ligne « Procédure collective publiée au BODACC » dans son historique, avec la nature du jugement et sa date.',
               'Le gestionnaire du dossier et le Responsable du recouvrement reçoivent une notification, qui rappelle de déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC. Le créancier la voit sur son dossier, dans Mes dossiers de son espace : « Le débiteur fait l’objet d’une procédure collective », le jugement, la date de publication au BODACC et le délai de deux mois pour déclarer une créance née avant le jugement, avec le rappel que le cabinet suspend ses relances et revient vers lui. Une suspension levée ne s’y affiche plus.',
               'La fiche affiche en rouge « Le débiteur fait l’objet d’une procédure collective », par exemple « Redressement judiciaire ouvert le 17/11/2026 (BODACC du 20/11/2026) : déclarer la créance avant le 20/01/2027 ». La date est calculée à deux mois de la publication au BODACC d’un jugement d’ouverture (article R. 622-24 du Code de commerce ; quatre mois pour un créancier établi hors de France métropolitaine) ; vérifiez-la sur l’avis, avec « Voir l’avis au BODACC ». Tant que le délai court, l’alerte porte le rappel « Déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC », avec la date limite et le nom du mandataire judiciaire ou du liquidateur quand le jugement le donne.',
-              'Plus rien ne part vers le débiteur : relances, courriers, SMS, rappels d’échéance, liens de paiement et PDF de Rédiger un courrier sont refusés avec le motif « le débiteur fait l’objet d’une procédure collective », et le débiteur n’est plus proposé dans la file d’[Appels](/appels).',
+              'Plus rien ne part vers le débiteur : relances, courriers, SMS, rappels d’échéance, liens de paiement et PDF de la page Rédaction sont refusés avec le motif « le débiteur fait l’objet d’une procédure collective », et le débiteur n’est plus proposé dans la file d’[Appels](/appels).',
             ],
           },
           {
@@ -753,7 +1021,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '23/12/2026',
+    updated: '30/12/2026',
   },
   // Créanciers
   {
@@ -775,7 +1043,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Créanciers](/creanciers) et cliquez sur « Nouveau créancier ».',
+              'Ouvrez [Créanciers](/creanciers) et cliquez sur « Nouveau ».',
               '1. Identité : commencez par le SIREN, le répertoire Sirene remplit le reste (raison sociale, adresse, et le secteur, tiré de l’activité principale). Le créancier n’a pas de SIRET : la liste et la fiche affichent son SIREN.',
               '2. Interlocuteurs : le principal reçoit les relevés, les factures et les demandes d’accord.',
               '3. Mandat : conditions appliquées aux dossiers confiés (commission, durée maximale d’échéancier, accord pour la mise en demeure…).',
@@ -793,6 +1061,16 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Un SIREN mal saisi se corrige dans la fiche du créancier : « Modifier » (en haut de la fiche), champ « SIREN » de « 1. Identité », puis « Enregistrer ». Réservé au Directeur et au Responsable du recouvrement. Le nouveau numéro doit être valide et ne pas appartenir à un autre créancier (« Un créancier porte déjà ce SIREN. »). Il figure ensuite sur les courriers et les factures ; « Annuler » dans le message de confirmation remet l’ancien.',
+          },
+        ],
+      },
+      {
+        id: 'modifier',
+        title: 'Modifier la fiche',
+        blocks: [
+          {
+            kind: 'p',
+            text: '« Modifier » (en haut de la fiche du créancier) ouvre le même formulaire que la création, dans le même ordre. Dès qu’un champ change, un bandeau en bas de l’écran nomme ce qui n’est pas enregistré : « Enregistrer » l’enregistre, « Annuler » remet la fiche comme elle était. Quitter la page avant d’enregistrer demande une confirmation.',
           },
         ],
       },
@@ -840,7 +1118,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, sur deux lignes, la référence du dossier puis le SIRET, ou « SIRET à compléter » ; la même liste que dans [Débiteurs](/debiteurs) : un clic sur un titre de colonne trie, un clic sur « 3 factures » ouvre une bulle avec, pour chaque facture, son numéro, sa référence Legarec, celle du créancier, son échéance, son retard, ce qui reste à payer et son statut ; sur un écran étroit, chaque débiteur s’affiche en fiche), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
+            text: 'Elle réunit « Débiteurs et factures » (sous le nom de chaque entreprise, son SIRET ; la référence du dossier pour un particulier ou tant que le SIRET est à compléter ; la même liste que dans [Débiteurs](/debiteurs) : un clic sur un titre de colonne trie, un clic sur « 3 factures » ouvre une bulle avec, pour chaque facture, son numéro, sa référence Legarec, celle du créancier, son échéance, son retard, ce qui reste à payer et son statut ; sur un écran étroit, chaque débiteur s’affiche en fiche), « Mandat et contact », les reversements et l’activité sur le portefeuille. « Rapport créancier » (Directeur, ou délégation administrative) télécharge en PDF son rapport du dernier mois entier, le même que son espace lui montre ; le téléchargement est noté au journal d’audit.',
           },
           { kind: 'p', text: 'Le Gestionnaire de créances consulte les créanciers sans pouvoir les modifier.' },
         ],
@@ -873,7 +1151,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['releve-de-reversement', 'importer-des-creances', 'espace-creancier'],
-    updated: '21/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'releve-de-reversement',
@@ -1156,22 +1434,25 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Le calendrier se lit par mois, par semaine, par jour ou en liste. La semaine et le jour sont découpés heure par heure, de 8 h à 20 h ; en vue Jour, les flèches passent d’un jour à l’autre. « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
+              'Le calendrier se lit par mois, par semaine, par jour ou en liste. La semaine et le jour sont découpés heure par heure, de 8 h à 20 h ; les flèches de la barre passent au mois, à la semaine ou au jour suivant selon l’affichage. « Aujourd’hui » y revient. Le jour choisi s’affiche à droite, avec « Relances du jour ».',
               'Filtrez par types de relance et, pour le Directeur et le Responsable, par gestionnaire : « Tous les gestionnaires », « Moi-même » ou un collègue parmi les comptes actifs de l’équipe.',
-              'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »). Une relance planifiée à la main et pas encore faite porte aussi « Modifier » (canal, date, heure, objet ; les plafonds de contact et les plages horaires sont relus, avec « Annuler » dans le message) et « Supprimer » (après confirmation ; l’historique du dossier le note). Une relance faite, une échéance ou un envoi automatique ne se modifie ni ne se supprime.',
+              'Chaque relance s’ouvre (« Ouvrir »), s’appelle (« Appeler ») ou se reporte (« Reporter »). Pour un courrier, « Rédiger » ouvre la page de rédaction sur son débiteur ; pour un e-mail ou un SMS, « Envoyer » ouvre la fenêtre d’envoi de son dossier. « Marquer comme faite » n’envoie rien : la relance est seulement notée comme faite. Une relance planifiée à la main et pas encore faite porte aussi « Modifier » (canal, date, heure, objet ; les plafonds de contact et les plages horaires sont relus, avec « Annuler » dans le message) et « Supprimer » (après confirmation ; l’historique du dossier le note). Une relance faite, une échéance ou un envoi automatique ne se modifie ni ne se supprime.',
+              'Faites glisser une relance vers un autre jour ou une autre heure pour la déplacer ; « Annuler » la remet à sa place. Elle ne va jamais avant aujourd’hui.',
+              'Au clavier, une fois le calendrier choisi : les flèches changent de jour ou de semaine, Page préc. et Page suiv. de mois (ou de semaine, ou de jour), Début revient à aujourd’hui, Entrée mène aux relances du jour.',
+              'Dans l’application de bureau, le calendrier et le jour choisi remplissent la fenêtre. Un clic droit sur une relance propose d’ouvrir le dossier, de la marquer comme faite, de la reporter, de la modifier ou de la supprimer ; sur un jour, d’y planifier une relance. Un double-clic ouvre le dossier, ou planifie sur le jour. « Planifier une relance » et « Modifier » s’ouvrent à la place du jour, sans cacher le calendrier.',
               '« Envois automatiques cette semaine » liste ce que les scénarios vont envoyer.',
-              '« Exporter l’agenda » télécharge un fichier .ics à ouvrir dans Outlook, Google Agenda ou Calendrier : les relances encore à faire et les échéances à venir des dossiers qui vous sont attribués, d’aujourd’hui à trois mois. Chaque rendez-vous porte le type de relance et la référence du dossier, avec le lien vers sa fiche ; jamais le nom du débiteur ni un montant. Le fichier est une copie : refaites l’export après un changement, les rendez-vous déjà importés sont alors mis à jour.',
+              '« Exporter » télécharge votre agenda, un fichier .ics à ouvrir dans Outlook, Google Agenda ou Calendrier : les relances encore à faire et les échéances à venir des dossiers qui vous sont attribués, d’aujourd’hui à trois mois. Chaque rendez-vous porte le type de relance et la référence du dossier, avec le lien vers sa fiche ; jamais le nom du débiteur ni un montant. Le fichier est une copie : refaites l’export après un changement, les rendez-vous déjà importés sont alors mis à jour.',
             ],
           },
           {
             kind: 'p',
-            text: '« Planifier une relance » ajoute une relance manuelle : tapez le nom du débiteur, de son créancier ou la référence du dossier, puis choisissez-le dans la liste ; choisissez le canal (Appel, E-mail, SMS, Courrier) et le jour, au besoin d’un clic (« Aujourd’hui », « Demain », « Dans 3 jours », « Dans une semaine ») ; l’objet est proposé selon le canal tant que vous n’en tapez pas un autre, et une phrase redit ce qui sera planifié. Rien ne part avant sa propre confirmation ; un dépassement de plafond ou des heures de contact est signalé à l’enregistrement. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
+            text: '« Planifier une relance » ajoute une relance manuelle : tapez le nom du débiteur, de son créancier, son SIRET ou la référence du dossier, puis choisissez-le dans la liste ; choisissez le canal (Appel, E-mail, SMS, Courrier) et le jour, au besoin d’un clic (« Aujourd’hui », « Demain », « Dans 3 jours », « Dans une semaine ») ; l’objet est proposé selon le canal tant que vous n’en tapez pas un autre, et une phrase redit ce qui sera planifié. Rien ne part avant sa propre confirmation ; un dépassement de plafond ou des heures de contact est signalé à l’enregistrement. « Démarrer ma session d’appels » ouvre la file d’appels. Le nombre de relances du jour s’affiche à côté de Relances dans le menu.',
           },
         ],
       },
     ],
     related: ['parametrer-un-scenario', 'qualifier-un-appel'],
-    updated: '19/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'envoyer-une-relance',
@@ -1181,7 +1462,7 @@ export const ARTICLES: Article[] = [
     audience: 'Gestionnaires, Responsable, Directeur sur ses dossiers',
     screens: [
       { label: 'Débiteurs', href: '/debiteurs' },
-      { label: 'Rédiger un courrier', href: '/documents/rediger' },
+      { label: 'Rédaction', href: '/documents/rediger' },
     ],
     sections: [
       {
@@ -1192,10 +1473,11 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez le dossier et cliquez sur « Envoyer une relance ».',
-              'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance part vers un mobile du dossier avec le texte du modèle « Relance SMS J+21 » en service dans [Paramètres › Modèles](/parametres/modeles), suivi de « STOP : répondez STOP » ; une mise en demeure ne part pas par SMS, ni vers un numéro qui a répondu STOP. Elle rejoint la conversation du numéro dans [Conversations SMS](/sms).',
-              'Choisissez le modèle : Rappel amiable, Relance ferme (niveau 3) ou Mise en demeure.',
+              'Choisissez le canal : E-mail, Courrier recommandé ou SMS. Par SMS, la relance part vers un mobile du dossier avec le texte du modèle « Relance SMS J+21 » en service dans [Paramètres › Modèles](/parametres/modeles), suivi de « STOP : répondez STOP » ; une mise en demeure ne part pas par SMS, ni vers un numéro qui a répondu STOP. Elle rejoint la conversation du numéro dans [SMS](/sms).',
+              'Choisissez le modèle. Par e-mail : « Niveau 1 : relance de paiement », « Niveau 2 : deuxième rappel » ou « Niveau 3 : dernier avis avant procédure ». Par courrier recommandé ou SMS : Rappel amiable, Relance ferme ou Mise en demeure.',
+              'Par e-mail, l’objet que lira le débiteur est affiché ; « Aperçu de l’e-mail » montre le message entier, avec ses factures et ses montants. Le code de paiement y est masqué : il n’est écrit que dans l’e-mail envoyé. Dans [Rédaction](/documents/rediger), l’envoi « E-mail avec PDF joint » montre l’e-mail et le courrier joint, chacun sous son onglet.',
               'Vérifiez le destinataire : un e-mail ne part qu’à une adresse du dossier.',
-              'Cliquez sur « Envoyer la relance » et confirmez le récapitulatif (débiteur, canal, modèle, destinataire, montant, premier courrier).',
+              'Cliquez sur « Envoyer la relance » et confirmez le récapitulatif (débiteur, canal, modèle, objet de l’e-mail, destinataire, montant, premier courrier).',
             ],
           },
           {
@@ -1204,7 +1486,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Pour chaque lettre recommandée à une entreprise ou à un entrepreneur individuel, depuis la fiche du dossier comme depuis [Rédiger un courrier](/documents/rediger) (un seul débiteur), le récapitulatif compare l’adresse du dossier à celle que le répertoire Sirene donne à l’établissement du SIRET, sur la ligne « Répertoire Sirene » : « Adresse identique au répertoire », « Adresse différente du répertoire : … » (avec l’adresse du répertoire), « Établissement fermé au répertoire », « Entreprise cessée au répertoire » ou « Répertoire injoignable ou SIRET inconnu : adresse non comparée ». C’est une information : la lettre peut partir quoi qu’elle dise ; pour corriger l’adresse, « Modifier le débiteur ». Seul le SIRET part vers le répertoire. Pas de ligne pour un particulier, pour un débiteur sans SIRET, ni pour un envoi groupé.',
+            text: 'Pour chaque lettre recommandée à une entreprise ou à un entrepreneur individuel, depuis la fiche du dossier comme depuis [Rédaction](/documents/rediger) (un seul débiteur), le récapitulatif compare l’adresse du dossier à celle que le répertoire Sirene donne à l’établissement du SIRET, sur la ligne « Répertoire Sirene » : « Adresse identique au répertoire », « Adresse différente du répertoire : … » (avec l’adresse du répertoire), « Établissement fermé au répertoire », « Entreprise cessée au répertoire » ou « Répertoire injoignable ou SIRET inconnu : adresse non comparée ». C’est une information : la lettre peut partir quoi qu’elle dise ; pour corriger l’adresse, « Modifier le débiteur ». Seul le SIRET part vers le répertoire. Pas de ligne pour un particulier, pour un débiteur sans SIRET, ni pour un envoi groupé.',
           },
           {
             kind: 'p',
@@ -1212,7 +1494,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée : les étapes automatiques du scénario (e-mails, courriers, SMS) sont mises en attente, un avis de clôture ou de plan ne les reprend pas, et un collaborateur décide de la suite (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier#procedure-collective)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier contesté, « Lever la contestation » dans le bandeau « Créance contestée » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Contestation levée » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de Rédiger un courrier. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
+            text: 'Aucune relance ne part tant que le débiteur fait l’objet d’une procédure collective publiée au BODACC et que la suspension n’est pas levée : les étapes automatiques du scénario (e-mails, courriers, SMS) sont mises en attente, un avis de clôture ou de plan ne les reprend pas, et un collaborateur décide de la suite (voir [Comprendre les statuts d’un dossier](/aide/statuts-dossier#procedure-collective)), pendant un litige ou un contentieux, ni tant qu’un échéancier est respecté. Un échéancier en défaut (une échéance passée et impayée, chèques impayés exclus) ne suspend plus rien : les relances reprennent, et s’arrêtent de nouveau dès que le retard est rattrapé. Pour rendre au recouvrement amiable un dossier contesté, « Lever la contestation » dans le bandeau « Créance contestée » de sa fiche : choisissez le motif (« Contestation non fondée », « Avoir reçu du créancier » ou « Accord trouvé avec le débiteur ») et confirmez ; le dossier revient « En relance », l’historique note « Contestation levée » avec le motif, et les relances reprennent selon le scénario. Un contentieux ne se lève pas ainsi. Une promesse de paiement notée dans la fiche d’un appel ([Appels](/appels)) suspend aussi les relances du dossier jusqu’à la date promise, ce jour compris : e-mails, courriers simples ou recommandés, rappels d’échéance, relances groupées et PDF de la page Rédaction. L’envoi est refusé avec son motif (« une promesse de paiement suspend les relances jusqu’à la date promise incluse ») ; une relance demandée avant la promesse et pas encore partie ne part pas. Les relances peuvent repartir le lendemain de la date promise.',
           },
           {
             kind: 'note',
@@ -1258,7 +1540,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quelques jours après la distribution d’une lettre recommandée réellement envoyée, MySendingBox fournit l’accusé de réception signé. L’application le range seule dans [Documents](/documents), catégorie « Justificatifs et preuves », sous le titre « AR signé · Courrier recommandé · … », et l’historique du dossier note « Accusé de réception reçu ». Après l’analyse antivirus, la ligne de la lettre passe à « Accusé de réception reçu » et le lien « Voir l’accusé de réception » l’ouvre dans une fenêtre, avec « Copier le lien » et « Télécharger ». Seuls un PDF sans contenu actif ou une image sont gardés ; tant que MySendingBox ne l’a pas fourni, l’application le redemande, jusqu’à 60 jours après l’envoi.',
+            text: 'Quelques jours après la distribution d’une lettre recommandée réellement envoyée, MySendingBox fournit l’accusé de réception signé. L’application le range seule dans [Bibliothèque](/documents), catégorie « Justificatifs et preuves », sous le titre « AR signé · Courrier recommandé · … », et l’historique du dossier note « Accusé de réception reçu ». Après l’analyse antivirus, la ligne de la lettre passe à « Accusé de réception reçu » et le lien « Voir l’accusé de réception » l’ouvre dans une fenêtre, avec « Copier le lien » et « Télécharger ». Seuls un PDF sans contenu actif ou une image sont gardés ; tant que MySendingBox ne l’a pas fourni, l’application le redemande, jusqu’à 60 jours après l’envoi.',
           },
           {
             kind: 'p',
@@ -1266,7 +1548,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Dans [Documents](/documents), « Suivi » dit la même chose du dernier envoi du document : « Lettre recommandée n° 1A01234567890 · avisée le 14/11/2026, en instance au bureau de poste », « … · distribuée le … » ou « … · non distribuée le … (retour à l’expéditeur) ». Le numéro se copie pour le site de La Poste : l’application n’y mène par aucun lien.',
+            text: 'Dans [Bibliothèque](/documents), « Suivi » dit la même chose du dernier envoi du document : « Lettre recommandée n° 1A01234567890 · avisée le 14/11/2026, en instance au bureau de poste », « … · distribuée le … » ou « … · non distribuée le … (retour à l’expéditeur) ». Le numéro se copie pour le site de La Poste : l’application n’y mène par aucun lien.',
           },
           {
             kind: 'note',
@@ -1274,7 +1556,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Identité de l’entreprise » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédiger un courrier](/documents/rediger) ou [Documents](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés. Le créancier, qui connaît souvent la bonne adresse, reçoit d’office la demande « Adresse à vérifier » dans l’onglet « Demandes » de son espace, avec l’e-mail d’avis habituel, sans l’adresse ni le motif du retour ; l’historique note « Demande au créancier ». Elle se retire d’elle-même quand l’adresse est confirmée ou corrigée. Sans compte actif dans son espace, rien ne lui est envoyé d’office : « Demander au créancier » reste possible.',
+            text: 'Un courrier réellement posté qui revient pour une adresse erronée, ou retourné à l’expéditeur sans avis de passage, rend l’adresse du dossier à vérifier. La fiche l’annonce au-dessus de la carte « Identité de l’entreprise » : « Courrier retourné le 05/12/2026 (adresse erronée) : adresse à vérifier » (ou « sans avis de passage »), et l’historique note « Adresse à vérifier ». Jusqu’à ce que l’adresse soit confirmée ou corrigée, aucun courrier ne part, simple ou recommandé : depuis la fiche, [Rédaction](/documents/rediger) ou [Bibliothèque](/documents), l’envoi est refusé avec le motif « adresse à vérifier : le dernier courrier est revenu », un envoi groupé écarte le dossier avec ce motif, et un courrier demandé avant le retour ne part pas. Les e-mails, les SMS et le PDF téléchargé sans envoi ne sont pas concernés. Le créancier, qui connaît souvent la bonne adresse, reçoit d’office la demande « Adresse à vérifier » dans l’onglet « Demandes » de son espace, avec l’e-mail d’avis habituel, sans l’adresse ni le motif du retour ; l’historique note « Demande au créancier ». Elle se retire d’elle-même quand l’adresse est confirmée ou corrigée. Sans compte actif dans son espace, rien ne lui est envoyé d’office : « Demander au créancier » reste possible.',
           },
           {
             kind: 'note',
@@ -1289,19 +1571,23 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rédiger un courrier](/documents/rediger) (« Créer › Courrier », en haut de l’écran).',
-              'Choisissez le modèle et le mode d’envoi : un débiteur (« Rechercher un débiteur » le trouve par son nom, son créancier, la référence du dossier ou un numéro de facture ; six sont montrés à la fois), ou envoi groupé (filtré par créancier et ancienneté ; le Responsable du recouvrement, ou le Développeur, sur tous les dossiers).',
-              'Le document se remplit avec les données du dossier ; « Surligner les champs remplis automatiquement » aide à relire.',
-              'Pour un seul débiteur, « Adressé à » montre sous la liste le contact et l’adresse où part le courrier, son premier courrier et sa dernière relance : vérifiez-les avant l’envoi.',
-              'Choisissez l’envoi parmi les cartes : e-mail avec PDF joint, e-mail avec lien vers l’espace paiement, lettre recommandée avec AR, courrier simple ou téléchargement seul. Celui que le modèle prévoit porte la mention « conseillé ».',
-              'Options selon le modèle : moyens de paiement, indemnité forfaitaire de 40 € par facture (professionnels seulement), délai de paiement accordé.',
-              'L’étape 4 « Vérifier et envoyer » récapitule le modèle, le destinataire, l’envoi, les options et le montant réclamé. L’aperçu reste visible à droite pendant que vous faites défiler les étapes.',
-              '« Générer le PDF » pour télécharger sans envoyer, ou « Générer et envoyer » (lettre recommandée comprise). « Enregistrer le brouillon » garde votre travail.',
+              'Ouvrez [Rédaction](/documents/rediger) : « Rédaction » dans la rubrique Documents du menu, « Rédiger un courrier » dans [Relances](/relances), « Nouveau courrier » dans [Courriers envoyés](/documents/courriers), ou « Créer › Courrier » en haut de l’écran. Depuis la fiche d’un débiteur (« Plus d’actions », ou « Nouveau courrier » dans l’onglet « Documents ») et depuis une relance de type courrier (« Rédiger »), son débiteur est déjà choisi.',
+              '« Destinataire » : cherchez le débiteur parmi tous vos dossiers ouverts, par son nom, son créancier, son SIRET, la référence du dossier ou un numéro de facture (six sont montrés à la fois). Personne n’est choisi d’avance. Une fois choisi, « Adressé à » montre le contact et l’adresse où part le courrier, son premier courrier et la date de son dernier envoi, par e-mail ou par courrier ; « Changer » rend la liste. Les montants de cette page sont arrondis à l’euro ; le courrier et la confirmation gardent les centimes.',
+              '« Envoi groupé », en haut de la même carte, vise plusieurs débiteurs, par créancier et ancienneté (le Responsable du recouvrement, ou le Développeur, sur tous les dossiers). L’aperçu en montre des exemples.',
+              '« Modèle » : les courriers de Paramètres › [Modèles de documents](/parametres/modeles), avec leur nom et leur type (Courrier ou LRAR) ; un modèle masqué n’y est pas. Celui que le dossier appelle est déjà choisi : la relance amiable tant qu’aucun premier courrier n’est parti, puis la relance ferme, l’attestation de solde quand tout est payé. La mise en demeure se choisit toujours à la main. Un envoi groupé propose les relances amiable et ferme.',
+              '« Envoi » : e-mail avec PDF joint, lettre recommandée avec AR, courrier simple ou téléchargement seul. Celui que le modèle prévoit porte la mention « conseillé ». Un envoi payant porte son prix, « à partir de … » : celui que MySendingBox donne pour le courrier le plus court, relu chaque jour ; un courrier de plusieurs pages coûte plus cher. « payant » seul : MySendingBox n’a pas encore donné son prix. Choisissez aussi le délai de paiement accordé, quand le modèle en demande un. Le détail des factures, les moyens de paiement et l’indemnité forfaitaire de 40 € par facture (professionnels seulement) sont toujours dans le courrier.',
+              'L’aperçu, à droite, montre le modèle avec des valeurs d’exemple, puis, dès qu’un débiteur est choisi, le courrier tel qu’il partira ; « Surligner les champs remplis automatiquement » aide à relire. La signature du cabinet y figure, si elle est déposée dans Paramètres › Cabinet. Le code d’accès du débiteur n’y figure pas : il est ajouté à l’envoi seulement.',
+              'La barre du bas garde sous les yeux le modèle, le destinataire, l’envoi et le montant réclamé. Si l’envoi est bloqué, la raison y est écrite au-dessus des boutons.',
+              '« Générer » pour télécharger le PDF sans envoyer, ou « Générer et envoyer » (lettre recommandée comprise). « Enregistrer le brouillon » garde votre travail. Après un envoi, la page attend le débiteur suivant. Au clavier, Ctrl + Entrée (⌘ + Entrée sur un Mac) ouvre la confirmation d’envoi.',
             ],
           },
           {
             kind: 'note',
             text: 'Un échéancier ne se propose plus depuis cette page : il se prépare dans l’onglet « Échéancier » du débiteur ou dans [Échéanciers](/echeanciers). Une fois en attente de signature, « Prévenir le débiteur » lui envoie l’e-mail où le lire et le signer.',
+          },
+          {
+            kind: 'note',
+            text: 'Une relance ne part pas de cette page moins de 7 jours après le dernier envoi au débiteur pour ce dossier, par e-mail ou par courrier : la barre du bas dit quand la prochaine peut partir. Un envoi groupé laisse ces débiteurs de côté. L’attestation de solde, le PDF seul (« Générer ») et les relances envoyées depuis la fiche du débiteur ne sont pas concernés.',
           },
           {
             kind: 'note',
@@ -1313,7 +1599,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le créancier et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), à droite le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet), le détail de la créance facture par facture, le paiement par virement ou par chèque, et le rappel de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne (avec un QR code). Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’identité légale du cabinet est au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
+            text: 'Le PDF d’un courrier suit la charte des modèles du cabinet. En tête : le logo et l’adresse du cabinet, puis à gauche le créancier et les références du dossier (« Votre créancier », « N/Réf. », « Affaire suivie par »), avec le téléphone et l’e-mail du recouvrement, à droite le type de courrier, le mode d’envoi et le destinataire ; ensuite le lieu, la date et l’objet. Après le texte du modèle viennent le détail de la créance facture par facture, le paiement par virement ou par chèque, puis la signature « Pour le cabinet …, Service recouvrement » (avec, entre les deux, l’image de la signature du Directeur signataire s’il en a déposé une dans Paramètres › Cabinet) et, tout en bas, le texte de l’article L. 111-8. Une « Proposition d’échéancier » montre à la place le calendrier des échéances avec le reste dû après chacune, puis comment la signer en ligne (avec un QR code). Une « Attestation de solde » montre les règlements reçus et ne demande plus rien : ni compte bancaire, ni rappel légal. L’identité légale du cabinet est au pied de chaque page. Dès la deuxième page, chaque page porte la référence du dossier et son numéro. Le courrier posté est imprimé en noir et blanc.',
           },
           {
             kind: 'p',
@@ -1324,7 +1610,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '20/12/2026',
+    updated: '29/12/2026',
   },
   // Paiements
   {
@@ -1372,7 +1658,7 @@ export const ARTICLES: Article[] = [
               'Une fenêtre s’ouvre au-dessus de la fiche, sans quitter le débiteur (la même depuis [Échéanciers](/echeanciers) ou un appel). Choisissez le nombre de mensualités (de 2 à 24) avec « − » et « + », ou d’un clic sur une durée courante (3, 6, 10 ou 12 mois) ; chaque durée courante affiche sa mensualité. Ou indiquez ce que « Le débiteur peut payer, par mois » : le nombre de mensualités se calcule. La durée possible sans accord du créancier est rappelée. En haut de la fenêtre, l’échéancier proposé se met à jour : mensualités (et la dernière, quand elle diffère pour tomber juste), solde, première et dernière échéance ; « Voir les échéances » les détaille une à une. Choisissez enfin le mode de paiement, Virement ou Chèque.',
               'Choisissez le mode de paiement : virement ou chèque.',
               'Envoyez. Dans la durée maximale, le plan part directement au débiteur. Au-delà, il part en validation chez le Responsable du recouvrement (sauf sur un dossier du Directeur), puis chez le créancier, puis chez le débiteur. La durée maximale est celle de « Échéancier sans accord » du mandat du créancier ; sans mandat en vigueur, celle de Paramètres (6 mois par défaut). Le simulateur l’indique.',
-              'Le débiteur reçoit le plan par e-mail avec un lien vers son espace, où il le signe (« Signer l’échéancier ») avec un code à usage unique reçu par SMS ou par e-mail. Les relances automatiques sont suspendues tant qu’il est respecté.',
+              'Dès que le plan est proposé au débiteur, un e-mail part à l’adresse principale du dossier ; son bouton ouvre l’espace de paiement, où il le signe (« Signer l’échéancier ») avec un code à usage unique reçu par SMS ou par e-mail. L’e-mail suit les règles d’envoi (jamais à un particulier, ni avant le premier courrier postal, ni hors des horaires ou au-delà du plafond de contacts) : s’il ne part pas, le message affiché dit pourquoi, et « Prévenir le débiteur » l’envoie plus tard. Un plan qui demandait un accord s’envoie avec « Prévenir le débiteur » une fois accepté par le créancier. Les relances automatiques sont suspendues tant qu’il est respecté.',
               'Une fois envoyé, le plan s’affiche dans l’onglet « Échéancier » de la fiche du débiteur : où il en est, ses mensualités, et « Modifier le plan », « Envoyer un rappel », « Annuler le plan » ou « Supprimer l’échéancier », comme dans [Échéanciers](/echeanciers).',
             ],
           },
@@ -1382,7 +1668,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'La durée maximale sans validation se règle dans le mandat de chaque créancier (« Échéancier sans accord ») ; pour un créancier sans mandat en vigueur, dans [Paramètres › Règles et validations](/parametres/regles) : 3, 6 ou 12 mois. La même page règle, bloc « Échéanciers », la tolérance avant défaut (8 jours par défaut), l’expiration d’un échéancier non signé (15 jours par défaut) et le rappel avant échéance (3 jours par défaut).',
+            text: 'La durée maximale sans validation se règle dans le mandat de chaque créancier (« Échéancier sans accord ») ; pour un créancier sans mandat en vigueur, dans [Paramètres › Règles et validations](/parametres/regles) : 3, 6 ou 12 mois. La même page règle, bloc « Échéanciers », la tolérance avant défaut (8 jours par défaut), l’expiration d’un échéancier non signé (5 jours par défaut) et le rappel avant échéance (3 jours par défaut).',
           },
         ],
       },
@@ -1415,7 +1701,7 @@ export const ARTICLES: Article[] = [
               ['Accord débiteur', 'Le plan est proposé, pas encore signé par le débiteur'],
               ['Terminé', 'Toutes les échéances sont payées'],
               ['Annulé', 'Annulé avec un motif, ou remplacé par une nouvelle version'],
-              ['Expiré', 'Proposé et pas signé dans le délai (15 jours par défaut)'],
+              ['Expiré', 'Proposé et pas signé dans le délai (5 jours par défaut)'],
             ],
           },
           {
@@ -1461,8 +1747,8 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans son espace de paiement, le débiteur lit l’échéancier proposé et peut télécharger son PDF.',
               'Il choisit de recevoir un code par SMS (mobile du dossier) ou par e-mail (adresse du dossier) : le code a 6 chiffres, vaut 10 minutes et ne sert qu’une fois. Un nouveau code remplace le précédent ; 5 codes par heure au plus.',
-              'Il saisit son nom et le code, puis confirme en cochant « J’ai lu l’échéancier et j’accepte de le respecter ». Après 5 codes faux, le code est désactivé et il doit en demander un autre.',
-              'L’échéancier passe « À jour » : la date et l’heure, le nom saisi, l’adresse IP, le navigateur et l’empreinte du PDF lu sont conservés et scellés. Le gestionnaire du dossier (à défaut, le Responsable) est prévenu, et l’historique du dossier note « Échéancier signé par le débiteur ».',
+              'Il saisit son nom et le code, puis confirme en cochant « J’ai lu l’échéancier et j’accepte de le respecter ». Après 10 codes faux, le code est désactivé et il doit en demander un autre.',
+              'L’échéancier passe « À jour » : la date et l’heure, le nom saisi, le numéro de téléphone qui a reçu le code (en entier, pour l’équipe seulement), l’adresse IP, le navigateur et l’empreinte du PDF lu sont conservés et scellés. Le gestionnaire du dossier (à défaut, le Responsable) est prévenu, et l’historique du dossier note « Échéancier signé par le débiteur ».',
               'Le débiteur reçoit par e-mail, si le dossier a une adresse, l’échéancier signé suivi de son « Certificat de signature » ; il le retrouve aussi dans son espace (« Télécharger l’échéancier signé (PDF) »).',
             ],
           },
@@ -1568,7 +1854,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'L’e-mail part de votre boîte OVH ; le SMS part immédiatement et rejoint la conversation du numéro dans [Conversations SMS](/sms). L’envoi est ajouté à l’historique du dossier.',
+            text: 'L’e-mail part de votre boîte OVH ; le SMS part immédiatement et rejoint la conversation du numéro dans [SMS](/sms). L’envoi est ajouté à l’historique du dossier.',
           },
         ],
       },
@@ -1594,14 +1880,14 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
-    updated: '20/12/2026',
+    updated: '29/12/2026',
   },
   // Facturation
   {
     slug: 'factures-et-avoirs',
     category: 'billing',
     title: 'Créer une facture, un devis, un contrat ou un avoir',
-    summary: 'Les documents du cabinet envers ses créanciers et prospects, créés à partir de modèles.',
+    summary: 'Les documents du cabinet envers ses créanciers et prospects, remplis directement sur la feuille.',
     audience: 'Directeur, Responsable et Développeur',
     role: 'Directeur',
     screens: [{ label: 'Facturation', href: '/facturation' }],
@@ -1612,7 +1898,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'En haut de [Facturation](/facturation), choisissez « Mois », « Trimestre » ou « Année », puis la période avec les flèches ; « Aujourd’hui » revient à la période en cours.',
+            text: '« Statistiques », en haut de [Facturation](/facturation), affiche les quatre chiffres du cabinet, masqués à l’ouverture de la page. Dessous, choisissez « Mois », « Trimestre » ou « Année », puis la période avec les flèches ; « Aujourd’hui » revient à la période en cours.',
           },
           {
             kind: 'list',
@@ -1628,40 +1914,31 @@ export const ARTICLES: Article[] = [
       },
       {
         id: 'creer',
-        title: 'Créer depuis un modèle',
+        title: 'Remplir la feuille',
         blocks: [
+          {
+            kind: 'p',
+            text: 'La feuille se remplit comme sur papier : écrivez directement là où le document l’imprimera. Elle reste claire en mode sombre. Le numéro est en rouge ; il est provisoire jusqu’à l’émission.',
+          },
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Facturation](/facturation) puis « Créer depuis un modèle ».',
-              'Choisissez le type (une carte par type, avec son icône ; les flèches du clavier passent de l’un à l’autre), puis le client (liste où taper les premières lettres de son nom) : l’aperçu se met à jour au fur et à mesure.',
-              'Ajoutez des lignes avec « Ajouter une ligne ». Sous les lignes, l’encadré des totaux reprend le total HT, la TVA, le total TTC et l’échéance (ou la date de validité d’un devis) ; les boutons restent visibles en bas de l’écran.',
-              '« Enregistrer le brouillon », ou « Émettre la facture », « Émettre le devis », « Émettre le contrat ».',
+              'Ouvrez [Facturation](/facturation). Si la feuille est fermée, « Nouveau document » (touche N) la rouvre.',
+              'Choisissez « Facture », « Devis », « Contrat » ou « Avoir ».',
+              'Choisissez le client sur la feuille, en tapant les premières lettres de son nom, puis remplissez les lignes. Les totaux se calculent seuls.',
+              'Cliquez sur « Émettre », ou sur « Enregistrer le brouillon ». « Voir le document » montre le PDF que le client recevra : laissez sa fenêtre ouverte à côté de la feuille, elle se met à jour toute seule pendant que vous écrivez.',
             ],
           },
           {
             kind: 'list',
             items: [
-              'Un seul modèle par type depuis le 24/12/2026 : il n’y a donc plus de modèle à choisir.',
-              'Facture : une ligne « Prestation » à compléter, sans montant d’exemple. La facture de commission est émise par le reversement, à la validation du lot : elle n’est pas émise d’ici.',
-              'Devis : recouvrement amiable, pour un créancier ou pour un prospect (« Nouveau prospect… » dans la liste des clients : raison sociale, adresse, SIREN si vous le connaissez, signataire).',
-              'Contrat : convention de recouvrement amiable, pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers).',
-              'Les textes de ces modèles se modifient dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=facturation). Voir [Modifier un modèle de document](/aide/modeles-de-documents).',
+              'Au clavier : Entrée passe à la ligne suivante, et en ajoute une après la dernière ; Tab passe d’un champ à l’autre.',
+              'Une ligne laissée vide n’est pas gardée. Ce qui manque pour émettre est écrit à côté du bouton.',
+              'Devis : pour un créancier ou un prospect (« Nouveau prospect… » dans la liste des clients).',
+              'Contrat : pour un créancier seulement. Un prospect qui signe est d’abord créé dans [Créanciers](/creanciers). Vos conditions se placent dans les articles, plus bas sur la feuille.',
+              'La facture de commission est émise par le reversement, pas ici.',
+              'Les autres textes viennent du modèle : ils se modifient dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=facturation). Voir [Modifier un modèle de document](/aide/modeles-de-documents).',
             ],
-          },
-        ],
-      },
-      {
-        id: 'word',
-        title: 'Télécharger un modèle Word',
-        blocks: [
-          {
-            kind: 'p',
-            text: 'Dans [Facturation](/facturation), « Modèles Word » télécharge un fichier Word modifiable : Facture, Devis, Avoir ou Contrat. Il reprend le texte du modèle en service, le logo et l’identité du cabinet ; ce qui reste à remplir est entre crochets, sur fond jaune.',
-          },
-          {
-            kind: 'note',
-            text: 'Un document rempli dans Word n’est ni numéroté, ni enregistré, ni suivi par Legarec, et ses totaux ne se calculent pas. Pour une facture, un devis, un avoir ou un contrat du cabinet, « Créer depuis un modèle » reste la règle.',
           },
         ],
       },
@@ -1709,13 +1986,17 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur et du client, détail et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client.',
+            text: 'Un avoir se remplit sur une feuille bleu pâle, pour ne pas le confondre avec une facture : choisissez la facture à corriger, les montants, le motif et la suite. Le PDF rappelle la facture d’origine et sa date, écrit le motif avant le détail et la suite sous « Règlement ». Un avoir émis avant le 30/12/2026 se réimprime comme il est parti. Sans facture à corriger, la page montre quand même le modèle d’avoir, avec des valeurs d’exemple ; de même pour une facture ou un contrat tant qu’aucun créancier n’est enregistré. Si une information du cabinet manque, un message la nomme et ouvre [Paramètres › Cabinet](/parametres/cabinet).',
+          },
+          {
+            kind: 'p',
+            text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. Une quantité a trois décimales au plus. Depuis le 31/12/2026, ils reprennent les derniers modèles du cabinet : période ou échéance dans le bandeau, conditions en liste, nom, forme juridique, RCS et site du cabinet au pied de chaque page avec son numéro (l’adresse et le téléphone sont déjà dans le cadre de l’émetteur), « Convention » en tête d’un contrat de recouvrement. Un document émis avant se réimprime comme il est parti.',
           },
         ],
       },
     ],
     related: ['valider-les-reversements'],
-    updated: '24/12/2026',
+    updated: '29/12/2026',
   },
   {
     slug: 'valider-les-reversements',
@@ -1939,10 +2220,14 @@ export const ARTICLES: Article[] = [
             kind: 'steps',
             items: [
               'Ouvrez [Appels](/appels), ou « Démarrer ma session d’appels » depuis le tableau de bord ou l’agenda.',
-              'Le débiteur suivant de la file s’affiche avec son historique et un script. « Appeler maintenant », ou « Passer ce débiteur ».',
+              '« Statistiques », en haut, affiche les chiffres de votre journée (objectif, débiteurs joints, promesses, durée moyenne) et les masque. Ils sont masqués à chaque ouverture, et pendant un appel.',
+              'Le premier débiteur dont la fiche reste à remplir s’affiche dans « Appel en cours », avec son historique et un script : « Appeler » compose son numéro. Après « Enregistrer et appel suivant », le débiteur suivant à appeler se prépare : son numéro est composé à la fin du compte à rebours, ou tout de suite avec « Appeler maintenant » ; « Passer ce débiteur » et « Mettre en pause » l’évitent. Un débiteur déjà qualifié n’est pas proposé une deuxième fois.',
+              'La file est à gauche. À droite, la barre de l’appel : le débiteur, le montant dû, le chronomètre et les boutons ; elle reste visible pendant que vous remplissez la fiche. En dessous, la fiche « Qualifier l’appel », avec les notes et la « Prochaine action » au-dessus du bouton ; à côté, le script, l’historique, puis les coordonnées du débiteur. Sur un téléphone, la file est repliée : « Afficher la file d’appels » l’ouvre, et choisir un débiteur la referme.',
+              'Sur un ordinateur portable, tout tient sans faire défiler la page : la fiche garde la gauche, et des onglets « File », « Script », « Historique », « Coordonnées » et « Clavier » se partagent la droite ; « File » laisse sa place au script dès que l’appel part. Une fois le résultat choisi, son détail et « Notes et e-mail » sont deux onglets de la fiche ; une promesse en a trois, « Promesse », « Paiement » (moyen et factures concernées) et « Notes ». Dans une fenêtre plus petite, « Fiche » devient un onglet elle aussi, et les touches 1 à 8 l’ouvrent.',
+              'Dans la file, les flèches ↑ et ↓ passent d’un débiteur à l’autre, Entrée le choisit. Si l’appel affiché n’est pas encore enregistré, « Changer de débiteur » le demande d’abord. Dans l’application Windows ou Mac, le clic droit sur un débiteur propose « Appeler », « Copier le numéro » et « Voir le dossier du débiteur ».',
               'La file réunit les appels manqués de la semaine, les appels prévus dans l’agenda jusqu’à aujourd’hui, les promesses non tenues (badge « Promesse non tenue », priorité haute) et les dossiers déjà appelés aujourd’hui : c’est la campagne « Appels du jour », écrite sous le titre de la page. « Changer de campagne » ouvre une fenêtre où choisir une campagne d’appels (un choix la referme, comme la croix ou Échap) : ses dossiers s’ajoutent après les appels du jour, avec le badge « Campagne » et leur retard (« Campagne « Retards 60 j + » · 97 jours de retard »), 100 au plus, du plus grand retard au plus petit. Une campagne réunit les dossiers ouverts dont la plus ancienne facture impayée a au moins le retard choisi, pour le montant dû minimal et le créancier choisis s’il y en a, dès que le premier courrier est parti, hors litige, contentieux, échéancier en cours et promesse de paiement à venir. Le Directeur, le Responsable du recouvrement, les gestionnaires et le Développeur, créent une campagne (« Nouvelle campagne » : nom, retard minimal en jours, montant dû minimal, créancier) et l’archivent (« Annuler » dans le message la rétablit) ; chacun choisit la sienne parmi les campagnes proposées. La campagne choisie reste dans l’adresse de la page ; une campagne archivée ramène aux appels du jour. Un débiteur qui a atteint son plafond d’appels de la semaine n’y figure plus, sauf pour rappeler un appel manqué ou s’il a déjà été appelé aujourd’hui. Un débiteur qui fait l’objet d’une procédure collective publiée au BODACC n’est pas proposé, ni pour un appel prévu, ni pour rappeler un appel manqué, ni pour une promesse non tenue, tant que la suspension n’est pas levée sur son dossier.',
               'Pendant l’appel : couper le micro, « Transférer » vers un poste 3CX, clavier, raccrocher. La liste du transfert donne l’état de chaque collègue dans 3CX, relu toutes les 15 secondes : « Disponible », « En pause », « En appel » ou « Absent » (« Absent » : le collègue a choisi dans 3CX un statut d’absence du bureau ou « Ne pas déranger » ; « En pause » : tout autre statut que « Disponible »). Un collègue en appel ou absent est grisé (« Indisponible dans 3CX »). « Statut inconnu » : 3CX ne donne pas son état (téléphone non connecté, ou 3CX injoignable depuis plus d’une minute) ; le transfert reste possible.',
-              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. « Envoyer un récapitulatif de l’échange par e-mail » (pour une promesse : « Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace paiement ») est décochée par défaut ; cochée, l’e-mail part de votre boîte e-mail, à l’adresse e-mail valide du dossier, après la confirmation de la fiche, et « Récapitulatif d’appel envoyé » s’ajoute à l’historique. Elle est grisée quand personne n’a répondu, sans adresse e-mail utilisable, ou quand le litige suspend les envois ; le premier courrier, les plages horaires et le plafond de contact s’appliquent comme pour le lien de paiement. Les notes de la fiche ne sont jamais reprises.',
+              'Après l’appel, choisissez le résultat (touches 1 à 8) et enregistrez (Ctrl Entrée). L’annonce de l’enregistrement doit être confirmée, sauf pour « Pas de réponse » : personne n’a pu l’entendre. Le résultat et son code de qualification restent dans Legarec (appel, historique et échanges du dossier) : le code n’est pas transmis à 3CX. « Envoyer un récapitulatif de l’échange par e-mail » (pour une promesse : « Envoyer l’e-mail de confirmation de promesse avec le lien de l’espace paiement ») est décochée par défaut ; cochée, l’e-mail part de votre boîte e-mail, à l’adresse e-mail valide du dossier, après la confirmation de la fiche, et « Récapitulatif d’appel envoyé » s’ajoute à l’historique. Elle est grisée quand personne n’a répondu, sans adresse e-mail utilisable, ou quand le litige suspend les envois ; le premier courrier, les plages horaires et le plafond de contact s’appliquent comme pour le lien de paiement. Les notes de la fiche ne sont jamais reprises.',
               'Résultat « Litige » : le motif se choisit dans la liste ; avec « Suspendre les relances automatiques le temps de l’analyse » cochée, le dossier passe en « Contesté » (relances, rappels d’échéance et liens de paiement suspendus) et son historique note le motif, sauf s’il est déjà contesté ou au contentieux ; décochée, seul l’appel est noté.',
               'Avec « Litige », « Demander l’avis du créancier dans son espace » est cochée quand l’espace du créancier a au moins un compte actif : à l’enregistrement, une confirmation récapitule l’envoi (« Demande d’avis dans l’espace créancier », avec le nombre de comptes avertis par e-mail), puis la demande attend dans l’onglet « Demandes » de son espace, sous « Autre demande », avec le motif de la contestation (jamais vos notes d’appel). Elle apparaît dans la carte « Demandes au créancier » de la fiche du dossier, comme une demande faite depuis la fiche, et l’historique note « Demande au créancier » (« Avis sur la contestation »). Sans compte actif, la case est grisée ; décochée, rien ne part, et « Demander au créancier » reste possible depuis la fiche. Si le nombre de comptes a changé entre-temps, ou si le dossier a été clos, la fiche n’est pas enregistrée et le motif s’affiche ; vos saisies sont conservées. Une fois la demande partie, la fiche ne s’annule plus : « Annuler la demande » se fait depuis la fiche du dossier.',
             ],
@@ -1953,7 +2238,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Quand il ne reste aucun appel, la page dit « File d’appels terminée », avec les chiffres de votre journée, et propose la suite : « Lancer une campagne » (« Appeler » fait entrer ses dossiers dans votre file), « Prochains appels » (ceux de l’agenda après aujourd’hui) et « À faire en attendant » (vos autres priorités du jour, sans appel). Avec une campagne choisie, « Revenir aux appels du jour » la quitte. « Composer un numéro » appelle n’importe quel numéro : cliquez sur les touches ou tapez-le au clavier, puis « Appeler » ou Entrée. L’appel part de votre application 3CX et n’est noté dans aucun dossier. Dans la file, un filtre sans appel propose « Voir toute la file ».',
+            text: 'Quand il ne reste aucun appel, la page dit « File d’appels terminée », avec les chiffres de votre journée, et propose la suite : « Lancer une campagne » (« Appeler » fait entrer ses dossiers dans votre file), « Prochains appels » (ceux de l’agenda après aujourd’hui) et « À faire en attendant » (vos autres priorités du jour, sans appel). Avec une campagne choisie, « Revenir aux appels du jour » la quitte. « Composer un numéro » appelle n’importe quel numéro : cliquez sur les touches ou tapez-le au clavier, puis « Appeler » ou Entrée. L’appel part de votre application 3CX et n’est noté dans aucun dossier. Sans clé d’API, le même clavier est dans l’onglet « Autre numéro », même quand la file n’est pas vide. Dans la file, un filtre sans appel propose « Voir toute la file ».',
           },
           {
             kind: 'p',
@@ -1961,7 +2246,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Avec la licence 3CX « Licence 4 postes, sans clé d’API » (Paramètres techniques › Téléphonie), le bandeau « Licence 3CX 4 postes, sans clé d’API » le dit en haut de [Appels](/appels) : l’appel part de l’application 3CX de votre poste, Legarec le chronomètre et garde votre fiche, mais ne suit pas l’appel chez 3CX. Pas de fenêtre « Appel entrant », pas d’état des postes ni de transfert, pas de raccrochage depuis Legarec (« Appel terminé » arrête seulement le chronomètre), pas d’onglet « Manqués », et aucun enregistrement n’est cherché ni écouté depuis Legarec : « Résumer » n’est donc pas proposé. Ce qui suit sur l’appel entrant, le transfert et les enregistrements vaut pour la licence 8 postes.',
+            text: 'Avec la licence 3CX « Licence 4 postes, sans clé d’API » (Paramètres techniques › Téléphonie), « En savoir plus », dans la barre de l’appel, l’explique sur [Appels](/appels) : l’appel part de l’application 3CX de votre poste, Legarec le chronomètre et garde votre fiche, mais ne suit pas l’appel chez 3CX. Pas de fenêtre « Appel entrant » dans le navigateur (dans l’application Windows, elle se règle avec « 3CX », en bas de la fenêtre), pas d’état des postes ni de transfert, pas de raccrochage depuis Legarec (« Appel terminé » arrête seulement le chronomètre), pas d’onglet « Manqués », et aucun enregistrement n’est cherché ni écouté depuis Legarec : « Résumer » n’est donc pas proposé. Ce qui suit sur l’appel entrant, le transfert et les enregistrements vaut pour la licence 8 postes.',
           },
           {
             kind: 'p',
@@ -1976,7 +2261,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Sous les coordonnées, « Prochaine action » dit ce que fait l’enregistrement, et seulement cela : rien d’autre n’est planifié ni envoyé d’office. Le reste est à faire vous-même, depuis l’écran que la ligne nomme.',
+            text: 'Les boutons « Promesse » et « Échéancier » sont les résultats « Promesse de paiement » et « Demande d’échéancier ». Au-dessus de « Enregistrer et appel suivant », « Prochaine action » dit ce que fait l’enregistrement, et seulement cela : rien d’autre n’est planifié ni envoyé d’office. Le reste est à faire vous-même, depuis l’écran que la ligne nomme.',
           },
           {
             kind: 'table',
@@ -2043,7 +2328,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['recherche-et-raccourcis', 'agenda-des-relances'],
-    updated: '22/12/2026',
+    updated: '29/12/2026',
   },
   {
     slug: 'repondre-aux-e-mails',
@@ -2062,12 +2347,15 @@ export const ARTICLES: Article[] = [
             items: [
               'Les e-mails des débiteurs et créanciers arrivent dans la boîte partagée recouvrement@legarec.fr, en réception seule.',
               'Vous répondez depuis votre adresse professionnelle (OVH).',
+              '« Bien cordialement, » et votre signature sont ajoutés à la fin de chaque message : ils s’affichent sous votre texte pendant la rédaction, tels qu’ils partiront, et ne se modifient pas là. Pour un e-mail écrit directement dans la messagerie OVH ou dans Outlook, copiez votre signature depuis [Mon compte](/compte) (« Copier la signature »), puis collez-la dans les réglages de cette messagerie.',
               'Les boîtes sont relevées toutes les 5 minutes. « Actualiser », en haut de la page, les relève tout de suite ; « Synchronisée il y a … min » dit quand la vôtre l’a été.',
               'Les e-mails automatiques (relances, rappels d’échéance, codes de signature, avis de nouveau message…) partent de ne-pas-repondre@mail.legarec.fr (Resend) ; leur liste, avec un aperçu de chacun, est dans [Paramètres › Modèles de documents](/parametres/modeles?onglet=e-mails-transactionnels), onglet « E-mails transactionnels ». Un lien de paiement envoyé par e-mail part de votre adresse, comme vos réponses. Les e-mails de relance des 30 derniers jours sont listés dans le dossier « Relances auto. », avec leur état : « En attente », « Envoyé », « Distribué » (confirmé par Resend), « Incertain » ou « Rejeté ».',
               'Les messages que les débiteurs écrivent dans leur espace de paiement arrivent aussi ici, marqués « Espace paiement » (onglet du même nom). Un message écrit sans code d’accès est marqué « non vérifié » et n’est lu que par le Responsable du recouvrement : confirmez l’identité avant de répondre, la réponse part par e-mail à l’adresse laissée.',
-              'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés » ; les étiquettes filtrent la liste. Sur un écran étroit ou avec un grand texte, dossiers et étiquettes tiennent sur une ligne au-dessus de la liste, qui défile de côté. L’en-tête de la liste reprend le nom du dossier ouvert et compte ce qu’il contient ; au-delà des 200 conversations les plus récentes, il indique combien il y en a en tout. L’onglet et le dossier choisis restent dans l’adresse de la page : un lien, un rechargement ou le retour arrière les retrouvent.',
-              'Dans la liste, chaque message montre l’expéditeur et l’heure, l’objet en entier (un montant ou une référence n’est jamais coupé), le début du texte, puis l’étiquette et le créancier ; un message non lu est en gras, avec un point. Le message ouvert s’affiche à droite, et la liste reste visible pendant que vous lisez un long message. Sur un écran étroit ou avec un grand texte, le message ouvert prend la place de la liste : « Retour à la liste », en haut du message, y revient sur le message lu. Le message montre son dossier lié, sa pièce jointe, son analyse IA, puis la réponse, sous « Répondre à … », qui rappelle l’adresse d’où elle part.',
-              'Au clavier, dans la liste, les flèches haut et bas passent d’un message à l’autre, Début et Fin vont au premier et au dernier ; Entrée ouvre le message.',
+              'Dossiers à gauche : « Boîte de réception », « Envoyés », « Brouillons », « Relances auto. » et « Archivés ». L’étiquette se choisit à un seul endroit, à droite des onglets. Sur une tablette ou un téléphone, les dossiers passent au-dessus de la liste. L’en-tête de la liste reprend le nom du dossier ouvert et compte ce qu’il contient ; au-delà des 200 conversations les plus récentes, il indique combien il y en a en tout. L’onglet et le dossier choisis restent dans l’adresse de la page : un lien, un rechargement ou le retour arrière les retrouvent.',
+              'Dans la liste, chaque message montre l’expéditeur et l’heure, l’objet en entier (un montant ou une référence n’est jamais coupé), le début du texte sans le « Bonjour … » qui l’ouvre, puis l’étiquette et le créancier ; un message non lu est en gras, avec un point bleu devant l’heure. Le message ouvert s’affiche à droite, et la liste reste visible pendant que vous lisez un long message. Sur un écran étroit ou avec un grand texte, le message ouvert prend la place de la liste : « Retour à la liste », en haut du message, y revient sur le message lu. Le message montre son dossier lié, sa pièce jointe, son analyse IA, puis la réponse, sous « Répondre à … », qui rappelle l’adresse d’où elle part.',
+              'La page E-mails n’a plus de champ de recherche (28/12/2026). Dans l’application web, les dossiers, les onglets et l’étiquette réduisent la liste ; pour retrouver les messages d’un débiteur, ouvrez sa fiche par la recherche de la barre du haut (« / » ou Ctrl K) : ses échanges y sont réunis. Dans l’application de bureau, la ligne « Dans cette page » de la recherche interroge toute la messagerie, dès deux caractères, au-delà des 200 conversations affichées : objet, texte de tous les messages, expéditeur, pièces jointes, débiteur, créancier, SIRET, SIREN ou montant. Seuls les messages que votre rôle peut lire sont trouvés.',
+              '« Statistiques », en haut de la page, affiche les chiffres de la boîte (non lus, à traiter, délai de réponse moyen, envoyés automatiquement), et les masque de nouveau. Ils sont masqués à chaque ouverture de la page, pour laisser la place aux messages.',
+              'Au clavier, dans la liste, les flèches haut et bas passent d’un message à l’autre, Début et Fin vont au premier et au dernier ; Entrée ouvre le message. Dans « Non lus », le message que vous lisez reste dans la liste jusqu’à ce que vous en choisissiez un autre.',
               'Si un onglet ou une étiquette ne laisse aucun message dans le dossier, la liste affiche « Aucun e-mail avec ces filtres » : « Effacer les filtres » revient à « Tous » et à toutes les étiquettes.',
               'Si la boîte ne peut pas être lue, la liste affiche « Chargement impossible » avec « Réessayer » ; aucun chiffre ni compteur n’est montré en attendant.',
             ],
@@ -2084,13 +2372,14 @@ export const ARTICLES: Article[] = [
               'Dans [E-mails](/e-mails), filtrez (À traiter, Non lus, étiquette) et ouvrez le message.',
               'Écrivez « Votre réponse », avec un modèle si besoin. « Joindre le relevé de compte » n’est proposé que pour un e-mail rattaché à un dossier.',
               'Cliquez sur « Envoyer » et confirmez. Dans l’espace paiement, la réponse s’y affiche (texte simple, 5 000 caractères au plus) et un e-mail avertit le débiteur sans reprendre le contenu. « Rédiger » écrit un nouveau message.',
-              'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · LGR-… ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; dès que le destinataire répond, la conversation apparaît dans E-mails avec son dossier, ou avec « Créancier lié ». Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
+              'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier, un SIRET ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · SIRET … ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; dès que le destinataire répond, la conversation apparaît dans E-mails avec son dossier, ou avec « Créancier lié ». Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
               'Si aucune adresse ne s’affiche, l’aide sous « Destinataire » dit pourquoi : aucune adresse connue pour cette recherche, ou des adresses trouvées dans des dossiers que vous ne suivez pas, auxquelles seul leur gestionnaire peut écrire.',
               '« Modèles proposés » : un clic remplit l’objet et le message. Les modèles suivent le destinataire, débiteur ou créancier ; un objet que vous avez écrit vous-même est gardé.',
               '« Tableau récapitulatif » ajoute à votre message, sans l’effacer, les montants du dossier : montant principal, intérêts, frais, total à payer, total payé et reste à payer, avec les factures concernées. Il apparaît dès qu’un débiteur est choisi, et dans la liste « Modèle » d’une réponse. Les montants sont ceux du moment : relisez-les si vous reprenez un brouillon.',
               'Le bouton « Tableau » de la barre d’outils ajoute un tableau, dont la première ligne donne les titres. Une seconde barre permet alors d’ajouter ou de supprimer une ligne, une colonne ou le tableau : 6 colonnes et 50 lignes au plus.',
               'Le bouton « Lien » ajoute un lien : indiquez l’adresse d’une page (https://…) ou une adresse e-mail, et le texte à afficher. Sélectionnez d’abord des mots pour en faire un lien. Le curseur dans un lien, le même bouton le modifie ou le retire. Une adresse https tapée en entier devient un lien toute seule.',
               '« Proposer un objet avec l’IA » lit votre message et propose un objet neutre, sans nom ni montant. « Appliquer » le place dans « Objet », « Annuler » remet le vôtre. Il faut un message rattaché au dossier d’un débiteur, et la fonction « Objet des e-mails » activée dans [Paramètres › Assistant IA](/parametres/ia).',
+              'Votre message est gardé tout seul dans « Brouillons » pendant que vous l’écrivez (« Brouillon enregistré à … ») : « Fermer », ou l’ouverture d’une autre page, ne perd rien. « Annuler » abandonne le message et son brouillon ; « Annuler » dans le message qui suit le rétablit. Ctrl + Entrée (⌘ + Entrée sur un Mac) ouvre la confirmation d’envoi ; « À compléter » dit ce qui manque encore. Une réponse commencée reste là quand vous lisez un autre message.',
               '« Enregistrer le brouillon » garde le message, son destinataire et son dossier ou son créancier dans « Brouillons », où « Reprendre » le rouvre et « Supprimer » l’efface (« Annuler » dans le message qui suit le rétablit).',
               'Depuis [Facturation](/facturation), « Envoyer » d’une facture ou d’un avoir ouvre un nouveau message vers un contact du créancier, avec le PDF joint ; ce message ne s’enregistre pas en brouillon.',
               '« Archiver » retire une conversation de la boîte de réception (« Annuler » la remet) ; elle reste dans « Archivés », d’où « Désarchiver » la remet. Les messages de l’espace paiement ne s’archivent pas.',
@@ -2139,7 +2428,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['sms-de-relance', 'assistant-ia'],
-    updated: '22/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'sms-de-relance',
@@ -2147,7 +2436,7 @@ export const ARTICLES: Article[] = [
     title: 'Envoyer un SMS de relance avec lien de paiement',
     summary: 'Conversations SMS avec les débiteurs, envoi groupé et désinscription STOP.',
     audience: 'Gestionnaires et Responsable',
-    screens: [{ label: 'Conversations SMS', href: '/sms' }],
+    screens: [{ label: 'SMS', href: '/sms' }],
     sections: [
       {
         id: 'envoyer',
@@ -2156,9 +2445,10 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Conversations SMS](/sms), choisissez une conversation ou « Nouveau SMS ».',
+              'Ouvrez [SMS](/sms), choisissez une conversation ou cliquez sur « Nouveau » (dans l’application de bureau, écrivez sous la conversation, ou tapez R). Le texte commencé reste dans sa conversation si vous en ouvrez une autre.',
+              '« Modèle » met dans votre SMS un texte du cabinet rempli avec le dossier : premier contact, rappel, sans réponse, promesse non tenue, échéance proche ou manquée, appel manqué. Une entreprise y est nommée par son SIREN, un particulier par la référence de son dossier. Relisez-le, puis « Envoyer » : rien ne part tout seul. La liste est vide quand rien n’est à réclamer (dossier réglé ou contesté). Le Directeur modifie ces textes dans [Paramètres › Modèles](/parametres/modeles).',
               'Rédigez « Votre SMS », ou partez d’une réponse rapide. « Ajouter le lien de l’espace paiement » ajoute à la fin l’adresse du portail de paiement (paiement.legarec.fr), où le débiteur s’identifie avec son code. Une valeur entre crochets, comme [DATE], doit être remplacée : le SMS part tel qu’il est écrit, et « Envoyer » reste grisé tant qu’elle y est.',
-              '« Envoyer », ou « Programmer » pour plus tard. « Envoi groupé » vise plusieurs débiteurs.',
+              '« Envoyer », ou « Programmer » pour plus tard (application web, bientôt). « Envoi groupé » vise plusieurs débiteurs.',
             ],
           },
           {
@@ -2171,7 +2461,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'En tête de la page, le Directeur et le Responsable lisent quatre chiffres sur les 30 derniers jours : Envoyés, Taux de réponse (part des conversations auxquelles l’équipe a écrit et qui ont répondu ensuite), Distribués et Désinscriptions (STOP).',
+            text: 'Avec « Statistiques », en haut de la page, le Directeur et le Responsable lisent quatre chiffres sur les 30 derniers jours : Envoyés, Taux de réponse (part des conversations auxquelles l’équipe a écrit et qui ont répondu ensuite), Distribués et Désinscriptions (STOP).',
           },
         ],
       },
@@ -2203,7 +2493,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions des 30 derniers jours s’affiche en tête de la page Conversations SMS.',
+            text: 'Un débiteur qui répond STOP ne reçoit plus aucun SMS, automatique ou de l’équipe. Le nombre de désinscriptions des 30 derniers jours s’affiche en tête de la page SMS.',
           },
           {
             kind: 'steps',
@@ -2221,7 +2511,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['repondre-aux-e-mails', 'parametrer-un-scenario', 'assistant-ia'],
-    updated: '24/12/2026',
+    updated: '29/12/2026',
   },
   // Contentieux
   {
@@ -2313,8 +2603,8 @@ export const ARTICLES: Article[] = [
     summary: 'Tous les documents du cabinet : courriers, pièces, quittances, fichiers importés.',
     audience: 'Collaborateurs qui ont des dossiers',
     screens: [
-      { label: 'Tous les documents', href: '/documents' },
-      { label: 'Suivi des courriers', href: '/documents/courriers' },
+      { label: 'Bibliothèque', href: '/documents' },
+      { label: 'Courriers envoyés', href: '/documents/courriers' },
     ],
     sections: [
       {
@@ -2324,38 +2614,40 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Cherchez par nom de fichier, débiteur, créancier, référence du dossier ou n° de facture : la recherche porte sur tous vos documents, pas seulement sur la page affichée.',
-              'Filtrez par catégorie (chaque catégorie donne son nombre de documents selon les autres filtres) et par « Statut » : À classer, Analyse en cours, Bloqué par l’antivirus, Partagé au créancier, Reçu. « Trier par » : Plus récents ou Nom (A à Z). Le créancier actif du menu s’applique aussi ; la croix « Revenir à tous les créanciers », à côté de son nom, les remet tous. Affichez en Liste ou en Vignettes.',
+              'La page n’a plus de champ de recherche (28/12/2026). Dans l’application web, les catégories, le statut et le tri réduisent la liste ; pour retrouver les documents d’un débiteur, ouvrez sa fiche par la recherche de la barre du haut (« / » ou Ctrl K). Dans l’application de bureau, la ligne « Dans cette page » de la recherche cherche par nom de fichier, débiteur, créancier, référence du dossier ou n° de facture, dans tous vos documents.',
+              'Filtrez par catégorie (chaque catégorie donne son nombre de documents selon les autres filtres) et par « Statut » : À classer, Analyse en cours, Bloqué par l’antivirus, Partagé au créancier, Reçu. « Trier par » : Plus récents ou Nom (A à Z). Le créancier actif du menu s’applique aussi ; la croix « Revenir à tous les créanciers », à côté de son nom, les remet tous. Affichez en Liste ou en Vignettes. Au clavier, les flèches passent d’un document au suivant et l’aperçu suit.',
               'Sur chaque ligne : le nom du débiteur ouvre son dossier, le dernier envoi s’affiche sous le statut, et la flèche « Télécharger » enregistre le fichier (après l’analyse antivirus). La page s’adapte à la largeur de la fenêtre : quand la place manque, les catégories passent au-dessus de la liste, l’aperçu dessous, et sur téléphone chaque document devient une fiche.',
-              'La liste se lit page par page (25, 50 ou 100 documents). Changer un filtre, la recherche ou le tri revient à la première page ; changer de page ou de filtre vide aussi les cases cochées par le Directeur.',
+              'La liste se lit page par page (25, 50 ou 100 documents). Changer un filtre ou le tri revient à la première page ; changer de page ou de filtre vide aussi les cases cochées par le Directeur.',
               'Sélectionnez un document pour son aperçu et son historique ; « Télécharger », « Envoyer » ou « Partager au créancier ». « Historique (N) » s’ouvre sous les boutons ; au-delà de 10 événements, il se lit page par page (10, 25 ou 50 par page), et garde les 100 derniers envois et les 200 derniers téléchargements du document. Le détail suit la page affichée : un document qui n’y est plus laisse place au premier de la liste. « Suivi » donne le dernier envoi du document (e-mail, courrier simple ou lettre recommandée), dès qu’il y en a un ; pour une lettre recommandée, son numéro La Poste, l’avis de passage (« avisée le …, en instance au bureau de poste »), la distribution ou le retour (« non distribuée le … (retour à l’expéditeur) »). Quand le détail s’affiche sous la liste (écran étroit), il vient à l’écran au choix d’un document, et « Retour à la liste » ramène à ce document.',
               'L’aperçu montre le fichier lui-même, PDF ou image : pages, « Rechercher dans le document », zoom, « Tourner » et « Plein écran ». Un PDF protégé demande son mot de passe. « Ouvrir dans une fenêtre » le garde à l’écran pendant que vous en ouvrez un second, pour comparer les deux ; les fenêtres se déplacent par leur titre ou avec « À gauche » et « À droite », et se ferment avec Échap ou en changeant de page. Un fichier Word n’a pas d’aperçu (« Aperçu indisponible ») : téléchargez-le. Pendant l’analyse antivirus : « Aperçu disponible après l’analyse ». Un document rattaché à aucun de vos dossiers (pour le Directeur, celui du dossier d’un autre ; pour tous, un fichier à classer) s’ouvre sur demande, par « Afficher l’aperçu » : son ouverture est inscrite au journal d’audit et dans l’historique du document, comme un téléchargement.',
               'Le détail dit aussi quand le document a été ajouté, le résultat de l’antivirus et avec qui il est partagé (créancier, débiteur). Il ne propose que ce qui est possible : « Partager au créancier » et « Envoyer » demandent un document analysé, rattaché à un dossier sur lequel vous agissez et sans code d’accès du débiteur (« Envoyer » : un PDF) ; sinon une phrase dit pourquoi. Sur le dossier d’un autre, le Directeur lit en « Lecture seule ». Pour le lire en grand, « Ouvrir dans une fenêtre ».',
               'Directeur : un courrier de relance parti avec le code d’accès du débiteur garde son original, chiffré. « Original avec code », dans le détail du document, le télécharge après une confirmation ; chaque consultation est inscrite au journal d’audit et dans l’historique du document. La copie classée au dossier n’a jamais le code.',
-              '« Importer des fichiers » : déposez vos fichiers. Un fichier qui porte le numéro d’une facture de vos dossiers ouverts va au dossier, en catégorie Facture ; s’il ne nomme qu’une seule facture, le débiteur la télécharge dans son espace (« Factures concernées »), une fois analysé et jamais s’il porte le code d’accès. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier. Pour ranger un fichier dans un dossier précis, déposez-le dans l’onglet « Documents » de ce dossier ([La fiche d’un dossier](/aide/statuts-dossier#fiche)).',
+              '« Importer » : choisissez vos fichiers, ou déposez-les n’importe où sur la page, puis confirmez avec « Importer ». Un fichier qui porte le numéro d’une facture de vos dossiers ouverts va au dossier, en catégorie Facture ; s’il ne nomme qu’une seule facture, le débiteur la télécharge dans son espace (« Factures concernées »), une fois analysé et jamais s’il porte le code d’accès. Un fichier non rattaché reste « À classer » jusqu’à ce que vous le rattachiez à un dossier. Pour ranger un fichier dans un dossier précis, déposez-le dans l’onglet « Documents » de ce dossier ([La fiche d’un dossier](/aide/statuts-dossier#fiche)).',
               '« Rattacher à un dossier », dans le détail d’un fichier à classer : cherchez le dossier par débiteur, SIRET, référence ou n° de facture, parmi les dossiers ouverts sur lesquels vous agissez, puis « Rattacher » et confirmez. Le document rejoint le dossier ; l’historique du dossier (« Document rattaché au dossier »), celui du document (« Rattaché au dossier ») et le journal d’audit le notent. Un fichier à classer n’est vu que par qui l’a importé, par le Responsable du recouvrement et par le Développeur (qui le rattache à tous les dossiers) ; un fichier bloqué par l’antivirus ne se rattache pas.',
               '« Supprimer », au bout de chaque ligne et dans le détail d’un document (et dans les actions groupées du Directeur), met le document à la corbeille : réservé au Directeur sur ses dossiers, au Responsable du recouvrement et au Développeur. Après confirmation, le document disparaît des listes, du dossier et des espaces créancier et débiteur ; « Annuler » le remet aussitôt. Une preuve reste toujours : courrier ou LRAR envoyé, accusé de réception, original avec code, quittance, échéancier, pièce d’un message ou d’une réponse au créancier, document comptable ; un document partagé au créancier ou visible du débiteur aussi, et un fichier en cours d’analyse attend son résultat. Le détail dit alors pourquoi.',
               '« Corbeille », sous les catégories : les documents mis à la corbeille sur les dossiers où vous agissez, avec qui les y a mis, quand, et le jour où ils seront effacés. « Restaurer » remet un document à sa place, pendant 30 jours ; ensuite il est effacé définitivement, la nuit, avec son fichier. L’historique du dossier et le journal d’audit notent chaque mise à la corbeille et chaque restauration.',
               'Un dossier préparé pour le créancier avant le 21/12/2026 (« dossier-creancier-… » ; cette préparation a été retirée de la fiche) indique dans son détail le nombre de commentaires internes inclus ; il se partage au créancier, mais ne s’envoie jamais au débiteur.',
-              '« Nouveau courrier » ouvre [Rédiger un courrier](/documents/rediger).',
+              'Dans l’application pour ordinateur, la fenêtre se partage en trois volets fixes : les catégories, la liste et le document choisi. Dans ce dernier, « Aperçu », « Détails » et « Historique » se suivent en onglets, et l’onglet ouvert reste le même d’un document au suivant ; les boutons restent en bas. « Volet d’aperçu », dans la barre, le masque pour donner toute la place à la liste. « Importer », ou des fichiers glissés sur la fenêtre, ouvrent l’import à la place du document ; « Fermer » y revient, sans perdre les fichiers déjà choisis.',
+              'Toujours dans l’application, un double-clic sur un document, Entrée, Ctrl + O ou « Ouvrir » l’ouvrent avec le programme de l’ordinateur (Word, lecteur de PDF) ; une copie est enregistrée dans Téléchargements. Un clic droit propose « Ouvrir », « Télécharger », « Voir le dossier du débiteur » et, quand ils sont possibles, « Partager au créancier », « Envoyer » et « Supprimer » ; la touche Suppr demande aussi la suppression, avec la même confirmation. Le Directeur coche plusieurs documents avec Ctrl + clic, une suite avec Maj + clic, toute la page avec Ctrl + A ; Échap décoche tout.',
+              '« Nouveau » ouvre [Rédaction](/documents/rediger).',
             ],
           },
           {
             kind: 'p',
-            text: '[Suivi des courriers](/documents/courriers) (menu Communication) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, courrier avec son type (Courrier, LRAR), statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) avec, dessous, le numéro de suivi de La Poste et ce qu’elle a dit (avis de passage, distribution, retour). Filtrez par type (Tous, Courriers simples, LRAR), statut et période, cherchez par débiteur, référence ou numéro de suivi ; le nom du débiteur ouvre les échanges de son dossier. Le numéro de suivi s’affiche en texte simple, à lire ou copier, jamais en lien d’appel souligné, ici comme dans les échanges et les preuves d’envoi des dossiers et dans le détail d’un document. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
+            text: '[Courriers envoyés](/documents/courriers) (menu Documents) liste les courriers simples et les LRAR envoyés par MySendingBox depuis vos dossiers : date, débiteur, courrier avec son type (Courrier, LRAR), statut (En attente, Envoyé, Distribué, Accusé de réception reçu, Non distribué, Incertain, Erreur) avec, dessous, le numéro de suivi de La Poste et ce qu’elle a dit (avis de passage, distribution, retour). Filtrez par type (Tous, Courriers simples, LRAR), statut et période ; le nom du débiteur ouvre les échanges de son dossier. Le numéro de suivi s’affiche en texte simple, à lire ou copier, jamais en lien d’appel souligné, ici comme dans les échanges et les preuves d’envoi des dossiers et dans le détail d’un document. Un courrier envoyé par MySendingBox en dehors de Legarec, puis rattaché, porte le badge « Importé » ([Reprendre les courriers envoyés en dehors de Legarec](/aide/classer-les-documents#courriers-importes)).',
           },
           {
             kind: 'list',
             items: [
-              'Les chiffres en tête comptent les courriers de la période, du type et de la recherche choisis : « Courriers », « En cours d’acheminement » (en attente ou envoyés), « Distribués » (avec ou sans accusé de réception, et combien en ont un) et « À vérifier » (non distribués, incertains ou en erreur). Ces chiffres ne se cliquent pas : pour ne voir qu’un groupe, choisissez-le dans le filtre « Statut », qui propose les mêmes groupes, puis chaque statut.',
-              'Sous le statut d’une LRAR dont l’accusé de réception signé est revenu et a passé l’antivirus, « Voir l’accusé de réception » l’ouvre dans une fenêtre, au-dessus de la liste, sous la référence du dossier : le PDF ou l’image signé, et deux boutons. « Copier le lien » copie l’adresse de cet accusé dans Suivi des courriers : elle ne contient qu’un identifiant, ni nom ni référence, n’expire pas et n’ouvre le fichier que pour un compte connecté qui a accès au dossier ; chaque ouverture est notée au journal d’audit. « Télécharger » enregistre le fichier sous un nom neutre, « accuse-de-reception.pdf ». Échap ou « Fermer » ferment la fenêtre. Le même lien, dans l’onglet Échanges d’un dossier, ouvre la même fenêtre. Sous un courrier importé que vous pouvez dissocier : « Dissocier ».',
+              'Les chiffres en tête comptent les courriers de la période et du type choisis : « Courriers », « En cours d’acheminement » (en attente ou envoyés), « Distribués » (avec ou sans accusé de réception, et combien en ont un) et « À vérifier » (non distribués, incertains ou en erreur). Ces chiffres ne se cliquent pas : pour ne voir qu’un groupe, choisissez-le dans le filtre « Statut », qui propose les mêmes groupes, puis chaque statut.',
+              'Sous le statut d’une LRAR dont l’accusé de réception signé est revenu et a passé l’antivirus, « Voir l’accusé de réception » l’ouvre dans une fenêtre, au-dessus de la liste, sous la référence du dossier : le PDF ou l’image signé, et deux boutons. « Copier le lien » copie l’adresse de cet accusé dans Courriers envoyés : elle ne contient qu’un identifiant, ni nom ni référence, n’expire pas et n’ouvre le fichier que pour un compte connecté qui a accès au dossier ; chaque ouverture est notée au journal d’audit. « Télécharger » enregistre le fichier sous un nom neutre, « accuse-de-reception.pdf ». Échap ou « Fermer » ferment la fenêtre. Le même lien, dans l’onglet Échanges d’un dossier, ouvre la même fenêtre. Sous un courrier importé que vous pouvez dissocier : « Dissocier ».',
               '« Exporter » télécharge la liste telle qu’elle est filtrée, toutes pages comprises, en fichier Excel nommé « courriers- » suivi de la date ; l’export est noté au journal d’audit.',
               'Quand vous importez des courriers depuis MySendingBox, le cadre de l’import et les courriers à rattacher s’affichent au-dessus des filtres de la liste.',
             ],
           },
           {
             kind: 'p',
-            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, les relevés et rapports mensuels des créanciers, les relevés de reversement et le RIB du compte dédié suivent aussi la charte des modèles du cabinet, avec les mêmes textes : logo en tête, cabinet à sa droite, tableaux de la charte, total sur fond marine, mentions en pied de page. Dès la deuxième page, chaque page porte son numéro.',
+            text: 'Les quittances, les échéanciers, les relevés de compte joints aux messages, le dossier remis au créancier, les relevés et rapports mensuels des créanciers, les relevés de reversement, le RIB du compte dédié et le rapport d’activité suivent les modèles du cabinet : logo et nature du document en tête, bandeau des références, créancier et débiteur côte à côte, tableaux, total sur fond marine. Au pied de chaque page : le nom, la forme juridique, le RCS (ou le SIREN), l’adresse et le téléphone du cabinet, saisis dans [Paramètres › Cabinet](/parametres/cabinet), puis www.legarec.fr (l’e-mail du cabinet sur un échéancier), et « Page 1 / 2 ». Un échéancier rappelle les deux moyens de paiement, virement et chèque, celui du plan en premier. Le RIB porte aussi la banque, une fois saisie.',
           },
         ],
       },
@@ -2365,7 +2657,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Des courriers ont pu partir par MySendingBox sans passer par Legarec : avant sa mise en service, ou depuis le site de MySendingBox. Le Directeur, le Responsable du recouvrement et le Développeur () les reprennent depuis [Suivi des courriers](/documents/courriers).',
+            text: 'Des courriers ont pu partir par MySendingBox sans passer par Legarec : avant sa mise en service, ou depuis le site de MySendingBox. Le Directeur, le Responsable du recouvrement et le Développeur () les reprennent depuis [Courriers envoyés](/documents/courriers).',
           },
           {
             kind: 'list',
@@ -2383,7 +2675,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'modeles-de-documents'],
-    updated: '24/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'modeles-de-documents',
@@ -2455,13 +2747,13 @@ export const ARTICLES: Article[] = [
             items: [
               '« Afficher » ouvre le modèle dans une fenêtre, en lecture seule, rempli avec des valeurs d’exemple : un courrier, une LRAR, une facture, un devis ou un contrat sous la forme d’une page A4, un e-mail ou un SMS tel qu’il part. Dans l’onglet « E-mails transactionnels », « Aperçu » ouvre aussi une fenêtre. Échap ou « Fermer » la referme.',
               '« Modifier » ouvre la page du modèle : import, validation et versions.',
-              '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédiger un courrier](/documents/rediger), [Facturation](/facturation)). Les relances automatiques et les scénarios continuent de l’utiliser, et les reversements la facture de commission mensuelle. « Annuler » dans le message, ou « Réafficher » plus tard.',
+              '« Masquer » : le modèle reste dans la liste avec le badge « Masqué » et dans l’onglet « Masqués », mais il n’est plus proposé à l’envoi ni à la génération ([Rédaction](/documents/rediger), [Facturation](/facturation)). Les relances automatiques et les scénarios continuent de l’utiliser, et les reversements la facture de commission mensuelle. « Annuler » dans le message, ou « Réafficher » plus tard.',
               '« Supprimer », sur un modèle ajouté par le cabinet (« Ajouter un modèle ») seulement, demande une confirmation. Le modèle disparaît de la liste et ne peut plus être réaffiché ; ses versions, l’historique et les documents déjà générés restent intacts, une version en attente de validation est annulée, et son nom peut être repris par un nouveau modèle.',
             ],
           },
           {
             kind: 'p',
-            text: 'Les modèles livrés avec Legarec ne se suppriment pas : ils se masquent, la facture de commission mensuelle et la mise en demeure comprises. Masquée, la mise en demeure n’est plus proposée dans Rédiger un courrier. Ce qui utilise encore un modèle masqué est rappelé sous son aperçu et dans le message. Masquer et supprimer sont réservés au Directeur et au titulaire de la délégation administrative.',
+            text: 'Les modèles livrés avec Legarec ne se suppriment pas : ils se masquent, la facture de commission mensuelle et la mise en demeure comprises. Masquée, la mise en demeure n’est plus proposée dans la page Rédaction. Ce qui utilise encore un modèle masqué est rappelé sous son aperçu et dans le message. Masquer et supprimer sont réservés au Directeur et au titulaire de la délégation administrative.',
           },
         ],
       },
@@ -2507,7 +2799,7 @@ export const ARTICLES: Article[] = [
               'Chaque e-mail se modifie comme un courrier, sauf les e-mails de sécurité (mot de passe, invitations, vérification d’adresse, double authentification, nouvel appareil, code de signature), marqués « Sécurité : texte du kit » : ils gardent le texte du kit d’e-mails validé.',
               '« Pas encore envoyé » marque un e-mail du kit que Legarec n’envoie pas encore.',
               'Depuis le 17/12/2026, les e-mails ont la présentation et les textes des modèles React Email fournis par le cabinet. « Rappel avant échéance », marqué « Modèle du cabinet », vient de ces modèles : il se voit avec sa démonstration, mais aucune règle ne l’envoie encore et il ne se télécharge ni ne s’importe.',
-              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr. Elles suivent les modèles du cabinet (objets « Relance de paiement : facture(s) en attente de règlement », « Deuxième rappel : dossier en voie de contentieux », « Dernier avis avant procédure judiciaire »), avec le bloc « Votre dossier en ligne » (lien vers l’espace paiement, SIREN et code de paiement), et sans bouton « Payer » : règlement par virement ou par chèque.',
+              'Les relances par e-mail (niveaux 1 à 3) sont dans l’onglet « Recouvrement » (« Relance e-mail niveau 1 », « 2 » et « 3 ») : ce sont les seuls e-mails automatiques qui acceptent une réponse, reçue dans recouvrement@legarec.fr. Elles suivent les modèles du cabinet du 30/12/2026 (objets « Relance de paiement : facture 92225 en attente de règlement », avec les numéros des factures jusqu’à cinq, « Deuxième rappel : dossier en voie de contentieux », « Dernier avis avant procédure judiciaire »). Chaque facture y a son détail : montant initial, déjà réglé, pénalités de retard (niveau 3), indemnité forfaitaire (niveaux 2 et 3) et total ; le total à régler est la somme des factures. S’y ajoute le bloc « Votre espace de paiement » : le bouton « Accéder à mon dossier et régler » vers paiement.legarec.fr, le SIREN et le code de paiement. Pas de bouton « Payer » : règlement par virement ou par chèque.',
             ],
           },
           {
@@ -2528,7 +2820,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['envoyer-une-relance', 'roles-et-permissions'],
-    updated: '24/12/2026',
+    updated: '29/12/2026',
   },
   // Rapports
   {
@@ -2557,7 +2849,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'La page se lit de haut en bas, dans l’ordre de la journée. D’abord ce qui est à faire aujourd’hui : l’alerte des créances déposées à valider (Directeur et Responsable), « Priorités du jour » et, à côté, « En direct ». Puis la période (« Cette semaine », « Ce mois », l’année en cours), le créancier choisi et les quatre chiffres clés : « Encours total », « Échu à plus de 30 jours », « Recouvré » (sur la période choisie) et « Factures recouvrées ». Enfin les graphiques, « Montants recouvrés » et « Balance âgée », et les listes : « Encours par créancier », « Principaux débiteurs » et « Équipe aujourd’hui » (pas pour un Gestionnaire). Sur un écran large, les cartes d’une même rangée ont la même hauteur ; sur un écran étroit ou avec un texte agrandi, elles passent l’une sous l’autre, et « Encours par créancier » donne une fiche par créancier. Dans « Encours par créancier », le plus gros encours vient en premier ; sous chaque nom, le SIREN, le secteur, le nombre de débiteurs et de factures ; sous chaque encours, une barre bleue le compare au plus gros et sa part de l’encours total est écrite (« 30 % de l’encours »).',
+            text: 'La page se lit de haut en bas, dans l’ordre de la journée. D’abord ce qui est à faire aujourd’hui : l’alerte des créances déposées à valider (Directeur et Responsable), « Priorités du jour » et, à côté, « En direct ». « Statistiques », en haut de la page, ajoute la période (« Cette semaine », « Ce mois », l’année en cours), le créancier choisi et les quatre chiffres clés, masqués à l’ouverture : « Encours total », « Échu à plus de 30 jours », « Recouvré » (sur la période choisie) et « Factures recouvrées ». Enfin les graphiques, « Montants recouvrés » et « Balance âgée », et les listes : « Encours par créancier », « Principaux débiteurs » et « Équipe aujourd’hui » (pas pour un Gestionnaire). Sur un écran large, les cartes d’une même rangée ont la même hauteur ; sur un écran étroit ou avec un texte agrandi, elles passent l’une sous l’autre, et « Encours par créancier » donne une fiche par créancier. Dans « Encours par créancier », le plus gros encours vient en premier ; sous chaque nom, le SIREN, le secteur, le nombre de débiteurs et de factures ; sous chaque encours, une barre bleue le compare au plus gros et sa part de l’encours total est écrite (« 30 % de l’encours »).',
           },
           {
             kind: 'p',
@@ -2576,9 +2868,9 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a quatre onglets (pas pour un Gestionnaire, qui n’a que le premier), tous construits dans le même ordre : titre et actions, onglets, période ou type de compte, recherche et filtres, chiffres clés, puis le détail : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis ce qui part : le commentaire de la période, puis les modèles de rapport à côté des rapports programmés ; « [Performances](/rapports?onglet=performances) », avec « Performance des gestionnaires » sur la même période ; « Activité de l’équipe », avec d’abord les points d’attention, puis les gestionnaires et leur détail, et les appels passés ; « [Collaborateurs](/rapports?onglet=collaborateurs) », avec les comptes de l’équipe et des créanciers. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
-              'Lisez les chiffres clés : sous « Recouvré », « Nouvelles créances confiées » et « Honoraires », l’évolution face à la période précédente arrêtée à la même date (« +12,4 % vs novembre »), absente quand il n’y avait rien avant ; sous « Taux de recouvrement », une barre. Puis « Créances confiées et montants recouvrés » et « Issue des dossiers clos » : les semaines et les mois à venir n’y figurent pas. La page s’ouvre sur l’année ; tant que moins de trois mois de l’année ont des montants, elle s’ouvre sur le mois en cours, semaine par semaine. « Performance des gestionnaires », dans l’onglet « Performances » (« Vos résultats » pour un Gestionnaire, sous les graphiques), donne les chiffres de la période choisie : voir plus bas.',
-              '« Exporter Excel » ou « Générer le PDF » : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF dessine le confié et le recouvré en barres, donne le taux de recouvrement de chaque période et leur total, la répartition des dossiers clos en une barre et le total de l’équipe, avec l’évolution de chaque chiffre clé et les promesses tenues de chacun ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit. Dans la barre, « Modèle » choisit « Rapport standard » (toutes les parties, comme avant) ou l’un des modèles du cabinet : le PDF n’imprime alors que les parties du modèle, dans son ordre et sous son nom, et le classeur Excel a une feuille par partie choisie, avec les seules colonnes du modèle ; choisir un modèle prend aussi sa période par défaut, que les onglets changent encore. Voir plus bas « Les modèles de rapport ».',
+              'Ouvrez [Rapports](/rapports) et choisissez la période et le créancier. La page a quatre onglets (pas pour un Gestionnaire, qui n’a que le premier), tous construits dans le même ordre : titre et actions, onglets, période ou type de compte, filtres, chiffres clés (« Statistiques » les affiche, ils sont masqués à l’ouverture), puis le détail : « Recouvrement », ouvert en premier, avec les chiffres du portefeuille (créances confiées et recouvrées, issue des dossiers clos), puis ce qui part : le commentaire de la période, puis les modèles de rapport à côté des rapports programmés ; « [Performances](/rapports?onglet=performances) », avec « Performance des gestionnaires » sur la même période ; « Activité de l’équipe », avec d’abord les points d’attention, puis les gestionnaires et leur détail, et les appels passés ; « [Collaborateurs](/rapports?onglet=collaborateurs) », avec les comptes de l’équipe et des créanciers. La période reste dans l’adresse de la page : un rechargement ou un lien envoyé à un collègue la garde. Sous le titre, la page dit de qui sont les chiffres : « tous créanciers », le nom du créancier choisi, ou « vos dossiers ».',
+              'Cliquez sur « Statistiques » pour lire les chiffres clés : sous « Recouvré », « Nouvelles créances confiées » et « Honoraires », l’évolution face à la période précédente arrêtée à la même date (« +12,4 % vs novembre »), absente quand il n’y avait rien avant ; sous « Taux de recouvrement », une barre. Puis « Créances confiées et montants recouvrés » et « Issue des dossiers clos » : les semaines et les mois à venir n’y figurent pas. La page s’ouvre sur l’année ; tant que moins de trois mois de l’année ont des montants, elle s’ouvre sur le mois en cours, semaine par semaine. « Performance des gestionnaires », dans l’onglet « Performances » (« Vos résultats » pour un Gestionnaire, sous les graphiques), donne les chiffres de la période choisie : voir plus bas.',
+              '« Exporter » (Excel) ou « Générer » (PDF) : les chiffres de la période et du créancier choisis, sur les dossiers que vous lisez : un classeur Excel (.xlsx), où montants et dates se calculent et se trient, ou un fichier « rapport-AAAA-MM.pdf » prêt en quelques secondes. Le PDF écrit en tableaux le confié, le recouvré et le taux de recouvrement de chaque période avec leur total, la répartition des dossiers clos et le total de l’équipe, avec l’évolution de chaque chiffre clé et les promesses tenues de chacun ; une partie sans chiffres le dit. Le téléchargement est noté au journal d’audit. Dans la barre, « Modèle » choisit « Rapport standard » (toutes les parties, comme avant) ou l’un des modèles du cabinet : le PDF n’imprime alors que les parties du modèle, dans son ordre et sous son nom, et le classeur Excel a une feuille par partie choisie, avec les seules colonnes du modèle ; choisir un modèle prend aussi sa période par défaut, que les onglets changent encore. Voir plus bas « Les modèles de rapport ».',
               'Dans « Rapports programmés », donnez un nom et un envoi pour recevoir le rapport régulièrement : chaque destinataire reçoit un e-mail avec les chiffres de la période, le rapport en PDF à la charte du cabinet (« rapport-AAAA-MM-JJ.pdf ») et le détail en CSV, calculés sur les dossiers qu’il lit lui-même.',
             ],
           },
@@ -2588,7 +2880,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Le PDF suit la charte des modèles du cabinet : logo LEGAREC en tête, titres et texte en Poppins, bandeau « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250.00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Dès la deuxième page, chaque page porte son numéro. L’écran, lui, garde sa police habituelle.',
+            text: 'Le PDF suit le modèle « Rapport d’activité » du cabinet : logo LEGAREC et « Document interne au cabinet » en tête, titres en Roboto et texte en Poppins, bandeau « Rapport », « Période », « Périmètre » et « Édité le », chiffres clés, parties numérotées (« 1. Commentaire de la période »), montants au centime (« 1 250.00 € ») et dates en toutes lettres (« 6 décembre 2026 »). Les barres de l’écran y sont remplacées par leurs chiffres. Le cabinet et le numéro de page figurent au pied de chaque page.',
           },
         ],
       },
@@ -2619,7 +2911,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Un modèle dit ce que « Générer le PDF » et « Exporter Excel » reprennent : un nom, une période par défaut, les parties du PDF dans leur ordre (« Chiffres clés », « Commentaire de la période », « Créances confiées et montants recouvrés », « Issue des dossiers clos », « Performance des gestionnaires », « Balance âgée », « Dossiers en échéancier », « Comparaison avec la période précédente ») et les feuilles du classeur Excel avec leurs colonnes (« Chiffres clés », « Confié et recouvré », « Issue des dossiers clos », « Gestionnaires », « Balance âgée », « Dossiers en échéancier », « Comparaison »). La balance âgée est celle du tableau de bord : le reste dû des dossiers en cours, à ce jour, par ancienneté (0 – 30 j, 31 – 60 j, 61 – 90 j, plus de 90 j). Les dossiers en échéancier sont les échéanciers en cours à ce jour : débiteur, dossier, montant, échéances payées et restantes, prochaine échéance, et s’il est en retard (une échéance passée et impayée). La comparaison met le recouvré, les nouvelles créances confiées et les honoraires de la période face à ceux de la période précédente à la même date (le mois, le trimestre ou l’année d’avant), avec l’écart et l’évolution en pourcentage ; le taux de recouvrement et l’irrécouvrable, qui portent sur tout ce qui a été confié, n’y figurent pas. La liste complète des dossiers n’est pas une partie des rapports. Les modèles sont ceux du cabinet : tous ceux qui lisent les rapports (Gestionnaires, Responsable, Directeur) les voient et en créent ; seuls leur auteur, le Directeur et le Responsable du recouvrement les modifient ou les suppriment. Chaque création, modification et suppression est notée au journal d’audit, sans le nom du modèle. Les chiffres restent toujours ceux que vos droits vous donnent à lire, pour le créancier et la période choisis.',
+            text: 'Un modèle dit ce que « Générer » (PDF) et « Exporter » (Excel) reprennent : un nom, une période par défaut, les parties du PDF dans leur ordre (« Chiffres clés », « Commentaire de la période », « Créances confiées et montants recouvrés », « Issue des dossiers clos », « Performance des gestionnaires », « Balance âgée », « Dossiers en échéancier », « Comparaison avec la période précédente ») et les feuilles du classeur Excel avec leurs colonnes (« Chiffres clés », « Confié et recouvré », « Issue des dossiers clos », « Gestionnaires », « Balance âgée », « Dossiers en échéancier », « Comparaison »). La balance âgée est celle du tableau de bord : le reste dû des dossiers en cours, à ce jour, par ancienneté (0 – 30 j, 31 – 60 j, 61 – 90 j, plus de 90 j). Les dossiers en échéancier sont les échéanciers en cours à ce jour : débiteur, dossier, montant, échéances payées et restantes, prochaine échéance, et s’il est en retard (une échéance passée et impayée). La comparaison met le recouvré, les nouvelles créances confiées et les honoraires de la période face à ceux de la période précédente à la même date (le mois, le trimestre ou l’année d’avant), avec l’écart et l’évolution en pourcentage ; le taux de recouvrement et l’irrécouvrable, qui portent sur tout ce qui a été confié, n’y figurent pas. La liste complète des dossiers n’est pas une partie des rapports. Les modèles sont ceux du cabinet : tous ceux qui lisent les rapports (Gestionnaires, Responsable, Directeur) les voient et en créent ; seuls leur auteur, le Directeur et le Responsable du recouvrement les modifient ou les suppriment. Chaque création, modification et suppression est notée au journal d’audit, sans le nom du modèle. Les chiffres restent toujours ceux que vos droits vous donnent à lire, pour le créancier et la période choisis.',
           },
           {
             kind: 'steps',
@@ -2683,7 +2975,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'L’onglet [Activité de l’équipe](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro ; les points d’attention viennent en premier. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels, et la recherche trouve un gestionnaire par son nom ou par le créancier qu’il suit. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
+            text: 'L’onglet [Activité de l’équipe](/rapports?onglet=equipe) de Rapports montre l’activité des gestionnaires et les appels passés de la période choisie (Aujourd’hui, 7 jours, 30 jours), montants à l’euro ; quatre chiffres derrière « Statistiques » (appels passés, taux de joignabilité, encaissé, durée moyenne), les promesses se lisant sur la ligne de chaque gestionnaire ; puis les points d’attention. « Objectifs de l’équipe » ouvre [Paramètres › Règles et validations](/parametres/regles), bloc « Objectifs ». Réservé au Responsable et au Directeur. Le Développeur, qui ne lit pas les rapports, garde l’entrée « Équipe » du menu, où il ne gère que les comptes. Tant que la téléphonie (3CX) n’est pas connectée, le tableau « Gestionnaires » montre le portefeuille suivi, les promesses relevées par Legarec et l’encaissé, sans colonne d’appels. Avec la téléphonie, le détail d’un gestionnaire dessine ses « Appels par heure », de 8 h à 18 h : chaque heure et son nombre d’appels sont écrits sous sa barre, ou sur une ligne par heure quand la place manque.',
           },
           {
             kind: 'p',
@@ -2693,26 +2985,27 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['decouvrir-legarec', 'gerer-les-comptes'],
-    updated: '20/12/2026',
+    updated: '28/12/2026',
   },
   // Comptes, rôles et sécurité
   {
     slug: 'coffre-personnel',
     category: 'security',
-    title: 'Ranger vos mots de passe dans le coffre',
-    summary: 'Garder les identifiants et mots de passe des sites que vous utilisez.',
+    title: 'Ranger vos mots de passe, codes et notes dans le coffre',
+    summary: 'Garder vos identifiants, mots de passe, codes et notes importantes, lus par vous seul.',
     audience: 'Tous',
     screens: [{ label: 'Coffre', href: '/compte?onglet=coffre' }],
     sections: [
       {
         id: 'ajouter',
-        title: 'Ajouter un accès',
+        title: 'Ajouter un élément',
         blocks: [
           {
             kind: 'steps',
             items: [
-              'Ouvrez [Mon compte › Coffre](/compte?onglet=coffre), puis cliquez sur « Ajouter un accès ».',
-              'Donnez un nom, puis l’adresse du site, l’identifiant et le mot de passe. Seuls le nom et le mot de passe sont obligatoires.',
+              'Ouvrez [Mon compte › Coffre](/compte?onglet=coffre), puis cliquez sur « Ajouter au coffre ».',
+              'Choisissez ce que vous rangez : « Site ou logiciel » (adresse, identifiant et mot de passe), « Code ou licence » (code d’accès, Wi-Fi, clé de licence) ou « Note importante » (un texte de 2 000 caractères au plus).',
+              'Donnez un nom, puis remplissez les champs. Pour un site, seuls le nom et le mot de passe sont obligatoires.',
               '« Générer un mot de passe » en propose un de 20 caractères : enregistrez-le aussi sur le site concerné.',
               'Cliquez sur « Enregistrer ».',
             ],
@@ -2720,16 +3013,41 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'codes-2fa',
+        title: 'Garder les codes de double authentification d’un site',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Sur le site concerné, activez la double authentification et choisissez « Application d’authentification ».',
+              'À côté du QR code, le site propose une clé en lettres et chiffres (« Impossible de scanner ? », « Saisir la clé »). Copiez-la.',
+              'Dans le coffre, ajoutez ou modifiez l’élément « Site ou logiciel », puis collez-la dans « Clé de double authentification (2FA) ». Une adresse qui commence par otpauth:// convient aussi.',
+              'Recopiez sur le site le code qui s’affiche dessous, puis cliquez sur « Enregistrer ».',
+            ],
+          },
+          {
+            kind: 'list',
+            items: [
+              'Ensuite, « Code 2FA » dans la liste copie le code du moment ; « Voir » l’affiche avec le temps qui lui reste. Il change le plus souvent toutes les 30 secondes.',
+              'Un code refusé vient souvent d’une horloge décalée : vérifiez l’heure de l’ordinateur.',
+              'N’y mettez pas la double authentification de Legarec : il faut déjà être connecté pour ouvrir le coffre. Gardez aussi les codes de secours du site hors du coffre.',
+              'Dans l’application Android, ouvrez l’élément puis touchez « Voir le mot de passe et le code 2FA ». Les applications installées affichent ces codes à partir de leur prochaine version.',
+            ],
+          },
+        ],
+      },
+      {
         id: 'retrouver',
-        title: 'Retrouver un mot de passe',
+        title: 'Retrouver un élément',
         blocks: [
           {
             kind: 'list',
             items: [
-              '« Voir » ouvre l’accès : « Copier » copie l’identifiant ou le mot de passe, « Afficher » montre le mot de passe, masqué de nouveau après 30 secondes.',
-              'Si votre dernière preuve d’identité date de plus de 10 minutes, Legarec redemande votre mot de passe ou votre double authentification avant « Voir » et « Modifier ».',
+              'Dans la liste, « Identifiant » et « Mot de passe » (ou « Numéro » et « Code ») copient la valeur sans l’afficher. Les onglets trient par sorte, et la recherche regarde le nom, l’adresse et l’identifiant, jamais le texte des notes.',
+              '« Voir » ouvre l’élément sous sa ligne : « Afficher » montre le mot de passe, masqué de nouveau après 30 secondes. Il se referme seul au bout de 5 minutes. « Modifier » et « Supprimer » s’y trouvent.',
+              'Si votre dernière preuve d’identité date de plus de 10 minutes, Legarec redemande votre mot de passe ou votre double authentification avant d’ouvrir un élément ou de copier son mot de passe ou son code 2FA.',
               'Un mot de passe copié reste dans le presse-papiers de l’ordinateur : sur un poste partagé, copiez ensuite un autre texte.',
-              'Dans l’application Android : Menu › Mon compte › Coffre, touchez l’accès, puis « Voir le mot de passe ». Il se masque aussi dès que vous changez d’application.',
+              'Dans l’application Android : Menu › Mon compte › Coffre, touchez l’élément, puis « Voir le mot de passe ». Il se masque aussi dès que vous changez d’application.',
             ],
           },
         ],
@@ -2742,16 +3060,16 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Vous seul : aucun collègue, Directeur ou Développeur compris, ne voit votre coffre dans Legarec. Il ne se partage pas.',
-              'Tout y est chiffré : nom, adresse, identifiant, mot de passe et note. Le journal d’audit note qu’un accès a été ajouté, ouvert, modifié ou supprimé, jamais lequel.',
+              'Tout y est chiffré : nom, adresse, identifiant, mot de passe, clé de double authentification et note. Le journal d’audit note qu’un élément a été ajouté, ouvert, modifié ou supprimé, jamais lequel.',
               'Le coffre est effacé quand votre compte est supprimé. Personne ne pourra le récupérer : transmettez avant votre départ les accès utiles au cabinet.',
-              'Il contient 300 accès au plus.',
+              'Il contient 300 éléments au plus. N’y rangez pas les informations d’un débiteur : leur place est dans son dossier.',
             ],
           },
         ],
       },
     ],
     related: ['double-authentification'],
-    updated: '24/12/2026',
+    updated: '30/12/2026',
   },
   {
     slug: 'double-authentification',
@@ -2824,17 +3142,20 @@ export const ARTICLES: Article[] = [
             items: [
               'Pour verrouiller tout de suite : cliquez sur votre avatar en haut à droite, puis sur « Verrouiller ». Tous les onglets ouverts se verrouillent ensemble. Sans code choisi, « Verrouiller » mène à Mon compte › Sécurité et connexion pour en choisir un.',
               'Écran « Espace verrouillé » : tapez vos 4 chiffres, ou « Se déconnecter » pour fermer vraiment la session (pour laisser le poste à quelqu’un d’autre, par exemple). Rien de la page n’est gardé derrière l’écran.',
-              'L’écran rappelle votre prénom, l’heure du verrouillage et depuis combien de temps (« Verrouillé le 14/12/2026 à 14 h 05, il y a 27 min ») ; sur un grand écran, l’heure et la date du jour s’affichent aussi en grand, à gauche. Le code se tape dans les 4 cases de « Code de verrouillage » : chaque chiffre passe à la case suivante, Retour arrière efface le dernier chiffre, et un code collé remplit les cases (sur un téléphone, le clavier des chiffres s’ouvre). Le 4e chiffre envoie le code : « Vérification du code… » s’affiche le temps de la réponse. Sous les cases, l’écran rappelle « Après 5 codes incorrects, la session se ferme. » ; après un code incorrect, il dit à la place combien d’essais il vous reste. Code oublié : « Code oublié ? Reconnectez-vous avec votre mot de passe » vous déconnecte et ouvre la page de connexion ; vous pourrez ensuite changer le code dans Mon compte. Au clavier, Tab passe des cases à « Déverrouiller », au lien et à « Se déconnecter », puis revient aux cases. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
+              'L’écran rappelle votre prénom, l’heure du verrouillage et depuis combien de temps (« Verrouillé à 14 h 05, il y a 27 min », avec la date si c’était un autre jour) ; sur un grand écran, l’heure et la date du jour s’affichent aussi en grand, sous le logo. Le code se tape dans les 4 cases : chaque chiffre passe à la case suivante, Retour arrière efface le dernier chiffre, et un code collé remplit les cases (sur un téléphone, le clavier des chiffres s’ouvre). Sur un ordinateur, tapez aussi bien avec la rangée du haut, sans la touche Maj, qu’avec le pavé numérique, même sans Verr. Num. Il n’y a pas de bouton : le 4e chiffre envoie le code, et « Vérification du code… » s’affiche le temps de la réponse. Sous les cases, l’écran rappelle « Après 5 codes incorrects, la session se ferme. » ; après un code incorrect, il dit à la place combien d’essais il vous reste. Code oublié : « Code oublié ? Utiliser le mot de passe » vous déconnecte et ouvre la page de connexion ; vous pourrez ensuite changer le code dans Mon compte. Au clavier, Tab passe des cases au lien, puis à « Se déconnecter », puis revient aux cases. L’onglet du navigateur prend le titre « Espace verrouillé », sans rien garder de la page quittée.',
               'Après 5 codes incorrects, la session se ferme : reconnectez-vous avec votre mot de passe. 12 heures après la connexion, la session se ferme dans tous les cas.',
               'Le code n’est jamais une preuve d’identité : une action sensible vous redemande votre mot de passe ou votre double authentification.',
               '« Retirer le code » revient à la déconnexion après 30 minutes d’inactivité.',
+              'Dans l’application pour ordinateur, « Verrouillage de l’application », sous le code, règle cet ordinateur : « Verrouiller sans activité après » (5, 10, 15 ou 30 minutes, avec un avertissement une à deux minutes avant) et « Verrouiller en même temps que l’ordinateur », activé au départ. Ctrl + L (⌘ + L sur un Mac) verrouille tout de suite, comme « Verrouiller » dans le menu de l’icône de Legarec.',
+              'L’écran verrouillé de l’application compte ce qui vous attend : relances du jour, appels en file, e-mails et SMS non lus, contentieux, avec l’heure du relevé. Sous Windows, une notification silencieuse dit la même chose quand vous verrouillez l’ordinateur ; elle part à votre retour. Des nombres seulement, jamais un nom ni un montant. Pour ne rien afficher : « Afficher les chiffres du jour une fois verrouillé », dans « Verrouillage de l’application ».',
+              '« Rester connecté » garde votre session quand vous fermez puis rouvrez l’application ou le navigateur ; les 30 minutes sans activité et les 12 heures restent les mêmes.',
             ],
           },
         ],
       },
     ],
     related: ['mon-compte', 'roles-et-permissions'],
-    updated: '23/12/2026',
+    updated: '29/12/2026',
   },
   {
     slug: 'mon-compte',
@@ -2855,11 +3176,13 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Profil, ouvert en premier : prénom et nom (non modifiables : une correction se demande au Directeur), « Identifiant » de connexion (prénom.nom, modifiable par qui gère l’équipe), fonction, poste 3CX, « Mobile personnel » (facultatif, modifiable, puis « Enregistrer » ; lu par vous, les Directeurs et le Responsable du recouvrement ; il n’est pas affiché dans la liste de l’équipe ; jamais lu par un collègue, un créancier ou un débiteur ; aucun SMS n’y part ; effacé quand le compte est désactivé), langue et fuseau horaire.',
+              'Profil › « Signature e-mail » : la signature que portent vos messages envoyés depuis Legarec, aux couleurs du cabinet, sans logo. « Copier la signature » la reprend avec ses couleurs, pour les réglages d’une autre messagerie. Un clic sur le téléphone (votre poste compris) ou l’adresse e-mail l’ouvre chez votre correspondant. Elle se remplit seule avec votre nom, votre fonction et votre poste ; le téléphone et l’adresse du cabinet viennent de Paramètres › Cabinet.',
               'Directeur, carte « Mon rôle » du Profil : « Changer mon rôle » vous fait passer Responsable du recouvrement, Gestionnaire de créances ou Développeur, après confirmation et une nouvelle preuve d’identité. Refusé si vous êtes le seul Directeur actif, ou si le rôle de Responsable est déjà tenu. Vos dossiers reviennent sans gestionnaire, toutes vos sessions se ferment et vous vous reconnectez avec le nouveau rôle ; seul un autre Directeur pourra vous nommer de nouveau Directeur. Le journal d’audit le note. Aucun autre rôle ne change le sien.',
               'Activité : un calendrier de ce que vous avez fait jour par jour depuis six mois (appels qualifiés, relances et messages envoyés, paiements enregistrés) et la part atteinte de vos objectifs (appels du mois, promesses tenues sur 30 jours, encaissements du mois sur vos dossiers). Le Développeur, qui ne voit aucun dossier, n’a pas cet onglet.',
               'Sécurité et connexion : mot de passe, double authentification, [code de verrouillage](/aide/double-authentification), sessions actives.',
-              'Coffre : vos [identifiants et mots de passe de sites](/aide/coffre-personnel), visibles par vous seul.',
+              'Coffre : vos [mots de passe, codes et notes importantes](/aide/coffre-personnel), visibles par vous seul.',
               'Kit média : logos, icône des portails et couleurs du cabinet, à télécharger ou à partager. Il était dans Paramètres jusqu’au 24/12/2026.',
+              'Kit modèles : les courriers, factures, contrats, relevés et rapports du cabinet en [fichiers Word](/aide/mon-compte#kit-modeles), à remplir à la main.',
               'Notifications : pour chaque événement, Dans l’app et E-mail ; résumé quotidien à 8:00 ; ne pas déranger en dehors de 8:00–19:00.',
               'Préférences : [affichage](/aide/regler-l-affichage) et densité des tableaux.',
             ],
@@ -2867,6 +3190,24 @@ export const ARTICLES: Article[] = [
           {
             kind: 'p',
             text: 'Le rond à vos initiales, en haut à droite, ouvre le menu du compte : le bouton « Voir mon profil », en haut à droite à côté de votre nom, mène à votre profil ; la section « Affichage » choisit le thème. Sécurité et connexion, Notifications et Préférences sont des onglets de Mon compte. Paramètres s’ouvre depuis le menu de gauche.',
+          },
+          {
+            kind: 'p',
+            text: 'Dans l’application Windows ou Mac, Mon compte n’a pas d’onglets : une colonne à gauche rappelle qui est connecté, puis range les mêmes sections sous « Moi » (Profil, Activité), « Sécurité » (Sécurité et connexion, Coffre), « Réglages » (Notifications, Préférences) et « Cabinet » (Kit média, Kit modèles). Un point orange à côté de « Sécurité et connexion » signale une double authentification à activer. À droite, sous le nom de la section, des boutons mènent à chacune de ses parties (« Mot de passe », « Double authentification », « Sessions actives »…). Ctrl + , ouvre les Préférences.',
+          },
+        ],
+      },
+      {
+        id: 'kit-modeles',
+        title: 'Télécharger un modèle Word',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Dans [Mon compte › Kit modèles](/compte?onglet=kit-modeles), le bouton bleu « Télécharger » donne un fichier modifiable, avec le logo et l’identité du cabinet : courriers au débiteur, factures et contrats, relevés et rapports, compte rendu de réunion et contrat de travail. « Aperçu » montre ce fichier sans le télécharger. Ce qui reste à remplir est entre crochets, sur fond jaune ; la place de la signature est laissée libre. Ces fichiers ne changent pas quand un texte est modifié dans Paramètres › Modèles de documents.',
+          },
+          {
+            kind: 'note',
+            text: 'Un document rempli dans Word n’est ni numéroté, ni enregistré, ni suivi par Legarec, et ses totaux ne se calculent pas. Pour une facture du cabinet, passez par [Facturation](/facturation) ; pour un courrier à un débiteur, par [Rédaction](/documents/rediger).',
           },
         ],
       },
@@ -2933,7 +3274,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: '24/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'roles-et-permissions',
@@ -3131,7 +3472,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '22/12/2026',
+    updated: '26/12/2026',
   },
   // Paramètres
   {
@@ -3174,11 +3515,11 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: '« Rechercher un paramètre » trouve un réglage par son nom. Un rôle sans droit de modification voit la section en lecture seule.',
+            text: 'La recherche de la barre du haut (Ctrl K) trouve un réglage par son nom ou sa description : la page n’a plus son propre champ (28/12/2026). Un rôle sans droit de modification voit la section en lecture seule.',
           },
           {
             kind: 'p',
-            text: 'Cabinet › Mentions légales : une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ». L’hébergeur se saisit en trois champs : son nom (les entreprises du répertoire Sirene de ce nom sont proposées ; en choisir une remplit l’adresse de son siège), son adresse (proposée par la Base Adresse Nationale) et son téléphone, vérifié dans le navigateur d’après le plan de numérotation de son pays (« Numéro vérifié · France » ; un numéro à l’étranger s’écrit avec son indicatif, par exemple +353 1 234 5678 ; un numéro inconnu est refusé à l’enregistrement). Le capital n’est dans aucun registre ouvert sans compte : il se saisit à la main.',
+            text: 'Cabinet › Mentions légales : ces valeurs, avec la raison sociale, le siège, le SIREN et le n° de TVA, s’affichent dans la page « Mentions légales » des trois applications web dès l’enregistrement ; une valeur manquante y reste entre crochets. Une fois le SIREN du cabinet saisi, « Remplir depuis le SIREN » interroge le répertoire Sirene de l’Insee, puis « Reprendre dans les mentions légales » remplit la forme juridique, le RCS et le directeur de la publication. Le capital (un montant déjà saisi est gardé), l’hébergeur et le taux des pénalités restent à saisir ; vérifiez le greffe du RCS, puis cliquez sur « Enregistrer ». L’hébergeur se saisit en trois champs : son nom (les entreprises du répertoire Sirene de ce nom sont proposées ; en choisir une remplit l’adresse de son siège), son adresse (proposée par la Base Adresse Nationale) et son téléphone, vérifié dans le navigateur d’après le plan de numérotation de son pays (« Numéro vérifié · France » ; un numéro à l’étranger s’écrit avec son indicatif, par exemple +353 1 234 5678 ; un numéro inconnu est refusé à l’enregistrement). Le capital n’est dans aucun registre ouvert sans compte : il se saisit à la main.',
           },
           {
             kind: 'p',
@@ -3194,7 +3535,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
-            text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait après chaque changement de l’une de ces valeurs. Le titulaire, l’IBAN et le BIC servent aussi au QR code de virement des courriers et de l’espace de paiement, absent tant que l’un d’eux reste entre crochets.',
+            text: 'Les valeurs entre crochets, comme [SIREN] ou [IBAN DU COMPTE DÉDIÉ], restent à saisir par le Directeur, après confirmation. Elles ne sont jamais inventées. Une fois le nom du cabinet, le titulaire, l’IBAN et le BIC saisis, le RIB en PDF de l’espace de paiement est prêt dans les dix minutes ; il est refait, dans le même délai, après chaque changement de l’une de ces valeurs, ou de l’adresse, du téléphone, de l’e-mail du recouvrement et du SIREN qu’il porte aussi. Le titulaire, l’IBAN et le BIC servent aussi au QR code de virement des courriers et de l’espace de paiement, absent tant que l’un d’eux reste entre crochets. Deux adresses e-mail s’impriment sur les documents : « E-mail du recouvrement » sur les courriers, échéanciers, quittances, relevés, dossiers remis aux créanciers et sur le RIB, « E-mail administratif » sur les factures, avoirs, devis et contrats. Les changer ne change que ces documents : les e-mails automatiques et l’espace créancier gardent recouvrement@legarec.fr.',
           },
         ],
       },
@@ -3209,20 +3550,20 @@ export const ARTICLES: Article[] = [
               'Intérêts de retard : entre professionnels, au taux du contrat du créancier, sinon au taux choisi ici, dès le lendemain de l’échéance ; pour un particulier, au taux légal et seulement à partir de sa mise en demeure.',
               'Validations : échéancier au-delà de la durée maximale, remise ou abandon de créance (toujours), passage en contentieux.',
               'Durée maximale sans validation (3, 6 ou 12 mois), pour un créancier sans mandat en vigueur (sinon « Échéancier sans accord » de son mandat), et délai minimum avant mise en demeure.',
-              'Échéanciers : « Tolérance avant défaut » (8 jours par défaut), « Expiration d’un échéancier non signé » (15 jours) et « Rappel avant échéance » (3 jours), suivis chaque heure.',
+              'Échéanciers : « Tolérance avant défaut » (8 jours par défaut), « Expiration d’un échéancier non signé » (5 jours) et « Rappel avant échéance » (3 jours), suivis chaque heure.',
             ],
           },
         ],
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: '21/12/2026',
+    updated: '26/12/2026',
   },
   {
     slug: 'parametres-techniques',
     category: 'settings',
     title: 'Les Paramètres techniques',
-    summary: 'Téléphonie, e-mails, boîtes OVH, intégrations, sécurité et secrets.',
+    summary: 'Téléphonie, e-mails, boîtes OVH, site vitrine, intégrations, sécurité et secrets.',
     audience: 'Développeur () et Directeur',
     role: 'Développeur',
     screens: [{ label: 'Paramètres techniques', href: '/parametres/techniques' }],
@@ -3233,7 +3574,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Ouvrez [Paramètres](/parametres) puis « Paramètres techniques ». Réservés au Développeur et au Directeur ; les autres rôles voient « Réservé au rôle Développeur ». Les cartes sont rangées en trois groupes : « Communication » (Téléphonie, E-mails, Boîtes e-mail, Courriers, SMS), « Services connectés » (Intégrations et API, Banque, Score, Assistant IA, Stockage des fichiers) et « Sécurité et exploitation » (Sécurité, Secrets et clés, Journal d’audit, Maintenance).',
+            text: 'Ouvrez [Paramètres](/parametres) puis « Paramètres techniques ». Réservés au Développeur et au Directeur ; les autres rôles voient « Réservé au rôle Développeur ». Les cartes sont rangées en trois groupes : « Communication » (Téléphonie, E-mails, Boîtes e-mail, Courriers, SMS, Site vitrine), « Services connectés » (Intégrations et API, Banque, Score, Assistant IA, Stockage des fichiers) et « Sécurité et exploitation » (Sécurité, Secrets et clés, Journal d’audit, Maintenance).',
           },
         ],
       },
@@ -3275,6 +3616,10 @@ export const ARTICLES: Article[] = [
               ],
               ['Boîtes e-mail', 'Boîtes OVH : création, mots de passe, redirections, départs, suppression'],
               [
+                'Site vitrine',
+                'www.legarec.fr : « Formulaire en service » (coupé, le site affiche le téléphone et l’adresse e-mail à la place du formulaire), « Adresse de réception » des messages (une adresse @legarec.fr, contact@legarec.fr par défaut, jamais montrée sur le site), « E-mail affiché », « Assurance professionnelle », « Médiateur de la consommation » (vide : la ligne n’est pas affichée) et « Durée de conservation des données ». La raison sociale, le téléphone, l’adresse, le RCS, la TVA, le directeur de la publication et l’hébergeur se saisissent une seule fois, dans Paramètres › Cabinet. Le site lit ces valeurs à chaque ouverture de la page',
+              ],
+              [
                 'Assistant IA',
                 'Mise en service sur le serveur, fournisseur (Compatible OpenAI, Anthropic, ou Simulé hors production), adresse du fournisseur, modèles rapide et avancé, prix des jetons, modèle et prix de la transcription des appels ; la clé reste dans Secrets et clés',
               ],
@@ -3311,11 +3656,19 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
+            text: 'Messages du formulaire de www.legarec.fr : ils partent par Resend, avec la même clé et le même mode que les e-mails automatiques, vers l’« Adresse de réception ». « Répondre » écrit directement au visiteur. Rien n’est vérifié : ni son identité, ni ce qu’il déclare ; aucun dossier n’est créé. Tant que l’envoi échoue (clé absente, « Mode des e-mails automatiques » sur Test, refus de Resend), le message attend, un nouvel essai part chaque heure et le Développeur est prévenu ; il est effacé dès qu’il est parti, et au plus tard après 30 jours.',
+          },
+          {
+            kind: 'note',
             text: 'La clé La Poste se crée sur developer.laposte.fr : un compte, une application abonnée à l’API « Suivi v2 », puis la clé saisie dans Secrets et clés sous « La Poste (suivi des lettres recommandées) ». Elle peut être saisie avant le passage des courriers en production.',
           },
           {
             kind: 'note',
             text: 'Les clés des services sont saisies dans Secrets et clés et chiffrées côté serveur. Elles ne s’affichent jamais en clair. Une révocation en production peut demander l’accord du Directeur ; une fois révoquée, la clé est supprimée de la liste (le journal d’audit garde la trace). Les clés internes (codes d’accès, empreintes, mots de passe des boîtes) se renouvellent sans valeur à saisir : ce qu’elles protègent est rechiffré dans la foulée, sans interruption.',
+          },
+          {
+            kind: 'note',
+            text: 'Clés d’API : pour lire Legarec depuis un autre outil du cabinet (logiciel comptable, tableur…), dans Intégrations et API, carte « Clés d’API ». « Créer une clé d’API » demande un nom et une durée (3 mois, 6 mois ou 1 an). La clé s’affiche une seule fois, à copier dans l’outil. Elle lit les dossiers, les créanciers et les chiffres du cabinet avec les droits de la personne qui l’a créée, sans rien modifier, et chaque dossier lu est noté dans le journal d’audit. « Révoquer » l’arrête aussitôt ; elle s’arrête aussi à sa date de fin, ou si le compte de cette personne est désactivé. 10 clés actives au plus. « Voir la documentation » ouvre api.legarec.fr/docs. Les applications Legarec (web, bureau et téléphone) n’ont pas besoin de clé : n’en inscrivez jamais une dans une application ou une page remise à d’autres. Directeur ou Développeur.',
           },
           {
             kind: 'note',
@@ -3345,7 +3698,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'roles-et-permissions'],
-    updated: '23/12/2026',
+    updated: '26/12/2026',
   },
   {
     slug: 'assistant-ia',
@@ -3366,6 +3719,19 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'application-de-bureau',
+        title: 'Dans l’application Windows ou Mac',
+        blocks: [
+          {
+            kind: 'list',
+            items: [
+              'Dans [Débiteurs](/debiteurs), choisissez un débiteur : sa « Synthèse du dossier » rédigée par l’IA s’affiche dans le volet de droite, sous « Dernier échange », quand le dossier en a une. Elle se lit avant un appel, sans ouvrir le dossier. « Régénérer » et « Signaler une erreur » restent sur le dossier, par « Ouvrir le dossier ».',
+              'Après « Résumer » sur un appel terminé, vous pouvez passer à autre chose : quand le résumé est prêt et que la fenêtre de Legarec n’est pas au premier plan, une notification de l’ordinateur « Assistant IA » vous le dit. Elle ne nomme aucun débiteur, suit « Ne pas déranger », et rien n’est appliqué : la proposition attend votre validation dans [Appels](/appels).',
+            ],
+          },
+        ],
+      },
+      {
         id: 'fonctions',
         title: 'Les fonctions',
         blocks: [
@@ -3378,7 +3744,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Transcription et résumé des appels, seulement si l’enregistrement a été annoncé : après l’appel, jamais pendant, une fiche d’appel proposée dans [Appels](/appels) (voir [Passer et qualifier un appel](/aide/qualifier-un-appel)).',
               'Tri et analyse des e-mails reçus sur un dossier, jamais d’un e-mail sans dossier (voir [Traiter les e-mails des débiteurs](/aide/repondre-aux-e-mails)).',
-              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails) et dans [Conversations SMS](/sms), demandés par « Brouillon IA » (voir [Envoyer un SMS de relance](/aide/sms-de-relance)). Jamais de code d’accès dans un brouillon de SMS.',
+              'Brouillons de réponse (e-mails, SMS), à relire avant envoi : dans [E-mails](/e-mails) et dans [SMS](/sms), demandés par « Brouillon IA » (voir [Envoyer un SMS de relance](/aide/sms-de-relance)). Jamais de code d’accès dans un brouillon de SMS.',
               'Synthèse des dossiers en tête de la fiche débiteur ; avec « Synthèse refaite automatiquement », chaque nouvel événement envoie le dossier au fournisseur sans qu’un collaborateur l’ait ouvert.',
               'Colonnes des fichiers importés : une correspondance proposée quand un fichier de factures n’a pas les colonnes du modèle ; seuls les noms des colonnes et la forme des valeurs sont envoyés.',
               'Lecture des factures importées, et recherche en langage courant.',
@@ -3413,7 +3779,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
-    updated: '24/12/2026',
+    updated: '28/12/2026',
   },
   // Espaces externes
   {
@@ -3446,12 +3812,15 @@ export const ARTICLES: Article[] = [
                 'Tableau de bord',
                 'Indicateurs (le taux de recouvrement avec sa jauge), vos dossiers par statut en anneau, chaque nombre menant à la liste de ces dossiers, et demandes d’accord à accepter ou refuser (échéancier au-delà du mandat)',
               ],
-              ['Mes dossiers', 'Statut de chaque dossier (Nouveau, En relance, Échéancier, Contentieux, Soldé, Irrécouvrable), export CSV, message au cabinet'],
+              [
+                'Mes dossiers',
+                'Statut de chaque dossier (Nouveau, En relance, Échéancier, Suspendu, Contentieux, Soldé, Irrécouvrable) en onglets avec leur nombre, comme dans vos listes ; recherche par débiteur ou par référence ; export CSV, message au cabinet',
+              ],
               [
                 'Demandes',
-                'Demandes du cabinet sur ses dossiers (pièce manquante, accord sur un échéancier, autre demande), auxquelles il répond, pièces jointes comprises ; chaque nouvelle demande lui est signalée par un e-mail sans son contenu, et l’onglet montre en pastille le nombre de demandes en attente',
+                'Demandes du cabinet sur ses dossiers (pièce manquante, accord sur un échéancier, autre demande), auxquelles il répond, pièces jointes comprises ; chaque nouvelle demande lui est signalée par un e-mail sans son contenu, et l’onglet montre le nombre de demandes en attente dans une pastille dorée pâle, celle de ce qui attend une action dans votre menu',
               ],
-              ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel'],
+              ['Déposer des créances', 'Une créance avec sa facture PDF, ou un lot en CSV ou Excel ; l’onglet y mène, sans second bouton dans l’en-tête'],
               ['Reversements', 'Prochain reversement et historique, relevés PDF et CSV, factures et avoirs du cabinet en PDF'],
               [
                 'Relevés et rapports',
@@ -3498,7 +3867,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
-    updated: '21/12/2026',
+    updated: '28/12/2026',
   },
   {
     slug: 'espace-debiteur',
@@ -3517,16 +3886,16 @@ export const ARTICLES: Article[] = [
             items: [
               'Le débiteur ouvre paiement.legarec.fr, ou le lien reçu par e-mail ou SMS.',
               'Il choisit « Une entreprise » (avec son SIREN) ou « Un particulier » (avec la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS), puis saisit son code d’accès et clique sur « Accéder à mon dossier ». Le SIREN, la référence du dossier et le code d’accès se saisissent dans des cases centrées, une par caractère ; les 9 cases du SIREN sont groupées par trois, comme il s’écrit (« 512 384 920 »), et un SIREN collé, avec ou sans espaces, les remplit toutes.',
-              'Sans code, « Recevoir mon code par SMS » l’envoie au numéro enregistré dans le dossier, s’il y en a un.',
+              'Sans code, le lien « Recevoir mon code par SMS », sous le bouton, l’envoie au numéro enregistré dans le dossier, s’il y en a un.',
             ],
           },
           {
             kind: 'p',
-            text: '« Je n’ai pas mon code : payer ou écrire au cabinet » ouvre un accès limité : les coordonnées de paiement, sans montant ni QR code, et un formulaire pour écrire au cabinet. Pour renvoyer l’adresse de l’espace à un débiteur, voir [Envoyer un lien de paiement au débiteur](/aide/lien-de-paiement).',
+            text: 'Juste en dessous, « Je n’ai pas mon code : payer ou écrire au cabinet » ouvre un accès limité : les coordonnées de paiement, sans montant ni QR code, et un formulaire pour écrire au cabinet. Pour renvoyer l’adresse de l’espace à un débiteur, voir [Envoyer un lien de paiement au débiteur](/aide/lien-de-paiement).',
           },
           {
             kind: 'note',
-            text: 'Après 10 échecs, l’accès est bloqué : le gestionnaire est prévenu et un collaborateur doit donner un nouveau code. Le débiteur peut cocher « Mémoriser cet appareil pendant 30 jours ».',
+            text: 'Après 10 échecs, l’accès est bloqué : le gestionnaire est prévenu et un collaborateur doit donner un nouveau code. Le débiteur peut cocher « Mémoriser cet appareil pendant 30 jours ». Pour demander son code par téléphone, le numéro du cabinet est en haut et en bas de la page.',
           },
         ],
       },
@@ -3538,10 +3907,12 @@ export const ARTICLES: Article[] = [
             kind: 'list',
             items: [
               'Accueil : montant dû et part déjà réglée, prochaine échéance et avancement de l’échéancier (« Voir l’échéancier »), trois derniers paiements reçus avec leur quittance, téléphone et horaires du service tirés de Paramètres du cabinet ; « Télécharger » donne la copie de chaque facture concernée importée par le cabinet (nommée facture-<numéro>), et sinon invite à la demander dans les messages.',
-              'Payer : virement ou chèque uniquement, avec les coordonnées du cabinet. Dans l’onglet « Virement », un QR code à scanner avec l’application de sa banque remplit le bénéficiaire, l’IBAN, le solde restant dû et la référence du dossier. Ni carte, ni prélèvement.',
+              'Payer : virement ou chèque uniquement, avec les coordonnées du cabinet. Dans l’onglet « Virement », un QR code à scanner avec l’application de sa banque remplit le bénéficiaire, l’IBAN, le solde restant dû et la référence du dossier. « Copier l’IBAN » et « Télécharger le RIB (PDF) » restent grisés tant que l’IBAN du compte dédié n’est pas saisi dans Paramètres du cabinet. Ni carte, ni prélèvement.',
               'Mon échéancier : lire le plan, le signer avec un code reçu par SMS ou par e-mail (« Signer l’échéancier »), télécharger le PDF, l’échéancier signé et les quittances.',
               'Mes demandes : échéancier en 2, 3 ou 6 mois, contestation, signaler un paiement déjà fait, demander à être rappelé (le matin ou l’après-midi).',
-              'Messages : écrire au cabinet et joindre une pièce.',
+              'Messages : écrire au cabinet et joindre une pièce ; l’onglet et l’accueil comptent les messages non lus dans une pastille bleue, la même que dans votre menu.',
+              'Plusieurs dossiers : un onglet par dossier, sous le titre de la page, pour passer de l’un à l’autre.',
+              'Chaque page porte le nom de son onglet (« Messages », « Payer »…) ; « Bonjour » et le nom du débiteur ne s’affichent que sur l’accueil. « Factures concernées » écrit le numéro et le montant de chaque facture, puis son échéance et sa référence.',
             ],
           },
           {
@@ -3568,7 +3939,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['proposer-un-echeancier', 'enregistrer-un-paiement', 'espace-creancier'],
-    updated: '14/12/2026',
+    updated: '28/12/2026',
   },
 ];
 

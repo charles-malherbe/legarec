@@ -104,7 +104,7 @@ describe('grouped reminders of installments (Director)', () => {
     await userEvent.click(within(screen.getByRole('region', { name: 'Actions groupées' })).getByRole('button', { name: 'Envoyer un rappel' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Envoyer les rappels' }));
   };
-  const checked = (name: string) => (screen.getByRole('checkbox', { name: `Sélectionner ${name}` }) as HTMLInputElement).checked;
+  const checked = (name: string) => screen.getByRole('checkbox', { name: `Sélectionner ${name}` }).getAttribute('aria-checked') === 'true';
 
   it('names the reasons of the refusals, and keeps those plans selected', async () => {
     await tick({ p2: 'CONTACT_CAP', p4: 'CONTACT_CAP', p6: 'CASE_DISPUTED' }, ['SCI Les Tilleuls', 'Cabinet Orsay', 'Transports Lemaire', 'Julie MERCIER']);

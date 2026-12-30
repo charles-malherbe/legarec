@@ -10,7 +10,7 @@ import {
   type DebtorIdentifier,
 } from '@legarec/contracts';
 import { api, ApiError, signedIn } from '@legarec/platform';
-import { Alerte, Bouton, Case, ChampCases, ChampCode, Icone, keptOf, LienTelephone, useConfirm, type MotifCases } from '@legarec/ui';
+import { Alerte, Bouton, Case, ChampCases, ChampCode, keptOf, useConfirm, type MotifCases, BoutonRadio, GroupeRadio } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
@@ -28,8 +28,8 @@ const FAILURES: Record<DebtorAccessError['code'], (error: DebtorAccessError) => 
 
 /** Who signs in: a company with its SIREN, an individual with the reference of their file. */
 const WHO = [
-  { kind: 'SIREN', label: 'Une entreprise', hint: 'avec votre SIREN', icon: 'building' },
-  { kind: 'REFERENCE', label: 'Un particulier', hint: 'avec votre référence', icon: 'user' },
+  { kind: 'SIREN', label: 'Une entreprise' },
+  { kind: 'REFERENCE', label: 'Un particulier' },
 ] as const;
 const SIREN: MotifCases = [3, 3, 3];
 /** LGR-AAAA-NNNNN, one box per character: « LGR- » and « - » filled in advance, the year and the number typed. */
@@ -138,34 +138,24 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
             <h1 id="acces-titre">Accéder à mon dossier</h1>
             <p>Avec l’identifiant et le code reçus</p>
           </div>
-          <p>Vous les trouvez dans le courrier, l’e-mail ou le SMS reçu ; le code d’accès a 4 lettres.</p>
           {unknownLink && <Alerte tone="warning" text="Ce lien n’est plus valable. Saisissez votre identifiant." />}
-          <fieldset className={css.who}>
+          <fieldset role="presentation" className={css.who}>
             <legend>Vous êtes</legend>
-            {WHO.map((option) => (
-              <label key={option.kind} data-checked={kind === option.kind || undefined}>
-                <input
-                  type="radio"
-                  name="qui"
-                  value={option.kind}
-                  checked={kind === option.kind}
-                  onChange={() => {
-                    setKind(option.kind);
-                    setErrors({});
-                  }}
-                />
-                <span className={css.whoIcon} aria-hidden>
-                  <Icone icon={option.icon} size={20} />
-                </span>
-                <span className={css.whoText}>
-                  <strong>{option.label}</strong>
-                  <span>{option.hint}</span>
-                </span>
-                <span className={css.whoCheck} aria-hidden>
-                  <Icone icon="check" size={14} />
-                </span>
-              </label>
-            ))}
+            <GroupeRadio
+              label="Vous êtes"
+              value={kind}
+              onChange={(next: typeof kind) => {
+                setKind(next);
+                setErrors({});
+              }}
+            >
+              {WHO.map((option) => (
+                <label key={option.kind} data-checked={kind === option.kind || undefined}>
+                  <BoutonRadio value={option.kind} />
+                  <span>{option.label}</span>
+                </label>
+              ))}
+            </GroupeRadio>
           </fieldset>
           <ChampCases
             key={kind}
@@ -199,11 +189,11 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
           {offline && <Alerte tone="danger" text="Le service ne répond pas. Réessayez dans quelques instants." />}
           {sms && <Alerte tone="success" text={sms} />}
           <Bouton type="submit" size="lg" full label="Accéder à mon dossier" loading={busy} disabled={blocked} />
-          <Bouton variant="secondary" full icon="sms" label="Recevoir mon code par SMS" disabled={failure?.code === 'BLOCKED'} onPress={askSms} />
-          <p className={css.hint}>
-            Aucun compte à créer. Sans code, demandez-le par téléphone au <LienTelephone number="01 87 88 02 98" />.
-          </p>
-          <Bouton variant="link" size="sm" label="Je n’ai pas mon code : payer ou écrire au cabinet" href="/acces-limite" />
+          {/* Without the code: two quiet links under the one button of the page (28/12/2026). */}
+          <div className={css.noCode}>
+            <Bouton variant="link" size="sm" label="Recevoir mon code par SMS" disabled={failure?.code === 'BLOCKED'} onPress={askSms} />
+            <Bouton variant="link" size="sm" label="Je n’ai pas mon code : payer ou écrire au cabinet" href="/acces-limite" />
+          </div>
         </form>
       </section>
     </Frame>

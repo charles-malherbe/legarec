@@ -1,4 +1,5 @@
 import {
+  type MailSignature,
   DELEGATION_LABELS,
   NOTIFICATION_KINDS,
   phoneText,
@@ -85,7 +86,6 @@ export const accountHandlers = [
     '/api/account',
     guarded(staff, (_info, session) => {
       const data = own(session);
-      // The signature is built by the API: name, role label, mailbox. Nothing is typed by hand.
       const signature = [`${session.firstName} ${session.lastName}`, ROLE_LABELS[session.role], session.email];
       return HttpResponse.json({
         ...data,
@@ -94,6 +94,20 @@ export const accountHandlers = [
         notifications: session.role === 'DEVELOPER' ? [] : data.notifications,
       });
     }),
+  ),
+  http.get(
+    '/api/account/signature',
+    guarded(staff, (_info, session) =>
+      HttpResponse.json({
+        name: `${session.firstName} ${session.lastName.toUpperCase()}`,
+        role: ROLE_LABELS[session.role],
+        address: session.email,
+        extension: session.extension,
+        phone: '01 87 88 02 98',
+        phoneHref: '+33187880298',
+        firmAddress: '[ADRESSE DU CABINET]',
+      } satisfies MailSignature),
+    ),
   ),
   http.put(
     '/api/account/profile',

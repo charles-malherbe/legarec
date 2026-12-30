@@ -1,9 +1,11 @@
-import { NOTIFICATION_KINDS, phoneE164, phoneText, ROLE_LABELS, type AccountData } from '@legarec/contracts';
+import { NOTIFICATION_KINDS, phoneE164, phoneText, ROLE_LABELS, type AccountData, type MailSignature } from '@legarec/contracts';
+import { emailConfigOf } from '../../emails/config';
 import { Inject, Injectable } from '@nestjs/common';
 import { requireProof } from '../../platform/access/proof';
 import { Audit } from '../../platform/audit/audit';
 import { PASSWORDS, type Passwords } from '../../platform/crypto/passwords';
 import type { Actor } from '../../platform/database/actor';
+import { CONFIG, type Config } from '../../platform/config/config';
 import { Database, type Transaction } from '../../platform/database/database';
 import { ApiError, conflict, forbidden, invalid, notFound } from '../../platform/errors/api-error';
 import { ago, dayOf } from '../../platform/format';
@@ -14,6 +16,7 @@ import { Locks } from '../auth/locks';
 import { SecondFactors } from '../auth/second-factors';
 import { Sessions } from '../auth/sessions';
 import { SignIn } from '../auth/sign-in';
+import { SettingValues } from '../settings/values';
 
 export type StaffActor = Extract<Actor, { kind: 'staff' }>;
 /** With a code of the lock screen, a session idle for thirty minutes is locked, not closed: still open until its twelve hours. */
@@ -40,7 +43,28 @@ export class AccountService {
     @Inject(PASSWORDS) private readonly passwords: Passwords,
     @Inject(Audit) private readonly audit: Audit,
     @Inject(Locks) private readonly locks: Locks,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
+
+  /** As the worker signs the messages of the mailbox (`StaffMessagesService`): the name, the box, the numbers of the firm. */
+  async signature(actor: StaffActor): Promise<MailSignature> {
+    const { tx } = this.database;
+    const user = await tx.user.findUniqueOrThrow({
+      where: { id: actor.userId },
+      select: { firstName: true, lastName: true, email: true, role: true, extension: true },
+    });
+    const [box] = await tx.$queryRaw<{ address: string }[]>`SELECT address FROM app.my_mailbox()`;
+    const firm = emailConfigOf(await SettingValues.read(tx), this.config);
+    return {
+      name: `${user.firstName} ${user.lastName.toLocaleUpperCase('fr-FR')}`,
+      role: ROLE_LABELS[user.role],
+      address: box?.address ?? user.email,
+      extension: user.extension,
+      phone: firm.phone,
+      phoneHref: firm.phone_href,
+      firmAddress: firm.firm_address,
+    };
+  }
 
   async data(actor: StaffActor): Promise<AccountData> {
     const id = actor.userId;

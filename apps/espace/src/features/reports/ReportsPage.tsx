@@ -11,7 +11,23 @@ import {
   shellData,
   writesCreditorReports,
 } from '@legarec/contracts';
-import { Bouton, Carte, Case, Champ, EtatListe, HistogrammeGroupe, Interrupteur, Onglets, Repartition, Tableau, useConfirm, useToast } from '@legarec/ui';
+import {
+  ListeElements,
+  ElementListe,
+  Bouton,
+  Carte,
+  Case,
+  Champ,
+  EtatListe,
+  HistogrammeGroupe,
+  Interrupteur,
+  Onglets,
+  Repartition,
+  Tableau,
+  useConfirm,
+  useToast,
+  Depliant,
+} from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useCreditorScope } from '../../app/creditorScope';
@@ -173,12 +189,14 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
       }}
       actions={[
         {
-          label: 'Exporter Excel',
+          label: 'Exporter',
+          icon: 'download',
+          iconOnly: true,
           loading: exporting,
           onPress: () => void exportFile(`/reports/export?creditor=${scope.id}&period=${period}${withTemplate}`),
         },
         {
-          label: 'Générer le PDF',
+          label: 'Générer',
           primary: true,
           kbd: 'N',
           loading: report.pending,
@@ -210,9 +228,9 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
       }}
     >
       {error || !data ? (
-        <div className={layout.card}>
+        <Carte padding="none">
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
-        </div>
+        </Carte>
       ) : performance ? (
         <TeamPerformance data={data} period={period} description={current?.text ?? ''} />
       ) : (
@@ -230,8 +248,7 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                   height={17}
                 />
                 {/* The same figures as a table, which can be enlarged and read without the colours (DECISIONS.md, 04/12/2026). */}
-                <details className={layout.details}>
-                  <summary>Voir les données</summary>
+                <Depliant className={layout.details} title="Voir les données">
                   <Tableau
                     caption="Créances confiées et montants recouvrés"
                     hideCaption
@@ -251,7 +268,7 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                     rows={bars}
                     rowId={(row) => row.label}
                   />
-                </details>
+                </Depliant>
               </Carte>
             </div>
             <aside className={layout.aside} aria-label="Issue des dossiers">
@@ -307,37 +324,40 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                       <span className={layout.hint}>Un rapport part par e-mail aux collaborateurs choisis, avec ses chiffres en CSV.</span>
                     </p>
                   )}
-                  <ul className={layout.list}>
+                  <ListeElements>
                     {data.scheduled.map((item) =>
                       editing === item.id && item.frequency && item.recipients ? (
-                        <li key={item.id}>
+                        <ElementListe key={item.id} title={item.title}>
                           <ScheduledForm
                             recipients={data.scheduledRecipients ?? []}
                             templates={templates?.templates ?? []}
                             item={item}
                             onDone={() => setEditing(null)}
                           />
-                        </li>
+                        </ElementListe>
                       ) : (
-                        <li key={item.id}>
-                          <span className={`${layout.text} ${layout.grow}`}>
-                            <strong className={layout.strong}>{item.title}</strong>
-                            <span className={layout.hint}>{item.meta}</span>
-                          </span>
-                          {item.frequency && editing === null && (
-                            <Bouton
-                              size="sm"
-                              variant="ghost"
-                              label="Modifier"
-                              ariaLabel={`Modifier le rapport ${item.title}`}
-                              onPress={() => setEditing(item.id)}
-                            />
-                          )}
-                          <Interrupteur label={`Activer le rapport ${item.title}`} checked={item.active} onToggle={(next) => void toggle(item.id, next)} />
-                        </li>
+                        <ElementListe
+                          key={item.id}
+                          title={item.title}
+                          description={item.meta}
+                          actions={
+                            <>
+                              {item.frequency && editing === null && (
+                                <Bouton
+                                  size="sm"
+                                  variant="ghost"
+                                  label="Modifier"
+                                  ariaLabel={`Modifier le rapport ${item.title}`}
+                                  onPress={() => setEditing(item.id)}
+                                />
+                              )}
+                              <Interrupteur label={`Activer le rapport ${item.title}`} checked={item.active} onToggle={(next) => void toggle(item.id, next)} />
+                            </>
+                          }
+                        />
                       ),
                     )}
-                  </ul>
+                  </ListeElements>
                 </Carte>
               </aside>
             )}

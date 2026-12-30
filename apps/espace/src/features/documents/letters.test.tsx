@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { axeViolations, wholeText } from '../../../../../packages/ui/src/testing';
 import { resetCases } from '../../mocks/routes/cases';
 import { resetLetterImports, setLetterImportRun } from '../../mocks/routes/letterImports';
-import { call, mockApi, openAs } from '../../testing';
+import { call, mockApi, openAs, showStatistics } from '../../testing';
 
 mockApi();
 // The viewer draws on a canvas jsdom has not: a stand-in keeps the file it was given.
@@ -71,7 +71,7 @@ it('matches a letter with a case proposed, after a confirmation, and ignores ano
   const dialog = await inDialog();
   expect(dialog.getByText('Courrier simple du 04/11/2026')).toBeVisible();
   expect(dialog.getByText('Ets Valmont · 69007 Lyon')).toBeVisible();
-  expect(dialog.getByText('Garage Valmont · LGR-2026-00098')).toBeVisible();
+  expect(dialog.getByText(wholeText('Garage Valmont · SIRET 193 786 571 00094'))).toBeVisible();
   await userEvent.click(dialog.getByRole('button', { name: 'Rattacher' }));
   expect(await screen.findByText('Courrier rattaché au dossier Garage Valmont.')).toBeVisible();
   expect(await screen.findByRole('heading', { name: 'Courriers importés à rattacher (1)' })).toBeVisible();
@@ -104,6 +104,7 @@ it('finds another case one acts on, and dissociates a letter until « Annuler »
 
 it('sums up the letters of the period in key figures, which are not buttons; the filter « Statut » filters (14/12/2026)', async () => {
   openAs('cl', '/documents/courriers');
+  await showStatistics();
   const figures = within(await screen.findByRole('region', { name: 'Courriers de la période' }));
   const table = () => within(screen.getByRole('table', { name: 'Courriers envoyés' }));
   expect(await figures.findByText(wholeText(/^Courriers\s*2\s*90 derniers jours$/u))).toBeVisible();
@@ -207,7 +208,7 @@ it('gives the manager what to ask, without a way to Secrets she may not open, an
 it('offers neither the import nor the letters to match to a claims officer, and the Director acts on his cases only', async () => {
   await call('cl', '/letters/imports', { since: '2026-01-01' });
   openAs('hb', '/documents/courriers');
-  expect(await screen.findByRole('heading', { name: 'Suivi des courriers' })).toBeVisible();
+  expect(await screen.findByRole('heading', { name: 'Courriers envoyés' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Importer' })).toBeNull();
   expect(screen.queryByRole('heading', { name: /Courriers importés à rattacher/ })).toBeNull();
   expect((await call('hb', '/letters/imports')).status).toBe(403);

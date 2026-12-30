@@ -4,7 +4,7 @@
 }
 .root {
   min-height: 64px;
-  padding: 0 var(--sp-8);
+  padding: 0 var(--sp-6);
   /* One row at every width: the breadcrumb and the search give way first, the tools never move to a second row. */
   display: flex;
   flex-wrap: nowrap;
@@ -185,27 +185,6 @@
   position: relative;
   display: inline-flex;
 }
-.unread {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  transform: translate(50%, -50%);
-  box-sizing: border-box;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 var(--sp-1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--surface);
-  border-radius: var(--r-full);
-  background: var(--solid-danger);
-  color: var(--on-primary);
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-}
 .account {
   box-sizing: border-box;
   min-width: 40px;
@@ -278,6 +257,8 @@
   top: calc(var(--control-md) + var(--sp-2));
   right: 0;
   max-width: calc(100vw - var(--sp-8));
+  /* Its own: the bar of the desktop application writes in white. */
+  color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -468,6 +449,9 @@
   padding: var(--sp-2) var(--sp-3h) 0;
 }
 .notifTabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1h);
   height: var(--control-xs);
   padding: 0 var(--sp-2h);
   border: 0;
@@ -501,8 +485,12 @@
   text-decoration: none;
   color: var(--text);
 }
-.notif[data-unread] {
-  background: var(--surface-2);
+.notifs > li + li {
+  border-top: 1px solid var(--surface-3);
+}
+/* What is read steps back; what is not keeps the strong text and its dot, on white (26/12/2026). */
+.notif:not([data-unread]) .notifText {
+  color: var(--text-2);
 }
 .notifText {
   font-size: var(--fs-sm);
@@ -541,7 +529,7 @@
   height: 8px;
   margin-top: var(--sp-1h);
   border-radius: var(--r-full);
-  background: var(--marine);
+  background: var(--marine-text);
   flex-shrink: 0;
 }
 .hidden {
@@ -551,19 +539,13 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.delegation,
 .offline {
-  padding: var(--sp-2h) var(--sp-8);
+  padding: var(--sp-2h) var(--sp-6);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2) var(--sp-3);
   font-size: var(--fs-sm);
-}
-.delegation {
-  background: var(--bleu-pale);
-  border-bottom: 1px solid var(--bleu-200);
-  color: var(--marine-text);
 }
 .offline {
   background: var(--warning-bg);
@@ -579,7 +561,6 @@
   align-items: center;
   justify-content: center;
   padding: var(--sp-4);
-  background: var(--overlay);
 }
 .dialog {
   width: 100%;
@@ -728,7 +709,6 @@
     justify-content: flex-start;
     padding: 0 var(--sp-2h);
   }
-  .delegation,
   .offline {
     padding: var(--sp-2h) var(--sp-4);
   }
@@ -753,4 +733,172 @@
 /* « Notifications » first in the text of the bell button, drawn after the bell (17/12/2026, WCAG 2.5.3). */
 .bellLabel {
   order: 1;
+}
+/* Its count does not cover the first letters of the word (26/12/2026). */
+@media (min-width: 768px) {
+  :global(:root[data-icon-labels='true']) .bellLabel + .indicator {
+    margin-right: var(--sp-3);
+  }
+}
+
+/* The title bar of the desktop application (24/12/2026, written again on 26/12/2026): on navy, three zones. On the left the mark, the
+   moves and where one is; the search in the very middle of the window; on the right what is created, told and set. */
+.start {
+  display: contents;
+}
+.wrap[data-desktop] {
+  flex: none;
+}
+.wrap[data-desktop] .root {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(36px, 26rem) minmax(0, 1fr);
+  gap: var(--sp-3);
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: var(--surface-dark);
+  color: var(--on-dark);
+  user-select: none;
+}
+.wrap[data-desktop] .start {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  height: 100%;
+}
+.wrap[data-desktop] :is(.divider, .help, .accountName, .account .chevron) {
+  display: none;
+}
+.wrap[data-desktop] .crumbs {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+.wrap[data-desktop] .crumbs ol {
+  font-size: var(--fs-sm);
+}
+.wrap[data-desktop] .crumbs :is(a, span),
+.wrap[data-desktop] .crumbs li > svg {
+  color: var(--on-dark-2);
+}
+.wrap[data-desktop] .crumbs a:hover,
+.wrap[data-desktop] .crumbs [aria-current] {
+  color: var(--on-dark);
+}
+.wrap[data-desktop] .searchBox {
+  min-width: 0;
+}
+.wrap[data-desktop] .search {
+  width: 100%;
+  height: 30px;
+  min-height: 0;
+  padding: 0 var(--sp-2h);
+  border-color: var(--border-dark);
+  border-radius: var(--r-sm);
+  background: var(--surface-dark-2);
+  color: var(--on-dark-2);
+  font-size: var(--fs-sm);
+  cursor: default;
+}
+.wrap[data-desktop] .search:hover {
+  border-color: var(--on-dark-muted);
+}
+.wrap[data-desktop] .searchText {
+  display: block;
+  color: var(--on-dark-2);
+}
+.wrap[data-desktop] .searchMore {
+  display: inline;
+}
+.wrap[data-desktop] .searchKbd {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--on-dark-2);
+  font-weight: 400;
+}
+.wrap[data-desktop] .searchKbd::before {
+  content: attr(data-keys);
+}
+.wrap[data-desktop] .tools {
+  justify-content: flex-end;
+  gap: var(--sp-1);
+  padding: 0 calc(var(--window-buttons, 0px) + var(--sp-2)) 0 0;
+}
+.wrap[data-desktop] :is(.iconButton, .account, .create) {
+  width: auto;
+  min-width: 36px;
+  height: 32px;
+  min-height: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--on-dark);
+  font-size: var(--fs-sm);
+}
+.wrap[data-desktop] :is(.iconButton, .account, .create):is(:hover, [aria-expanded='true']) {
+  background: var(--veil-18);
+  color: var(--on-dark);
+}
+.wrap[data-desktop] .create {
+  padding: 0 var(--sp-2h);
+}
+.wrap[data-desktop] .createIcon {
+  display: inline-flex;
+}
+.wrap[data-desktop] .create .chevron {
+  display: none;
+}
+.wrap[data-desktop] .account .initials {
+  width: 26px;
+  height: 26px;
+  background: var(--on-dark-2);
+  color: var(--brand-marine);
+  font-size: var(--fs-xs);
+}
+.wrap[data-desktop] .indicator {
+  --pill-ring: var(--surface-dark);
+}
+.wrap[data-desktop] .panel {
+  top: calc(100% + var(--sp-2));
+}
+/* A narrow window: where one is gives way, then the words of the search and of « Créer »; one row at every width. */
+@media (max-width: 1023px) {
+  .wrap[data-desktop] .root {
+    grid-template-columns: auto minmax(36px, 1fr) auto;
+    gap: var(--sp-2);
+  }
+  .wrap[data-desktop] .crumbs {
+    display: none;
+  }
+  .wrap[data-desktop] .searchBox {
+    justify-self: center;
+    width: 100%;
+    max-width: 26rem;
+  }
+}
+@media (max-width: 639px) {
+  .wrap[data-desktop] :is(.searchKbd, .searchMore, .createText) {
+    display: none;
+  }
+  .wrap[data-desktop] .create {
+    justify-content: center;
+    padding: 0;
+  }
+}
+/* Its loupe alone, whole; its name is still read. */
+@media (max-width: 479px) {
+  .wrap[data-desktop] .root {
+    gap: 0;
+  }
+  .wrap[data-desktop] .searchText {
+    display: none;
+  }
+  .wrap[data-desktop] .search {
+    justify-content: center;
+    padding: 0;
+  }
 }

@@ -33,11 +33,7 @@
   position: absolute;
   inset: 0;
 }
-.head input {
-  margin: 0;
-  accent-color: var(--marine);
-}
-.head:has(input:disabled) {
+.head:has([role='radio']:disabled) {
   cursor: default;
 }
 .title {

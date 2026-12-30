@@ -1,4 +1,5 @@
 import tones from './tones.module.css';
+import { Avatar as Base, AvatarBadge, AvatarFallback } from './shadcn/avatar';
 import css from './Avatar.module.css';
 import type { LayoutProps, Tone } from './types';
 
@@ -23,12 +24,12 @@ export function Avatar({ initials, title, size = 40, tone = 'marine', presence, 
       .slice(0, 2)
   ).toUpperCase();
   return (
-    <span className={`${tones.tone} ${css.root}`} data-tone={tone} data-size={size} title={title} style={layout}>
-      <span role="img" aria-label={presence ? `${title}, ${PRESENCE[presence]}` : title} className={css.disc}>
+    <Base className={`${tones.tone} ${css.root}`} data-tone={tone} data-size={size} title={title} style={layout}>
+      <AvatarFallback role="img" aria-label={presence ? `${title}, ${PRESENCE[presence]}` : title} className={css.disc}>
         {text}
-      </span>
+      </AvatarFallback>
       {/* The presence as a dot in the corner of the disc (17/12/2026; drawn here since 19/12/2026), said in its name. */}
-      {presence && <span aria-hidden className={css.presence} data-presence={presence} style={{ background: DOT[presence] }} />}
-    </span>
+      {presence && <AvatarBadge aria-hidden className={css.presence} data-presence={presence} style={{ background: DOT[presence] }} />}
+    </Base>
   );
 }

@@ -245,6 +245,8 @@ export const caseExchangesQuery = z.object({
 export const caseExchangeItem = exchange.extend({
   caseId: z.string(),
   reference: z.string(),
+  /** Shown before the number of the case (`caseLabel`); null for a person. */
+  siret: z.string().nullable().optional(),
   debtor: z.string(),
   isIndividual: z.boolean(),
   creditor: z.string(),
@@ -307,6 +309,11 @@ export const caseDetail = caseListItem.extend({
   /** What follows `/debiteurs/` for this reader (`CASE_KEY`); the identifier for a person, a sole trader or without a SIRET. */
   path: z.string(),
   creditorRef: z.string(),
+  /**
+   * The whole case is in dispute: everything is suspended until « Lever la contestation ». False when « Contesté » only
+   * comes from one of its invoices (27/12/2026), which alone is no longer claimed.
+   */
+  disputeHeld: z.boolean(),
   isIndividual: z.boolean(),
   principal: cents,
   interest: cents,
@@ -415,6 +422,8 @@ export const caseDetail = caseListItem.extend({
   creditorRequests: z.array(creditorRequestItem),
   /** « Rédiger avec l'IA » in « Demander au créancier » may be asked: the assistant in service and « Demandes au créancier » on. */
   creditorRequestAi: z.boolean(),
+  /** « Résumer la conversation avec l'IA » in « Ajouter une note » (29/12/2026): the assistant in service and « Notes de suivi » on. */
+  noteAi: z.boolean(),
 });
 export type CaseDetail = z.infer<typeof caseDetail>;
 /** No code when none of the keys opens it any more. */
@@ -626,6 +635,8 @@ export const invoiceStateChange = z.object({ state: invoiceState });
 export const caseNote = z.object({
   text: z.string().trim().min(1, { error: 'Écrivez la note.' }).max(5000),
   visibleToCreditor: z.boolean().default(false),
+  /** The summary of the assistant shown for this note (29/12/2026), and whether it was applied: its journal says what became of it. */
+  draft: z.object({ id: z.string().min(1).max(ID_MAX), applied: z.boolean() }).optional(),
 });
 /** The kind of a note in the history, and its title: for the team, then as the creditor reads one written for it. */
 export const CASE_NOTE_KIND = 'CASE_NOTE';

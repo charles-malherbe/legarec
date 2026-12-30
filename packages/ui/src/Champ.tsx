@@ -3,9 +3,12 @@ import { useId, useState, type ChangeEvent, type HTMLInputAutoCompleteAttribute,
 import { ChampDate } from './ChampDate';
 import { Icone } from './Icone';
 import { TexteIdentifiants } from './Identifiant';
+import { Information } from './Information';
 import { useListe } from './liste';
 import css from './Champ.module.css';
 import selection from './Selection.module.css';
+import { Input, NativeSelect, Textarea } from './shadcn/input';
+import { Label } from './shadcn/label';
 import type { LayoutProps } from './types';
 
 export { parseDate } from './ChampDate';
@@ -62,6 +65,8 @@ export interface ChampProps extends LayoutProps {
   value: string;
   placeholder?: string;
   help?: string;
+  /** Why it is asked or who sees it, behind an « i » beside the label. What must be typed stays in `help`. */
+  info?: string;
   error?: string;
   options?: Option[];
   required?: boolean;
@@ -130,7 +135,8 @@ export function Champ(props: ChampProps) {
     'aria-describedby': describedBy,
     'data-invalid': error ? true : undefined,
     'data-autofocus': props.autoFocus || undefined,
-    'data-mono': props.mono || undefined,
+    // An IBAN, a SIRET: figures in the typeface of the application. A code or a password shown: each sign told from the others.
+    'data-mono': (props.mono && !props.mask) || undefined,
     'data-size': size,
     'data-readonly': props.readOnly || undefined,
     'data-action': props.action ? true : undefined,
@@ -139,7 +145,7 @@ export function Champ(props: ChampProps) {
   };
   const field =
     type === 'select' ? (
-      <select {...shared} className={`${css.input} ${selection.selection}`}>
+      <NativeSelect {...shared} className={`${css.input} ${selection.selection}`}>
         {(props.options ?? []).map((option) => {
           const { value: key, label: text } = typeof option === 'string' ? { value: option, label: option } : option;
           return (
@@ -148,9 +154,9 @@ export function Champ(props: ChampProps) {
             </option>
           );
         })}
-      </select>
+      </NativeSelect>
     ) : type === 'textarea' ? (
-      <textarea
+      <Textarea
         {...shared}
         rows={props.rows ?? 4}
         placeholder={props.placeholder}
@@ -175,7 +181,7 @@ export function Champ(props: ChampProps) {
         size={size}
       />
     ) : props.mask ? (
-      <input
+      <Input
         {...shared}
         value={masked(value, props.mask)}
         onChange={(event) => props.onChange?.(masked(event.currentTarget.value, props.mask!))}
@@ -188,7 +194,7 @@ export function Champ(props: ChampProps) {
       />
     ) : props.suggestions ? (
       <>
-        <input
+        <Input
           {...shared}
           {...liste.fieldProps()}
           type={type}
@@ -230,7 +236,7 @@ export function Champ(props: ChampProps) {
         )}
       </>
     ) : (
-      <input
+      <Input
         {...shared}
         type={type}
         placeholder={props.placeholder}
@@ -246,16 +252,19 @@ export function Champ(props: ChampProps) {
   return (
     <div className={css.root} style={props.layout}>
       {!props.hideLabel && (
-        <label htmlFor={id} className={css.label}>
-          {label}
-          {props.required && (
-            <span aria-hidden className={css.required}>
-              {' '}
-              *
-            </span>
-          )}
-          {props.optional && !props.required && <span className={css.optional}> (facultatif)</span>}
-        </label>
+        <span className={css.labelRow}>
+          <Label htmlFor={id} className={css.label}>
+            {label}
+            {props.required && (
+              <span aria-hidden className={css.required}>
+                {' '}
+                *
+              </span>
+            )}
+            {props.optional && !props.required && <span className={css.optional}> (facultatif)</span>}
+          </Label>
+          {props.info && <Information title={label}>{props.info}</Information>}
+        </span>
       )}
       <div className={css.row}>
         {prefix && <span className={css.affix}>{prefix}</span>}

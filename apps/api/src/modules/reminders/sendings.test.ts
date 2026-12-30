@@ -194,8 +194,10 @@ describe('a reminder from a case', () => {
     expect(message!.html).toContain(code);
     expect(message!.subject).not.toContain(code);
     expect(message!.html).toMatch(/18\s600\.00\s€/u);
-    // The firm's « Récapitulatif » (17/12/2026): the principal left, from the ledger, and no payment link.
-    expect(message!.html).toMatch(/Principal<\/td><td[^>]*>[\d\s.]+€/u);
+    // Each invoice with what the level claims of it (30/12/2026), from the ledger, and no payment link.
+    expect(message!.html).toMatch(/Montant initial<\/td><td[^>]*>18\s600\.00\s€/u);
+    expect(message!.html).toMatch(/Total facture<\/td><td[^>]*>18\s600\.00\s€/u);
+    expect(message!.html).not.toContain('Pénalités de retard<');
     expect(message!.html).not.toMatch(/>\s*Payer\s*</u);
     // Neither the address, nor the code in what the API and the worker wrote down.
     for (const line of test.logs) {
@@ -206,6 +208,30 @@ describe('a reminder from a case', () => {
     expect(await rows('SELECT payload FROM outbox WHERE name = $1 AND payload ->> $2 = $3', ['case-reminder', 'case', made.id])).toEqual([
       { payload: { case: made.id, sending: expect.any(String) as string } },
     ]);
+  });
+
+  it('shows the e-mail before it leaves, the same but for the code (30/12/2026)', async () => {
+    const made = await eligible(test.s.officerA);
+    const { code } = (await call('officerA', 'GET', `/cases/${made.id}/access-code`)).body as { code: string };
+    const ask = (as: string, body: Record<string, unknown> = {}) =>
+      call(as, 'POST', '/documents/compose/email', { template: 'FORMAL_NOTICE', caseId: made.id, ...body });
+    const seen = await ask('officerA', { recipient: made.email });
+    expect(seen.status).toBe(200);
+    const { subject, html, text, refusal } = seen.body as { subject: string; html: string; text: string; refusal: string | null };
+    expect([subject, refusal]).toEqual(['Dernier avis avant procédure judiciaire', null]);
+    expect(html).toContain('••••');
+    expect(`${html}${text}`).not.toMatch(new RegExp(`QZXW|\\b${code}\\b`, 'u'));
+    // Nothing is kept nor sent.
+    expect(await sendings(made.id)).toEqual([]);
+    expect((await remind('officerA', made, { template: 'FORMAL_NOTICE' })).status).toBe(204);
+    await worker.run();
+    expect(worker.simulated.splice(0).at(-1)!.html.replaceAll(code, '••••')).toBe(html);
+    // The rules of the case, told with a code; nothing to whoever does not act on it.
+    expect((await ask('officerA', { recipient: 'autre@resend.dev' })).body).toMatchObject({ html: null, refusal: 'UNKNOWN_RECIPIENT' });
+    const early = await eligible(test.s.officerA, { firstLetter: false });
+    expect((await ask('officerA', { caseId: early.id })).body).toMatchObject({ html: null, refusal: 'NO_FIRST_LETTER' });
+    expect((await ask('officerB')).status).toBe(404);
+    expect((await ask('director')).status).toBe(403);
   });
 
   it('leaves without the code for an address nobody has confirmed', async () => {
@@ -680,7 +706,7 @@ describe('reminders from the list of cases', () => {
     await worker.run();
     const sent = worker.simulated.splice(0);
     expect(sent.map((message) => message.to).sort()).toEqual([fresh.email, second.email, third.email].sort());
-    expect(sent.find((message) => message.to === fresh.email)!.subject).toBe('Relance de paiement : facture(s) en attente de règlement');
+    expect(sent.find((message) => message.to === fresh.email)!.subject).toMatch(/^Relance de paiement : facture F-\S+ en attente de règlement$/u);
     expect(await events(fresh.id, 'REMINDER_SENT')).toMatchObject([{ title: 'Relance envoyée', detail: 'E-mail · niveau 1' }]);
     expect(await events(individual.id, 'REMINDER_SENT')).toEqual([]);
     await rows("UPDATE sendings SET status = 'FAILED', failure = 'TEST_OVER' WHERE case_id = $1 AND status = 'QUEUED'", [byLetter.id]);
@@ -937,7 +963,7 @@ describe('the reminder leaves by the provider', () => {
     expect(await rows('SELECT 1 FROM outbox WHERE payload::text LIKE $1', [`%${KEY}%`])).toEqual([]);
   });
 
-  it('carries the letter of the same level as a PDF, kept in the case (Rédiger un courrier, « E-mail avec PDF joint »)', async () => {
+  it('carries the letter of the same level as a PDF, kept in the case (Rédaction, « E-mail avec PDF joint »)', async () => {
     await rows(
       "INSERT INTO settings (key, value, updated_by) VALUES ('firm.cabinet.address', to_jsonb('12 rue de la Paix, 75002 Paris'::text), $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
       [test.s.director],
@@ -973,6 +999,30 @@ describe('the reminder leaves by the provider', () => {
     expect(await rows('SELECT d.title, d.source FROM documents d JOIN sendings s ON s.document_id = d.id WHERE s.case_id = $1', [made.id])).toEqual([
       { title: 'Relance ferme (e-mail)', source: 'GENERATED' },
     ]);
+    // Held for a week after the last sending of the case, by e-mail or by post (29/12/2026); the page says until when.
+    const last = async () =>
+      ((await call('officerA', 'POST', '/documents/compose/recipients', { caseId: made.id })).body as { items: { lastSending: unknown }[] }).items[0]!
+        .lastSending;
+    const day = (days: number) => dayOf(new Date(Date.now() + days * 86_400_000));
+    expect(await last()).toEqual({ channel: 'EMAIL', on: day(0), freeOn: day(7) });
+    expect(await compose(made)).toMatchObject({ status: 409, body: { code: 'TOO_SOON' } });
+    expect(await compose(made, { channel: 'REGISTERED_LETTER' })).toMatchObject({ status: 409, body: { code: 'TOO_SOON' } });
+    // The PDF alone is sent to nobody.
+    expect((await compose(made, { channel: 'DOWNLOAD' })).status).toBe(200);
+    // More than a week after the last one, the next may leave. The clock of these tests is a working day of this week: a
+    // fortnight is more than a week before it, whatever today is.
+    const older = await placed(await eligible(test.s.officerA));
+    const [earlier] = await rows<{ id: string }>(
+      `INSERT INTO sendings (case_id, creditor_id, channel, template, level, contact_id, created_by, created_at)
+       SELECT c.id, c.creditor_id, 'EMAIL', 'FRIENDLY', 1, (SELECT id FROM case_contacts WHERE case_id = c.id AND is_primary), $2, now() - interval '15 days'
+       FROM cases c WHERE c.id = $1 RETURNING id`,
+      [older.id, test.s.officerA],
+    );
+    await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [earlier!.id]);
+    await rows("UPDATE sendings SET status = 'SENT', sent_at = now() - interval '15 days' WHERE id = $1", [earlier!.id]);
+    expect((await compose(older)).status).toBe(200);
+    await worker.run();
+    asked.splice(0);
     // The rules of an e-mail reminder, and an address for the letter.
     const individual = await placed(await eligible(test.s.officerA, { kind: 'INDIVIDUAL' }));
     expect((await compose(individual)).body).toEqual({ code: 'INDIVIDUAL' });
@@ -981,7 +1031,7 @@ describe('the reminder leaves by the provider', () => {
     expect((await compose(without)).body).toEqual({ code: 'NO_FIRST_LETTER' });
   });
 
-  it('proposes a plan by the notice of the debtor space (Rédiger un courrier, « E-mail avec lien vers l’espace paiement »)', async () => {
+  it('proposes a plan by the notice of the debtor space (Rédaction, « E-mail avec lien vers l’espace paiement »)', async () => {
     const compose = (made: Made, body: Record<string, unknown> = {}) =>
       call('officerA', 'POST', '/documents/compose', {
         template: 'PAYMENT_PLAN',
@@ -1028,6 +1078,38 @@ describe('the reminder leaves by the provider', () => {
     // The rules of an e-mail reminder.
     expect((await compose(await proposed(await eligible(test.s.officerA, { kind: 'INDIVIDUAL' })))).body).toEqual({ code: 'INDIVIDUAL' });
     expect((await compose(await proposed(await eligible(test.s.officerA, { firstLetter: false })))).body).toEqual({ code: 'NO_FIRST_LETTER' });
+  });
+
+  it('sends that notice by itself once a plan is proposed, and never stops the plan (26/12/2026)', async () => {
+    const propose = async (made: Made, months = 3) => {
+      const { balance } = (await call('officerA', 'GET', `/payment-plans/simulation/${made.id}`)).body as { balance: number };
+      return call('officerA', 'POST', '/payment-plans', { caseId: made.id, months, method: 'TRANSFER', expected: balance });
+    };
+    const plans = (made: Made) =>
+      rows<{ id: string; status: string; version: number }>('SELECT id, status, version FROM payment_plans WHERE case_id = $1 ORDER BY created_at', [made.id]);
+    const queued = (made: Made) => rows('SELECT template, status FROM sendings WHERE case_id = $1', [made.id]);
+    const made = await eligible(test.s.officerA);
+    expect(await propose(made)).toMatchObject({ status: 200, body: { notice: 'SENT' } });
+    expect(await queued(made)).toEqual([{ template: 'PAYMENT_PLAN', status: 'QUEUED' }]);
+    // Replaced while the first e-mail is on its way: one e-mail is enough, it opens the plan in force.
+    const [plan] = await plans(made);
+    const { balance } = (await call('officerA', 'GET', `/payment-plans/simulation/${made.id}`)).body as { balance: number };
+    expect(
+      await call('officerA', 'POST', `/payment-plans/${plan!.id}/revision`, { months: 4, method: 'TRANSFER', expected: balance, version: plan!.version }),
+    ).toMatchObject({
+      status: 200,
+      body: { notice: 'REMINDER_PENDING' },
+    });
+    expect(await queued(made)).toHaveLength(1);
+    // A rule holds the e-mail back, never the plan.
+    const individual = await eligible(test.s.officerA, { kind: 'INDIVIDUAL' });
+    expect(await propose(individual)).toMatchObject({ status: 200, body: { notice: 'INDIVIDUAL' } });
+    expect(await plans(individual)).toMatchObject([{ status: 'WAITING_DEBTOR' }]);
+    expect(await queued(individual)).toEqual([]);
+    // Beyond the mandate, nothing leaves: the plan waits for its approvals.
+    const long = await eligible(test.s.officerA);
+    expect(await propose(long, 8)).toMatchObject({ status: 200, body: { notice: null } });
+    expect(await queued(long)).toEqual([]);
   });
 
   it('tells the debtor a message waits once a colleague has answered in their space, outside the cap (question 241)', async () => {
@@ -1252,7 +1334,7 @@ describe('a promise of payment noted on the sheet of a call (question 218)', () 
     worker.simulated.splice(0);
     asked.splice(0);
   });
-  /** Rédiger un courrier, for the case alone. */
+  /** Rédaction, for the case alone. */
   const compose = (made: Made, body: Record<string, unknown>) =>
     call('officerA', 'POST', '/documents/compose', {
       template: 'FRIENDLY',
@@ -1266,7 +1348,7 @@ describe('a promise of payment noted on the sheet of a call (question 218)', () 
       ...body,
     });
 
-  it('holds every reminder of the case until its day: e-mail, letter, the list, Rédiger un courrier', async () => {
+  it('holds every reminder of the case until its day: e-mail, letter, the list, Rédaction', async () => {
     const made = await eligible(test.s.officerA);
     await rows("UPDATE cases SET debtor_address = '14 avenue des Tilleuls', debtor_postal_code = '69003', debtor_city = 'Lyon' WHERE id = $1", [made.id]);
     expect((await noteCall('officerA', made, shift(WORKING, 5))).status).toBe(204);

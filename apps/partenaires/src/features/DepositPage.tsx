@@ -9,11 +9,13 @@ import {
   ChampNombre,
   ChampTelephone,
   DepotFichiers,
-  Onglets,
+  ElementListe,
   emailChecker,
+  ListeElements,
+  Onglets,
+  PageHeader,
   useConfirm,
   useToast,
-  PageHeader,
 } from '@legarec/ui';
 import { useState } from 'react';
 import css from '../app/Portal.module.css';
@@ -215,7 +217,8 @@ function Batch() {
     <section aria-label="Import en lot" className={css.panel}>
       <DepotFichiers
         label="Déposez votre fichier CSV ou Excel"
-        hint="Une ligne par facture · Plusieurs e-mails ou téléphones d’un débiteur : sur ses différentes lignes, ou dans la même case séparés par « | » · Les PDF des factures peuvent être joints dans un fichier .zip"
+        hint="Une ligne par facture · PDF des factures dans un fichier .zip"
+        info="Plusieurs e-mails ou téléphones d’un débiteur : sur ses différentes lignes, ou dans la même case séparés par « | »."
         accept=".csv,.xlsx,.zip"
         files={files}
         onChange={(next) => void analyse(next)}
@@ -245,14 +248,13 @@ function Batch() {
             )}
             {report.errors.length > 0 && <Badge label={`${report.errors.length} à corriger`} tone="warning" />}
           </div>
-          <ul className={css.errors}>
-            {report.errors.map((item) => (
-              <li key={item.line}>
-                <strong>Ligne {item.line}</strong>
-                {item.message}
-              </li>
-            ))}
-          </ul>
+          {report.errors.length > 0 && (
+            <ListeElements framed dense label="Lignes à corriger">
+              {report.errors.map((item) => (
+                <ElementListe key={item.line} title={`Ligne ${item.line}`} description={item.message} />
+              ))}
+            </ListeElements>
+          )}
         </div>
       )}
       {result && (
