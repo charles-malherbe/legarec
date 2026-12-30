@@ -3,6 +3,7 @@ import { Badge, Bouton, Carte, Chiffre, ElementListe, Identifiant, LienTelephone
 import css from '../app/Debtor.module.css';
 import { useDebtor } from '../app/data';
 import { useDownload } from '../app/download';
+import { Voir } from '../app/Voir';
 import { useCase } from '../app/Space';
 
 const euros = (value: number) => formatCents(value, { decimals: 'always' });
@@ -141,13 +142,18 @@ export function HomePage() {
                   actions={
                     payment.receiptFile &&
                     payment.receiptId && (
-                      <Bouton
-                        variant="link"
-                        size="sm"
-                        label="Quittance"
-                        ariaLabel={`Télécharger la quittance du paiement du ${formatDate(payment.date)}`}
-                        onPress={() => void save(`/debtor/cases/${item.id}/receipts/${payment.receiptId}/file`)}
-                      />
+                      <Voir
+                        path={`/debtor/cases/${item.id}/receipts/${payment.receiptId}/file`}
+                        label={`la quittance du paiement du ${formatDate(payment.date)}`}
+                      >
+                        <Bouton
+                          variant="link"
+                          size="sm"
+                          label="Quittance"
+                          ariaLabel={`Télécharger la quittance du paiement du ${formatDate(payment.date)}`}
+                          onPress={() => void save(`/debtor/cases/${item.id}/receipts/${payment.receiptId}/file`)}
+                        />
+                      </Voir>
                     )
                   }
                 />

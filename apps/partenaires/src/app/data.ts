@@ -1,6 +1,6 @@
 import { partnerSession, type PartnerSession } from '@legarec/contracts';
 import { api, ApiError, download, finishSignOut, onSessionChanged, onSessionLost, saveFile, tellSessionChanged } from '@legarec/platform';
-import { useToast } from '@legarec/ui';
+import { useApercuPdf, useToast } from '@legarec/ui';
 import { useQuery, useQueryClient, type Query } from '@tanstack/react-query';
 import { createContext, use, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -24,21 +24,22 @@ export function useDownload() {
   };
 }
 /**
- * A PDF the worker writes (« Relevé »): asked, then read once ready (a few seconds at most), saved under the name the API
- * gives. `pending`: what is being prepared, to show its button as loading. A failure is told, never thrown.
+ * A PDF the worker writes (« Relevé »): asked, then read once ready (a few seconds at most), then shown over the page,
+ * where « Télécharger » saves it under the name the API gives (30/12/2026). `title`: what the window says. `pending`: what is being prepared, to show its button as loading. A failure is told, never thrown.
  */
 export function usePreparedPdf() {
   const toast = useToast();
+  const show = useApercuPdf();
   const [pending, setPending] = useState<string | null>(null);
   const codeOf = (error: unknown) => (error instanceof ApiError ? (error.body as { code?: string } | undefined)?.code : undefined);
-  const prepare = async (key: string, ask: string, body: unknown, fileOf: (id: string) => string) => {
+  const prepare = async (title: string, key: string, ask: string, body: unknown, fileOf: (id: string) => string) => {
     setPending(key);
     try {
       const { id } = await api(z.object({ id: z.string() }), ask, { method: 'POST', body });
       for (let attempt = 0; attempt < 60; attempt += 1) {
         try {
           const { blob, name } = await download(fileOf(id));
-          saveFile(blob, name);
+          show({ blob, name, title });
           return;
         } catch (error) {
           if (codeOf(error) !== 'NOT_READY') throw error;

@@ -26,7 +26,7 @@ const send = (id: string, kind: Kind) => router.push({ pathname: '/e-mails/nouve
 
 /** An invoice, a quote or a contract that was issued: what it says, then what may be done with it. */
 export function DocumentDetail({ row }: { row: BillingDocument }) {
-  const pdf = useBillingPdf(row.id);
+  const pdf = useBillingPdf(row.id, `${{ INVOICE: 'Facture', QUOTE: 'Devis', CONTRACT: 'Contrat' }[row.type]} ${row.number}`);
   const [settling, setSettling] = useState(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const invoice = row.type === 'INVOICE';
@@ -79,7 +79,7 @@ export function DocumentDetail({ row }: { row: BillingDocument }) {
 }
 
 export function CreditNoteDetail({ item }: { item: CreditNoteRow }) {
-  const pdf = useBillingPdf(item.id);
+  const pdf = useBillingPdf(item.id, `Avoir ${item.number}`);
   const { status, tone } = creditNoteStatus(item);
   return (
     <>

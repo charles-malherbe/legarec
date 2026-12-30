@@ -133,14 +133,22 @@ function Template({ item, onRefresh }: { item: TemplateDetail; onRefresh: () => 
         <Preview item={item} version={item.pending?.accepted ? 'pending' : 'current'} sampleId={sampleId} />
         <Button
           look="secondary"
-          icon="download"
-          label="Télécharger l’aperçu (PDF)"
+          icon="file"
+          label="Aperçu en PDF"
           busy={preparing !== null}
           onPress={() =>
-            void prepare(item.id, templatePreviewAsked, `${path}/preview`, { sample: sampleId }, (id) => `/templates/previews/${id}/file`, {
-              FIRM_INCOMPLETE: 'Des valeurs du cabinet ou du modèle sont encore entre crochets : complétez-les avant l’aperçu.',
-              NOT_AVAILABLE: 'L’aperçu PDF n’est pas encore disponible pour ce modèle.',
-            })
+            void prepare(
+              `Aperçu : ${item.name}`,
+              item.id,
+              templatePreviewAsked,
+              `${path}/preview`,
+              { sample: sampleId },
+              (id) => `/templates/previews/${id}/file`,
+              {
+                FIRM_INCOMPLETE: 'Des valeurs du cabinet ou du modèle sont encore entre crochets : complétez-les avant l’aperçu.',
+                NOT_AVAILABLE: 'L’aperçu PDF n’est pas encore disponible pour ce modèle.',
+              },
+            )
           }
         />
         {(item.kind === 'SMS' || item.kind === 'EMAIL') && item.canImport && <Button look="secondary" icon="send" label="M’envoyer un test" onPress={test} />}

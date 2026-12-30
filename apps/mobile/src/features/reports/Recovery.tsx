@@ -128,6 +128,7 @@ export function Recovery(props: {
               busy={pdf.pending === 'report'}
               onPress={() =>
                 void pdf.prepare(
+                  'Rapport d’activité',
                   'report',
                   statementPdfAsked,
                   '/reports/pdf',

@@ -1,6 +1,7 @@
 import {
   ActivationPage,
   BarreProgression,
+  ApercuPdfProvider,
   ConfirmProvider,
   EcranVerrouillage,
   FenetresProvider,
@@ -83,16 +84,18 @@ function RequireSession() {
     <CurrentUser key={data.userId} value={data}>
       <ToastProvider>
         <ConfirmProvider>
-          <CreditorScopeProvider>
-            <FenetresProvider>
-              <Reauthentification onClosed={() => void client.invalidateQueries({ queryKey: SESSION_KEY })}>
-                {/* One search field, the one of the top bar (28/12/2026): no list draws its own. */}
-                <RechercheUnique value>
-                  <Outlet />
-                </RechercheUnique>
-              </Reauthentification>
-            </FenetresProvider>
-          </CreditorScopeProvider>
+          <ApercuPdfProvider>
+            <CreditorScopeProvider>
+              <FenetresProvider>
+                <Reauthentification onClosed={() => void client.invalidateQueries({ queryKey: SESSION_KEY })}>
+                  {/* One search field, the one of the top bar (28/12/2026): no list draws its own. */}
+                  <RechercheUnique value>
+                    <Outlet />
+                  </RechercheUnique>
+                </Reauthentification>
+              </FenetresProvider>
+            </CreditorScopeProvider>
+          </ApercuPdfProvider>
         </ConfirmProvider>
       </ToastProvider>
     </CurrentUser>

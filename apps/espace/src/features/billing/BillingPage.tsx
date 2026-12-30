@@ -48,7 +48,7 @@ import { ModelSheet } from './ModelSheet';
 import { modelLabel, ownTemplates, TYPES } from './templates';
 import { type Focus, inFocus, invoiceFigures } from './billingFigures';
 import { PeriodBar } from './PeriodBar';
-import { useBillingPdf, useSendDocument } from './billingPdf';
+import { DOCUMENT_WORDS, useBillingPdf, useSendDocument } from './billingPdf';
 import { CreditNoteCreator, creditNotePrefill, creditNoteRows, CreditNotesList } from './CreditNotes';
 
 const TABS: [BillingType, string][] = [
@@ -405,7 +405,7 @@ export function BillingPage() {
                         ariaLabel={`PDF ${row.number}`}
                         disabled={row.status === 'Brouillon'}
                         loading={pending === row.id}
-                        onPress={() => void fetchPdf(row.id)}
+                        onPress={() => void fetchPdf(row.id, `${DOCUMENT_WORDS[row.type]} ${row.number}`)}
                       />
                       <Bouton
                         variant="secondary"
