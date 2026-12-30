@@ -36,7 +36,7 @@ const FIRM = {
   siren: '732 829 007',
 };
 /** The firm at the foot of every page, as the style of the page writes it (its « @ » escaped). */
-const FOOT = "content: 'LEGAREC · SIREN 732 829 007 · 10 rue de la Paix, 75002 Paris · 01 23 45 67 89 · recouvrement\\40 cabinet.example'";
+const FOOT = "content: 'LEGAREC · SIREN 732 829 007 · 10 rue de la Paix, 75002 Paris · 01 23 45 67 89 · www.legarec.fr'";
 const LEGAL = { legalForm: 'SAS au capital de 10 000 €', rcs: 'RCS Paris 732 829 007' };
 /** The text of a page, without its styles and its tags (a word in bold, or a reference kept whole, stays with its point). */
 const text = (html: string) =>
@@ -251,7 +251,7 @@ describe('the other documents at the charte of the cabinet', () => {
     // Without them, the account and the name of the firm still leave.
     const alone = { ...FIRM, address: '', phone: '', email: '', siren: '', legalForm: '', rcs: '', bank: '' };
     const bare = rib(ribView({ ...alone, holder: 'LEGAREC', iban: 'FR7630006000011234567890189', bic: 'AGRIFRPP' }));
-    expect(bare).toContain("content: 'LEGAREC'");
+    expect(bare).toContain("content: 'LEGAREC · www.legarec.fr'");
     expect(text(bare)).toContain('Titulaire du compte LEGAREC IBAN');
   });
 
