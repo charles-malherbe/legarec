@@ -10,6 +10,7 @@ import { SettingValues } from '../settings/values';
 import { TemplateEngine } from '../templates/engine';
 import { billingFields, familyOf, lineView, onModels, printedZones, SAMPLE_ID, vatRate, type PinnedTemplate, type PrintedLine } from './billing-fields';
 import { frozenBillingPdf } from './billing-freeze';
+import { FACTUR_X_SINCE, facturXml, withFacturX } from './factur-x';
 import { commercialFileName, commercialView, readCommercialPrint, type CommercialPrint } from './commercial-pdf';
 
 interface Party {
@@ -168,6 +169,20 @@ export function billingPage(
   return engine.billing({ family: familyOf(read), zones, ...fields }, preview.highlight).html;
 }
 
+/** The PDF of a document that prints with React: an invoice or a credit note issued since 31/12/2026 carries its data (Factur-X). */
+export async function billingPdf(
+  pdf: Pick<PdfRenderer, 'render'>,
+  engine: Pick<TemplateEngine, 'billing'>,
+  read: { print: BillingPrint } | { offer: CommercialPrint },
+  firm: Firm,
+): Promise<Buffer> {
+  const page = await pdf.render(billingPage(engine, read, firm));
+  if ('offer' in read || read.print.issuedOn < FACTUR_X_SINCE) return page;
+  const view = billingView(read.print, firm);
+  const xml = facturXml(read.print, view.firm, view.terms || view.settlement);
+  return xml ? withFacturX(page, xml, read.print, view.firm.name) : page;
+}
+
 /** The values of Paramètres › Cabinet an invoice prints. */
 export const firmOf = (settings: SettingValues): Firm => ({
   ...(Object.fromEntries(FIRM_FIELDS.map((field) => [field, settings.text('firm', 'cabinet', field)])) as Firm),
@@ -239,7 +254,7 @@ export function billingPdfWriter(pdf: Pick<PdfRenderer, 'render'>, templates: st
       // A document issued before 15/12/2026: its PDF frozen once (question 458).
       const frozen = storage ? await frozenBillingPdf({ pdf, templates, storage }, asApplication, read, facts.firm) : null;
       if (frozen) return { bytes: frozen, name };
-      return { bytes: await pdf.render(billingPage(engine, read, facts.firm)), name };
+      return { bytes: await billingPdf(pdf, engine, read, facts.firm), name };
     } catch (error) {
       if (error instanceof FirmIncomplete) return 'FIRM_INCOMPLETE';
       throw error;
@@ -296,8 +311,7 @@ export const billingPdfJobs = (pdf: Pick<PdfRenderer, 'render'>, templates: stri
         try {
           // A document issued before 15/12/2026: its PDF frozen once, read again (question 458); since, React.
           bytes =
-            (await frozenBillingPdf({ pdf, templates, storage }, asApplication, printed, facts.firm)) ??
-            (await pdf.render(billingPage(engine, printed, facts.firm)));
+            (await frozenBillingPdf({ pdf, templates, storage }, asApplication, printed, facts.firm)) ?? (await billingPdf(pdf, engine, printed, facts.firm));
         } catch (error) {
           if (!(error instanceof FirmIncomplete)) throw error;
           await done({ status: 'FAILED', failure: 'FIRM_INCOMPLETE' });

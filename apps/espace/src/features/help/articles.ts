@@ -2010,6 +2010,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
+            text: 'Factur-X : le PDF d’une facture ou d’un avoir émis à partir du 31/12/2026 contient aussi ses données au format européen, que le logiciel comptable du client peut lire. La page reste la même et rien n’est à faire de plus. Un document émis avant se télécharge tel qu’il est parti. Une facture avec une ligne sans TVA part en PDF simple. La transmission par une plateforme agréée n’est pas encore en place.',
+          },
+          {
+            kind: 'p',
             text: 'Les PDF des factures, avoirs, devis et contrats suivent la charte des modèles du cabinet : logo en tête, numéro et dates du document, cadres de l’émetteur (adresse, téléphone, e-mail administratif, SIREN, n° de TVA) et du client, détail (désignation, quantité, prix unitaire HT, TVA, total HT) et totaux (« Net à payer TTC » sur une facture), règlement d’une facture sans numéro de compte, articles numérotés d’un contrat (« Article 1 – Objet »), puis les cases « Date et signature » du cabinet et du client. Un document émis avant l’arrivée de ces colonnes et de l’e-mail se télécharge tel qu’il était. Une quantité a trois décimales au plus. Depuis le 31/12/2026, ils reprennent les derniers modèles du cabinet : période ou échéance dans le bandeau, conditions en liste, nom, forme juridique, RCS et site du cabinet au pied de chaque page avec son numéro (l’adresse et le téléphone sont déjà dans le cadre de l’émetteur), « Convention » en tête d’un contrat de recouvrement. Un document émis avant se réimprime comme il est parti.',
           },
         ],
