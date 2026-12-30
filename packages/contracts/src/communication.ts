@@ -411,6 +411,11 @@ export const smsThread = z.object({
     .optional(),
 });
 export type SmsThread = z.infer<typeof smsThread>;
+/**
+ * « Modèle » of a conversation (30/12/2026): the templates of SMS in service, filled with its case, without the mention
+ * « STOP » the screen adds. None for a case with nothing to claim (paid, disputed): they all ask for something.
+ */
+export const smsTemplates = z.object({ items: z.array(z.object({ id: z.string(), name: z.string(), text: z.string() })) });
 export const smsData = z.object({
   threads: z.array(smsThread),
   total: z.number().int(),
