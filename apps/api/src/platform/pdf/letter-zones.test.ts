@@ -171,7 +171,11 @@ describe('a letter in the window envelope', () => {
         // The logo and the return address in the sender window; nothing else around it.
         const sender = boxes.filter((box) => box.inSender);
         expect(sender.some((box) => box.what.startsWith('<img'))).toBe(true);
-        expect(sender.some((box) => box.what.startsWith('LEGAREC · 18 rue de la Paix'))).toBe(true);
+        const address = sender.find((box) => box.what.startsWith('18 rue de la Paix'))!;
+        const image = sender.find((box) => box.what.startsWith('<img'))!;
+        // From the first letter of the name in the logo, close under its last line (30/12/2026).
+        expect(address.x1 - image.x1).toBeCloseTo(15.8, 0);
+        expect(address.y1).toBeGreaterThan(image.y2 - 2.1);
         for (const box of sender) expect(within(box, ENVELOPE.sender), JSON.stringify(box)).toBe(true);
         expect(boxes.filter((box) => !box.inSender && meets(box, AROUND_SENDER))).toEqual([]);
         // Nothing in the margin of 6 mm: on the sides of every page, at the top and the bottom of the first.

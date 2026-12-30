@@ -474,9 +474,7 @@ function FirstHead({ data, assets }: { data: LetterData; assets: CharteAssets })
     <div className="first">
       <div className="sender-window">
         <img className="logo letter-logo" src={assets.logo} alt="Logo du cabinet" />
-        <p className="return">
-          {v('cabinet.nom')} · {v('cabinet.adresse')}
-        </p>
+        <p className="return">{v('cabinet.adresse')}</p>
       </div>
       {kind && (
         <div className="corner">
@@ -562,7 +560,9 @@ const letterCss = (logo: string, reference: string, identity: string, text: { si
   .first > * { position: absolute; margin: 0; text-align: left; hyphens: manual; }
   .sender-window { left: ${ENVELOPE.sender.left}mm; top: 9mm; width: ${ENVELOPE.sender.width}mm; }
   .letter-logo { width: 50mm; }
-  .return { margin: 1.4mm 0 0; font-weight: 500; font-size: 7pt; line-height: 1.25; color: var(--slate); text-align: left; }
+  /* The return address reads as the third line of the logo: from the first letter of its name (15.8 mm into the image), close
+     under its last line, which ends 2.1 mm above the bottom of the image. The logo says the name (30/12/2026). */
+  .return { margin: -0.7mm 0 0 15.8mm; font-weight: 500; font-size: 7pt; line-height: 1.25; color: var(--navy); text-align: left; }
   .corner { right: 18mm; top: 9mm; width: 100mm; height: 15.9mm; display: flex; flex-direction: column; justify-content: center; text-align: right; }
   .corner p { margin: 0; text-align: right; }
   .corner .kind { font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--navy); white-space: nowrap; }
