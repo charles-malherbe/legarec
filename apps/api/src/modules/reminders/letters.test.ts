@@ -1582,7 +1582,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     // Two letters written: the copy, then the original that leaves.
     expect(pages).toHaveLength(2);
     expect(readable(pages[0]!)).not.toContain(found.code);
-    expect(readable(pages[1]!)).toContain(`<p class="access-code">Code d’accès : ${found.code}</p>`);
+    expect(readable(pages[1]!)).toContain(`<p class="access-code">Votre code d’accès <b>${found.code}</b></p>`);
     expect(document.contains_access_code).toBe(false);
     const [kept] = await rows<{ storage_key: string }>('SELECT storage_key FROM documents WHERE id = $1', [document.id]);
     expect(posted.equals(await storageFor(test.config).read(kept!.storage_key))).toBe(false);
@@ -1621,7 +1621,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     const pages = worker.letterPages.splice(0).map((page) => readable(page).replace(/\s+/gu, ' '));
     expect(pages).toHaveLength(2);
     expect(pages[0]).not.toContain(found.code);
-    expect(pages[1]).toContain(`<p class="access-code">Code d’accès : ${found.code}</p>`);
+    expect(pages[1]).toContain(`<p class="access-code">Votre code d’accès <b>${found.code}</b></p>`);
     for (const page of pages) {
       expect(page).toContain('votre identifiant est déjà rempli');
       expect(page).toContain('aria-label="QR code : ouvrir votre dossier en ligne"');
@@ -1659,7 +1659,7 @@ describe('a letter that carries the access code (questions 112 and 118)', () => 
     const pages = worker.letterPages.splice(0).map((page) => readable(page).replace(/\s+/gu, ' '));
     expect(pages).toHaveLength(2);
     expect(pages[0]).not.toContain(found.code);
-    expect(pages[1]).toContain(`<p class="access-code">Code d’accès : ${found.code}</p>`);
+    expect(pages[1]).toContain(`<p class="access-code">Votre code d’accès <b>${found.code}</b></p>`);
     expect(await rows('SELECT channel FROM debtor_links WHERE case_id = $1', [found.id])).toEqual([{ channel: 'LETTER' }]);
   });
 
