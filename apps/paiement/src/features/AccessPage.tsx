@@ -42,9 +42,11 @@ const nextOf = (state: unknown) => {
   return typeof next === 'string' && PAGES.has(next) ? next : '/espace';
 };
 
-export function AccessPage() {
+/** `next`: the page a QR code opens once signed in (« Signer en ligne » of a plan). */
+export function AccessPage({ next: asked }: { next?: string }) {
   const { token } = useParams();
-  const next = nextOf(useLocation().state);
+  const known = nextOf(useLocation().state);
+  const next = asked ?? known;
   const session = useSession();
   const link = useQuery({
     queryKey: ['link', token],

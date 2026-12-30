@@ -16,6 +16,7 @@ export {
   type ClaimInvoice,
   type LetterData,
   type LetterPlan,
+  type LetterSpace,
   type LetterSettlement,
   type RecoveryData,
 } from './pdf/Letter';

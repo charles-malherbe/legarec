@@ -47,7 +47,7 @@ import { reportPdfJobs } from '../src/modules/reports/report-pdf';
 import { resendEventJobs } from '../src/modules/reminders/resend-events.jobs';
 import { letterEventJobs, type LetterTracking } from '../src/modules/reminders/letter-events.jobs';
 import type { CompanyRegister } from '../src/letters/companies';
-import { letterJobs, letterPreparer } from '../src/modules/reminders/letters.jobs';
+import { letterJobs, letterLinks, letterPreparer } from '../src/modules/reminders/letters.jobs';
 import { importedLetterJobs, letterImportJobs } from '../src/modules/reminders/letter-imports.jobs';
 import { sendingJobs } from '../src/modules/reminders/sendings.jobs';
 import { LaPosteClient, type TrackingClient } from '../src/letters/laposte';
@@ -367,6 +367,7 @@ export function startMailWorker(
             templates: fileURLToPath(new URL('../templates/pdf/', import.meta.url)),
             portal: test.config.DEBTOR_PORTAL_URL,
             storage: storageFor(test.config),
+            linkFor: letterLinks(new AuthKeys(test.config)),
           }),
           storage: storageFor(test.config),
         },
@@ -383,6 +384,7 @@ export function startMailWorker(
         production,
         real: () => realLetters,
         portal: test.config.DEBTOR_PORTAL_URL,
+        linkFor: letterLinks(new AuthKeys(test.config)),
         ...(companies ? { companies } : {}),
         ...(now ? { now } : {}),
       }),

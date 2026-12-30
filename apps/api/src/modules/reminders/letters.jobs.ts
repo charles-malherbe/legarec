@@ -17,6 +17,7 @@ import { FirmIncomplete, PLACEHOLDER, type PdfRenderer } from '../../platform/pd
 import { GiveUp, TryLater } from '../../platform/queue/errors';
 import { mayActOn, type JobDefinition, type Run } from '../../platform/queue/jobs';
 import type { Storage } from '../../platform/storage/storage';
+import type { AuthKeys } from '../auth/keys';
 import { bindingOf } from '../debtor-access/access-codes';
 import { sealedBinding } from '../documents/sealed';
 import { claimableOf, Ledgers, nothingToClaim, owedOf } from '../payments/ledger';
@@ -47,8 +48,10 @@ interface Parts {
    * `test_` key is read, and MySendingBox posts nothing.
    */
   real: () => boolean;
-  /** Where the address of the debtor's portal is read: never a personal link (question 112). */
+  /** The debtor's portal, where the personal link of a letter opens (30/12/2026). */
   portal: string;
+  /** The personal link of a case, kept as its letter is written; without it, the address of the portal alone. */
+  linkFor?: LinkFor;
   /**
    * The register of companies (question 112): a letter carries the access code only to an establishment it knows at that
    * address. Without it (the tests, by default), never.
@@ -108,6 +111,8 @@ type Facts =
       to: PostalAddress;
       siret: string;
       reference: string;
+      /** What the personal link of the letter fills in. */
+      identifier: 'SIREN' | 'REFERENCE';
       /**
        * What the letter asks to be paid by transfer, the amount of its transfer QR code: its total, or the first installment
        * of the plan it proposes (question 345).
@@ -129,6 +134,21 @@ type Facts =
 export type Access = { siren: string; code: string };
 /** Whether this letter may carry the code (question 112), asked once its address is known, outside any transaction. */
 export type AccessFor = (to: PostalAddress, siret: string) => Promise<Access | null>;
+
+/**
+ * The path of the personal link of a case (30/12/2026), kept so that the space of the debtor knows it; null when it would
+ * fill nothing in. A preview asks none: its QR code opens the space, and nothing is written.
+ */
+export type LinkFor = (asApplication: Run, caseId: string) => Promise<string | null>;
+export const letterLinks =
+  (keys: Pick<AuthKeys, 'letterToken' | 'debtorLink'>): LinkFor =>
+  async (asApplication, caseId) => {
+    const token = keys.letterToken(caseId);
+    const [row] = await asApplication(
+      (tx) => tx.$queryRaw<{ kept: boolean }[]>`SELECT app.keep_letter_link(${caseId}::uuid, ${keys.debtorLink(token)}) AS kept`,
+    );
+    return row?.kept ? token : null;
+  };
 
 /** The two reminders that only ask to be paid. */
 const AMICABLE: ReadonlySet<LetterTemplate> = new Set(['FRIENDLY', 'FIRM']);
@@ -160,7 +180,7 @@ async function factsOf(
       calls: LAST_PROMISE,
       officer: { select: { firstName: true, lastName: true } },
       creditor: { select: { name: true, legalName: true, address: true, postalCode: true, city: true, siren: true } },
-      debtor: { select: { name: true, siren: true } },
+      debtor: { select: { name: true, siren: true, kind: true } },
       contacts: {
         where: { kind: { in: ['EMAIL', 'PHONE'] }, status: { not: 'INVALID' } },
         orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
@@ -250,6 +270,7 @@ async function factsOf(
       : {}),
     siret: found.debtorSiret ?? '',
     reference: found.reference,
+    identifier: found.debtor.kind === 'INDIVIDUAL' ? 'REFERENCE' : 'SIREN',
     // The proposal of a plan announces its installments: its QR code asks the first one, never the whole plan (question 345).
     amountCents: plan ? plan.installments[0]!.amountCents : total,
     total: clearance ? paid : (plan?.totalCents ?? total),
@@ -400,7 +421,9 @@ export function letterWriter({
   engine,
   portal,
   storage,
+  linkFor,
 }: Pick<Parts, 'database' | 'portal'> & {
+  linkFor?: LinkFor;
   engine: TemplateEngine;
   storage: Pick<Storage, 'serverOnly'>;
 }) {
@@ -456,8 +479,17 @@ export function letterWriter({
       cents: facts.amountCents,
       reference: facts.reference,
     });
-    // « Signer en ligne » of a plan (19/12/2026): the page of the plan in the debtor's space, the same for everyone.
-    const plan = facts.plan && { ...facts.plan, qr: await qrCodeSvg(`${portal.replace(/\/+$/u, '')}/espace/echeancier`) };
+    // The personal link of the case (30/12/2026): the space of the debtor, their identifier filled in, never the code.
+    const home = portal.replace(/\/+$/u, '');
+    const token = LETTERS[template].category === 'RECEIPT' || !linkFor ? null : await linkFor(asApplication, caseId);
+    const space = {
+      label: portalLabel(token ? `${home}/${token}` : home),
+      qr: await qrCodeSvg(token ? `${home}/${token}` : home),
+      // A preview reads as the letter that leaves, its QR code apart.
+      filled: token || preview ? facts.identifier : null,
+    };
+    // « Signer en ligne » of a plan (19/12/2026): the page of the plan in the debtor's space, by the same link.
+    const plan = facts.plan && { ...facts.plan, qr: await qrCodeSvg(token ? `${home}/${token}/echeancier` : `${home}/espace/echeancier`) };
     // The image of the signature of the Directeur signataire (questions 308 and 378), or none; on the screen too (30/12/2026).
     // A file that cannot be read makes a letter wait, but does not hide its preview.
     const signature = await signatureImage(asApplication, storage).catch((error: unknown) => {
@@ -480,6 +512,7 @@ export function letterWriter({
           ...(qr ? { qr } : {}),
           ...(signature ? { signature } : {}),
           access: code,
+          ...(LETTERS[template].level > 0 ? { space: { ...space, withheld: !!access && !code } } : {}),
           title: LETTERS[template].title,
           ...(plan ? { plan } : {}),
           ...(facts.settlement ? { settlement: facts.settlement } : {}),
@@ -505,7 +538,11 @@ export function letterWriter({
 }
 
 /** The same letter as a PDF. */
-export function letterPreparer({ pdf, templates, ...parts }: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal' | 'storage'>): LetterPreparer {
+export function letterPreparer({
+  pdf,
+  templates,
+  ...parts
+}: Pick<Parts, 'database' | 'pdf' | 'templates' | 'portal' | 'storage'> & { linkFor?: LinkFor }): LetterPreparer {
   const write = letterWriter({ ...parts, engine: new TemplateEngine(templates) });
   return async (asAuthor, asApplication, caseId, template, mode, today, delay, accessFor) => {
     const written = await write(asAuthor, asApplication, caseId, template, mode, today, delay, accessFor);
@@ -554,9 +591,10 @@ export function letterJobs({
   real,
   portal,
   companies,
+  linkFor,
   now = () => new Date(),
 }: Parts) {
-  const prepare = letterPreparer({ database, pdf, templates, portal, storage });
+  const prepare = letterPreparer({ database, pdf, templates, portal, storage, linkFor });
   /**
    * Question 112: the code goes to a company only, at the address of one of its establishments the register knows and
    * says open. Whatever else (no SIRET, no answer, another address), the letter leaves without it.

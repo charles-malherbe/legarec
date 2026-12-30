@@ -68,6 +68,15 @@ it('checks the SIREN key and the code', async () => {
   expect(screen.getByText('Ce SIREN n’est pas valide (9 chiffres).')).toBeVisible();
   expect(screen.getByText('Le code comporte 4 lettres, sans I ni O.')).toBeVisible();
 });
+it('opens the plan from the QR code of its letter, the identifier filled in and the code alone to type (30/12/2026)', async () => {
+  open('/demo/echeancier');
+  await first('SIREN');
+  expect(boxes('SIREN')).toBe('732829320');
+  expect(boxes('Code d’accès')).toBe('');
+  await userEvent.type(await first('Code d’accès'), 'kxpm');
+  await userEvent.click(screen.getByRole('button', { name: 'Accéder à mon dossier' }));
+  await waitFor(() => expect(window.location.pathname).toBe('/espace/echeancier'));
+});
 it('pre-fills the identifier from an opaque link, never the code', async () => {
   open('/demo');
   await first('SIREN');

@@ -1601,12 +1601,16 @@ export const ARTICLES: Article[] = [
             kind: 'p',
             text: 'Dans l’encadré du paiement, un QR code de virement reprend le titulaire, l’IBAN et le BIC du compte dédié, le montant que demande le courrier (pour une proposition d’échéancier, la première mensualité) et la référence du dossier : l’application de la banque du débiteur remplit le virement en le scannant. Il ne porte rien d’autre, ni le code d’accès ni le nom du débiteur. Il n’apparaît qu’une fois le titulaire, l’IBAN et le BIC saisis dans Paramètres › Cabinet ; sans lui, le virement reste écrit en toutes lettres.',
           },
+          {
+            kind: 'p',
+            text: 'Sous le paiement, « Votre dossier en ligne » donne un second QR code et une adresse courte, propres au dossier : ils ouvrent paiement.legarec.fr avec le SIREN (ou le numéro de dossier d’un particulier) déjà rempli, et le débiteur n’a plus qu’à saisir son code d’accès, imprimé juste à côté. Le code n’est imprimé que sur l’original envoyé à une entreprise, à l’adresse d’un établissement connu du répertoire ; sinon, le courrier invite à le demander par téléphone. Le lien ne contient jamais le code et sert un an ; il s’arrête à la clôture du dossier.',
+          },
           { kind: 'note', text: SOON },
         ],
       },
     ],
     related: ['parametrer-un-scenario', 'modeles-de-documents', 'passer-en-contentieux'],
-    updated: '29/12/2026',
+    updated: '30/12/2026',
   },
   // Paiements
   {

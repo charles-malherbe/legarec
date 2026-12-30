@@ -43,7 +43,7 @@ import { creditorFileJobs } from './modules/cases/creditor-files.jobs';
 import { receiptJobs } from './modules/payments/receipts.jobs';
 import { resendEventJobs } from './modules/reminders/resend-events.jobs';
 import { letterEventJobs, sweepLetters, type LetterTracking } from './modules/reminders/letter-events.jobs';
-import { letterJobs, letterPreparer } from './modules/reminders/letters.jobs';
+import { letterJobs, letterLinks, letterPreparer } from './modules/reminders/letters.jobs';
 import { importedLetterJobs, letterImportJobs } from './modules/reminders/letter-imports.jobs';
 import { sendingJobs, sweepSendings } from './modules/reminders/sendings.jobs';
 import { CompanyRegisterClient, SimulatedCompanies } from './companies/register';
@@ -132,6 +132,8 @@ const storage = storageFor(config, {
 const pdf = new PdfRenderer(config.CHROMIUM_PATH);
 const pdfTemplates = fileURLToPath(new URL('../templates/pdf/', import.meta.url));
 /** The templates of Paramètres › Modèles, rendered with Handlebars as the espace previews them (13/12/2026). */
+// The personal link of each case in its letters (30/12/2026).
+const linkFor = letterLinks(new AuthKeys(config));
 const templateEngine = new TemplateEngine(pdfTemplates);
 // MySendingBox never redirects either.
 const mysendingbox = new MySendingBoxClient((url, init) => fetch(url, { ...init, redirect: 'error' }));
@@ -363,7 +365,7 @@ const handlers: JobHandlers = {
       devRecipients: config.DEV_RECIPIENTS ?? [],
       simulate: (message) => simulated.send(message),
       // « E-mail avec PDF joint »: the letter of the level, as the post would carry it.
-      letters: { prepare: letterPreparer({ database, pdf, templates: pdfTemplates, portal: config.DEBTOR_PORTAL_URL, storage }), storage },
+      letters: { prepare: letterPreparer({ database, pdf, templates: pdfTemplates, portal: config.DEBTOR_PORTAL_URL, storage, linkFor }), storage },
       // « E-mail avec lien vers l’espace paiement »: the debtor space, where the proposal of a plan is accepted.
       portal: config.DEBTOR_PORTAL_URL,
     }),
@@ -380,6 +382,7 @@ const handlers: JobHandlers = {
       real: () => live().letters,
       portal: config.DEBTOR_PORTAL_URL,
       // The access code only to an establishment of the company known at that address (question 112).
+      linkFor,
       companies: companyRegister((url, init) => fetch(url, { ...init, redirect: 'error' })),
     }),
   },
