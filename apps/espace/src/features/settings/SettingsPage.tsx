@@ -12,6 +12,7 @@ import {
   Tuile,
   useRechercheDePage,
   VoletSections,
+  type ChiffresClesProps,
   type IconName,
 } from '@legarec/ui';
 import { use, useState, type CSSProperties } from 'react';
@@ -23,6 +24,7 @@ import layout from '@legarec/ui/layout.module.css';
 import { matches } from '../../shared/listState';
 import css from './Settings.module.css';
 import { SectionBody } from './SectionBody';
+import { SectionFigures } from './sectionFigures';
 
 const TITLES = {
   firm: {
@@ -79,6 +81,8 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
   const compact = use(AffichageCompact);
   // In the desktop application, the sections are looked for from the search of the title bar (28/12/2026).
   const handed = useRechercheDePage(compact ? { label: 'Filtrer les paramètres', query, onQuery: setQuery } : null);
+  // The figures of the section shown, behind « Statistiques » as on every page (30/12/2026).
+  const [figures, setFigures] = useState<Pick<ChiffresClesProps, 'label' | 'stats'> | null>(null);
   const header = TITLES[scope];
   /** Both families can be opened: the Director and the Developer. */
   const both = scope === 'techniques' || directs(user.role);
@@ -112,6 +116,10 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
         <Bouton label={`Tous les ${header.title.toLowerCase()}`} icon="arrow-left" variant="link" size="sm" href={base} layout={{ alignSelf: 'flex-start' }} />
       )}
       <PageHeader
+        // Another section opens with its figures put away.
+        key={`${scope}/${section ?? ''}`}
+        stats={figures?.stats}
+        statsLabel={figures?.label}
         title={section ? (current?.title ?? header.title) : header.title}
         description={section ? (current?.description ?? (data ? header.hub : ' ')) : compact ? header.window : header.hub}
         // In the application, the overview names its family: nothing else tells the two apart at a glance.
@@ -225,7 +233,9 @@ export function SettingsPage({ scope = 'firm' }: { scope?: 'firm' | 'techniques'
                   actionHref={`${scope === 'firm' ? '/parametres/techniques' : '/parametres'}/${twin.id}`}
                 />
               )}
-              <SectionBody key={`${scope}/${section}`} scope={scope} id={section} label={current.title} />
+              <SectionFigures value={setFigures}>
+                <SectionBody key={`${scope}/${section}`} scope={scope} id={section} label={current.title} />
+              </SectionFigures>
             </>
           )}
         </>

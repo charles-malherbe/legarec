@@ -160,6 +160,7 @@ export const AUDIT_ACTIONS = {
   DEBTOR_DETAILS_CHANGED: 'SIRET, adresse ou interlocuteur d’un débiteur modifiés',
   DEBTOR_ADDRESS_CONFIRMED: 'Adresse d’un débiteur confirmée après un courrier revenu',
   CASE_NOTE_ADDED: 'Note ajoutée à un dossier',
+  CASE_NOTES_IMPORTED: 'Notes importées depuis un fichier : {count}',
   // « Commentaires » (17/12/2026): never their text.
   CASE_COMMENT_ADDED: 'Commentaire interne ajouté à un dossier',
   CASE_COMMENT_CHANGED: 'Commentaire interne modifié',
@@ -207,6 +208,7 @@ export const AUDIT_ACTIONS = {
   SECRET_REVOKE_ASKED: 'Révocation demandée : {secret}',
   SECRET_REVOKED: 'Secret révoqué : {secret}',
   SECRET_KEPT: 'Révocation refusée : {secret}',
+  SECRET_TESTED: 'Clé testée : {secret}',
   // Service accounts (lot X): the name is read from the account, never written here.
   SERVICE_ACCOUNT_CREATED: 'Compte de service créé : {count} portées',
   SERVICE_ACCOUNT_RENEWED: 'Jeton d’un compte de service renouvelé',

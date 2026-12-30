@@ -307,7 +307,7 @@ describe('rights of the roles inside', () => {
       'users SELECT (absent_from, absent_until, anonymized_at, auto_reply, created_at, creditor_id, daily_summary, density, disabled_at, email, extension, first_name, id, invited_at, last_name, last_seen_at, login, menu_closed_groups, menu_collapsed, password_changed_at, quiet_hours, role, status, substitute_id, theme, two_factor_required)',
       // One's own line: never the role, the address, the status nor the credentials.
       'users UPDATE (absent_from, absent_until, auto_reply, daily_summary, density, menu_closed_groups, menu_collapsed, quiet_hours, substitute_id, theme)',
-      'vault_secrets SELECT (created_at, decided_by, id, kind, last_used_at, name, requested_by, rotated_at, rotation, status)',
+      'vault_secrets SELECT (created_at, decided_by, id, kind, last_used_at, name, requested_by, rotated_at, rotation, status, test_asked_at, test_outcome)',
       'setting_versions SELECT (changed_at, changed_by, id, key, on_behalf_of_id)',
       'settings SELECT (key, on_behalf_of_id, updated_at, updated_by, value, version)',
       // Signed mandate agreement (question 198): put by the Director and the manager (policies), never changed.
@@ -604,7 +604,7 @@ describe('rights of the roles inside', () => {
       'conversations SELECT (archived_at, case_id, category, counterpart, counterpart_name, creditor_id, id, kind, last_message_at, mailbox_id, read_at, subject, unread)',
       'conversations UPDATE (archived_at, last_message_at, unread)',
       'exchanges INSERT (attachment_name, case_id, channel, conversation_id, counterpart, creditor_id, direction, id, imap_uid, in_reply_to, mailbox_id, message_id, occurred_at, state, subject, text)',
-      'exchanges SELECT (author_id, billing_document_id, case_id, channel, conversation_id, counterpart, creditor_id, delivered_at, direction, id, in_reply_to, mailbox_id, message_id, occurred_at, state, subject, text, with_statement)',
+      'exchanges SELECT (attachment_name, author_id, billing_document_id, case_id, channel, conversation_id, counterpart, creditor_id, delivered_at, direction, id, in_reply_to, mailbox_id, message_id, occurred_at, state, subject, text, with_statement)',
       'exchanges UPDATE (delivered_at, error_code, message_id, state)',
       'phone_opt_outs INSERT (phone, stopped_at)',
       'phone_opt_outs SELECT (lifted_at, phone, stopped_at)',
@@ -851,7 +851,7 @@ describe('rights of the roles inside', () => {
       // Written, never read.
       'vault_secrets DELETE (*)',
       'vault_secrets INSERT (id, name, rotation, value_cipher)',
-      'vault_secrets UPDATE (decided_by, requested_by, rotated_at, status, value_cipher)',
+      'vault_secrets UPDATE (decided_by, requested_by, rotated_at, status, test_asked_at, test_outcome, value_cipher)',
       'creditor_agreements SELECT (created_at, creditor_id, id, scan_status, size_bytes, storage_key)',
       'director_signatures SELECT (created_at, director_id, id, kind, scan_status, storage_key, withdrawn_at)',
       'creditor_bank_accounts SELECT (confirmed_at, creditor_id, iban_cipher, iban_masked, id, valid_until)',
@@ -863,7 +863,7 @@ describe('rights of the roles inside', () => {
       'debtor_access_codes INSERT (code_cipher, debtor_id, generated_by)',
       'debtor_retired_codes INSERT (code_hmac, debtor_id)',
       'debtor_retired_codes SELECT (code_hmac, debtor_id)',
-      'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, value_cipher)',
+      'vault_secrets SELECT (created_at, id, kind, name, rotated_at, status, test_asked_at, test_outcome, value_cipher)',
       'notifications INSERT (action, actor_id, case_count, case_id, creditor_id, kind, plan_decision, plan_id, sending_id, target_id, ticket_id, user_id)',
       'users SELECT (absent_from, absent_until, anonymized_at, created_at, creditor_id, disabled_at, display, email, extension, first_name, id, invited_at, invited_by, last_name, last_seen_at, login, password_hash, personal_mobile, recent_case_ids, role, status, substitute_id, theme, two_factor_required)',
       'debtor_access_codes SELECT (code_cipher, code_hmac, debtor_id, version)',
@@ -1029,10 +1029,10 @@ describe('rights of the roles inside', () => {
       'plan_signatures UPDATE (seal)',
       'conversations INSERT (case_id, counterpart, counterpart_name, creditor_id, id, kind, mailbox_id, subject, unread)',
       'conversations SELECT (case_id, counterpart, creditor_id, id, kind, mailbox_id, subject)',
-      'conversations UPDATE (case_id, creditor_id, last_message_at, read_at, unread)',
+      'conversations UPDATE (case_id, creditor_id, last_message_at, read_at, subject, unread)',
       'exchanges INSERT (author_id, case_id, channel, conversation_id, counterpart, creditor_id, direction, id, in_reply_to, mailbox_id, on_behalf_of_id, state, subject, text)',
       'exchanges SELECT (author_id, cap_override_reason, case_id, channel, conversation_id, counterpart, direction, id, mailbox_id, message_id, occurred_at, state)',
-      'exchanges UPDATE (billing_document_id, cap_override_reason, case_id, creditor_id, text, with_statement)',
+      'exchanges UPDATE (attachment_name, billing_document_id, cap_override_reason, case_id, creditor_id, subject, text, with_statement)',
       // The contacts of a creditor, for an invoice or a credit note sent to them (lot S, V3).
       'creditor_contacts SELECT (creditor_id, email, id, is_main, name, title)',
       'phone_opt_outs SELECT (lifted_at, phone)',
@@ -1225,6 +1225,7 @@ describe('rights on the functions', () => {
   it.each([
     ['add_case_event', ['debtor', 'partner', 'staff', 'worker']],
     ['note_consultation', ['staff']],
+    ['import_case_note', ['staff']],
     // One's own list of the last cases opened (DECISIONS.md, 28/11/2026).
     ['recent_cases', ['staff']],
     ['note_recent_case', ['staff']],
@@ -1519,6 +1520,9 @@ describe('rights on the functions', () => {
     ['keep_letter_link', ['staff', 'worker']],
     // An SMS linked to a case by hand: read again by the worker without the code of its debtor (07/12/2026).
     ['mask_received_text', ['worker']],
+    // The same for an e-mail (30/12/2026).
+    ...['email_linkable', 'link_email'].map((name) => [name, ['staff']] as [string, string[]]),
+    ['mask_received_email', ['worker']],
     // The cap of contacts on the messages of the team (question 241): counted by the definer only, checked by the team.
     ['debtor_contacts', []],
     ['check_message_cap', ['staff']],
@@ -1560,6 +1564,10 @@ describe('rights on the functions', () => {
     // The key of Société Contacts, for the worker; whether there is one, for the team (22/12/2026).
     ['societe_contacts_key', ['worker']],
     ['societe_contacts_ready', ['staff']],
+    // « Tester » a key (30/12/2026).
+    ['ask_secret_test', ['staff']],
+    ['secret_to_test', ['worker']],
+    ['keep_secret_test', ['worker']],
     ['settle_sending', ['staff']],
     ['note_ai_decision', []],
     ['note_ai_report_decision', []],
@@ -1626,14 +1634,14 @@ describe('rights on the functions', () => {
 
   it('are all listed above, but those that read the context of the caller only', async () => {
     const listed = [
-      'add_case_event note_consultation assign_cases next_number purge_audit can_read_case can_act_on_case is_claims_officer is_director reads_as_delegate real_role secure secure_case_table append_only refuse_change',
+      'add_case_event note_consultation import_case_note assign_cases next_number purge_audit can_read_case can_act_on_case is_claims_officer is_director reads_as_delegate real_role secure secure_case_table append_only refuse_change',
       'log enqueue staff_role has_delegation holds_delegation partner_creditor on_behalf_of actor_kind actor_label actor_id actor_key',
       'purge_sign_ins anonymize_accounts account_of account_of_link dead_link inviter_name resume_session take_attempt clear_attempts subject proved_subject tell_reset',
       'invite_member cancel_invitation hand_over_invitation disable_member enable_member set_member_role change_member set_extension support account_states locked set_delegation open_ticket acts_as_director administers_office',
       'save_secret renew_secret revoke_secret keep_secret save_setting creditor_iban open_debtor note_contact',
       'internal_key first_internal_key renew_internal_key access_code first_access_code renew_access_code storage_keys service_settings maintenance maintenance_end maintenance_state cents_separator legal_notice website receive_contact',
       'create_mailbox refuse_mailbox_request renew_mailbox_password add_mailbox_redirection change_mailbox_redirection remove_mailbox_redirection set_mailbox_auto_reply remove_mailbox_auto_reply ovh_mail_keys record_ovh_mailbox close_found_requests',
-      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms keep_letter_link mask_received_text debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
+      'queue_staff_email my_mailbox handles_mailbox collection_mailbox_password forget_case_messages queue_staff_sms link_sms queue_case_sms sms_partner_key receive_sms access_code_sms keep_letter_link mask_received_text email_linkable link_email mask_received_email debtor_contacts check_message_cap attach_statement billing_creditor attach_billing_document link_email_creditor queue_director_alerts portal_notice_sms lift_sms_stop forward_recipients',
       'portal_officer create_director ticket_reader close_account release_cases digests refuse tell_director end_technical_delegation take_with_substituted open_delegations copy_to_developers require_for_developer plain_name keep_account_history keep_catalogue_scenarios',
       'uuid_v7 setting user_id creditor_id debtor_id only_identifiers audit_params',
       // Questions 396, 430 and 431 (11/12/2026).
@@ -1719,7 +1727,7 @@ describe('rights on the functions', () => {
       // The key of the enrichment service in Secrets et clés (19/12/2026).
       'enrichment_key',
       // Société Contacts (22/12/2026).
-      'societe_contacts_key societe_contacts_ready',
+      'societe_contacts_key societe_contacts_ready ask_secret_test secret_to_test keep_secret_test',
     ].flatMap((names) => names.split(' '));
     const found = await rows<{ proname: string }>(
       "SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'app' ORDER BY 1",

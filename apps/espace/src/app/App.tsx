@@ -49,6 +49,7 @@ const EmailsPage = lazyPage(() => import('../features/emails/EmailsPage'), 'Emai
 const SmsPage = lazyPage(() => import('../features/sms/SmsPage'), 'SmsPage');
 const CaseFormPage = lazyPage(() => import('../features/cases/CaseFormPage'), 'CaseFormPage');
 const ImportPage = lazyPage(() => import('../features/cases/ImportPage'), 'ImportPage');
+const NoteImportPage = lazyPage(() => import('../features/cases/NoteImportPage'), 'NoteImportPage');
 const CasePage = lazyPage(() => import('../features/cases/CasePage'), 'CasePage');
 const CasesPage = lazyPage(() => import('../features/cases/CasesPage'), 'CasesPage');
 const CreditorFormPage = lazyPage(() => import('../features/creditors/CreditorFormPage'), 'CreditorFormPage');
@@ -155,6 +156,7 @@ export function App() {
                   <Route path="debiteurs" element={Debtors ? <Debtors /> : <CasesPage />} />
                   <Route path="debiteurs/nouveau" element={<CaseFormPage />} />
                   <Route path="debiteurs/import" element={<ImportPage />} />
+                  <Route path="debiteurs/import/notes" element={<NoteImportPage />} />
                   <Route path="debiteurs/:id" element={<CasePage />} />
                   <Route path="relances" element={<RemindersPage />} />
                   <Route path="echeanciers" element={<PlansPage />} />

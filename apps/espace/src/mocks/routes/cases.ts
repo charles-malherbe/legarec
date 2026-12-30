@@ -1,4 +1,8 @@
 import {
+  type NoteLine,
+  type NotePlan,
+  invoiceKey,
+  isDay,
   PAYMENT_METHOD_LABELS,
   CREDITOR_REQUEST_TOPICS,
   INVOICE_STATE_LABELS,
@@ -1540,6 +1544,20 @@ export const commentedCase = (id: unknown, session: Session): CommentedCase | nu
   };
 };
 
+const frenchDay = (on: string) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'Europe/Paris' }).format(new Date(`${on}T12:00:00Z`));
+const notesOf = (lines: NoteLine[], session: Session) => {
+  const plan: NotePlan = { notes: [], already: 0, problems: [] };
+  for (const { line, invoice, on, text } of lines) {
+    const item = readable(session).find((row) => detailOf(row, session).invoices.some((entry) => invoiceKey(entry.number) === invoiceKey(invoice)));
+    if (!item) plan.problems.push({ line, invoice, reason: 'INVOICE_UNKNOWN' });
+    else if (!isDay(on)) plan.problems.push({ line, invoice, reason: 'DAY_INVALID' });
+    else if (!text) plan.problems.push({ line, invoice, reason: 'TEXT_MISSING' });
+    else if (extra[item.id]?.history.some((entry) => entry.detail === text && entry.date === frenchDay(on))) plan.already += 1;
+    else plan.notes.push({ line, caseId: item.id, debtor: item.name, creditor: item.creditor, invoice, on, text });
+  }
+  return plan;
+};
+
 export const caseHandlers = [
   ...caseCommentHandlers(commentedCase),
   http.post(
@@ -1689,6 +1707,30 @@ export const caseHandlers = [
       item.status = 'LITIGATION';
       item.statusLabel = 'Contentieux';
     }),
+  ),
+  // Notes from a file (30/12/2026), as the API: the case by its invoice, each note on its day.
+  http.post(
+    '/api/cases/notes/preview',
+    guarded<Info>(
+      (session) => directs(session.role),
+      async ({ request }, session) => HttpResponse.json(notesOf(((await request.json()) as { lines: NoteLine[] }).lines, session)),
+    ),
+  ),
+  http.post(
+    '/api/cases/notes/import',
+    guarded<Info>(
+      (session) => directs(session.role),
+      async ({ request }, session) => {
+        const { lines, expected } = (await request.json()) as { lines: NoteLine[]; expected: number };
+        const { notes } = notesOf(lines, session);
+        if (notes.length !== expected) return HttpResponse.json({ code: 'CHANGED' }, { status: 409 });
+        for (const { caseId, text, on } of notes) {
+          log(caseId, session, CASE_NOTE_TITLES.creditor, text);
+          extra[caseId]!.history[0]!.date = frenchDay(on);
+        }
+        return HttpResponse.json({ imported: notes.length });
+      },
+    ),
   ),
   http.post(
     '/api/cases/assign',

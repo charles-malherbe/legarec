@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { AiAnalysis } from './AiAnalysis';
 import css from './Emails.module.css';
 import { ForwardMessage } from './ForwardMessage';
+import { LinkToCase } from './LinkToCase';
 import { TONE, type ReplyKeeper, type Sender } from './mailbox';
 import panes from './MailWindow.module.css';
 import { SUBJECT_ID } from './Reader';
@@ -99,6 +100,7 @@ export function MessagePane({ mail, sender, templates, drafting, onDraftAsked, r
         <div className={css.body}>
           <TexteIdentifiants text={mail.body} />
         </div>
+        <LinkToCase mail={mail} />
         {mail.attachment && (
           <span className={css.attachment}>
             <Icone icon="file" />
@@ -143,6 +145,7 @@ function LinkedCase({ mail }: { mail: EmailThread }) {
           </span>
         </span>
         <span className={panes.due}>
+          <Link to={`/debiteurs/${mail.caseId}?onglet=echanges`}>Voir les échanges</Link>
           <span>
             <span className={layout.hint}>Montant dû </span>
             <strong className={layout.num}>{formatCents(mail.due)}</strong>

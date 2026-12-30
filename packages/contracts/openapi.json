@@ -13609,6 +13609,31 @@
                               "REVOKE_PENDING",
                               "REVOKED"
                             ]
+                          },
+                          "test": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "outcome": {
+                                "type": "string",
+                                "enum": [
+                                  "RUNNING",
+                                  "ACCEPTED",
+                                  "REFUSED",
+                                  "SUBSCRIPTION",
+                                  "QUOTA",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "at": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "outcome",
+                              "at"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -13619,7 +13644,8 @@
                           "environment",
                           "used",
                           "rotated",
-                          "status"
+                          "status",
+                          "test"
                         ],
                         "additionalProperties": false
                       }
@@ -13729,6 +13755,32 @@
           "portal": "staff",
           "roles": [
             "DIRECTOR"
+          ]
+        }
+      }
+    },
+    "/staff/secrets/{id}/test": {
+      "post": {
+        "operationId": "SecretsController_test",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "409": {
+            "description": "CHANGED"
+          }
+        },
+        "tags": [
+          "vault"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ],
+          "delegations": [
+            "TECHNICAL"
           ]
         }
       }
@@ -16560,6 +16612,124 @@
     "/staff/emails/{id}/category": {
       "put": {
         "operationId": "EmailsController_category",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/emails/{id}/cases": {
+      "get": {
+        "operationId": "EmailsController_matches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "linkable": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "caseId": {
+                            "type": "string"
+                          },
+                          "debtor": {
+                            "type": "string"
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "reference": {
+                            "type": "string"
+                          },
+                          "siret": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "invoices": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "byReference": {
+                            "type": "boolean"
+                          },
+                          "bySiren": {
+                            "type": "boolean"
+                          },
+                          "byAddress": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "caseId",
+                          "debtor",
+                          "creditor",
+                          "reference",
+                          "siret",
+                          "invoices",
+                          "byReference",
+                          "bySiren",
+                          "byAddress"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "linkable",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "emails"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR",
+            "COLLECTION_MANAGER",
+            "CLAIMS_OFFICER"
+          ],
+          "delegations": [
+            "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/emails/{id}/link": {
+      "post": {
+        "operationId": "EmailsController_link",
         "parameters": [],
         "responses": {
           "204": {
@@ -21850,6 +22020,159 @@
           ],
           "delegations": [
             "ADMINISTRATIVE"
+          ]
+        }
+      }
+    },
+    "/staff/cases/notes/preview": {
+      "post": {
+        "operationId": "CasesController_previewNotes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "caseId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "debtor": {
+                            "type": "string"
+                          },
+                          "creditor": {
+                            "type": "string"
+                          },
+                          "invoice": {
+                            "type": "string"
+                          },
+                          "on": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "caseId",
+                          "debtor",
+                          "creditor",
+                          "invoice",
+                          "on",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "already": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "problems": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "invoice": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "INVOICE_UNKNOWN",
+                              "INVOICE_SHARED",
+                              "CASE_FORGOTTEN",
+                              "DAY_INVALID",
+                              "TEXT_MISSING"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "invoice",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "notes",
+                    "already",
+                    "problems"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
+          ]
+        }
+      }
+    },
+    "/staff/cases/notes/import": {
+      "post": {
+        "operationId": "CasesController_importNotes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "imported": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "imported"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "cases"
+        ],
+        "x-access": {
+          "portal": "staff",
+          "roles": [
+            "DIRECTOR"
           ]
         }
       }

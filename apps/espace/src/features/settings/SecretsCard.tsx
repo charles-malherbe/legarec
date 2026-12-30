@@ -1,4 +1,15 @@
-import { newSecret, renewedSecret, secretsData, secretValueIssue, SERVICE_SECRETS, type SecretItem, type ServiceSecret, directs } from '@legarec/contracts';
+import {
+  canTestSecret,
+  newSecret,
+  renewedSecret,
+  secretsData,
+  secretValueIssue,
+  SERVICE_SECRETS,
+  type SecretItem,
+  type SecretTestOutcome,
+  type ServiceSecret,
+  directs,
+} from '@legarec/contracts';
 import { Badge, Bouton, Carte, Champ, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
@@ -12,6 +23,16 @@ const STATUS = {
   REVOKE_PENDING: ['Révocation à valider', 'danger'],
   REVOKED: ['Révoqué', 'neutral'],
 } as const;
+/** What the provider said of the key, and what to do then. */
+const TESTS: Record<SecretTestOutcome, readonly [label: string, tone: 'success' | 'danger' | 'warning' | 'neutral', then: string]> = {
+  RUNNING: ['Test en cours', 'neutral', ''],
+  ACCEPTED: ['Clé acceptée', 'success', ''],
+  REFUSED: ['Clé refusée', 'danger', 'à renouveler'],
+  SUBSCRIPTION: ['Abonnement terminé', 'warning', 'la clé est bonne'],
+  QUOTA: ['Quota atteint', 'warning', 'la clé est bonne'],
+  UNKNOWN: ['Test sans réponse', 'neutral', 'réessayez plus tard'],
+};
+const READ_AGAIN_MS = 2_000;
 const EMPTY = { name: '', value: '', rotation: '90' };
 /** A line of the list: a saved key, or a key of the catalogue not typed yet (`item` null). */
 interface Row {
@@ -23,7 +44,9 @@ interface Row {
 
 /** Write-only: a value typed here is sent once to the API and never comes back. */
 export function SecretsCard({ canEdit }: { canEdit: boolean }) {
-  const { data, error, refetch } = useApi(secretsData, '/secrets');
+  const { data, error, refetch } = useApi(secretsData, '/secrets', {
+    refetchInterval: ({ state }) => (state.data?.items.some((item) => item.test?.outcome === 'RUNNING') ? READ_AGAIN_MS : false),
+  });
   const user = useCurrentUser();
   const change = useChange();
   const confirm = useConfirm();
@@ -57,6 +80,10 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
     ...saved.filter((item) => item.internal).map((item): Row => ({ id: item.id, name: item.name, service: item.service, item })),
   ];
   const director = directs(user.role);
+  const test = async (item: SecretItem) => {
+    await change(`/secrets/${item.id}/test`);
+    toast({ message: `Test demandé : ${item.name}.` });
+  };
   const keep = async (item: SecretItem) => {
     await change(`/secrets/${item.id}/keep`);
     toast({ message: `Révocation de ${item.name} refusée.` });
@@ -235,8 +262,25 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
             {
               key: 'status',
               label: 'État',
-              render: ({ item }) =>
-                item ? <Badge label={STATUS[item.status][0]} tone={STATUS[item.status][1]} /> : <Badge label="Non saisie" tone="neutral" />,
+              render: ({ item }) => {
+                if (!item) return <Badge label="Non saisie" tone="neutral" />;
+                if (!item.test) return <Badge label={STATUS[item.status][0]} tone={STATUS[item.status][1]} />;
+                const [label, tone, then] = TESTS[item.test.outcome];
+                return (
+                  <span className={layout.text} role="status">
+                    {/* « Valide » speaks of the rotation: it would contradict « Clé refusée ». */}
+                    {item.status !== 'VALID' && (
+                      <span>
+                        <Badge label={STATUS[item.status][0]} tone={STATUS[item.status][1]} />
+                      </span>
+                    )}
+                    <span>
+                      <Badge label={label} tone={tone} />
+                    </span>
+                    <span className={layout.hint}>{[item.test.outcome === 'RUNNING' ? '' : `testée ${item.test.at}`, then].filter(Boolean).join(' · ')}</span>
+                  </span>
+                );
+              },
             },
             {
               key: 'actions',
@@ -258,6 +302,16 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
                   <Bouton variant="secondary" size="xs" label="Renouveler" ariaLabel={`Renouveler : ${row.name}`} onPress={() => renewInternal(row)} />
                 ) : (
                   <span className={css.actions}>
+                    {canTestSecret(row.name) && (
+                      <Bouton
+                        variant="secondary"
+                        size="xs"
+                        label="Tester"
+                        disabled={row.status === 'REVOKE_PENDING' || row.test?.outcome === 'RUNNING'}
+                        ariaLabel={`Tester : ${row.name}`}
+                        onPress={() => void test(row)}
+                      />
+                    )}
                     <Bouton
                       variant="secondary"
                       size="xs"

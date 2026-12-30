@@ -2560,6 +2560,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/secrets/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SecretsController_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/service-accounts": {
         parameters: {
             query?: never;
@@ -3106,6 +3122,38 @@ export interface paths {
         get?: never;
         put: operations["EmailsController_category"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/{id}/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EmailsController_matches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/emails/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EmailsController_link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4002,6 +4050,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["CasesController_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/notes/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CasesController_previewNotes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/cases/notes/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CasesController_importNotes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11647,6 +11727,11 @@ export interface operations {
                             rotated: string;
                             /** @enum {string} */
                             status: "VALID" | "EXPIRING" | "REVOKE_PENDING" | "REVOKED";
+                            test: {
+                                /** @enum {string} */
+                                outcome: "RUNNING" | "ACCEPTED" | "REFUSED" | "SUBSCRIPTION" | "QUOTA" | "UNKNOWN";
+                                at: string;
+                            } | null;
                         }[];
                     };
                 };
@@ -11714,6 +11799,30 @@ export interface operations {
         requestBody?: never;
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SecretsController_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CHANGED */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12863,6 +12972,55 @@ export interface operations {
         };
     };
     EmailsController_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EmailsController_matches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        linkable: boolean;
+                        items: {
+                            caseId: string;
+                            debtor: string;
+                            creditor: string;
+                            reference: string;
+                            siret: string | null;
+                            invoices: string[];
+                            byReference: boolean;
+                            bySiren: boolean;
+                            byAddress: boolean;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    EmailsController_link: {
         parameters: {
             query?: never;
             header?: never;
@@ -14804,6 +14962,63 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CasesController_previewNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        notes: {
+                            line: number;
+                            caseId: string;
+                            debtor: string;
+                            creditor: string;
+                            invoice: string;
+                            on: string;
+                            text: string;
+                        }[];
+                        already: number;
+                        problems: {
+                            line: number;
+                            invoice: string;
+                            /** @enum {string} */
+                            reason: "INVOICE_UNKNOWN" | "INVOICE_SHARED" | "CASE_FORGOTTEN" | "DAY_INVALID" | "TEXT_MISSING";
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CasesController_importNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        imported: number;
+                    };
+                };
             };
         };
     };

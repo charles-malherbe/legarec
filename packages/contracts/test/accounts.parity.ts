@@ -1,4 +1,5 @@
 import {
+  notePlan,
   firmSignature,
   accessCodeResponse,
   depositsData,
@@ -1237,6 +1238,28 @@ export const ACCOUNT_PARITY: Parity[] = [
   { as: 'nobody', request: 'GET /services-status', status: 401, answer: code('UNAUTHORIZED') },
   { as: 'nobody', request: 'POST /search', body: { query: 'a' }, status: 401, answer: code('UNAUTHORIZED') },
   { as: 'officer', request: 'POST /search', body: { query: 'x'.repeat(201) }, status: 422, answer: refused('INVALID') },
+  // Notes from a file (30/12/2026): what nobody knows is said, and changes nothing.
+  {
+    as: 'director',
+    request: 'POST /cases/notes/preview',
+    body: { lines: [{ line: 2, invoice: 'ABSENTE-0', on: '2026-02-03', text: 'Note' }] },
+    status: 200,
+    answer: notePlan,
+  },
+  {
+    as: 'manager',
+    request: 'POST /cases/notes/preview',
+    body: { lines: [{ line: 2, invoice: 'ABSENTE-0', on: '2026-02-03', text: 'Note' }] },
+    status: 403,
+    answer: code('FORBIDDEN'),
+  },
+  {
+    as: 'director',
+    request: 'POST /cases/notes/import',
+    body: { lines: [{ line: 2, invoice: 'ABSENTE-0', on: '2026-02-03', text: 'Note' }], expected: 1 },
+    status: 409,
+    answer: code('CHANGED'),
+  },
   { as: 'director', request: 'POST /cases/assign', body: { ids: [UNKNOWN], officerId: '{officer}' }, status: 403, answer: code('FORBIDDEN') },
   {
     as: 'director',

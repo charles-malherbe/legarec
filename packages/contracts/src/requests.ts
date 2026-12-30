@@ -60,6 +60,7 @@ import { emailImportAsk } from './emailImports';
 import { debtorAccess, debtorIdentifier, debtorMessage, debtorRequest, limitedMessage, planAcceptance, planSignature, planSignatureCode } from './debtor';
 import { PLACEHOLDER } from './format';
 import { ADDABLE_TEMPLATE_KINDS } from './templates';
+import { noteImportBody, notePreviewBody } from './noteImports';
 import { depositAcceptance, depositRefusal } from './deposits';
 import { batchTemplate, composeChannel, installmentReminderBody, letterTemplate, REMINDER_BATCH_MAX, sendingSettlementBody } from './documents';
 import { bankAccountChange, bankAccountConfirmation, creditorChanges, mandateAmendment, newCreditor } from './creditors';
@@ -307,6 +308,8 @@ export const smsBody = z.object({
   aiDraft: z.boolean().optional(),
 });
 export const linkBody = z.object({ caseId: id });
+/** An e-mail linked to a case by hand; `addContact`: its sender joins the contacts of the debtor. */
+export const emailLinkBody = linkBody.extend({ addContact: z.boolean() });
 /** Lifting a STOP: only once the debtor asked again for SMS, which the colleague confirms. */
 export const smsStopLiftBody = z.object({ debtorAsked: z.literal(true) });
 
@@ -505,6 +508,8 @@ export const REQUEST_BODIES = {
     'POST /litigation/:id/stage': litigationStageBody,
     'POST /litigation/:id/consent': litigationConsentBody,
     'POST /cases/assign': assignBody,
+    'POST /cases/notes/preview': notePreviewBody,
+    'POST /cases/notes/import': noteImportBody,
     'POST /cases/:id/portal-messages': portalMessageBody,
     'POST /cases/:id/creditor-requests': creditorRequestBody,
     'POST /cases/:id/creditor-requests/ai-draft': creditorRequestAsk,
@@ -552,6 +557,7 @@ export const REQUEST_BODIES = {
     'POST /emails/drafts': emailDraftBody,
     'PUT /emails/:id/archive': archiveBody,
     'PUT /emails/:id/category': emailCategoryBody,
+    'POST /emails/:id/link': emailLinkBody,
     'POST /emails/:id/replies': emailReplyBody,
     'POST /emails/:id/forward': emailForwardBody,
     'POST /sms/:id/messages': smsBody,

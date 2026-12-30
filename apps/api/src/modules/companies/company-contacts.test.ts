@@ -115,6 +115,7 @@ describe('the contacts a company publishes', () => {
     let answer: PublishedContacts | Error | null = null;
     let searches = 0;
     const directory: ContactDirectory = {
+      keyState: () => Promise.resolve('ACCEPTED'),
       contacts: () => Promise.resolve({ emails: ['siege@autre-exemple.example'], phones: [] }),
       search: () => Promise.resolve((searches += 1)),
       found: () => (answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)),

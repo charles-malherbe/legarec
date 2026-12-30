@@ -819,6 +819,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
     body: () => ({ creditorId: lastCreditor, number: '' }),
     expect: { ...opens(200), liar: 404 },
   },
+  // Notes from a file: a reading, then nothing done when the summary confirmed is not the one of now. The liar passes the
+  // guard: the policies show them their own cases alone, and `app.import_case_note` refuses them.
+  'POST /staff/cases/notes/preview': {
+    body: () => ({ lines: [{ line: 2, invoice: 'ABSENTE-0', on: '2026-02-03', text: 'Note' }] }),
+    expect: only({ director: 200, developer: 200, liar: 200 }),
+  },
+  'POST /staff/cases/notes/import': {
+    body: () => ({ lines: [{ line: 2, invoice: 'ABSENTE-0', on: '2026-02-03', text: 'Note' }], expected: 1 }),
+    expect: only({ director: 409, developer: 409, liar: 409 }),
+  },
   'POST /staff/cases/assign': {
     path: async (test) => {
       assigned = { ids: [(await newCase(test)).id], officerId: test.s.director };
@@ -1174,6 +1184,13 @@ export const MATRIX: Record<string, MatrixEntry> = {
   'POST /staff/emails/ai-subject': { body: () => ({ caseId: randomUUID(), text: 'Bonjour, voici votre proposition.' }), expect: withCases(404) },
   'GET /staff/emails/ai-subject/:askId': { path: () => `/staff/emails/ai-subject/${randomUUID()}`, expect: withCases(404) },
   'POST /staff/emails/:id/read': { path: conversation('/read'), expect: withCases(404, { director: 403, manager: 204, managerAlone: 204 }) },
+  // The cases an e-mail may concern: none for one that already has its case, for whoever reads it; linking it again is refused.
+  'GET /staff/emails/:id/cases': { path: conversation('/cases'), expect: withCases(404, { director: 200, manager: 200, managerAlone: 200 }) },
+  'POST /staff/emails/:id/link': {
+    path: conversation('/link'),
+    body: () => ({ caseId: randomUUID(), addContact: false }),
+    expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
+  },
   'PUT /staff/emails/:id/archive': {
     path: conversation('/archive'),
     body: () => ({ archived: true }),
@@ -1230,6 +1247,16 @@ export const MATRIX: Record<string, MatrixEntry> = {
     path: smsConversation('/stop-lift'),
     body: () => ({ debtorAsked: true }),
     expect: withCases(404, { director: 403, manager: 409, managerAlone: 409 }),
+  },
+  'POST /staff/secrets/:id/test': {
+    path: async (test) => {
+      await test.database.admin.query("DELETE FROM vault_secrets WHERE name = 'SOCIETE_CONTACTS_API_KEY'");
+      const { rows } = await test.database.admin.query<{ id: string }>(
+        "INSERT INTO vault_secrets (name, value_cipher) VALUES ('SOCIETE_CONTACTS_API_KEY', '\\x00') RETURNING id",
+      );
+      return `/staff/secrets/${rows[0]!.id}/test`;
+    },
+    expect: hidden,
   },
   'POST /staff/secrets/:id/keep': { path: secret('keep', 'REVOKE_PENDING'), expect: only({ developer: 204, director: 204, liar: 404 }) },
   // Dashboard: whoever reads cases; the Developer reads none. A case held by nobody: officers do not see it.
@@ -2226,6 +2253,8 @@ export const MATRIX: Record<string, MatrixEntry> = {
  * as the manager does; on these routes he gets what the manager gets.
  */
 const DEVELOPER_ACTS: Record<string, number> = {
+  'POST /staff/cases/notes/import': 409,
+  'POST /staff/cases/notes/preview': 200,
   'DELETE /staff/calls/:id/qualification': 204,
   'DELETE /staff/emails/drafts/:id': 204,
   'DELETE /staff/reminders/:id': 204,
@@ -2240,6 +2269,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'GET /staff/documents/compose': 200,
   'GET /staff/documents/trash': 200,
   'GET /staff/emails': 200,
+  'GET /staff/emails/:id/cases': 200,
   'GET /staff/emails/:id/forward-recipients': 200,
   'GET /staff/litigation': 200,
   'GET /staff/payment-plans': 200,
@@ -2295,6 +2325,7 @@ const DEVELOPER_ACTS: Record<string, number> = {
   'POST /staff/documents/search': 200,
   'POST /staff/emails/:id/ai-draft': 409,
   'POST /staff/emails/:id/forward': 422,
+  'POST /staff/emails/:id/link': 409,
   'POST /staff/emails/:id/read': 204,
   'POST /staff/emails/:id/replies': 409,
   'POST /staff/emails/drafts': 200,

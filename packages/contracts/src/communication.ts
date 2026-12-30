@@ -304,6 +304,27 @@ export const emailThread = z.object({
     .nullable(),
 });
 export type EmailThread = z.infer<typeof emailThread>;
+/**
+ * The cases an e-mail without one may concern (30/12/2026), by what it says: found by plain comparison, never by the assistant.
+ * Not linkable: its sender is a creditor, a colleague or a mail server.
+ */
+export const emailCaseMatches = z.object({
+  linkable: z.boolean(),
+  items: z.array(
+    z.object({
+      caseId: z.string(),
+      debtor: z.string(),
+      creditor: z.string(),
+      reference: z.string(),
+      siret: z.string().nullable(),
+      invoices: z.array(z.string()),
+      byReference: z.boolean(),
+      bySiren: z.boolean(),
+      byAddress: z.boolean(),
+    }),
+  ),
+});
+export type EmailCaseMatch = z.infer<typeof emailCaseMatches>['items'][number];
 export const emailDraft = z.object({
   id: z.string(),
   to: z.string(),

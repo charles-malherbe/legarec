@@ -331,6 +331,8 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'POST /litigation/:id/consent': [{ version: 1 }],
     'POST /cases/assign': [{ ids: ['helio'], officerId: 'hb' }],
+    'POST /cases/notes/preview': [{ lines: [{ line: 2, invoice: 'F-2026-0712', on: '2026-02-03', text: 'Règlement promis' }] }],
+    'POST /cases/notes/import': [{ lines: [{ line: 2, invoice: 'F-2026-0712', on: '2026-02-03', text: 'Règlement promis' }], expected: 1 }],
     'POST /cases/:id/portal-messages': [{ text: 'Bien reçu, merci.' }],
     'POST /cases/:id/creditor-requests': [{ topic: 'MISSING_ATTACHMENT', text: 'Pouvez-vous nous transmettre le bon de livraison ?', accounts: 2 }],
     'POST /cases/:id/creditor-requests/ai-draft': [
@@ -459,6 +461,7 @@ const BODIES: { [P in Portal]: Record<keyof (typeof REQUEST_BODIES)[P], readonly
     ],
     'PUT /emails/:id/archive': [{ archived: true }],
     'PUT /emails/:id/category': [{ category: 'OTHER' }],
+    'POST /emails/:id/link': [{ caseId: 'demo', addContact: true }],
     'POST /emails/:id/replies': [{ text: 'Bonjour Monsieur Ferrand,\n\nMerci pour votre message.', statement: false }],
     'POST /emails/:id/forward': [
       { to: 'u-claire', note: 'Peux-tu reprendre ce dossier ?' },

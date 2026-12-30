@@ -4,7 +4,6 @@ import {
   Faits,
   ListeElements,
   ElementListe,
-  LigneChiffres,
   Alerte,
   Badge,
   Bouton,
@@ -12,13 +11,11 @@ import {
   Champ,
   EtatListe,
   FenetreModale,
-  Indicateur,
   Progression,
   Tableau,
   useConfirm,
   useToast,
   lignesEgales,
-  useStatistiques,
 } from '@legarec/ui';
 import { useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
@@ -26,6 +23,7 @@ import { copySecret } from '@legarec/platform';
 import { ApiError } from '../../app/api';
 import { useApi, useChange } from '../../app/data';
 import layout from '@legarec/ui/layout.module.css';
+import { FiguresOfSection } from './sectionFigures';
 import css from './Settings.module.css';
 import { problemText, refusalText } from './mailboxMessages';
 import { EmailLink } from '../../app/EmailLink';
@@ -61,7 +59,6 @@ const size = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toLocaleString('fr-FR'
 
 /** OVH MX Plan mailboxes. Every password is drawn by the API and shown once, never kept in a cache. */
 export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
-  const statistics = useStatistiques();
   const { data, error, refetch } = useApi(mailboxesData, '/mailboxes');
   const change = useChange();
   const confirm = useConfirm();
@@ -173,20 +170,7 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
           </div>
         </Alerte>
       )}
-      <div className={layout.end}>
-        <Bouton {...statistics.action} variant="secondary" size="sm" />
-      </div>
-      {statistics.shown && (
-        <LigneChiffres label="Synthèse des boîtes" cards>
-          <div>
-            {figures.map((figure) => (
-              <div key={figure.label} className={css.figure}>
-                <Indicateur variant="cell" {...figure} />
-              </div>
-            ))}
-          </div>
-        </LigneChiffres>
-      )}
+      <FiguresOfSection label="Synthèse des boîtes" stats={figures} />
       {data.requests.length > 0 && (
         <Carte title="Demandes de boîte" description="Créées à l’invitation d’un collaborateur." padding="none">
           <ListeElements>

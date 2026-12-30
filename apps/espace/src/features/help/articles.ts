@@ -1224,6 +1224,21 @@ export const ARTICLES: Article[] = [
           },
         ],
       },
+      {
+        id: 'notes',
+        title: 'Importer des notes',
+        blocks: [
+          {
+            kind: 'steps',
+            items: [
+              'Dans « Importer des factures », cliquez sur « Importer des notes », puis déposez un fichier CSV : « Numéro de facture », « Date de la note » et « Note visible du créancier ».',
+              'L’aperçu montre chaque note avec son débiteur et sa date. Une note déjà importée n’est pas ajoutée une seconde fois.',
+              'Les « Lignes à vérifier » sont laissées de côté : facture inconnue, date impossible ou note vide.',
+              'Relisez, puis confirmez : le créancier lira ces notes, et l’historique ne se corrige pas.',
+            ],
+          },
+        ],
+      },
     ],
     related: ['valider-un-depot', 'creer-un-dossier'],
     updated: UPDATED,
@@ -2377,6 +2392,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Dans [E-mails](/e-mails), filtrez (À traiter, Non lus, étiquette) et ouvrez le message.',
               'Écrivez « Votre réponse », avec un modèle si besoin. « Joindre le relevé de compte » n’est proposé que pour un e-mail rattaché à un dossier.',
+              'Un e-mail arrivé sans dossier propose « Rattacher à un dossier » : les dossiers possibles, d’après une facture, une référence, un SIREN cité ou l’adresse de l’expéditeur, puis une recherche. Confirmez : la conversation rejoint l’onglet « Échanges » du débiteur. « Ajouter l’adresse aux contacts du débiteur » fait suivre ses prochains e-mails au même dossier ; décochez si l’expéditeur écrit pour quelqu’un d’autre. L’e-mail d’un créancier ou d’un collègue ne se rattache pas. « Voir les échanges » ouvre cet onglet depuis un e-mail rattaché.',
               'Cliquez sur « Envoyer » et confirmez. Dans l’espace paiement, la réponse s’y affiche (texte simple, 5 000 caractères au plus) et un e-mail avertit le débiteur sans reprendre le contenu. « Rédiger » écrit un nouveau message.',
               'Dans un nouveau message, « Destinataire » cherche dès deux caractères parmi les adresses connues : tapez une adresse, un nom, un débiteur, un créancier, un SIRET ou une référence de dossier. La liste propose les contacts des dossiers sur lesquels vous agissez (« Débiteur · … · SIRET … ») et ceux des créanciers (« Créancier · … »). En choisir un rattache le message à son dossier, ou à son créancier, ce que l’aide sous le champ et la confirmation rappellent ; dès que le destinataire répond, la conversation apparaît dans E-mails avec son dossier, ou avec « Créancier lié ». Vous pouvez aussi saisir une adresse libre : une adresse qu’un dossier connaît est rattachée à ce dossier, les autres à aucun.',
               'Si aucune adresse ne s’affiche, l’aide sous « Destinataire » dit pourquoi : aucune adresse connue pour cette recherche, ou des adresses trouvées dans des dossiers que vous ne suivez pas, auxquelles seul leur gestionnaire peut écrire.',
@@ -3670,6 +3686,10 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'note',
+            text: 'La clé Société Contacts se vérifie avec « Tester », dans Secrets et clés (30/12/2026). Le service dit s’il l’accepte, sans rien décompter de l’abonnement : « Clé acceptée », « Clé refusée » (à renouveler avec celle de votre compte), « Abonnement terminé », « Quota atteint » ou « Test sans réponse » (à refaire plus tard). Renouveler la clé efface le résultat précédent.',
+          },
+          {
+            kind: 'note',
             text: 'Les clés des services sont saisies dans Secrets et clés et chiffrées côté serveur. Elles ne s’affichent jamais en clair. Une révocation en production peut demander l’accord du Directeur ; une fois révoquée, la clé est supprimée de la liste (le journal d’audit garde la trace). Les clés internes (codes d’accès, empreintes, mots de passe des boîtes) se renouvellent sans valeur à saisir : ce qu’elles protègent est rechiffré dans la foulée, sans interruption.',
           },
           {
@@ -3720,7 +3740,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'En tête de [Paramètres › Assistant IA](/parametres/ia), « État de l’assistant » dit où en est l’assistant. Le Directeur et le Développeur y lisent « Service » (« En service », ou « Coupé » : aucune donnée n’est envoyée), comme la tuile de Paramètres techniques ; « Fournisseur » (« Réglé », ou « À régler » avec ce qui manque : adresse, modèles ou prix) ; « Fonctions activées » ; et « Budget du mois », la part du budget consommée ce mois avec sa jauge. « Régler le fournisseur » ouvre [Paramètres techniques › Assistant IA](/parametres/techniques/assistant). Les autres collaborateurs y lisent « Fonctions activées » et « Budget mensuel ».',
+            text: 'Dans [Paramètres › Assistant IA](/parametres/ia), le bouton « Statistiques » en haut de la page dit où en est l’assistant. Le Directeur et le Développeur y lisent « Service » (« En service », ou « Coupé » : aucune donnée n’est envoyée), comme la tuile de Paramètres techniques ; « Fournisseur » (« Réglé », ou « À régler » avec ce qui manque : adresse, modèles ou prix) ; « Fonctions activées » ; et « Budget du mois », la part du budget consommée ce mois avec sa jauge. Le fournisseur se règle dans [Paramètres techniques › Assistant IA](/parametres/techniques/assistant). Les autres collaborateurs y lisent « Fonctions activées » et « Budget mensuel ».',
           },
         ],
       },
