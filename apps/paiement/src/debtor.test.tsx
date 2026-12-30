@@ -75,7 +75,7 @@ it('opens the plan from the QR code of its letter, the identifier filled in and 
   expect(boxes('Code d’accès')).toBe('');
   await userEvent.type(await first('Code d’accès'), 'kxpm');
   await userEvent.click(screen.getByRole('button', { name: 'Accéder à mon dossier' }));
-  await waitFor(() => expect(window.location.pathname).toBe('/espace/echeancier'));
+  expect(await screen.findByText('Aucun échéancier')).toBeVisible();
 });
 it('pre-fills the identifier from an opaque link, never the code', async () => {
   open('/demo');
