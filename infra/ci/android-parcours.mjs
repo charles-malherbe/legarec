@@ -802,7 +802,8 @@ const STEPS = {
           await tap(to);
           await see('Préférence enregistrée');
         };
-        await theme('Clair', 'Sombre');
+        // An account that chose nothing follows its phone.
+        await theme('Système', 'Sombre');
         picture('sombre-preferences');
         for (const [entry, sign] of [
           ['Relances', 'Planifier une relance'],
