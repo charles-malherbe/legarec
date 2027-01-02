@@ -209,19 +209,14 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
   const firms = new Set(partners.map((item) => item.creditor).filter(Boolean)).size;
   const exposed = data.members.filter((item) => active(item) && !item.twoFactor);
   const mandatory = exposed.filter((item) => item.twoFactorRequired).length;
-  const protectedShare = data.members.filter(active).length
-    ? Math.round((100 * (data.members.filter(active).length - exposed.length)) / data.members.filter(active).length)
-    : 100;
   const pending = data.members.filter(KINDS[2][2]).length;
   const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`;
   // Each figure says what it counts and opens the list behind it (03/12/2026).
-  const figures: (Pick<IndicateurProps, 'label' | 'value' | 'sub' | 'tone' | 'subTone' | 'bar' | 'barTone'> & { opens?: (typeof KINDS)[number][0] })[] = [
+  const figures: (Pick<IndicateurProps, 'label' | 'value' | 'sub' | 'tone' | 'subTone'> & { opens?: (typeof KINDS)[number][0] })[] = [
     {
       label: 'Équipe active',
       value: `${teamActive} / ${team.length}`,
       sub: teamOff ? `dont ${plural(teamOff, 'désactivé')}` : 'comptes internes',
-      bar: team.length ? Math.round((100 * teamActive) / team.length) : 0,
-      barTone: 'success',
       opens: 'team',
     },
     {
@@ -236,8 +231,6 @@ export function MembersCard({ children }: { children?: (parts: MembersParts) => 
       tone: exposed.length ? 'warning' : 'success',
       sub: mandatory ? `dont ${plural(mandatory, 'obligatoire')}` : exposed.length ? 'aucune obligatoire' : 'tous les comptes actifs protégés',
       subTone: mandatory ? 'danger' : 'default',
-      bar: protectedShare,
-      barTone: mandatory ? 'danger' : exposed.length ? 'warning' : 'success',
     },
     {
       label: 'Invitations',

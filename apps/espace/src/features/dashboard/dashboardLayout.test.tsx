@@ -8,7 +8,7 @@ mockApi();
 const before = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe('the bands of the dashboard (14/12/2026)', () => {
-  it('shows what to do today first, then the period and its figures, then the charts and the lists', async () => {
+  it('shows what to do today first, then the charts and the lists, and its figures under the title once asked for', async () => {
     openAs('cl', '/');
     const priorities = await screen.findByRole('region', { name: 'Priorités du jour' });
     const live = screen.getByRole('region', { name: 'En direct' });
@@ -22,7 +22,7 @@ describe('the bands of the dashboard (14/12/2026)', () => {
     const creditors = screen.getByRole('region', { name: 'Encours par créancier' });
     const debtors = screen.getByRole('region', { name: 'Principaux débiteurs' });
     const team = screen.getByRole('region', { name: "Équipe aujourd'hui" });
-    const order = [screen.getByRole('heading', { level: 1 }), priorities, live, period, figures, months, balance, creditors, debtors, team];
+    const order = [screen.getByRole('heading', { level: 1 }), figures, period, priorities, live, months, balance, creditors, debtors, team];
     order.slice(1).forEach((element, index) => expect(before(order[index]!, element)).toBe(true));
     // One action stands out: the first one still to do (20/12/2026).
     const actions = within(priorities).getAllByRole('link');

@@ -110,7 +110,6 @@ function Activity({ sections }: { sections?: ReactNode }) {
     value: formatCents(total('cashed'), { decimals: 'never' }),
     sub: goal ? `objectif ${formatCents(goal, { decimals: 'never' })} par mois` : 'paiements reçus sur la période',
     tone: 'success' as const,
-    ...(goal ? { bar: (total('cashed') / goal) * 100, barTone: 'success' as const } : {}),
   };
   const unknown = { value: '—', sub: 'avec la téléphonie (3CX)' };
   const span = period === 'day' ? `Aujourd’hui, ${today()}` : PERIODS.find(([id]) => id === period)?.[2];
@@ -136,8 +135,6 @@ function Activity({ sections }: { sections?: ReactNode }) {
                 {
                   label: 'Appels passés',
                   value: data ? `${total('calls').toLocaleString('fr-FR')} / ${total('goal').toLocaleString('fr-FR')}` : '',
-                  bar: data ? (total('calls') / Math.max(1, total('goal'))) * 100 : 0,
-                  barTone: 'marine',
                   sub: 'objectif de l’équipe',
                 },
                 {

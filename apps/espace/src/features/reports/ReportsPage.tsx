@@ -184,7 +184,6 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                 text: kpiChangeText(item.change),
                 tone: item.label === 'Nouvelles créances confiées' || item.change.percent === 0 ? 'default' : item.change.percent > 0 ? 'success' : 'danger',
               },
-              bar: item.percent,
             })),
       }}
       actions={[

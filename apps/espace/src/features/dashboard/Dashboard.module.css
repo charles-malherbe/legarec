@@ -1,4 +1,4 @@
-/* Three bands, in the order of the day (14/12/2026): what to do today, the figures of the period, then the charts and
+/* Two bands, in the order of the day (14/12/2026): what to do today, then the charts and
    the lists. The board is the container: its columns follow its own width, in rem, so a larger text gets fewer. */
 .board {
   container: board / inline-size;
@@ -13,11 +13,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-6);
   align-items: stretch;
-}
-.figures {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
 }
 /* Side by side once each card keeps its lines whole: two thirds for the priorities, halves for the charts and lists. */
 @container board (min-width: 56rem) {
