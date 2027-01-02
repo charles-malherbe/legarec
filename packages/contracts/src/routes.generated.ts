@@ -12388,6 +12388,13 @@ export interface operations {
                                 until: string | null;
                             } | null;
                             passwordChangedOn?: string | null;
+                            reading?: {
+                                lastOn: string | null;
+                                /** @enum {string|null} */
+                                error: "NO_PASSWORD" | "PASSWORD_REFUSED" | "UNREACHABLE" | "FAILED" | null;
+                                late: boolean;
+                                skippedOn: string | null;
+                            };
                         }[];
                         sizes: number[];
                         holders: {

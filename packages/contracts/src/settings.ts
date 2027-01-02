@@ -187,6 +187,23 @@ export const serviceWhoami = z.object({ id: z.string(), name: z.string(), scopes
 /** Reasons OVH refused a change of a mailbox, ours and never what OVH said (10/12/2026). */
 export const mailboxProblem = z.enum(['ADDRESS_EXISTS', 'REFUSED', 'RIGHTS', 'NOT_FOUND', 'TOO_MANY', 'UNREACHABLE']);
 export type MailboxProblem = z.infer<typeof mailboxProblem>;
+/** Why the last reading of a mailbox failed (02/01/2027), ours and never what the server said. */
+export const mailboxReadError = z.enum(['NO_PASSWORD', 'PASSWORD_REFUSED', 'UNREACHABLE', 'FAILED']);
+export type MailboxReadError = z.infer<typeof mailboxReadError>;
+/** Each reason in French, with what to do, for the web, the desktop and the phone. */
+export const mailboxReadText = (error: MailboxReadError, isProtected: boolean): string => {
+  const set = isProtected ? 'saisissez son mot de passe dans Secrets et clés (« Boîte recouvrement@ (lecture) »)' : 'changez son mot de passe avec « Gérer »';
+  switch (error) {
+    case 'NO_PASSWORD':
+      return `Aucun mot de passe enregistré : ${set}.`;
+    case 'PASSWORD_REFUSED':
+      return `Mot de passe refusé par OVH : ${set}.`;
+    case 'UNREACHABLE':
+      return 'Le serveur de messagerie OVH ne répond pas. Rien à changer : la lecture est retentée toutes les 5 minutes.';
+    case 'FAILED':
+      return 'Lecture interrompue par une erreur de l’application. Elle est retentée toutes les 5 minutes ; si cela dure, prévenez le Développeur.';
+  }
+};
 export const mailbox = z.object({
   id: z.string(),
   address: z.email(),
@@ -207,6 +224,8 @@ export const mailbox = z.object({
   autoReply: z.object({ text: z.string(), until: z.string().nullable() }).nullable(),
   /** When its password was last drawn here (« 05/12/2026 10:12 »): null, never, or found at OVH. */
   passwordChangedOn: z.string().nullable().optional(),
+  /** Its reading by IMAP: when it last worked, why it fails, whether it is late (30 minutes), the last message left at OVH within a week. */
+  reading: z.object({ lastOn: z.string().nullable(), error: mailboxReadError.nullable(), late: z.boolean(), skippedOn: z.string().nullable() }).optional(),
 });
 export type Mailbox = z.infer<typeof mailbox>;
 export const mailboxesData = z.object({

@@ -261,7 +261,7 @@ describe('rights of the roles inside', () => {
       // OVH mailboxes (lot R): read in Paramètres techniques, never the password; written by their functions.
       'mailbox_auto_replies SELECT (mailbox_id, ovh_state, removing, text, until, updated_at)',
       'mailbox_redirections SELECT (created_at, id, mailbox_id, ovh_state, removing, target)',
-      'mailboxes SELECT (address, created_at, created_by, holder_id, id, kind, on_behalf_of_id, ovh_error, ovh_state, password_changed_at, protected, removed_at, removing, size_mb, used_mb)',
+      'mailboxes SELECT (address, created_at, created_by, holder_id, id, kind, last_synced_at, on_behalf_of_id, ovh_error, ovh_state, password_changed_at, protected, read_error, removed_at, removing, size_mb, skipped_message_at, used_mb)',
       'notification_preferences INSERT (email, in_app, kind, user_id)',
       'notification_preferences SELECT (email, in_app, kind, user_id)',
       'notification_preferences UPDATE (email, in_app)',
@@ -609,8 +609,8 @@ describe('rights of the roles inside', () => {
       'phone_opt_outs INSERT (phone, stopped_at)',
       'phone_opt_outs SELECT (lifted_at, phone, stopped_at)',
       'phone_opt_outs UPDATE (lifted_at, lifted_by, stopped_at)',
-      'mailboxes SELECT (address, holder_id, id, imap_last_uid, imap_uidvalidity, kind, ovh_error, ovh_state, password_changed_at, password_cipher, protected, removed_at, removing, size_mb)',
-      'mailboxes UPDATE (imap_last_uid, imap_uidvalidity, last_synced_at, ovh_error, ovh_state, password_cipher, used_mb)',
+      'mailboxes SELECT (address, holder_id, id, imap_last_uid, imap_uidvalidity, kind, ovh_error, ovh_state, password_changed_at, password_cipher, protected, read_error, removed_at, removing, size_mb, skipped_message_at)',
+      'mailboxes UPDATE (imap_last_uid, imap_uidvalidity, last_synced_at, ovh_error, ovh_state, password_cipher, read_error, skipped_message_at, used_mb)',
       'users SELECT (creditor_id, email, extension, first_name, id, invited_by, last_name, role, status, two_factor_required)',
       // Watch of the BODACC: the notices kept and the days read; what a case knows of them, told by its function.
       'case_insolvencies SELECT (case_id, creditor_id, lifted_at, notice_id)',

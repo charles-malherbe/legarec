@@ -51,7 +51,7 @@ export interface Mark {
 
 /** What the mail server refused, or that it did not answer: never what it said, which may quote an address. */
 export class MailRefused extends Error {
-  constructor(readonly code: 'SMTP_REFUSED' | 'IMAP_UNREACHABLE') {
+  constructor(readonly code: 'SMTP_REFUSED' | 'IMAP_UNREACHABLE' | 'IMAP_PASSWORD_REFUSED') {
     super(code);
   }
 }
@@ -70,6 +70,8 @@ export class SimulatedMailServer implements MailServer {
   private readonly inboxes = new Map<string, IncomingMail[]>();
   /** The next sending is refused. */
   refuseNext = false;
+  /** What the readings of these addresses meet. */
+  readonly failing = new Map<string, 'IMAP_UNREACHABLE' | 'IMAP_PASSWORD_REFUSED'>();
 
   /** Something arrives in this mailbox. */
   deliver(address: string, mail: Omit<IncomingMail, 'uid'>): IncomingMail {
@@ -92,13 +94,18 @@ export class SimulatedMailServer implements MailServer {
   }
 
   async read(account: MailAccount, mark: Mark): Promise<Reading> {
+    const failure = this.failing.get(account.address.toLowerCase());
+    if (failure) throw new MailRefused(failure);
     const last = mark.uidValidity === 1n ? Number(mark.lastUid ?? 0) : 0;
     const messages = (this.inboxes.get(account.address.toLowerCase()) ?? []).filter((item) => item.uid > last).slice(0, READ_AT_ONCE);
     return { uidValidity: 1n, messages };
   }
 }
 
-const cut = (value: string | undefined | null, max: number) => (value ?? '').slice(0, max);
+/** PostgreSQL refuses the character NUL, that some messages hold. */
+const cut = (value: string | undefined | null, max: number) => (value ?? '').replaceAll('\0', '').slice(0, max);
+/** What the login was refused for, as imapflow says it: the password, and not the network. */
+const passwordRefused = (error: unknown) => (error as { authenticationFailed?: boolean } | null)?.authenticationFailed === true;
 
 /** SMTP and IMAP of MX Plan, with the password of each mailbox. Used only with « Production » in Paramètres techniques › E-mails (was OVH_ENV). */
 export class OvhMailServer implements MailServer {
@@ -188,8 +195,23 @@ export class OvhMailServer implements MailServer {
     };
   }
 
-  private async session<T>(account: MailAccount, work: (client: ImapFlow) => Promise<T>): Promise<T> {
-    const client = new ImapFlow({
+  /** Connected, tried a second time when the server did not answer; a password refused is never tried again, OVH would block it. */
+  private async connected(account: MailAccount): Promise<ImapFlow> {
+    for (let attempt = 1; ; attempt += 1) {
+      const client = this.client(account);
+      try {
+        await client.connect();
+        return client;
+      } catch (error) {
+        client.close();
+        if (passwordRefused(error)) throw new MailRefused('IMAP_PASSWORD_REFUSED');
+        if (attempt === 2) throw new MailRefused('IMAP_UNREACHABLE');
+      }
+    }
+  }
+
+  private client(account: MailAccount) {
+    return new ImapFlow({
       host: this.host,
       port: 993,
       secure: true,
@@ -199,11 +221,10 @@ export class OvhMailServer implements MailServer {
       greetingTimeout: TIMEOUT_MS,
       socketTimeout: TIMEOUT_MS,
     });
-    try {
-      await client.connect();
-    } catch {
-      throw new MailRefused('IMAP_UNREACHABLE');
-    }
+  }
+
+  private async session<T>(account: MailAccount, work: (client: ImapFlow) => Promise<T>): Promise<T> {
+    const client = await this.connected(account);
     try {
       return await work(client);
     } catch (error) {

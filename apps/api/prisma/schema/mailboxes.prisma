@@ -40,6 +40,10 @@ model Mailbox {
   removedAt         DateTime?   @map("removed_at") @db.Timestamptz(3)
   /// Why OVH refused the last change (closed list of the migration 20261209190000_removals).
   ovhError          String?     @map("ovh_error")
+  /// Why the last reading failed (closed list of the migration 20270102180000_mailbox_reading); null once read again.
+  readError         String?     @map("read_error")
+  /// The last message left aside at OVH: it could not be written here.
+  skippedMessageAt  DateTime?   @map("skipped_message_at") @db.Timestamptz(3)
 
   redirections MailboxRedirection[]
   autoReply    MailboxAutoReply?

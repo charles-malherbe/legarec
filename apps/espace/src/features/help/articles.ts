@@ -3598,7 +3598,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-techniques', 'assistant-ia', 'parametrer-un-scenario'],
-    updated: '26/12/2026',
+    updated: '02/01/2027',
   },
   {
     slug: 'parametres-techniques',
@@ -3721,7 +3721,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Chaque nuit, la taille et la place occupée des boîtes sont relues chez OVH. Une boîte créée directement chez OVH apparaît dans Boîtes e-mail avec « Mot de passe à mettre à jour » ; une boîte en « Connexion impossible » qui existe déjà chez OVH aussi. Donnez-lui un mot de passe pour la relier à l’espace ; si elle porte l’adresse d’un collaborateur invité, son invitation part à ce moment. En haut de la page, « État du service » reprend l’état de « Messagerie (OVH) » de la page Aide et dit quoi faire : mode des boîtes, clés de l’API OVH, lecture des messages. Puis la synthèse compte les boîtes, celles qui sont connectées et ce qui reste à traiter; chaque boîte de la liste montre son état et son bouton « Gérer ». La barre d’espace passe à l’orange à 80 %, au rouge à 95 %. L’historique montre les 10 dernières actions, « Afficher tout l’historique » les autres.',
+            text: 'Les messages sont relevés toutes les 5 minutes. Une boîte qui n’est plus lue est nommée en haut de Boîtes e-mail, avec la cause (aucun mot de passe, mot de passe refusé par OVH, serveur OVH qui ne répond pas), ce qu’il faut faire et la dernière lecture ; « Relire maintenant » relance la lecture sans attendre. Un message que l’application n’a pas pu reprendre est signalé : il reste dans la boîte OVH. Chaque nuit, la taille et la place occupée des boîtes sont relues chez OVH. Une boîte créée directement chez OVH apparaît dans Boîtes e-mail avec « Mot de passe à mettre à jour » ; une boîte en « Connexion impossible » qui existe déjà chez OVH aussi. Donnez-lui un mot de passe pour la relier à l’espace ; si elle porte l’adresse d’un collaborateur invité, son invitation part à ce moment. En haut de la page, « État du service » reprend l’état de « Messagerie (OVH) » de la page Aide et dit quoi faire : mode des boîtes, clés de l’API OVH, lecture des messages. Puis la synthèse compte les boîtes, celles qui sont connectées et ce qui reste à traiter; chaque boîte de la liste montre son état et son bouton « Gérer ». La barre d’espace passe à l’orange à 80 %, au rouge à 95 %. L’historique montre les 10 dernières actions, « Afficher tout l’historique » les autres.',
           },
           {
             kind: 'p',
