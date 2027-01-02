@@ -98,6 +98,8 @@ nav.ouvert{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px
 .facts{background:var(--encre);color:#fff;padding:22px max(5vw,18px)}
 .facts ul{display:flex;flex-wrap:wrap;gap:14px 32px;justify-content:space-between}.facts li{display:flex;align-items:center;gap:12px}.facts svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--or);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 @media(max-width:70em){.facts ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:35em){.facts ul{grid-template-columns:minmax(0,1fr)}}@media(max-width:47.5em){.hero .in{grid-template-columns:minmax(0,1fr)}.hero .txt{padding-bottom:0}.hero figure{max-width:480px;margin:auto}.facts li{flex:1 1 280px}}@media(max-width:30em){.hero .acts .btn{flex:1 1 100%}}
+/* Phone (02/01/2027): the two portals side by side, above the guarantee and the application. */
+@media(max-width:35em){.hero .txt{display:flex;flex-direction:column}.hero .acces{order:1;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 16px}.hero .acces a{flex-direction:column;align-items:flex-start;gap:10px;padding:14px 12px}.hero .acces b{font-size:1rem}.hero .acces small{font-size:.9375rem}.hero .gge{order:2}.hero .acts{order:3}.hero .ap{order:4}}
 </style>
 <section class="band hero nuit" id="accueil"><img class="fil" src="filigrane.png" width="678" height="751" alt=""><div class="in">
   <div class="txt">
@@ -315,6 +317,7 @@ input,textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:1
 .acs{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}.suivi figcaption{font-size:.9375rem;color:var(--mut);margin-top:10px}
 .suivi ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 40px;margin:32px 0}.suivi li{display:flex;gap:16px}.suivi li p{color:var(--mut);margin-top:6px;font-size:1rem}
 @media(max-width:47.5em){.suivi ul{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:35em){.suivi figure,.mt4 .sc,.mt4+.exm,.sug{display:none!important}}
 </style>
 <section class="band suivi" id="suivi"><div class="in">
   <h2>Suivez vos dossiers en ligne</h2>
