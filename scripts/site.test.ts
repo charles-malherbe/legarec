@@ -269,3 +269,17 @@ describe('what the search engines read on www.legarec.fr', () => {
       }
   });
 });
+
+/** Request of the user, 02/01/2027: « Améliorer taille des polices et responsive ». */
+describe('the sizes of www.legarec.fr', () => {
+  const styles = [...page.matchAll(/<style>(.*?)<\/style>/gsu)]
+    .map(([, css]) => css!)
+    .concat(readFileSync(fileURLToPath(new URL('../apps/site/guides.css', import.meta.url)), 'utf8'));
+  it('follow the size of text chosen in the browser', () => {
+    for (const css of styles) expect(css).not.toMatch(/font(?:-size)?:[^;}]*\dpx|@media\((?:min|max)-width:\d+px/u);
+  });
+  it('never go under 13 px', () => {
+    for (const css of styles)
+      for (const [rule, size] of css.matchAll(/font(?:-size)?:(?:\d{3} )?(\d*\.?\d+)rem/gu)) expect(Number(size) * 16, rule).toBeGreaterThanOrEqual(13);
+  });
+});
