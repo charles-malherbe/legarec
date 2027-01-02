@@ -9,7 +9,7 @@ import { Legend } from '../Legend';
 import type { Period, Reports } from './figures';
 
 /**
- * « Performance des gestionnaires », « Vos résultats » for an officer: listed by name, never ranked (article L1222-4 of the
+ * « Performance des collaborateurs », « Vos résultats » for an officer: listed by name, never ranked (article L1222-4 of the
  * labour code). The API decides whose lines come.
  */
 export function TeamPerformance({ data, period, onTeam }: { data: Reports; period: Period; onTeam: () => void }) {
@@ -26,7 +26,7 @@ export function TeamPerformance({ data, period, onTeam }: { data: Reports; perio
   return (
     <>
       <View style={{ gap: 4 }}>
-        <Txt kind="heading">{personal ? 'Vos résultats' : 'Performance des gestionnaires'}</Txt>
+        <Txt kind="heading">{personal ? 'Vos résultats' : 'Performance des collaborateurs'}</Txt>
         <Txt kind="small">{data.periods[period].text}</Txt>
       </View>
       {goal !== undefined && (
@@ -38,7 +38,7 @@ export function TeamPerformance({ data, period, onTeam }: { data: Reports; perio
         </Card>
       )}
       {data.team.length > 1 && (
-        <Card title="Recouvré par gestionnaire">
+        <Card title="Recouvré par collaborateur">
           <Bars rows={shares} series={[{ name: 'Recouvré', color: 'marine' }]} />
         </Card>
       )}
