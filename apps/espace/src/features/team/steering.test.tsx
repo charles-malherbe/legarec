@@ -36,7 +36,7 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
     expect(within(nav()).queryByRole('link', { name: /^Équipe/ })).toBeNull();
     expect(within(nav()).getByRole('link', { name: /^Rapports/ })).toHaveAttribute('href', '/rapports');
     await userEvent.click(within(sections).getByRole('tab', { name: 'Activité de l’équipe' }));
-    expect(await screen.findByRole('heading', { name: 'Gestionnaires' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Activité par collaborateur' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: 'Rapports' })).toBeVisible();
     expect(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Activité de l’équipe' })).toHaveAttribute(
       'aria-selected',
@@ -46,11 +46,11 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
   });
   it('gives the accounts a section of their own, « Collaborateurs », after the managers’ activity (17/12/2026)', async () => {
     openAs('ad', '/rapports?onglet=equipe');
-    await screen.findByRole('heading', { name: 'Gestionnaires' });
+    await screen.findByRole('heading', { name: 'Activité par collaborateur' });
     expect(screen.queryByRole('heading', { name: 'Collaborateurs' })).toBeNull();
     await userEvent.click(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Collaborateurs' }));
     expect(await screen.findByRole('heading', { name: 'Collaborateurs' })).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Gestionnaires' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Activité par collaborateur' })).toBeNull();
   });
   it('never shows the personal mobile of a colleague in the list (19/12/2026)', async () => {
     expect((await call('cl', '/account/profile', { personalMobile: '06 12 34 56 78' }, 'PUT')).status).toBe(204);
@@ -62,7 +62,7 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
   });
   it('leads the old address /equipe to the section « Équipe »', async () => {
     openAs('cl', '/equipe');
-    expect(await screen.findByRole('heading', { name: 'Gestionnaires' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Activité par collaborateur' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name: 'Rapports' })).toBeVisible();
     expect(within(screen.getByRole('tablist', { name: 'Sections des rapports' })).getByRole('tab', { name: 'Activité de l’équipe' })).toHaveAttribute(
       'aria-selected',
@@ -73,7 +73,7 @@ describe('« Rapports » (« Statistiques » from 14 to 17/12/2026) with the sec
     openAs('hb', '/rapports?onglet=equipe');
     expect(await screen.findByRole('heading', { name: 'Vos résultats' })).toBeVisible();
     expect(screen.queryByRole('tablist', { name: 'Sections des rapports' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Gestionnaires' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Activité par collaborateur' })).toBeNull();
     expect(within(nav()).queryByRole('link', { name: /^Équipe/ })).toBeNull();
   });
   it('gives the Developer « Rapports », as the Director (19/12/2026)', async () => {
@@ -583,7 +583,7 @@ describe('what the API answers before the telephony', () => {
     expect(screen.queryByRole('table', { name: 'Appels passés' })).toBeNull();
     expect(screen.getAllByText('avec la téléphonie (3CX)')).toHaveLength(3);
     // No column of dashes: the book in their place (06/12/2026).
-    const managers = screen.getByRole('table', { name: 'Gestionnaires' });
+    const managers = screen.getByRole('table', { name: 'Activité par collaborateur' });
     expect(within(managers).getByRole('columnheader', { name: 'Portefeuille suivi' })).toBeVisible();
     for (const name of ['Statut', 'Appels passés', 'Joints', 'Promesses', 'Durée moy.'])
       expect(within(managers).queryByRole('columnheader', { name })).toBeNull();
@@ -722,7 +722,7 @@ describe('what the API answers before the telephony', () => {
       ),
     );
     const { container } = openAs('ad', '/rapports?onglet=performances&periode=mois');
-    const table = within(await screen.findByRole('table', { name: 'Performance des gestionnaires' }));
+    const table = within(await screen.findByRole('table', { name: 'Performance des collaborateurs' }));
     const names = () =>
       table
         .getAllByRole('row')
@@ -740,7 +740,7 @@ describe('what the API answers before the telephony', () => {
     expect(screen.getByRole('img', { name: 'Objectif du mois atteint à 50 %' })).toBeInTheDocument();
     expect(screen.getByText(/1\s000\s€ recouvrés sur les dossiers sans gestionnaire/u)).toBeVisible();
     // The recovered of each one as bars, by name, with the cases of nobody: never ranked, whatever the table sorts.
-    const shares = /^Recouvré par gestionnaire : Hugo BENALI 6\s000\s€, Sarah MOREL 13\s000\s€, Sans gestionnaire 1\s000\s€$/u;
+    const shares = /^Recouvré par collaborateur : Hugo BENALI 6\s000\s€, Sarah MOREL 13\s000\s€, Sans gestionnaire 1\s000\s€$/u;
     expect(screen.getByRole('img', { name: shares })).toBeInTheDocument();
     await userEvent.click(table.getByRole('button', { name: 'Appels' }));
     expect(names()).toEqual(['Sarah MOREL', 'Hugo BENALI']);
@@ -807,7 +807,7 @@ describe('what the API answers before the telephony', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Performances' }));
     const row = within((await screen.findByText('Hugo BENALI')).closest('tr')!);
     expect(row.queryByText(/tenues|en retard/u)).toBeNull();
-    expect(screen.queryByRole('img', { name: /^Recouvré par gestionnaire/u })).toBeNull();
+    expect(screen.queryByRole('img', { name: /^Recouvré par collaborateur/u })).toBeNull();
     await showStatistics();
     expect(within(screen.getByRole('region', { name: 'Indicateurs de l’équipe' })).getByText('Dossiers en cours')).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Issue des dossiers clos' })).toBeNull();

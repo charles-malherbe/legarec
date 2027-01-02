@@ -244,7 +244,7 @@ export function reportsBlocks(data: z.infer<typeof reportsData>, period: z.infer
       ],
     },
     {
-      title: data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des gestionnaires',
+      title: data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des collaborateurs',
       header: [
         'Gestionnaire',
         'Dossiers',

@@ -24,13 +24,13 @@ export function teamFigures(data: Data, period: keyof Data['periods']): { label:
 }
 
 /**
- * « Performance des gestionnaires » (11/12/2026), « Vos résultats » for an officer: what each one did over the period of
+ * « Performance des collaborateurs » (11/12/2026), « Vos résultats » for an officer: what each one did over the period of
  * the page. The API decides whose lines come. Listed by name, without any ranking (article L1222-4 of the labour code, as
  * on « Équipe »); each column of figures sorts on request.
  */
 export function TeamPerformance({ data, period, description }: { data: Data; period: keyof Data['periods']; description: string }) {
   const personal = data.scope === 'PERSONAL';
-  const title = personal ? 'Vos résultats' : 'Performance des gestionnaires';
+  const title = personal ? 'Vos résultats' : 'Performance des collaborateurs';
   const of = (row: Row): TeamFigures => row.periods[period];
   const total = (key: keyof TeamFigures) => data.team.reduce((sum, row) => sum + of(row)[key], 0);
   const unassigned = data.unassigned[period];
@@ -84,8 +84,8 @@ export function TeamPerformance({ data, period, description }: { data: Data; per
           )}
           {shares.length > 0 && (
             <div className={css.share}>
-              <h3>Recouvré par gestionnaire</h3>
-              <ListeBarres label="Recouvré par gestionnaire" data={shares} valueFormatter={euros} />
+              <h3>Recouvré par collaborateur</h3>
+              <ListeBarres label="Recouvré par collaborateur" data={shares} valueFormatter={euros} />
             </div>
           )}
         </div>
@@ -104,13 +104,13 @@ export function TeamPerformance({ data, period, description }: { data: Data; per
         rowId={(row) => row.id}
         state={
           data.team.length === 0
-            ? { kind: 'empty', title: 'Aucun gestionnaire', text: 'Les résultats s’affichent dès qu’un gestionnaire suit des dossiers.' }
+            ? { kind: 'empty', title: 'Aucun collaborateur', text: 'Les résultats s’affichent dès qu’un collaborateur suit des dossiers.' }
             : undefined
         }
         columns={[
           {
             key: 'name',
-            label: 'Gestionnaire',
+            label: 'Collaborateur',
             width: '15rem',
             sortValue: (row) => fullName(row.name),
             render: (row) => (

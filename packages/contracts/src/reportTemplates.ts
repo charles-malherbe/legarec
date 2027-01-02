@@ -19,7 +19,7 @@ export const REPORT_SECTION_LABELS: Record<ReportSection, string> = {
   COMMENT: 'Commentaire de la période',
   AMOUNTS: 'Créances confiées et montants recouvrés',
   OUTCOMES: 'Issue des dossiers clos',
-  TEAM: 'Performance des gestionnaires',
+  TEAM: 'Performance des collaborateurs',
   // Question 471 (17/12/2026): blocks of the templates only, never of the standard report.
   AGED_BALANCE: 'Balance âgée',
   PAYMENT_PLANS: 'Dossiers en échéancier',

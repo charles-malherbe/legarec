@@ -404,7 +404,8 @@ function Suggestions({ data }: { data: CaseDetail }) {
   );
 }
 
-function AddContact({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
+/** Also opened from the card « Contacts », for a debtor without an e-mail (02/01/2027). */
+export function AddContact({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
   const change = useChange();
   const toast = useToast();
   const [kind, setKind] = useState<Kind>('EMAIL');

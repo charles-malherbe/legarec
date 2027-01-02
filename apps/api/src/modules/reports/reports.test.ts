@@ -152,6 +152,9 @@ describe('the reports', () => {
     const developer = await read('developerAlone');
     expect(developer.scope).toBe('GLOBAL');
     expect(developer.periods).toEqual(director.periods);
+    // Every colleague but the Developers (02/01/2027).
+    expect(whole.team.map((item) => item.id)).toContain(test.s.director);
+    for (const data of [all, whole, developer]) expect(data.team.map((item) => item.id)).not.toContain(test.s.developer);
   });
 
   it('shows nothing of a creditor whose cases one does not read, as of a creditor that has none', async () => {

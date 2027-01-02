@@ -100,7 +100,9 @@ export class TeamController {
             'due', (SELECT count(*) FROM promises o WHERE o.agent = u.id AND o.kept IS NOT NULL AND o.due_on >= ${kept}::date AND o.due_on < ${today}::date),
             'kept', (SELECT count(*) FROM promises o WHERE o.agent = u.id AND o.kept AND o.due_on >= ${kept}::date AND o.due_on < ${today}::date)
           ) ORDER BY u.last_name, u.first_name, u.id), '[]')
-          FROM users u WHERE u.status = 'ACTIVE' AND u.role IN ('CLAIMS_OFFICER', 'COLLECTION_MANAGER')) END
+          FROM users u WHERE u.status = 'ACTIVE' AND (u.role IN ('CLAIMS_OFFICER', 'COLLECTION_MANAGER')
+            -- Every colleague but the Developers (02/01/2027); the manager reads nothing of a Director's cases, so not their line either.
+            OR (u.role = 'DIRECTOR' AND app.staff_role() = 'DIRECTOR'))) END
       ) AS data`) as [{ data: Read }];
     // The role as PostgreSQL knows it: individual figures are for the Director and the manager alone.
     if ((!directs(data.role) && data.role !== 'COLLECTION_MANAGER') || !data.agents) throw forbidden();

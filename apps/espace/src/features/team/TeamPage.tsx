@@ -191,7 +191,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
           <div className={`${layout.columns} ${layout.even}`}>
             <div className={layout.wide}>
               <Carte
-                title="Gestionnaires"
+                title="Activité par collaborateur"
                 fill
                 badge={telephony ? `${online} en ligne sur ${agents.length}` : undefined}
                 badgeTone="success"
@@ -220,7 +220,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                 }
               >
                 <Tableau
-                  caption="Gestionnaires"
+                  caption="Activité par collaborateur"
                   hideCaption
                   tight="fit"
                   narrowCards="medium"
@@ -231,14 +231,14 @@ function Activity({ sections }: { sections?: ReactNode }) {
                   state={
                     shownAgents.length === 0
                       ? agents.length === 0
-                        ? { kind: 'empty', title: 'Aucun gestionnaire', text: 'Invitez un collaborateur dans Comptes de l’équipe, plus bas.' }
+                        ? { kind: 'empty', title: 'Aucun collaborateur', text: 'Invitez un collaborateur dans Comptes de l’équipe, plus bas.' }
                         : { kind: 'noresult', text: 'Cherchez par nom de gestionnaire ou de créancier suivi.', onAction: () => setQuery('') }
                       : undefined
                   }
                   columns={[
                     {
                       key: 'name',
-                      label: 'Gestionnaire',
+                      label: 'Collaborateur',
                       render: (row) => (
                         <BoutonLibre
                           aria-pressed={row.id === current?.id}
@@ -314,7 +314,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                 />
               </Carte>
             </div>
-            <aside className={layout.aside} aria-label="Détail du gestionnaire">
+            <aside className={layout.aside} aria-label="Détail du collaborateur">
               {current && (
                 <Carte
                   title={fullName(current.name)}
@@ -393,7 +393,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
             state={state}
             columns={[
               { key: 'time', label: 'Heure', value: (row) => row.time },
-              { key: 'agent', label: 'Gestionnaire', value: (row) => fullName(row.agent) },
+              { key: 'agent', label: 'Collaborateur', value: (row) => fullName(row.agent) },
               {
                 key: 'debtor',
                 label: 'Débiteur',

@@ -747,6 +747,16 @@ describe('case file', () => {
     expect(screen.getByText('Non distribué')).toBeVisible();
     expect(screen.getByText('Niveau 2 · adresse rejetée le 12/11')).toBeVisible();
   });
+  it('asks for an e-mail on the card « Contacts » while the debtor has none (02/01/2027)', async () => {
+    const detail = (await (await call('cl', '/cases/demo')).json()) as CaseDetail;
+    const contacts = detail.contacts.filter((item) => item.kind !== 'EMAIL');
+    server.use(http.get('/api/cases/:id', () => HttpResponse.json({ ...detail, contacts })));
+    openAs('cl', '/debiteurs/demo');
+    const card = await screen.findByRole('group', { name: 'Contacts du débiteur' });
+    expect(within(card).getByText(/les relances par e-mail ne peuvent pas partir/u)).toBeVisible();
+    await userEvent.click(within(card).getByRole('button', { name: 'Ajouter une adresse e-mail' }));
+    expect(await screen.findByRole('dialog', { name: 'Ajouter un contact' })).toBeVisible();
+  });
   it('keeps aside an address Hunter.io had called invalid, until a colleague uses it anyway (19/12/2026)', async () => {
     checkedEmails.set('demo/e2', '2026-12-13');
     openAs('cl', '/debiteurs/demo?onglet=contacts');

@@ -129,7 +129,7 @@ describe('scheduled reports', () => {
     expect(officer.csv).toContain('Vos résultats');
     expect(officer.csv).not.toContain('Honoraires');
     const manager = await to(test.s.manager);
-    expect(manager.csv).toContain('Performance des gestionnaires');
+    expect(manager.csv).toContain('Performance des collaborateurs');
     expect(manager.csv).toContain('Honoraires');
     expect((await to(test.s.director)).message.subject).toBe('Rapport programmé : Rapport du mois');
 
@@ -170,7 +170,7 @@ describe('scheduled reports', () => {
     const csv = new TextDecoder().decode(sent!.attachments[1]!.content);
     expect(csv).toContain('Issue des dossiers clos · Mars 2027');
     expect(csv).toContain('Part (%);Issue');
-    expect(csv).not.toContain('Performance des gestionnaires');
+    expect(csv).not.toContain('Performance des collaborateurs');
     expect(Buffer.from(sent!.attachments[0]!.content).subarray(0, 5).toString('latin1')).toBe('%PDF-');
   });
 });

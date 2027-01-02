@@ -43,7 +43,7 @@ describe('the templates of the reports', () => {
     await templates.findByText('Rapport trimestriel');
     expect(templates.getByText('Proposé par l’IA, à vérifier : relisez et modifiez le modèle avant de l’enregistrer.')).toBeTruthy();
     // Question 471: the aged balance is a part of the PDF and a sheet, no longer « Pas encore disponible ».
-    expect(templates.getByText(/Performance des gestionnaires, Balance âgée$/u)).toBeTruthy();
+    expect(templates.getByText(/Performance des collaborateurs, Balance âgée$/u)).toBeTruthy();
     expect(templates.queryByText('Pas encore disponible')).toBeNull();
     // Nothing is saved by the proposal.
     expect(templates.queryAllByRole('button', { name: /^Modifier le modèle Rapport trimestriel/u })).toHaveLength(0);
@@ -53,7 +53,7 @@ describe('the templates of the reports', () => {
     await userEvent.clear(name);
     await userEvent.type(name, 'Équipe du trimestre');
     // Reordered: the team first.
-    await userEvent.click(templates.getByRole('button', { name: 'Monter « Performance des gestionnaires »' }));
+    await userEvent.click(templates.getByRole('button', { name: 'Monter « Performance des collaborateurs »' }));
     await userEvent.click(templates.getByRole('button', { name: 'Enregistrer le modèle' }));
     await templates.findByText('Équipe du trimestre');
     expect(auditEntries().some((entry) => entry.what === 'Modèle de rapport créé')).toBe(true);

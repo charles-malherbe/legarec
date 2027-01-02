@@ -857,7 +857,7 @@ const officer = (
   cases: number,
   rate: number,
   overdueReminders: number,
-  kept: number,
+  kept: number | null,
   year: TeamFigures,
 ): z.infer<typeof reportsData>['team'][number] => {
   const part = (of: number): TeamFigures => ({
@@ -876,6 +876,9 @@ const reportsOf = (session: Session): z.infer<typeof reportsData> => {
     officer('cl', 'Camille Laurent', 96, 59, 1, 81, { calls: 412, promises: 58, promisedAmount: 21460000, reminders: 634, recovered: 63290000 }),
     officer('hb', 'Hugo Benali', 82, 52, 4, 76, { calls: 365, promises: 44, promisedAmount: 15840000, reminders: 541, recovered: 49140000 }),
     officer('sm', 'Sarah Morel', 70, 54, 0, 77, { calls: 298, promises: 41, promisedAmount: 14350000, reminders: 462, recovered: 45370000 }),
+    ...(directs(session.role)
+      ? [officer('ad', 'Marie Dubreuil', 0, 0, 0, null, { calls: 0, promises: 0, promisedAmount: 0, reminders: 0, recovered: 0 })]
+      : []),
   ];
   // « Honoraires »: the Director and the manager with the administrative delegation only (question 201).
   const withoutFees = (period: (typeof PERIODS)['month']) => ({ ...period, kpis: period.kpis.filter((item) => item.label !== 'Honoraires') });
@@ -927,11 +930,22 @@ const activityOf = (id: string): MemberActivity => {
     goals: [...reached('calls', 84, 120), ...reached('promises', 7, 10), ...reached('cashed', 1_240_000, 4_000_000)],
   };
 };
-const teamOf = (period: string): z.infer<typeof teamData> => {
+/** Read by the Directors alone: the manager reads nothing of their cases (02/01/2027). */
+const DIRECTOR_AGENT: Agent = {
+  ...AGENTS[3]!,
+  id: 'ad',
+  name: 'Marie Dubreuil',
+  roleLabel: 'Directeur',
+  scope: 'Aucun dossier en cours',
+  status: 'Hors ligne',
+  book: '0 débiteur · 0 €',
+  kept: null,
+};
+const teamOf = (period: string, session: Session): z.infer<typeof teamData> => {
   const factor = { day: 1, week: 4.7, month: 19.7 }[period] ?? 1;
   const scale = (value: number) => Math.round(value * factor);
   return {
-    agents: AGENTS.map((item) => ({
+    agents: [...AGENTS, ...(directs(session.role) ? [DIRECTOR_AGENT] : [])].map((item) => ({
       ...item,
       calls: scale(item.calls),
       goal: scale(item.goal),
@@ -1381,7 +1395,7 @@ export const steeringHandlers = [
   ),
   http.get(
     '/api/team',
-    guarded<Info>(steers, ({ request }) => HttpResponse.json(teamOf(new URL(request.url).searchParams.get('period') ?? 'day'))),
+    guarded<Info>(steers, ({ request }, session) => HttpResponse.json(teamOf(new URL(request.url).searchParams.get('period') ?? 'day', session))),
   ),
   // « Écouter » (question 245): the recording of a call of the list, a second of silence here; each listening audited. The
   // Developer for the Director listens as the manager (question 410).
@@ -1408,7 +1422,7 @@ export const steeringHandlers = [
   http.get(
     '/api/team/export',
     guarded<Info>(steers, ({ request }, session) => {
-      const data = teamOf(new URL(request.url).searchParams.get('period') ?? 'day');
+      const data = teamOf(new URL(request.url).searchParams.get('period') ?? 'day', session);
       audit(session, `Export de l’équipe : ${data.agents.length} collaborateurs`);
       return exportResponse(teamBlocks(data), 'equipe', request);
     }),

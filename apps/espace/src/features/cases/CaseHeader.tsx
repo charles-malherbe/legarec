@@ -15,13 +15,14 @@ import {
   TexteIdentifiants,
   lignesEgales,
 } from '@legarec/ui';
-import { use, type ReactNode } from 'react';
+import { use, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ready } from '../../app/features';
 import { EmailLink } from '../../app/EmailLink';
 import layout from '@legarec/ui/layout.module.css';
 import { STATUS_TONE } from '../dashboard/DashboardPage';
 import { BodaccScore } from './BodaccCard';
+import { AddContact } from './ContactsTab';
 import { UseAnyway } from './UseAnyway';
 import { canHold } from './CaseHold';
 import css from './CaseHeader.module.css';
@@ -280,6 +281,7 @@ export function DebtorContacts({ data, writeEmail, onAll }: { data: CaseDetail; 
   const emails = best('EMAIL', data.contacts);
   const invalid = data.invalidEmails.slice(0, SHOWN_CONTACTS - emails.length);
   const total = data.contacts.length + data.invalidEmails.length;
+  const [adding, setAdding] = useState(false);
   const line = (contact: CaseDetail['contacts'][number]) => (
     <li key={contact.id}>
       <span aria-hidden className={css.contactIcon}>
@@ -335,6 +337,18 @@ export function DebtorContacts({ data, writeEmail, onAll }: { data: CaseDetail; 
           </ul>
         </div>
       )}
+      {/* Without an address, no reminder leaves by e-mail: the card asks for one (request of the user, 02/01/2027). */}
+      {emails.length === 0 && data.canAct && (
+        <div className={css.contactGroup}>
+          <span className={css.note}>
+            {invalid.length > 0 ? 'Aucune adresse e-mail valide' : 'Aucune adresse e-mail'} : les relances par e-mail ne peuvent pas partir.
+          </span>
+          <div>
+            <Bouton variant="secondary" size="sm" icon="mail" label="Ajouter une adresse e-mail" haspopup="dialog" onPress={() => setAdding(true)} />
+          </div>
+        </div>
+      )}
+      {adding && <AddContact data={data} onClose={() => setAdding(false)} />}
       {total > phones.length + emails.length + invalid.length && (
         <div>
           <Bouton variant="link" size="sm" label={`Voir tous les contacts (${total})`} onPress={onAll} />
