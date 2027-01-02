@@ -157,6 +157,13 @@ describe('the guides of www.legarec.fr', () => {
     expect(read('infra/docker/caddy.Dockerfile')).toContain(`COPY apps/site/${guide} /srv/site/${guide}`);
     expect(articles.includes(guide) ? read('apps/site/articles/index.html') : page).toContain(`href="/${guide}/"`);
   });
+  // 02/01/2027 (request of the user): large buttons on the home, a bar above every other page.
+  it('puts forward the two spaces on every page', () => {
+    for (const path of ['index.html', '404.html', ...guides.map((guide) => `${guide}/index.html`)]) {
+      const top = read(`apps/site/${path}`).split(path === 'index.html' ? '</section>' : '</header>')[0];
+      expect(top, path).toMatch(/href="https:\/\/partenaires\.legarec\.fr">.*Espace créancier.*href="https:\/\/paiement\.legarec\.fr">.*Espace paiement/su);
+    }
+  });
   it('keeps the page of a wrong address out of the search engines', () => {
     expect(read('apps/site/404.html')).toContain('<meta name="robots" content="noindex">');
   });

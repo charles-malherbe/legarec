@@ -17,6 +17,7 @@ Aperçu local : `python3 -m http.server 8000`, puis http://localhost:8000
 - Coordonnées et mentions légales : lues dans l'API à l'ouverture (`GET /public/site`). L'objet `SITE`, au début du script en fin de page, garde les valeurs de secours. Un champ vide affiche « À compléter » (médiateur : ligne cachée).
 - Le téléphone, l'e-mail, l'adresse et les mentions légales sont aussi écrits en dur dans le HTML, pour la page sans JavaScript, et dans la description lue par les moteurs de recherche (`application/ld+json`, dans l'en-tête) : chercher l'ancienne valeur dans tout le fichier. `scripts/site.test.ts` vérifie qu'ils disent la même chose que `SITE`.
 - Mentions légales et confidentialité : `#mentions` et `#confidentialite`, affichées par `:target`.
+- Espace créancier et espace paiement en avant (demande du 02/01/2027) : deux grands boutons dans le premier écran de l'accueil (`.acces`), une barre au-dessus de l'en-tête des autres pages (`.esp`, `guides.css`).
 - Menu replié derrière un bouton « Menu » jusqu'à 1240 px ; sans JavaScript, il reste affiché et l'en-tête ne suit plus le défilement.
 - Sans JavaScript : la classe `sj` cache ce qui ne peut pas marcher (calcul, formulaire), la classe `nj` montre le message qui le remplace.
 - Impression : règles `@media print` du premier `<style>` (fonds imprimés, questions dépliées, menu caché).
