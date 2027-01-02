@@ -909,7 +909,7 @@ describe('rights of the roles inside', () => {
       // which takes the call answered by the delegated Developer for the Director, question 410); a dispute said on the phone,
       // taken back with its sheet (app.dispute_by_call, app.undo_call_dispute).
       'calls INSERT (case_id, creditor_id, direction, extension, phone, taken_by, tcx_call_id)',
-      'calls SELECT (answered_at, case_id, creditor_id, direction, extension, id, outcome, qualified_at, seen_at, started_at, status_before_dispute, taken_by, tcx_call_id)',
+      'calls SELECT (answered_at, case_id, creditor_id, direction, extension, id, outcome, promise_on, qualified_at, seen_at, started_at, status_before_dispute, taken_by, tcx_call_id)',
       'calls UPDATE (answered_at, on_behalf_of_id, seen_at, status_before_dispute, taken_by)',
       // The keys of the recordings, for the sweep of the files without a row.
       'call_recordings SELECT (storage_key)',
@@ -1601,10 +1601,10 @@ describe('rights on the functions', () => {
     ['queue_plan_pdf', []],
     // The reference of an invoice is drawn by whoever writes one (17/12/2026); the statuses follow plans and promises.
     ['new_invoice_reference', ['staff', 'worker']],
-    ...['follow_plan', 'follow_promise', 'keep_invoice_reference', 'waive_invoice'].map((name) => [name, []] as [string, string[]]),
+    ...['follow_plan', 'follow_promise', 'follow_sending', 'keep_invoice_reference', 'waive_invoice'].map((name) => [name, []] as [string, string[]]),
     // « Annuler le plan », « Modifier le plan » and the months of the mandate (17/12/2026); the follow-up by the worker alone.
     ...['plan_threshold', 'cancel_plan', 'revise_plan', 'discard_plan'].map((name) => [name, ['staff']] as [string, string[]]),
-    ...['follow_plans', 'installment_notices_due', 'queue_installment_notice'].map((name) => [name, ['worker']] as [string, string[]]),
+    ...['follow_plans', 'end_passed_promises', 'installment_notices_due', 'queue_installment_notice'].map((name) => [name, ['worker']] as [string, string[]]),
     ...['open_plan', 'plan_coverage', 'plan_days', 'plan_proposed', 'forget_plan_reasons'].map((name) => [name, []] as [string, string[]]),
     ...['money_case', 'issue_receipt', 'follow_allocation', 'check_allocations', 'keep_receipt', 'keep_sending', 'check_cap_override'].map(
       (name) => [name, []] as [string, string[]],
