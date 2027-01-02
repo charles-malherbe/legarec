@@ -14,7 +14,8 @@ export interface PiedDePageProps {
 
 export function PiedDePage({ variant = 'barre', mandant, note, helpHref, maxWidth = '1080px' }: PiedDePageProps) {
   return (
-    <footer className={css.root} data-variant={variant}>
+    // The foot of www.legarec.fr (02/01/2027): on the ink of the firm, under a rule of its gold.
+    <footer className={css.root} data-variant={variant} data-dark={variant === 'barre' || undefined}>
       <div className={css.inner} style={variant === 'barre' ? { maxWidth } : undefined}>
         {note && <span>{note}</span>}
         <div className={css.row}>
@@ -30,6 +31,7 @@ export function PiedDePage({ variant = 'barre', mandant, note, helpHref, maxWidt
             <Link to="/confidentialite">{mandant ? 'Vos données et vos droits (RGPD)' : 'Confidentialité (RGPD)'}</Link>
             <Link to="/cookies">Cookies</Link>
             {helpHref && <Link to={helpHref}>Aide</Link>}
+            {variant === 'barre' && <a href="https://www.legarec.fr">www.legarec.fr</a>}
           </nav>
         </div>
       </div>

@@ -10,8 +10,7 @@ import { Case } from './Case';
 import { Champ } from './Champ';
 import { ChampCode } from './ChampCode';
 import { CodesSecours, SaisieApplication } from './DoubleAuthentification';
-import { Icone } from './Icone';
-import { PageConnexion, PORTAILS, PortailContext } from './PageConnexion';
+import { EnTeteConnexion, PageConnexion, PORTAILS, PortailContext } from './PageConnexion';
 import css from './PageConnexion.module.css';
 import { useFormulaire } from './formulaire';
 
@@ -68,8 +67,9 @@ const failureOf = (error: unknown): Failure => {
 };
 
 export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSession) => void }) {
-  const name = useContext(PortailContext);
-  const portal = PORTAILS[name];
+  const context = useContext(PortailContext);
+  // The debtors sign in on a screen of their own (`AccessPage`).
+  const name = context === 'paiement' ? 'partenaires' : context;
   const otherDomain = PORTAILS[name === 'espace' ? 'partenaires' : 'espace'].domain;
   const [visible, setVisible] = useState(false);
   // The desktop application: what was typed in « Mot de passe oublié », or the person who chose « Rester connecté » here.
@@ -225,17 +225,7 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
   return (
     <PageConnexion>
       <form ref={page} className={css.step} onSubmit={submit} noValidate>
-        <div className={css.heading}>
-          {/* The address to check before typing a password: that of a page, never of the desktop application. */}
-          {!native && (
-            <span className={css.domain}>
-              <Icone icon="lock" size={12} />
-              {portal.domain}
-            </span>
-          )}
-          <h1>{portal.title}</h1>
-          <p>{portal.text}</p>
-        </div>
+        <EnTeteConnexion />
         {wrongPortal && (
           <Alerte
             tone="info"
@@ -328,6 +318,12 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
           {!native && (
             <span>
               {name === 'espace' ? 'Vous êtes créancier ?' : 'Collaborateur Legarec ?'} <a href={`https://${otherDomain}`}>Aller sur {otherDomain}</a>
+            </span>
+          )}
+          {/* A debtor who has come to the wrong door (02/01/2027). */}
+          {!native && name === 'partenaires' && (
+            <span>
+              Vous avez reçu un courrier de Legarec&nbsp;? <a href={`https://${PORTAILS.paiement.domain}`}>Aller sur {PORTAILS.paiement.domain}</a>
             </span>
           )}
         </div>

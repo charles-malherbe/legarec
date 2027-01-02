@@ -156,7 +156,8 @@ function Payment({ data }: { data: LetterData }): ReactElement {
             <b>En ligne</b> :{' '}
             {qr &&
               (space.filled ? 'scannez le QR code, votre identifiant est déjà rempli : il ne manque que votre code d’accès. Ou ' : 'scannez le QR code ou ')}
-            ouvrez {v('paiement.lien')} ({space.identifier}). Sans code d’accès, demandez-le au {v('cabinet.telephone')}.
+            ouvrez {v('paiement.lien')} ({space.identifier}). Sans code d’accès, demandez-le au{' '}
+            <span style={{ whiteSpace: 'nowrap' }}>{v('cabinet.telephone')}</span>.
           </p>
           <AccessCode data={data} space={space} />
         </>
@@ -345,8 +346,9 @@ function Acceptance({ data }: { data: LetterData }): ReactElement {
         <p>
           {qr ? (space?.filled ? 'Scannez le QR code : votre identifiant est déjà rempli. Ou ouvrez ' : 'Scannez le QR code ou ouvrez ') : 'Ouvrez '}
           {v('paiement.lien')}
-          {space && <> ({space.identifier})</>}. Saisissez votre code d’accès (sans code, demandez-le au {v('cabinet.telephone')}), choisissez « Signer
-          l’échéancier », puis confirmez avec le code à usage unique reçu par SMS ou par e-mail. L’échéancier signé et son certificat restent dans votre espace.
+          {space && <> ({space.identifier})</>}. Saisissez votre code d’accès (sans code, demandez-le au{' '}
+          <span style={{ whiteSpace: 'nowrap' }}>{v('cabinet.telephone')}</span>), choisissez « Signer l’échéancier », puis confirmez avec le code à usage
+          unique reçu par SMS ou par e-mail. L’échéancier signé et son certificat restent dans votre espace.
         </p>
         {space && <AccessCode data={data} space={space} />}
       </div>

@@ -1,4 +1,4 @@
-import { nativeHost } from '@legarec/platform';
+import { nativeHost, toTelHref } from '@legarec/platform';
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAffichageAppareil } from './affichage';
@@ -6,19 +6,23 @@ import { AnnonceDePage } from './AnnonceDePage';
 import { BoutonsAffichage } from './BoutonsAffichage';
 import { CadreMarine } from './CadreMarine';
 import cadre from './CadreMarine.module.css';
+import { DessinEmbleme } from './Logo';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
 import { Marque } from './Marque';
 import css from './PageConnexion.module.css';
 import { PiedDePage } from './PiedDePage';
 
-export type Portail = 'espace' | 'partenaires';
+export type Portail = 'espace' | 'partenaires' | 'paiement';
 /** Portal shown by the login screens; set once at the root of each app. */
 export const PortailContext = createContext<Portail>('espace');
 type Feature = { icon: IconName; title: string; text: string };
 /** Help reachable without an account: the help of the creditors' portal, the sign-in help of the staff's portal. */
 type Help = { href: string; label: string };
-export const PORTAILS: Record<Portail, { domain: string; kicker: string; headline: string; title: string; text: string; help: Help; features: Feature[] }> = {
+export const PORTAILS: Record<
+  Portail,
+  { domain: string; kicker: string; headline: string; title: string; text: string; help?: Help; note?: string; features: Feature[] }
+> = {
   espace: {
     domain: 'espace.legarec.fr',
     kicker: 'Portail interne Legarec',
@@ -45,16 +49,56 @@ export const PORTAILS: Record<Portail, { domain: string; kicker: string; headlin
       { icon: 'euro', title: 'Reversements et relevés', text: 'Sommes recouvrées et relevés mensuels' },
     ],
   },
+  // The debtors have no account: the same frame as the two others (02/01/2027), the telephone as the only help.
+  paiement: {
+    domain: 'paiement.legarec.fr',
+    kicker: 'Espace paiement',
+    headline: 'Votre dossier, vos échanges et vos règlements, au même endroit.',
+    title: 'Accéder à mon dossier',
+    text: 'Avec l’identifiant et le code reçus',
+    note: 'Blocage 15 min après 5 échecs',
+    features: [
+      { icon: 'sms', title: 'Échanger avec le cabinet', text: 'Messages, pièces et demandes sur votre dossier' },
+      { icon: 'calendar', title: 'Demander un échéancier', text: 'Proposez un paiement en plusieurs fois' },
+      { icon: 'euro', title: 'Payer par virement ou par chèque', text: 'Jamais de numéro de carte demandé' },
+    ],
+  },
 };
-const PILLS = ['Données hébergées en France', 'Conforme RGPD'];
-/** `help`: false on the help page itself. `pills`: what is said at the foot of the presentation, the first one with the padlock. */
-export function PageConnexion({ children, help = true, pills = PILLS }: { children: ReactNode; help?: boolean; pills?: string[] }) {
+/** The address to check before typing (that of a page, never of the desktop application), then the title of the portal. */
+export function EnTeteConnexion({ id }: { id?: string }) {
   const portal = PORTAILS[useContext(PortailContext)];
-  const tools = help && (
-    <>
-      <span>Besoin d&apos;aide ?</span> <Link to={portal.help.href}>{portal.help.label}</Link>
-    </>
+  return (
+    <div className={css.heading}>
+      {!nativeHost() && (
+        <span className={css.domain}>
+          <Icone icon="lock" size={12} />
+          {portal.domain}
+        </span>
+      )}
+      <h1 id={id}>{portal.title}</h1>
+      <p>{portal.text}</p>
+    </div>
   );
+}
+const NOTE = "Blocage 15 min après 5 échecs · Déconnexion après 30 min d'inactivité";
+const PILLS = ['Données hébergées en France', 'Conforme RGPD'];
+/** `help`: false on the help page itself. `pills`: what is said at the foot of the presentation, the first one with the padlock. `wide`: a form with a row of boxes. */
+export function PageConnexion({ children, help = true, pills = PILLS, wide }: { children: ReactNode; help?: boolean; pills?: string[]; wide?: boolean }) {
+  const portal = PORTAILS[useContext(PortailContext)];
+  const tools =
+    help &&
+    (portal.help ? (
+      <>
+        <span>Besoin d&apos;aide ?</span> <Link to={portal.help.href}>{portal.help.label}</Link>
+      </>
+    ) : (
+      <>
+        <span>Une question ?</span>{' '}
+        <a href={toTelHref('01 87 88 02 98')} aria-label="Appeler Legarec au 01 87 88 02 98" className={css.phone}>
+          01 87 88 02 98
+        </a>
+      </>
+    ));
   // Display choices are remembered on the device before login (no session yet), then kept in the profile.
   const [shown, show] = useAffichageAppareil();
   if (nativeHost())
@@ -66,6 +110,10 @@ export function PageConnexion({ children, help = true, pills = PILLS }: { childr
   return (
     <div data-brand className={css.root}>
       <section aria-label="Présentation" className={css.intro} data-dark>
+        {/* The emblem behind the presentation, as on the first page of www.legarec.fr (02/01/2027). */}
+        <span aria-hidden className={css.watermark}>
+          <DessinEmbleme />
+        </span>
         <Marque size="lg" />
         <div className={css.pitch}>
           <div className={css.headline}>
@@ -103,9 +151,11 @@ export function PageConnexion({ children, help = true, pills = PILLS }: { childr
           {tools}
         </div>
         <div className={css.center}>
-          <div className={css.form}>{children}</div>
+          <div className={css.form} data-wide={wide || undefined}>
+            {children}
+          </div>
         </div>
-        <PiedDePage variant="integre" note="Blocage 15 min après 5 échecs · Déconnexion après 30 min d'inactivité" />
+        <PiedDePage variant="integre" note={portal.note ?? NOTE} />
       </main>
     </div>
   );

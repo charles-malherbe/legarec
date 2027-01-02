@@ -10,13 +10,25 @@ import {
   type DebtorIdentifier,
 } from '@legarec/contracts';
 import { api, ApiError, signedIn } from '@legarec/platform';
-import { Alerte, Bouton, Case, ChampCases, ChampCode, keptOf, useConfirm, type MotifCases, BoutonRadio, GroupeRadio } from '@legarec/ui';
+import {
+  Alerte,
+  Bouton,
+  Case,
+  ChampCases,
+  ChampCode,
+  EnTeteConnexion,
+  keptOf,
+  PageConnexion,
+  useConfirm,
+  type MotifCases,
+  BoutonRadio,
+  GroupeRadio,
+} from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import css from '../app/Debtor.module.css';
 import { SESSION_KEY, useSession } from '../app/data';
-import { Frame } from '../app/Frame';
 
 const FAILURES: Record<DebtorAccessError['code'], (error: DebtorAccessError) => string> = {
   INVALID: (error) =>
@@ -126,20 +138,17 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
   };
   const blocked = failure?.code === 'LOCKED' || failure?.code === 'BLOCKED';
   return (
-    <Frame>
-      <section aria-labelledby="acces-titre" className={css.narrow}>
+    <PageConnexion wide>
+      <section aria-labelledby="acces-titre">
         <form
-          className={css.panel}
+          className={css.access}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
           }}
         >
-          <div className={css.text}>
-            <h1 id="acces-titre">Accéder à mon dossier</h1>
-            <p>Avec l’identifiant et le code reçus</p>
-          </div>
+          <EnTeteConnexion id="acces-titre" />
           {unknownLink && <Alerte tone="warning" text="Ce lien n’est plus valable. Saisissez votre identifiant." />}
           <fieldset role="presentation" className={css.who}>
             <legend>Vous êtes</legend>
@@ -193,9 +202,12 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
           <Bouton variant="secondary" size="lg" full label="Recevoir mon code par SMS" disabled={failure?.code === 'BLOCKED'} onPress={askSms} />
           <div className={css.noCode}>
             <Bouton variant="link" size="sm" label="Je n’ai pas mon code : payer ou écrire au cabinet" href="/acces-limite" />
+            <span>
+              Vous êtes créancier&nbsp;? <a href="https://partenaires.legarec.fr">Aller sur partenaires.legarec.fr</a>
+            </span>
           </div>
         </form>
       </section>
-    </Frame>
+    </PageConnexion>
   );
 }
