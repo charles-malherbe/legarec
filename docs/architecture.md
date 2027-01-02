@@ -72,7 +72,7 @@ Décisions du 24/11/2026, reprises de l'annexe « Architecture » de `PROMPT-FRO
     personnelle :
     - http → https sur tous les sous-domaines (automatique) ;
     - www.espace, www.partenaires, www.paiement → même adresse sans www (301) ;
-    - legarec.fr et mail.legarec.fr (page web) → www.legarec.fr (301) ; media.legarec.fr/ (racine seule) → www.legarec.fr (302) ;
+    - legarec.fr (même adresse pour les pages reprises de l'ancien site, 02/01/2027) et mail.legarec.fr (page web) → www.legarec.fr (301) ; media.legarec.fr/ (racine seule) → www.legarec.fr (302) ;
       api.legarec.fr/ (racine seule) → /docs (302), la documentation de l'API (26/12/2026).
     - www.legarec.fr : le site public (apps/site), copié dans l'image de Caddy (26/12/2026) ; ses scripts sont autorisés par leur empreinte.
   - La redirection d'un compte connecté vers le bon portail reste faite par l'application, pas par Caddy.

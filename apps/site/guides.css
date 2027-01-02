@@ -31,7 +31,7 @@ article,.court{max-width:760px;margin:auto}
 .chapo{font-size:20px;line-height:1.5;margin-top:20px}
 .date{font-size:15px;color:var(--mut);margin-top:14px}
 article p{margin-top:16px}
-main ul{margin-top:14px;padding-left:24px}main li{margin-top:8px}main li::marker{color:var(--mut)}
+main :is(ul,ol){margin-top:14px;padding-left:24px}main li{margin-top:8px}main li::marker{color:var(--mut)}
 .note{margin-top:26px;padding:18px 20px;border-radius:12px;background:var(--tint)}.note p:first-child{margin-top:0}
 .modele p:first-child{margin-top:0}.modele{margin-top:20px;padding:22px 24px;border:1px solid var(--line);border-radius:12px}
 .suite{margin-top:52px;padding:26px;border-radius:12px;background:var(--tint)}.suite h2{margin-top:0}

@@ -76,13 +76,28 @@ ok 'api headers'
 for address in 'https://mail.legarec.fr/x?a=b' 'https://legarec.fr/x?a=b' https://media.legarec.fr/; do
   [ "$(get --output /dev/null --write-out '%{redirect_url}' "$address")" = https://www.legarec.fr/ ] || fail "$address: to the website"
 done
+# The pages taken over from the former site keep their address; three of them moved
+while read -r from to; do
+  [ "$(get --output /dev/null --write-out '%{redirect_url}' "https://legarec.fr$from")" = "https://www.legarec.fr$to" ] || fail "legarec.fr$from"
+done <<'PATHS'
+/recouvrement-garanti/?a=b /recouvrement-garanti/
+/bonjour-tout-le-monde/ /digitalisation-du-recouvrement/
+/services/ /#services
+/contact/ /#contact
+PATHS
 expect 302 https://media.legarec.fr/
 expect 405 https://media.legarec.fr/marque/x.svg --request POST
 [ "$(curl --silent --output /dev/null --write-out '%{http_code}' --header 'Host: espace.legarec.fr' http://127.0.0.1/)" = 308 ] || fail 'http to https'
 ok redirections
 
 # The public website (26/12/2026): its files and nothing of its folder, its scripts allowed by their fingerprints
-for path in / /polices/roboto-latin-wght-normal.woff2 /partage.png /robots.txt /sitemap.xml /guides.css /facture-impayee/ /mise-en-demeure/ /penalites-de-retard/ /courrier-de-recouvrement/; do expect 200 "https://www.legarec.fr$path"; done
+for path in / /polices/roboto-latin-wght-normal.woff2 /partage.png /robots.txt /sitemap.xml /guides.css /facture-impayee/ /mise-en-demeure/ /penalites-de-retard/ /courrier-de-recouvrement/ \
+  /recouvrement-garanti/ /recouvrement-de-creances/ /lettre-davocat/ /plateforme-outsourcee-de-recouvrement/ /prestations-de-recouvrement/ /a-propos/ /articles/ \
+  /le-role-de-lintelligence-artificielle-dans-lanalyse-predictive-des-flux-de-tresorerie/ \
+  /optimisez-la-gestion-de-vos-creances-avec-notre-plateforme-outsourcee-de-recouvrement/ \
+  /optimiser-la-gestion-du-poste-client-un-facteur-cle-de-la-rentabilite-de-votre-entreprise/ \
+  /le-recouvrement-garanti-une-solution-strategique-pour-optimiser-la-gestion-de-votre-poste-client/ \
+  /digitalisation-du-recouvrement/; do expect 200 "https://www.legarec.fr$path"; done
 for path in /CLAUDE.md /docs/charte-graphique-legarec.pdf /polices/ /wp-login.php; do expect 404 "https://www.legarec.fr$path"; done
 expect 405 https://www.legarec.fr/ --request POST
 expect 301 https://www.legarec.fr/index.html

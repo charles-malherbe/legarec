@@ -762,8 +762,10 @@ describe('Sidebar', () => {
 });
 
 describe('date field', () => {
-  // The calendar opens with the focus: never the real register in a test.
-  const fetch = vi.fn(async (_url: string) => Response.json({ '2027-12-25': 'Jour de Noël' }));
+  // The calendar opens with the focus: never the real register in a test. A year is asked once, and the other tests open
+  // the calendar on the current one: this one is later, whatever the day the tests run.
+  const later = new Date().getFullYear() + 2;
+  const fetch = vi.fn(async (_url: string) => Response.json({ [`${later}-12-25`]: 'Jour de Noël' }));
   beforeEach(() => {
     fetch.mockClear();
     vi.stubGlobal('fetch', fetch);
@@ -793,11 +795,11 @@ describe('date field', () => {
   });
 
   it('names the public holidays of the State in its calendar, asking only for the year', async () => {
-    renderUi(<DateField initial="2027-12-05" />);
+    renderUi(<DateField initial={`${later}-12-05`} />);
     await userEvent.click(screen.getByLabelText('Date de réception'));
-    expect(await screen.findByRole('button', { name: /25 décembre 2027, Jour de Noël, jour férié/u })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: new RegExp(`25 décembre ${later}, Jour de Noël, jour férié`, 'u') })).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch.mock.calls[0]?.[0]).toBe('https://calendrier.api.gouv.fr/jours-feries/metropole/2027.json');
+    expect(fetch.mock.calls[0]?.[0]).toBe(`https://calendrier.api.gouv.fr/jours-feries/metropole/${later}.json`);
   });
 });
 
