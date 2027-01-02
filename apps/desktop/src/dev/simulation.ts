@@ -21,7 +21,7 @@ export async function simulate(): Promise<void> {
       calls.push({ command, args });
       if (command === 'about')
         return {
-          version: '1.0.17',
+          version: '1.0.18',
           mac,
           preferences: {
             doNotDisturb: false,

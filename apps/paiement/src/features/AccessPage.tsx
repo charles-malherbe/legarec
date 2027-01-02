@@ -193,6 +193,9 @@ function AccessForm({ initial, unknownLink, next }: { initial?: { kind: DebtorId
           <Bouton variant="secondary" size="lg" full label="Recevoir mon code par SMS" disabled={failure?.code === 'BLOCKED'} onPress={askSms} />
           <div className={css.noCode}>
             <Bouton variant="link" size="sm" label="Je n’ai pas mon code : payer ou écrire au cabinet" href="/acces-limite" />
+            <span>
+              Vous êtes créancier&nbsp;? <a href="https://partenaires.legarec.fr">Aller sur partenaires.legarec.fr</a>
+            </span>
           </div>
         </form>
       </section>
