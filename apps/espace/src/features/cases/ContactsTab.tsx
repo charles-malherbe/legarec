@@ -162,7 +162,7 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
                   row.invalid ? (
                     <span className={layout.text}>
                       <Statut label="Adresse invalide" tone="danger" />
-                      <span className={layout.hint}>{row.invalid.note}</span>
+                      <span className={layout.hint}>{row.invalid.note.replace(/^./u, (first) => first.toUpperCase())}</span>
                     </span>
                   ) : (
                     <span className={layout.inline}>

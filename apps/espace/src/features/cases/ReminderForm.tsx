@@ -12,7 +12,7 @@ import {
   SENDING_REFUSALS,
   sendingRefusal,
 } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Champ, useConfirm, useToast, type ConfirmDetail } from '@legarec/ui';
+import { Alerte, Bouton, Champ, FenetreModale, useConfirm, useToast, type ConfirmDetail } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -171,7 +171,7 @@ export function ReminderForm({ data, sms = false, onClose }: { data: CaseDetail;
     });
   };
   return (
-    <Carte title={`Nouvelle relance — niveau ${data.remindersSent + 1}`} actionLabel="Fermer" onAction={onClose}>
+    <FenetreModale open size="form" icon="mail" title={`Nouvelle relance — niveau ${data.remindersSent + 1}`} onClose={onClose}>
       <div className={layout.stack}>
         <div className={layout.form}>
           <Champ label="Canal" type="select" value={channel} options={CHANNELS} onChange={pickChannel} />
@@ -243,6 +243,6 @@ export function ReminderForm({ data, sms = false, onClose }: { data: CaseDetail;
           <Bouton label="Envoyer la relance" loading={comparing} disabled={blocked || smsNotice || !recipient.trim()} onPress={() => void send()} />
         </div>
       </div>
-    </Carte>
+    </FenetreModale>
   );
 }

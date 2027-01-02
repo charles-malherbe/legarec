@@ -25,10 +25,12 @@ describe('a debtor in a collective procedure', () => {
     // The day of the browser decides whether the two months are over.
     expect(
       alert.getByText(
-        /^Redressement judiciaire ouvert le 17\/11\/2026 \(BODACC du 20\/11\/2026\) : (déclarer la créance avant le|le délai de déclaration de la créance a expiré le) 20\/01\/2027\.$/u,
+        /^(Déclarez la créance au mandataire judiciaire avant le 20\/01\/2027 \((dernier jour|1 jour restant|\d+ jours restants)\)|Le délai de déclaration de la créance a expiré le 20\/01\/2027)\.$/u,
       ),
     ).toBeVisible();
-    expect(alert.getByText(/^Relances, courriers, SMS et liens de paiement sont suspendus.*Tribunal de commerce de Grenoble\.$/u)).toBeVisible();
+    for (const text of ['Redressement judiciaire ouvert le 17/11/2026', 'BODACC du 20/11/2026', 'Tribunal de commerce de Grenoble'])
+      expect(alert.getByText(text)).toBeVisible();
+    expect(alert.getByText(/^Relances, courriers, SMS, liens de paiement et appels sont suspendus/u)).toBeVisible();
     expect(alert.getByRole('button', { name: /Voir l’avis au BODACC/u })).toBeVisible();
     expect(alert.getByRole('button', { name: 'Lever la suspension' })).toBeVisible();
   });
@@ -63,9 +65,7 @@ describe('a debtor in a collective procedure', () => {
   it('carries the reminder to declare the claim, with the mandataire the judgment names (17/12/2026)', async () => {
     openAs('cl', '/debiteurs/valmont');
     const alert = await procedure();
-    expect(
-      alert.getByText(/Mandataire judiciaire ou liquidateur : SELARL Exemple Mandataires, Maître Claire Exemple\.|mandataire : SELARL Exemple Mandataires/u),
-    ).toBeVisible();
+    expect(alert.getByText(/^SELARL Exemple Mandataires/u)).toBeVisible();
   });
 
   it('is held again by « Annuler » in the message that follows the lifting (17/12/2026)', async () => {

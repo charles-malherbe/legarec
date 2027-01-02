@@ -733,19 +733,24 @@ describe('case file', () => {
   });
   it('marks an address that Resend rejected, and says where each e-mail reminder stands (question 226)', async () => {
     openAs('cl', '/debiteurs/demo');
+    // Beside the sections, two phones and two e-mails at most (02/01/2027): the address set aside is in the tab « Contacts ».
     const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
-    expect(within(contacts).getByText('Adresse invalide')).toBeVisible();
-    expect(within(contacts).getByText('Rebond Resend le 12/11')).toBeVisible();
+    expect(within(contacts).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(contacts).queryByText('Adresse invalide')).toBeNull();
+    await userEvent.click(within(contacts).getByRole('button', { name: 'Voir tous les contacts (5)' }));
+    expect(screen.getByRole('tab', { name: /Contacts/ })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Adresse invalide')).toBeVisible();
+    expect(screen.getByText('Rebond Resend le 12/11')).toBeVisible();
     // Never offered to write to.
-    expect(within(contacts).queryByRole('button', { name: 'Écrire à j.ferrand@batiplus.fr' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Écrire à j.ferrand@batiplus.fr' })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /Échanges/ }));
     expect(screen.getByText('Non distribué')).toBeVisible();
     expect(screen.getByText('Niveau 2 · adresse rejetée le 12/11')).toBeVisible();
   });
   it('keeps aside an address Hunter.io had called invalid, until a colleague uses it anyway (19/12/2026)', async () => {
     checkedEmails.set('demo/e2', '2026-12-13');
-    openAs('cl', '/debiteurs/demo');
-    const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
+    openAs('cl', '/debiteurs/demo?onglet=contacts');
+    const contacts = await screen.findByRole('table', { name: 'Contacts du débiteur' });
     expect(within(contacts).getByText('Vérification Hunter.io le 13/12')).toBeVisible();
     expect(within(contacts).getAllByText('Adresse invalide')).toHaveLength(2);
     // A bounce is not offered back from here.
