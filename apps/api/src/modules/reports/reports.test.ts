@@ -86,9 +86,9 @@ describe('the reports', () => {
     expect(kpi(data, 'month', 'Recouvré')?.change).toMatchObject({ percent: 50 });
     const year = kpi(data, 'year', 'Recouvré');
     expect(year?.change?.versus).toMatch(/^\d{4}$/u);
-    // Last month is of this year, but in January.
+    // Last month is of this year, but in January: then it is of the year before, later than the day that one is stopped at.
     const [{ month }] = (await rows<{ month: number }>("SELECT extract(month FROM now() AT TIME ZONE 'Europe/Paris')::int AS month")) as [{ month: number }];
-    expect(year?.change?.percent).toBe(month === 1 ? -62.5 : -16.7);
+    expect(year?.change?.percent).toBe(month === 1 ? -50 : -16.7);
     // Entrusted today alone: nothing before, so no change is given.
     expect(kpi(data, 'month', 'Nouvelles créances confiées')?.change).toBeUndefined();
     expect(kpi(data, 'month', 'Taux de recouvrement')?.percent).toBe(110);

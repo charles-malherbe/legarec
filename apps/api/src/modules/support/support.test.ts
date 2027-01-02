@@ -162,8 +162,9 @@ describe('notifications', () => {
   it('say when, as one says it', async () => {
     await one(test.s.manager, "now() - interval '3 days'");
     await one(test.s.manager);
+    // Three days ago may be of the year before, which is then said.
     const [today, earlier] = await read('manager');
     expect(today).toMatchObject({ day: 'TODAY', time: expect.stringMatching(/^\d{2}:\d{2}$/u) as string });
-    expect(earlier).toMatchObject({ day: 'EARLIER', time: expect.stringMatching(/^\d{1,2} \S+$/u) as string });
+    expect(earlier).toMatchObject({ day: 'EARLIER', time: expect.stringMatching(/^\d{1,2} \S+( \d{4})?$/u) as string });
   });
 });
