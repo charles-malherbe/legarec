@@ -5,9 +5,16 @@ import { strFromU8, unzipSync } from 'fflate';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../app/api';
 import { firmOf, wordFile } from './word';
+import css from './WordPreview.module.css';
 
 /** An A4 sheet at 96 dpi. */
 const SHEET = 794;
+
+/** Each page is white paper, apart from the next one; its colours are those of `data-feuille`, the same in both modes. */
+const PAPER = `
+section.docx { background: var(--surface); box-shadow: var(--shadow-md); outline: 1px solid var(--border); }
+section.docx + section.docx { margin-top: var(--sp-5); }
+`;
 
 /**
  * The fonts the file carries, given to the browser as bytes: the content policy refuses a font written in a style. Word hides
@@ -61,7 +68,9 @@ export default function WordPreview({ id, name }: { id: string; name: string }) 
       const styles = document.createElement('div');
       await renderAsync(bytes, sheet, styles, { inWrapper: false, ignoreFonts: true, useBase64URL: true });
       if (stopped) return;
-      root.replaceChildren(styles, sheet);
+      const paper = document.createElement('style');
+      paper.textContent = PAPER;
+      root.replaceChildren(styles, paper, sheet);
       setState('ready');
     };
     setState('loading');
@@ -83,7 +92,9 @@ export default function WordPreview({ id, name }: { id: string; name: string }) 
   return (
     <>
       {state !== 'ready' && <EtatListe kind={state} onAction={() => setAttempt((count) => count + 1)} />}
-      <div ref={box} role="region" aria-label={`${name}, en lecture seule`} />
+      <div className={state === 'ready' ? css.ground : undefined}>
+        <div ref={box} data-feuille role="region" aria-label={`${name}, en lecture seule`} className={css.pages} />
+      </div>
     </>
   );
 }

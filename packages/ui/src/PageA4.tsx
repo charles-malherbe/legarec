@@ -14,7 +14,8 @@ export interface PageA4Props {
 
 /**
  * A letter, an invoice, a quote or a contract always as an A4 page (18/12/2026): the page is laid out at its real width,
- * then scaled down to the room available, so that a narrow screen shows the same page, smaller, never reflowed.
+ * then scaled down to the room available, so that a narrow screen shows the same page, smaller, never reflowed. White in
+ * both modes, before its page is drawn too (`data-feuille`, 02/01/2027).
  */
 export function PageA4({ title, srcDoc }: PageA4Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -28,7 +29,7 @@ export function PageA4({ title, srcDoc }: PageA4Props) {
   }, []);
   return (
     <div ref={box} className={css.box}>
-      <div className={css.sheet} style={{ height: HEIGHT * scale }}>
+      <div data-feuille className={css.sheet} style={{ height: HEIGHT * scale }}>
         <iframe title={title} sandbox="" className={css.frame} width={WIDTH} height={HEIGHT} style={{ transform: `scale(${scale})` }} srcDoc={srcDoc} />
       </div>
     </div>

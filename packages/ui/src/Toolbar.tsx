@@ -66,11 +66,16 @@ const inUse = ({ value, options: [first] }: ToolbarFilter) => first !== undefine
 
 function GroupedFilters({ filters }: { filters: ToolbarFilter[] }) {
   const count = filters.filter(inUse).length;
+  const name = count > 0 ? `Filtres (${count})` : 'Filtres';
   return (
     <Popover>
-      <PopoverTrigger className={boutons.root} data-variant="secondary" data-size="md">
+      {/* Its icon alone (02/01/2027), beside the number in use: a list cut short must be seen to be. */}
+      <PopoverTrigger className={boutons.root} data-variant="secondary" data-size="md" data-icon-only={count === 0 || undefined} aria-label={name} title={name}>
         <Icone icon="filter" size={16} />
-        <span>Filtres{count > 0 && ` (${count})`}</span>
+        <span aria-hidden data-icon-label>
+          Filtres
+        </span>
+        {count > 0 && <span aria-hidden>{count}</span>}
       </PopoverTrigger>
       <PopoverContent portal={false} className={css.grouped} aria-label="Filtres" align="end" sideOffset={4} collisionPadding={8} style={{ zIndex: 300 }}>
         {filters.map((filter) => (

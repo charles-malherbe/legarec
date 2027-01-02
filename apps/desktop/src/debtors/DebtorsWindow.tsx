@@ -135,7 +135,9 @@ export function DebtorsWindow() {
               { label: 'Fichier CSV', onPress: () => void exportFile(`/cases/export?${params}&format=csv`, { query: search }) },
             ],
           },
-          ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: 'Nouveau', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
+          ...(user.role === 'CLAIMS_OFFICER'
+            ? []
+            : [{ label: 'Nouveau débiteur', icon: 'plus' as const, iconOnly: true, primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}
       />
       <Toolbar

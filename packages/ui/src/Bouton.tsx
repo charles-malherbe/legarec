@@ -74,7 +74,7 @@ export function Bouton(props: BoutonProps) {
   const soon = props.soon ? soonText(props.soon) : undefined;
   // A part to come is never disabled: it can be reached, and says why it does not act yet.
   const disabled = props.disabled && !soon;
-  const title = soon ?? props.title ?? (iconOnly ? label : kbd ? `${label.replace(/^\+\s*/, '')} (raccourci : ${kbd})` : undefined);
+  const title = soon ?? props.title ?? (kbd ? `${label.replace(/^\+\s*/, '')} (raccourci : ${kbd})` : iconOnly ? label : undefined);
   const look = {
     className: css.root,
     style: layout,
@@ -112,7 +112,7 @@ export function Bouton(props: BoutonProps) {
           {soon}
         </span>
       )}
-      {kbd && <Kbd className={css.kbd}>{kbd}</Kbd>}
+      {kbd && !iconOnly && <Kbd className={css.kbd}>{kbd}</Kbd>}
       {iconRight && <Icone icon={iconRight} size={ICON_SIZE[size]} />}
     </>
   );

@@ -38,6 +38,8 @@ describe('template kit (29/12/2026)', () => {
     const shown = await screen.findByRole('dialog', { name: 'Aperçu : Mise en demeure' });
     const sheet = await within(shown).findByRole('region', { name: 'Mise en demeure, en lecture seule' });
     await waitFor(() => expect(sheet.shadowRoot?.textContent).toContain('nous vous mettons en demeure'));
+    // White paper, in dark mode too.
+    expect(sheet.closest('[data-feuille]')).not.toBeNull();
     // Downloaded from there too, once read.
     expect(within(shown).getByRole('button', { name: 'Télécharger : Mise en demeure' })).toBeVisible();
     await userEvent.keyboard('{Escape}');

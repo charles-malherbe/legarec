@@ -825,7 +825,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Pour trouver un débiteur, utilisez la recherche de la barre du haut (« / » ou Ctrl K) : elle cherche par nom, SIRET, SIREN ou numéro de facture, depuis n’importe quelle page. Comme les autres listes de Legarec, la liste n’a plus son propre champ de recherche (28/12/2026) ; les onglets et les filtres « Ancienneté », « Score de risque », « Fiche » et « Gestionnaire » la réduisent, et « Exporter » enregistre la liste telle qu’elle est affichée. Dans l’application de bureau, la ligne « Dans cette page » de la recherche la filtre aussi par mots.',
+            text: 'Pour trouver un débiteur, utilisez la recherche de la barre du haut (« / » ou Ctrl K) : elle cherche par nom, SIRET, SIREN ou numéro de facture, depuis n’importe quelle page. Comme les autres listes de Legarec, la liste n’a plus son propre champ de recherche (28/12/2026) ; les onglets et les filtres « Ancienneté », « Score de risque », « Fiche » et « Gestionnaire » la réduisent, et « Exporter » enregistre la liste telle qu’elle est affichée. Dans l’application de bureau, la ligne « Dans cette page » de la recherche la filtre aussi par mots ; l’entonnoir ouvre les filtres et affiche le nombre de ceux qui sont utilisés, et « + » crée un débiteur (touche N). Leur nom s’affiche au survol.',
           },
           {
             kind: 'p',
@@ -1017,7 +1017,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['creer-un-dossier', 'envoyer-une-relance', 'enregistrer-un-paiement'],
-    updated: '30/12/2026',
+    updated: '02/01/2027',
   },
   // Créanciers
   {
@@ -3229,7 +3229,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Dans [Mon compte › Kit modèles](/compte?onglet=kit-modeles), le bouton bleu « Télécharger » donne un fichier modifiable, avec le logo et l’identité du cabinet : courriers au débiteur, factures et contrats, relevés et rapports, compte rendu de réunion et contrat de travail. « Aperçu » montre ce fichier sans le télécharger. Ce qui reste à remplir est entre crochets, sur fond jaune ; la place de la signature est laissée libre. Ces fichiers ne changent pas quand un texte est modifié dans Paramètres › Modèles de documents.',
+            text: 'Dans [Mon compte › Kit modèles](/compte?onglet=kit-modeles), le bouton bleu « Télécharger » donne un fichier modifiable, avec le logo et l’identité du cabinet : courriers au débiteur, factures et contrats, relevés et rapports, compte rendu de réunion et contrat de travail. « Aperçu » montre ce fichier sans le télécharger, sur une page A4 blanche, en mode sombre aussi. Ce qui reste à remplir est entre crochets, sur fond jaune ; la place de la signature est laissée libre. Ces fichiers ne changent pas quand un texte est modifié dans Paramètres › Modèles de documents.',
           },
           {
             kind: 'note',
@@ -3300,7 +3300,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['double-authentification', 'regler-l-affichage'],
-    updated: '28/12/2026',
+    updated: '02/01/2027',
   },
   {
     slug: 'roles-et-permissions',
