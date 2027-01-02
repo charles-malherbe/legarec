@@ -26,7 +26,7 @@ export function EntetePublique({ subtitle, homeHref = '/', after, children, maxW
         <div className={css.row}>
           <div className={css.group}>
             <NavLink to={homeHref} className={css.brand}>
-              <Marque subtitle={subtitle} />
+              <Marque size="lg" subtitle={subtitle} />
             </NavLink>
             {after}
           </div>

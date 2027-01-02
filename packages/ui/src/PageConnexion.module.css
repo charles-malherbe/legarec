@@ -6,6 +6,9 @@
   background: var(--surface);
 }
 .intro {
+  position: relative;
+  /* The watermark never widens the page. */
+  overflow: clip;
   box-sizing: border-box;
   flex: 1 1 440px;
   max-width: 100%;
@@ -20,6 +23,25 @@
   flex-direction: column;
   justify-content: space-between;
   gap: var(--sp-10);
+}
+.intro > :not(.watermark) {
+  position: relative;
+}
+.watermark {
+  position: absolute;
+  inset-block-start: 18%;
+  inset-inline-end: -8rem;
+  display: flex;
+  font-size: 19rem;
+  pointer-events: none;
+}
+/* One pale shape, never the logo twice: its colours are those of the veil. */
+.watermark path {
+  display: inline;
+  fill: var(--veil-8);
+}
+.watermark path:first-child {
+  display: none;
 }
 .pitch {
   display: flex;
@@ -436,6 +458,7 @@
     padding: var(--sp-4);
     gap: var(--sp-3);
   }
+  .watermark,
   .tagline,
   .pills {
     display: none;

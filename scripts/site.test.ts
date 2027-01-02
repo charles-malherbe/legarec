@@ -269,3 +269,89 @@ describe('what the search engines read on www.legarec.fr', () => {
       }
   });
 });
+
+/** Request of the user, 02/01/2027: « Améliorer taille des polices et responsive ». */
+describe('the sizes of www.legarec.fr', () => {
+  const styles = [...page.matchAll(/<style>(.*?)<\/style>/gsu)]
+    .map(([, css]) => css!)
+    .concat(readFileSync(fileURLToPath(new URL('../apps/site/guides.css', import.meta.url)), 'utf8'));
+  it('follow the size of text chosen in the browser', () => {
+    for (const css of styles) expect(css).not.toMatch(/font(?:-size)?:[^;}]*\dpx|@media\((?:min|max)-width:\d+px/u);
+  });
+  it('never go under 13 px', () => {
+    for (const css of styles)
+      for (const [rule, size] of css.matchAll(/font(?:-size)?:(?:\d{3} )?(\d*\.?\d+)rem/gu)) expect(Number(size) * 16, rule).toBeGreaterThanOrEqual(13);
+  });
+});
+
+/** Request of the user, 02/01/2027: from the site to a portal without a break, with the same signs. */
+describe('the way from www.legarec.fr to the portals', () => {
+  const tokens = readFileSync(fileURLToPath(new URL('../packages/tokens/src/tokens.css', import.meta.url)), 'utf8').toLowerCase();
+  it('keeps the two buttons simple: a name and a few words, without the address', () => {
+    expect(page).toContain('<b>Espace créancier</b><small>Suivre mes dossiers</small></span></a>');
+    expect(page).toContain('<b>Espace paiement</b><small>Régler mon dossier</small></span></a>');
+  });
+  it('has the colours of the portals', () => {
+    for (const [mine, theirs] of [
+      ['--tint', '--surface-2'],
+      ['--line', '--border'],
+      ['--fld', '--border-strong'],
+      ['--mut', '--text-3'],
+    ]) {
+      const colour = new RegExp(`${mine}:light-dark\\((#[0-9a-f]{6}),`, 'u').exec(page)?.[1];
+      expect(tokens, mine).toContain(`${theirs}:${colour};`);
+    }
+  });
+});
+
+/** Request of the user, 02/01/2027: « Mettre en avant la garantie d'encaissement ». Each mention carries its ceiling. */
+describe('the guarantee on the first page of www.legarec.fr', () => {
+  it('is named in the first screen, then before the services, with a way to its conditions', () => {
+    const guarantee = page.indexOf('id="encaissement"');
+    expect(page).toContain('<a class="gge" href="#encaissement">');
+    expect(guarantee).toBeGreaterThan(0);
+    expect(guarantee).toBeLessThan(page.indexOf('id="services"'));
+    expect(page.slice(guarantee, page.indexOf('id="services"'))).toContain('href="/recouvrement-garanti/"');
+  });
+  it('never shows the figure without its ceiling', () => {
+    const visible = page.slice(page.indexOf('<main'), page.indexOf('<footer'));
+    for (const { index } of visible.matchAll(/70&nbsp;%/gu)) expect(visible.slice(index, index + 110)).toContain('à concurrence de nos honoraires');
+  });
+});
+
+/** Request of the user, 02/01/2027: the own application of the firm and its assistant, as docs/ia.md describes them. */
+describe('the application on the first page of www.legarec.fr', () => {
+  it('says that a person always decides', () => {
+    const section = page.slice(page.indexOf('id="application"'), page.indexOf('id="services"'));
+    expect(page).toContain('<a class="gge ia" href="#application">');
+    expect(section).toContain("L'assistance ne prend aucune décision et n'envoie aucun message.");
+    expect(section).toContain('aria-label="Exemple fictif');
+  });
+});
+
+/** Request of the user, 02/01/2027: « Vérifier pas de lien ou bouton en double sur le site ». The menu and the footer are apart. */
+describe('the links of www.legarec.fr', () => {
+  const linksOf = (html: string) =>
+    [...html.slice(html.indexOf('<main'), html.lastIndexOf('<footer')).matchAll(/<a [^>]*?href="([^"]+)"/gu)].map(([, href]) => href!);
+  it.each(guides)('lead to each place once in the text of a page: %s', (guide) => {
+    const html = readFileSync(fileURLToPath(new URL(`../apps/site/${guide}/index.html`, import.meta.url)), 'utf8');
+    const links = linksOf(html);
+    expect(links.filter((href, index) => links.indexOf(href) !== index)).toEqual([]);
+    expect(html.split('href="/#contact"').length - 1).toBeLessThanOrEqual(1);
+    expect(html.split('href="tel:').length - 1).toBe(1);
+  });
+  it('do not say the same sentence twice on the first page', () => {
+    const body = page.slice(page.indexOf('<main'), page.lastIndexOf('<footer'));
+    expect(body.split('ecouvrement amiable à Paris').length - 1).toBe(1);
+    expect(body.split('le débiteur ne paie pas').length - 1).toBe(1);
+  });
+  it('do not repeat a button on the first page', () => {
+    const body = page.slice(page.indexOf('<main'), page.lastIndexOf('<footer'));
+    expect(body.split('>Confier un dossier</a>').length - 1).toBe(1);
+    for (const href of ['https://partenaires.legarec.fr', '/recouvrement-garanti/', '/articles/'])
+      expect(
+        linksOf(page).filter((link) => link === href),
+        href,
+      ).toHaveLength(1);
+  });
+});

@@ -6,6 +6,7 @@ import { AnnonceDePage } from './AnnonceDePage';
 import { BoutonsAffichage } from './BoutonsAffichage';
 import { CadreMarine } from './CadreMarine';
 import cadre from './CadreMarine.module.css';
+import { DessinEmbleme } from './Logo';
 import { Icone } from './Icone';
 import type { IconName } from './icons';
 import { Marque } from './Marque';
@@ -66,6 +67,10 @@ export function PageConnexion({ children, help = true, pills = PILLS }: { childr
   return (
     <div data-brand className={css.root}>
       <section aria-label="Présentation" className={css.intro} data-dark>
+        {/* The emblem behind the presentation, as on the first page of www.legarec.fr (02/01/2027). */}
+        <span aria-hidden className={css.watermark}>
+          <DessinEmbleme />
+        </span>
         <Marque size="lg" />
         <div className={css.pitch}>
           <div className={css.headline}>

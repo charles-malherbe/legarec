@@ -330,6 +330,12 @@ export function FormulaireConnexion({ onSession }: { onSession: (session: OpenSe
               {name === 'espace' ? 'Vous êtes créancier ?' : 'Collaborateur Legarec ?'} <a href={`https://${otherDomain}`}>Aller sur {otherDomain}</a>
             </span>
           )}
+          {/* A debtor who has come to the wrong door (02/01/2027). */}
+          {!native && name === 'partenaires' && (
+            <span>
+              Vous avez reçu un courrier de Legarec&nbsp;? <a href="https://paiement.legarec.fr">Aller sur paiement.legarec.fr</a>
+            </span>
+          )}
         </div>
       </form>
     </PageConnexion>

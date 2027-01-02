@@ -574,6 +574,8 @@ it('only names the creditor in the footer when it is given', () => {
   expect(screen.queryByText(/Charles MALHERBE/)).toBeNull();
   expect(screen.queryByText(/pour le compte de/)).toBeNull();
   expect(document.body.textContent).not.toMatch(/carte/i);
+  // The foot of a page leads to the firm's site (02/01/2027), like its own foot.
+  expect(screen.getByRole('link', { name: 'www.legarec.fr' })).toHaveAttribute('href', 'https://www.legarec.fr');
 });
 
 describe('Sidebar', () => {
