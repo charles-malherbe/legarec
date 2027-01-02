@@ -842,14 +842,15 @@ describe('what the API answers before the telephony', () => {
     await screen.findByText(/· vos dossiers/);
     expect(screen.queryByText('Rapports programmés')).toBeNull();
   });
-  it('says how each figure moved against the previous period, and draws the rate (22/12/2026)', async () => {
+  it('says how each figure moved against the previous period (22/12/2026)', async () => {
     openAs('cl', '/rapports');
     await showStatistics();
     const figures = within(await screen.findByRole('region', { name: 'Indicateurs de la période' }));
     expect(await figures.findByText(/^\+18\s% vs 2025$/u)).toHaveAttribute('data-tone', 'success');
     // What is entrusted is neither good nor bad.
     expect(figures.getByText(/^\+7,5\s% vs 2025$/u)).toHaveAttribute('data-tone', 'default');
-    expect(figures.getByRole('progressbar', { name: 'Taux de recouvrement' })).toBeInTheDocument();
+    // The rate is its figure alone: a bar made its card taller than those of the other pages (02/01/2027).
+    expect(figures.queryByRole('progressbar')).toBeNull();
   });
   it('opens on the month, week by week, while the year is nearly empty, and keeps the year once picked (22/12/2026)', async () => {
     const report = (text: string, bars: [string, number][]) => ({

@@ -144,8 +144,6 @@ function budgetFigure(budget: number | null, { data, error }: Query<AiJournal>):
     label,
     value: `${use.shown} %`,
     tone: use.tone === 'success' ? 'default' : use.tone,
-    bar: use.share,
-    barTone: use.tone,
     sub: `${budgetEuros(spent)} consommés sur ${budgetEuros(budget)}${use.note ? ` : ${use.note}` : ''}`,
   };
 }

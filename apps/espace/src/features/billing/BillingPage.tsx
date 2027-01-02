@@ -30,7 +30,6 @@ import {
   ChoixCartes,
   type ChoixCarte,
   lazyPart,
-  ChiffresCles,
   useStatistiques,
 } from '@legarec/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -226,8 +225,36 @@ export function BillingPage() {
       <PageHeader
         title="Facturation"
         description="Factures, devis, contrats et avoirs du cabinet"
+        statistics={figures}
+        statsLabel="Facturation du cabinet"
+        // Four figures at most (13/12/2026): the quotes and the contracts are counted on their tabs, below.
+        stats={statistics.data && !statistics.error ? invoiceFigures(statistics.data, focus, (next) => showList({ tab: 'INVOICE', focus: next })) : undefined}
+        statsMore={
+          <>
+            <PeriodBar
+              period={period}
+              back={back}
+              label={billingPeriodDays(period, back, today).label}
+              onChange={(next, shift) => {
+                setPeriod({ period: next, back: shift });
+                // The invoices of another period are no longer those of the figure.
+                if (focus?.kind === 'issued' || focus?.kind === 'settled') setFocus(null);
+              }}
+            />
+            {statistics.data && !statistics.error ? (
+              <Suspense fallback={<LoadingCard />}>
+                <BillingCharts data={statistics.data} onCreditor={(name) => showList({ tab: 'INVOICE', client: name })} />
+              </Suspense>
+            ) : statistics.error ? (
+              <Carte padding="none">
+                <EtatListe kind="error" title="Statistiques indisponibles" onAction={() => void statistics.refetch()} />
+              </Carte>
+            ) : (
+              <LoadingCard />
+            )}
+          </>
+        }
         actions={[
-          figures.action,
           {
             label: creating ? 'Fermer la feuille' : 'Nouveau document',
             primary: !creating,
@@ -237,35 +264,6 @@ export function BillingPage() {
           },
         ]}
       />
-      {figures.shown && (
-        <>
-          {statistics.data && !statistics.error && (
-            // Four figures at most (13/12/2026): the quotes and the contracts are counted on their tabs, below.
-            <ChiffresCles label="Facturation du cabinet" stats={invoiceFigures(statistics.data, focus, (next) => showList({ tab: 'INVOICE', focus: next }))} />
-          )}
-          <PeriodBar
-            period={period}
-            back={back}
-            label={billingPeriodDays(period, back, today).label}
-            onChange={(next, shift) => {
-              setPeriod({ period: next, back: shift });
-              // The invoices of another period are no longer those of the figure.
-              if (focus?.kind === 'issued' || focus?.kind === 'settled') setFocus(null);
-            }}
-          />
-          {statistics.data && !statistics.error ? (
-            <Suspense fallback={<LoadingCard />}>
-              <BillingCharts data={statistics.data} onCreditor={(name) => showList({ tab: 'INVOICE', client: name })} />
-            </Suspense>
-          ) : statistics.error ? (
-            <Carte padding="none">
-              <EtatListe kind="error" title="Statistiques indisponibles" onAction={() => void statistics.refetch()} />
-            </Carte>
-          ) : (
-            <LoadingCard />
-          )}
-        </>
-      )}
       {!data && (
         <Carte padding="none">
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />

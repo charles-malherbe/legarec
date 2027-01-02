@@ -52,6 +52,11 @@
   color: var(--text-2);
   overflow-wrap: break-word;
 }
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
+}
 .skeleton {
   height: 24px;
   width: 60%;
@@ -71,11 +76,14 @@
 /* One line of a thin row (26/12/2026): the label, its precision under it, and the figure at the end of both. */
 .root[data-line] {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* The name of the figure is never cut in two beside a long value (« Sam. 21 nov. »). */
+  grid-template-columns: minmax(min-content, 1fr) auto;
   align-content: center;
   align-items: center;
   gap: 0 var(--sp-3);
   padding-block: var(--sp-2);
+  /* One height on every page (02/01/2027): a name and a precision of two lines. */
+  min-height: 4rem;
 }
 .root[data-line] > :is(.value, .skeleton) {
   grid-column: 2;
