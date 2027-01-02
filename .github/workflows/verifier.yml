@@ -6,7 +6,8 @@ permissions:
 jobs:
   verifier:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 13 to 20 minutes as a rule: at 20, runs without any failure were cut (02/01/2027).
+    timeout-minutes: 35
     # Empty services, thrown away with the job: their password protects nothing. No secret here, ever.
     # Actions and images are named by their digest: a tag can be moved, a digest cannot.
     services:
