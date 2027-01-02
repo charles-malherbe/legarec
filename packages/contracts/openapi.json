@@ -15022,6 +15022,39 @@
                           "passwordChangedOn": {
                             "nullable": true,
                             "type": "string"
+                          },
+                          "reading": {
+                            "type": "object",
+                            "properties": {
+                              "lastOn": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "error": {
+                                "nullable": true,
+                                "type": "string",
+                                "enum": [
+                                  "NO_PASSWORD",
+                                  "PASSWORD_REFUSED",
+                                  "UNREACHABLE",
+                                  "FAILED"
+                                ]
+                              },
+                              "late": {
+                                "type": "boolean"
+                              },
+                              "skippedOn": {
+                                "nullable": true,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "lastOn",
+                              "error",
+                              "late",
+                              "skippedOn"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "required": [

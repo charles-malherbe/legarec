@@ -244,7 +244,7 @@ const MAILBOX_READING: Partial<Record<ServiceStateReason, { state: string; tone:
   MAILBOX_NOT_READ: {
     state: 'En retard',
     tone: 'danger',
-    todo: 'Au moins une boîte n’a pas été lue depuis 30 minutes. Si cela dure, changez le mot de passe de la boîte concernée avec « Gérer ».',
+    todo: 'Au moins une boîte n’a pas été lue depuis 30 minutes. Plus bas, la boîte concernée est nommée, avec la cause et ce qu’il faut faire.',
   },
   TEST_SERVER: { state: 'Simulée', tone: 'neutral', todo: 'Aucune vraie boîte n’est lue.' },
   NOT_IN_PRODUCTION: { state: 'Simulée', tone: 'neutral', todo: 'Aucune vraie boîte n’est lue.' },

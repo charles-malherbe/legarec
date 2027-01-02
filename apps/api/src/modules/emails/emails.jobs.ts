@@ -166,6 +166,9 @@ export function staffEmailJobs(parts: EmailParts): Record<string, JobDefinition>
   };
 }
 
+/** Why a mailbox was not read, in the words of the column `read_error`. */
+const READ_ERRORS: Partial<Record<MailRefused['code'], string>> = { IMAP_UNREACHABLE: 'UNREACHABLE', IMAP_PASSWORD_REFUSED: 'PASSWORD_REFUSED' };
+
 interface BoxToRead {
   id: string;
   address: string;
@@ -190,18 +193,36 @@ export async function readMailboxes(asWorker: Run, parts: Omit<EmailParts, 'rend
   );
   let read = 0;
   for (const box of boxes) {
+    const failed = (readError: string) => asWorker((tx) => tx.mailbox.updateMany({ where: { id: box.id }, data: { readError } }));
     try {
       const password = await asWorker(async (tx) => {
         if (box.password_cipher) return passwordOf(tx, parts.vault, box.id, box.password_cipher);
         const [secret] = await tx.$queryRaw<{ id: string; value_cipher: Uint8Array }[]>`SELECT * FROM app.collection_mailbox_password()`;
         return secret ? parts.vault.open(secret.id, secret.value_cipher) : null;
       });
-      if (!password) continue;
+      if (!password) {
+        await failed('NO_PASSWORD');
+        continue;
+      }
       const reading = await server.read({ address: box.address, password }, { uidValidity: box.imap_uidvalidity, lastUid: box.imap_last_uid });
       for (const mail of reading.messages) {
-        await asWorker((tx) => record(tx, parts.vault, box, mail));
-        await asWorker((tx) => tx.mailbox.updateMany({ where: { id: box.id }, data: { imapUidvalidity: reading.uidValidity, imapLastUid: BigInt(mail.uid) } }));
-        read += 1;
+        const write = () => asWorker((tx) => record(tx, parts.vault, box, mail));
+        // Tried twice, then left at OVH and said on the screen: one message never holds back those that follow it. A
+        // database that does not answer fails on the next line too: the message is then read again the next time.
+        const kept = await write()
+          .catch(write)
+          .then(
+            () => true,
+            () => false,
+          );
+        await asWorker((tx) =>
+          tx.mailbox.updateMany({
+            where: { id: box.id },
+            data: { imapUidvalidity: reading.uidValidity, imapLastUid: BigInt(mail.uid), ...(kept ? {} : { skippedMessageAt: new Date() }) },
+          }),
+        );
+        if (kept) read += 1;
+        else parts.logger.warn({ errorType: 'MESSAGE_NOT_WRITTEN' }, 'message left in its mailbox');
       }
       await asWorker((tx) =>
         tx.mailbox.updateMany({
@@ -210,6 +231,7 @@ export async function readMailboxes(asWorker: Run, parts: Omit<EmailParts, 'rend
           data: {
             imapUidvalidity: reading.uidValidity,
             lastSyncedAt: new Date(),
+            readError: null,
             ...(box.imap_uidvalidity !== reading.uidValidity && !reading.messages.length ? { imapLastUid: null } : {}),
           },
         }),
@@ -217,6 +239,7 @@ export async function readMailboxes(asWorker: Run, parts: Omit<EmailParts, 'rend
     } catch (error) {
       // One mailbox that does not answer never holds the others back; neither its address nor what the server said.
       parts.logger.warn({ errorType: error instanceof MailRefused ? error.code : error instanceof TryLater ? 'TRY_LATER' : 'IMAP_FAILED' }, 'mailbox not read');
+      await failed((error instanceof MailRefused && READ_ERRORS[error.code]) || 'FAILED').catch(() => undefined);
     }
   }
   return read;

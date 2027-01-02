@@ -102,7 +102,7 @@ it('says on Boîtes e-mail the state that « Messagerie (OVH) » of the help pag
   const needs = screen.getByRole('list', { name: 'Ce qu’il faut pour relier les boîtes' });
   expect(await within(needs).findByText('Enregistrée')).toBeVisible();
   expect(line(needs, 'Lecture des messages')).toHaveTextContent('En retard');
-  expect(line(needs, 'Lecture des messages')).toHaveTextContent('changez le mot de passe de la boîte concernée avec « Gérer »');
+  expect(line(needs, 'Lecture des messages')).toHaveTextContent('la boîte concernée est nommée, avec la cause');
   expect(within(needs).getByRole('link', { name: 'Paramètres techniques › E-mails' })).toHaveAttribute('href', '/parametres/techniques/emails');
   await showStatistics();
   expect(await screen.findByRole('region', { name: 'Synthèse des boîtes' })).toBeVisible();
@@ -114,4 +114,38 @@ it('calls the reading of the mailboxes up to date only once their state is known
   openAs('dev', '/parametres/techniques/boites');
   expect(await screen.findByText('Les boîtes sont lues et les réponses partent.')).toBeVisible();
   expect(line(screen.getByRole('list', { name: 'Ce qu’il faut pour relier les boîtes' }), 'Lecture des messages')).toHaveTextContent('À jour');
+});
+
+it('names the mailbox no longer read and why, and reads again on request (02/01/2027)', async () => {
+  const item = {
+    id: 'x1',
+    address: 'compta@legarec.fr',
+    holder: null,
+    kind: 'FUNCTION',
+    usedMb: 10,
+    sizeMb: 5000,
+    connection: 'PASSWORD_NEEDED',
+    protected: false,
+    problem: null,
+    removing: false,
+    removable: true,
+    redirections: [],
+    autoReply: null,
+    reading: { lastOn: '02/01/2027 08:10', error: 'PASSWORD_REFUSED', late: true, skippedOn: null },
+  };
+  let asked = 0;
+  server.use(
+    http.get('/api/mailboxes', () => HttpResponse.json({ items: [item], sizes: [5000], holders: [], requests: [], history: [] })),
+    http.post('/api/emails/refresh', () => {
+      asked += 1;
+      return HttpResponse.json({ queued: true }, { status: 202 });
+    }),
+  );
+  const { container } = openAs('dev', '/parametres/techniques/boites');
+  expect(await screen.findByText('Une boîte n’est plus lue')).toBeVisible();
+  expect(screen.getAllByText(/Mot de passe refusé par OVH : changez son mot de passe avec « Gérer »\./u)[0]).toBeVisible();
+  expect(screen.getByText(/Dernière lecture : 02\/01\/2027 08:10/u)).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Relire maintenant' }));
+  await waitFor(() => expect(asked).toBe(1));
+  expect(await axeViolations(container)).toEqual([]);
 });
