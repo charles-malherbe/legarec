@@ -4,10 +4,12 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { axeViolations, clickToCallNumbers, figureText, linkedIdentifiers, wholeText } from '../../../packages/ui/src/testing';
 import { App } from './app/App';
 import { handlers, resetPortal, setPartner } from './mocks/handlers';
+
+vi.mock('@legarec/ui/VisionneuseMoteur.tsx', () => ({ default: ({ name }: { name: string }) => <div role="region" aria-label={name} /> }));
 
 const server = setupServer(...handlers);
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
@@ -40,6 +42,13 @@ it('isolates each creditor in the API', async () => {
   await call('cb', '/portal/imports', {});
   expect((await call('pr', '/portal/imports/i1/confirm', {})).status).toBe(404);
 });
+/** The file is read in its window first (02/01/2027): « Télécharger » there saves it, then the window is closed. */
+const keepFile = async () => {
+  const preview = within(await screen.findByRole('dialog'));
+  await userEvent.click(preview.getByRole('button', { name: 'Télécharger' }));
+  await userEvent.click(preview.getByRole('button', { name: 'Fermer' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+};
 it('downloads a shared document, the signed agreement and the statement of a remittance, under names without anyone in them', async () => {
   const saved: string[] = [];
   const click = HTMLAnchorElement.prototype.click;
@@ -51,9 +60,11 @@ it('downloads a shared document, the signed agreement and the statement of a rem
   try {
     const view = openAs('cb', '/releves');
     await userEvent.click(await screen.findByRole('button', { name: 'Télécharger : Relevé de reversement – 15/11/2026' }));
+    await keepFile();
     await waitFor(() => expect(saved).toEqual(['document.pdf']));
     // The signed mandate agreement (question 198), in its own section.
     await userEvent.click(await screen.findByRole('button', { name: 'Télécharger : Convention de mandat signée' }));
+    await keepFile();
     await waitFor(() => expect(saved).toEqual(['document.pdf', 'convention-de-mandat.pdf']));
     expect(screen.getByRole('button', { name: 'Télécharger : Rapport mensuel – novembre 2026' })).toBeDisabled();
     // « Rapports mensuels »: the month before last is always available (on the 5th of the month after it).
@@ -84,8 +95,14 @@ it('lists its invoices and credit notes, each in PDF under its number alone', as
     openAs('cb', '/reversements');
     const section = within(await screen.findByRole('region', { name: 'Factures et avoirs' }));
     expect(await section.findByText(wholeText('Avoir sur FA-2026-0097'))).toBeVisible();
-    await userEvent.click(section.getByRole('button', { name: 'PDF : avoir AV-2026-0003' }));
-    await userEvent.click(section.getByRole('button', { name: 'PDF : facture FA-2026-0118' }));
+    // Each is read first, in a window; « Télécharger » saves it (30/12/2026).
+    for (const name of ['avoir AV-2026-0003', 'facture FA-2026-0118']) {
+      await userEvent.click(section.getByRole('button', { name: `PDF : ${name}` }));
+      const preview = within(await screen.findByRole('dialog'));
+      await userEvent.click(preview.getByRole('button', { name: 'Télécharger' }));
+      await userEvent.click(preview.getByRole('button', { name: 'Fermer' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
     await waitFor(() => expect(saved).toEqual(['avoir-AV-2026-0003.pdf', 'facture-FA-2026-0118.pdf']));
   } finally {
     HTMLAnchorElement.prototype.click = click;
@@ -191,6 +208,7 @@ it('shows on its case the plan its debtor signed online, and gives the signed PD
     expect(detail.getByRole('heading', { name: 'Échéancier signé' })).toBeVisible();
     expect(detail.getByText('Signé en ligne le 03/10/2026 à 14:32 par Hélène Garnier.')).toBeVisible();
     await userEvent.click(detail.getByRole('button', { name: 'Télécharger l’échéancier signé' }));
+    await keepFile();
     await waitFor(() => expect(saved).toEqual(['document.pdf']));
     await userEvent.click(screen.getByRole('button', { name: /^Bâtiplus SAS/ }));
     expect(detail.queryByRole('heading', { name: 'Échéancier signé' })).toBeNull();

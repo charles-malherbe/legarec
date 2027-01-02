@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import type { z } from 'zod';
 import { useToast } from '../ui/feedback';
-import { api } from './api';
+import { usePdf } from '../ui/pdf';
+import { api, download } from './api';
 import { ApiError } from './client';
-import { openFile } from './files';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : undefined);
 type Refusals = Partial<Record<string, string>>;
-/** A PDF that the worker writes: asked, then opened once ready, a few seconds at most (billingPdf.ts of the web portal). `refusals`: what a page says otherwise. */
+/** A PDF that the worker writes: asked, then shown once ready, a few seconds at most (billingPdf.ts of the web portal). `refusals`: what a page says otherwise. */
 export function usePreparedPdf() {
   const toast = useToast();
+  const show = usePdf();
   const [pending, setPending] = useState<string | null>(null);
   const prepare = async (
+    title: string,
     key: string,
     schema: z.ZodType<{ id: string }>,
     ask: string,
@@ -24,7 +26,9 @@ export function usePreparedPdf() {
       const { id } = await api(schema, ask, { method: 'POST', ...(body === undefined ? {} : { body }) });
       for (let attempt = 0; attempt < 60; attempt += 1) {
         try {
-          return await openFile(fileOf(id));
+          const { bytes, name } = await download(fileOf(id));
+          show({ bytes, name, title });
+          return;
         } catch (error) {
           if (codeOf(error) !== 'NOT_READY') throw error;
           await new Promise((resolve) => setTimeout(resolve, 1000));

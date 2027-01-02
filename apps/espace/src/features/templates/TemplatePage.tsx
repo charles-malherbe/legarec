@@ -32,6 +32,7 @@ import {
   Interrupteur,
   PageHeader,
   useConfirm,
+  useApercuPdf,
   useFenetre,
   PageA4,
   useToast,
@@ -270,6 +271,7 @@ function Template({ item }: { item: TemplateDetail }) {
         toast({ message: approved ? 'Nouvelle version publiée.' : 'Version refusée.' });
       },
     });
+  const showPdf = useApercuPdf();
   const [previewing, setPreviewing] = useState(false);
   /** Written by the worker from the example chosen: asked, then read once ready (a few seconds at most). */
   const previewPdf = async () => {
@@ -280,7 +282,7 @@ function Template({ item }: { item: TemplateDetail }) {
       for (let attempt = 0; attempt < 60; attempt += 1) {
         try {
           const { blob, name } = await downloadFile(`/templates/previews/${id}/file`);
-          saveFile(blob, name);
+          showPdf({ blob, name, title: `Aperçu : ${item.name}` });
           return;
         } catch (error) {
           const code = error instanceof ApiError ? (error.body as { code?: string } | undefined)?.code : undefined;
@@ -586,7 +588,7 @@ function Template({ item }: { item: TemplateDetail }) {
                   }
                 />
               )}
-              <Bouton variant="secondary" size="sm" label="Télécharger l’aperçu (PDF)" loading={previewing} onPress={() => void previewPdf()} />
+              <Bouton variant="secondary" size="sm" label="Aperçu en PDF" loading={previewing} onPress={() => void previewPdf()} />
               {(item.kind === 'SMS' || item.kind === 'EMAIL') && item.canImport && (
                 <Bouton variant="secondary" size="sm" label="M’envoyer un test" onPress={test} soon={soon('template-tests')} />
               )}

@@ -715,18 +715,18 @@ describe('case file', () => {
     expect(screen.queryByText('Appel sortant · 4 min 32')).toBeNull();
     expect(screen.queryByRole('tab', { name: /Preuves d’envoi/ })).toBeNull();
   });
-  it('lists the documents of the case by category, and opens one under the list (11/12/2026)', async () => {
+  it('lists the documents of the case by category, and opens one in a window (11/12/2026, 02/01/2027)', async () => {
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('tab', { name: /^Documents/ }));
-    const row = await screen.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS\.pdf/ });
+    const row = await screen.findByRole('button', { name: /^(?!Aperçu de |Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS\.pdf/ });
     // Those of another case are not there.
     expect(screen.queryByText('BL-2026-10-02 (contestation).pdf')).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull();
     await userEvent.click(row);
     const detail = screen.getByRole('complementary', { name: 'Aperçu du document' });
     expect(within(detail).getByRole('button', { name: 'Télécharger' })).toBeEnabled();
-    await userEvent.click(within(detail).getByRole('button', { name: 'Retour à la liste' }));
-    expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull());
     await userEvent.click(screen.getByRole('tab', { name: /Factures du créancier/ }));
     await waitFor(() => expect(screen.queryByText('Relance n°2 – Bâtiplus SAS.pdf')).toBeNull());
     expect(screen.getByText(wholeText('F-2026-0712.pdf'))).toBeVisible();

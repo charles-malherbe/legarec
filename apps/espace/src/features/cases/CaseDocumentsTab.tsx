@@ -13,16 +13,14 @@ import { DocumentList } from '../documents/DocumentList';
 import css from './CaseDocumentsTab.module.css';
 
 /**
- * « Documents » of a case (11/12/2026): those of Tous les documents that belong to it, by category, each opened under the
- * list with its preview and what may be done with it. Whoever acts on the case drops files there (13/12/2026).
+ * « Documents » of a case (11/12/2026): those of Tous les documents that belong to it, by category, each opened in
+ * a window with its preview and what may be done with it. Whoever acts on the case drops files there (13/12/2026).
  */
 export function CaseDocumentsTab({ data }: { data: CaseDetail }) {
   const [category, setCategory] = useState<DocumentCategory | 'all'>('all');
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(25);
   const [selected, setSelected] = useState<string | null>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const detail = useRef<HTMLElement>(null);
   const path = `/documents/search?${new URLSearchParams({ case: data.id, category, page: String(page), size: String(size) })}`;
   const {
     data: found,
@@ -35,26 +33,13 @@ export function CaseDocumentsTab({ data }: { data: CaseDetail }) {
     placeholderData: keepPreviousData,
   });
   const items = found?.items ?? [];
-  const current = items.find((item) => item.id === selected);
-  const shown = current?.id;
-  // Opened under the list: brought into view, and the focus with it.
-  useEffect(() => {
-    if (!shown) return;
-    detail.current?.scrollIntoView?.({ block: 'nearest' });
-    detail.current?.querySelector('h2')?.focus({ preventScroll: true });
-  }, [shown]);
+  const opened = items.findIndex((item) => item.id === selected);
+  const current = items[opened];
   const counts = Object.entries(found?.counts ?? {}) as [DocumentCategory, number][];
   const all = counts.reduce((sum, [, count]) => sum + count, 0);
   const choose = (value: DocumentCategory | 'all') => {
     setCategory(value);
     setPage(1);
-  };
-  const row = (id: string) => [...(list.current?.querySelectorAll<HTMLElement>('[data-document]') ?? [])].find((node) => node.dataset.document === id);
-  const close = () => {
-    const from = current && row(current.id);
-    setSelected(null);
-    from?.scrollIntoView?.({ block: 'center' });
-    from?.focus({ preventScroll: true });
   };
   // A settled or lost case takes no more file: the API would refuse it.
   const open = data.status !== 'SETTLED' && data.status !== 'LOST';
@@ -67,7 +52,7 @@ export function CaseDocumentsTab({ data }: { data: CaseDetail }) {
         actionSoon={soonAt('/documents/rediger')}
         actionHref={`/documents/rediger?dossier=${encodeURIComponent(data.id)}`}
       >
-        <div ref={list}>
+        <div>
           {all > 0 && (
             <div className={css.bar}>
               <Onglets
@@ -86,7 +71,7 @@ export function CaseDocumentsTab({ data }: { data: CaseDetail }) {
             view="list"
             items={items}
             current={current}
-            onPick={(id) => setSelected(id === selected ? null : id)}
+            onPick={setSelected}
             state={listState({
               pending: isPending,
               error,
@@ -104,7 +89,14 @@ export function CaseDocumentsTab({ data }: { data: CaseDetail }) {
         {/* The files to add, under the documents already there (20/12/2026). */}
         {data.canAct && open && <CaseDrop data={data} />}
       </Carte>
-      {current && <DocumentDetail under ref={detail} key={current.id} item={current} onBack={close} />}
+      {current && (
+        <DocumentDetail
+          item={current}
+          onClose={() => setSelected(null)}
+          before={opened > 0 ? () => setSelected(items[opened - 1]!.id) : undefined}
+          after={opened < items.length - 1 ? () => setSelected(items[opened + 1]!.id) : undefined}
+        />
+      )}
     </>
   );
 }

@@ -50,6 +50,7 @@ function Batch() {
       index,
     );
     void prepare(
+      'Relevé du créancier',
       row.creditorId,
       statementPdfAsked,
       '/remittances/statements',

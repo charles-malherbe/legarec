@@ -14,7 +14,7 @@ import {
 import { AffichageCompact, Bouton, Carte, EtatListe, PageHeader, Pagination, Toolbar, type EtatListeProps, useDebouncedValue } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { use, useEffect, useRef, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { api } from '../../app/api';
 import { useCreditorScope } from '../../app/creditorScope';
 import { soonAt } from '../../app/features';
@@ -89,29 +89,13 @@ export function DocumentsPage() {
   // The creditors of the menu, already read by the shell: the name of the one active.
   const { data: shell } = useQuery({ queryKey: ['shell'], queryFn: () => api(shellData, '/shell'), enabled: false });
   const items = data?.items ?? [];
-  // The detail follows the page shown: the document picked while it is on it, else its first one.
-  const current = items.find((item) => item.id === selected) ?? items[0];
+  // The window of a document closes when it leaves the page; the pane of the application always shows one, else the first.
+  const opened = items.findIndex((item) => item.id === selected);
+  const current = items[opened] ?? (compact ? items[0] : undefined);
   const picked = items.filter((item) => chosen.includes(item.id));
-  const list = useRef<HTMLElement>(null);
-  const detail = useRef<HTMLElement>(null);
-  // Under the list when the page is narrow: the document picked is brought into view, and the focus with it.
   const pick = (id: string) => {
     setSelected(id);
-    if (compact) {
-      if (!waiting && importing === 'open') setImporting('away');
-      return;
-    }
-    const box = detail.current?.getBoundingClientRect();
-    // Already in sight; above it, as below, it is brought back.
-    if (!box || (box.bottom > 0 && box.top > -box.height / 2 && box.top < window.innerHeight * 0.75)) return;
-    detail.current?.scrollIntoView({ block: 'start' });
-    detail.current?.querySelector('h2')?.focus({ preventScroll: true });
-  };
-  // « Retour à la liste »: to the document in the list, which keeps the focus.
-  const back = () => {
-    const row = [...(list.current?.querySelectorAll<HTMLElement>('[data-document]') ?? [])].find((node) => node.dataset.document === current?.id);
-    (row ?? list.current)?.scrollIntoView({ block: 'center' });
-    row?.focus({ preventScroll: true });
+    if (compact && !waiting && importing === 'open') setImporting('away');
   };
   const narrowed = category !== 'all' || status !== 'all';
   const state: EtatListeProps | undefined =
@@ -194,7 +178,8 @@ export function DocumentsPage() {
       state={state}
       current={current}
       onPick={pick}
-      onBrowse={setSelected}
+      // In a browser the arrows move along the list, and Entrée opens the window.
+      onBrowse={compact ? setSelected : () => undefined}
       selection={groups ? { selected: chosen, onChange: setChosen } : undefined}
     />
   );
@@ -238,7 +223,7 @@ export function DocumentsPage() {
                 <TrashList />
               </div>
             ) : (
-              <section ref={list} aria-label="Liste des documents" className={`${layout.card} ${library.main}`}>
+              <section aria-label="Liste des documents" className={`${layout.card} ${library.main}`}>
                 <div className={library.rows}>{documents}</div>
                 <GroupActions picked={picked} onChosen={setChosen} />
                 {pages}
@@ -275,18 +260,23 @@ export function DocumentsPage() {
           {trashOpen ? (
             <TrashList />
           ) : (
-            <>
-              <section ref={list} aria-label="Liste des documents" className={layout.card}>
-                <div style={{ padding: 'var(--sp-3) var(--sp-4)' }}>{bar}</div>
-                {documents}
-                <GroupActions picked={picked} onChosen={setChosen} />
-                {pages}
-              </section>
-              {current ? <DocumentDetail ref={detail} item={current} onBack={back} /> : nothing}
-            </>
+            <section aria-label="Liste des documents" className={layout.card}>
+              <div style={{ padding: 'var(--sp-3) var(--sp-4)' }}>{bar}</div>
+              {documents}
+              <GroupActions picked={picked} onChosen={setChosen} />
+              {pages}
+            </section>
           )}
         </div>
       </div>
+      {current && (
+        <DocumentDetail
+          item={current}
+          onClose={() => setSelected(null)}
+          before={opened > 0 ? () => setSelected(items[opened - 1]!.id) : undefined}
+          after={opened < items.length - 1 ? () => setSelected(items[opened + 1]!.id) : undefined}
+        />
+      )}
     </>
   );
 }

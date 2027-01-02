@@ -99,6 +99,7 @@ export function PayoutsPage() {
                           loading={pending === row.id}
                           onPress={() =>
                             void prepare(
+                              `Relevé de reversement du ${row.date}`,
                               row.id,
                               '/portal/statement/pdf',
                               { ...periodOf(row.id), remittanceId: row.id },
@@ -159,7 +160,15 @@ export function PayoutsPage() {
                         label="PDF"
                         ariaLabel={`PDF : ${row.kind === 'CREDIT_NOTE' ? 'avoir' : 'facture'} ${row.number}`}
                         loading={pending === row.id}
-                        onPress={() => void prepare(row.id, `/portal/billing/${row.id}/pdf`, undefined, (id) => `/portal/billing/pdfs/${id}/file`)}
+                        onPress={() =>
+                          void prepare(
+                            `${row.kind === 'CREDIT_NOTE' ? 'Avoir' : 'Facture'} ${row.number}`,
+                            row.id,
+                            `/portal/billing/${row.id}/pdf`,
+                            undefined,
+                            (id) => `/portal/billing/pdfs/${id}/file`,
+                          )
+                        }
                       />
                     ),
                   },

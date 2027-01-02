@@ -1,6 +1,6 @@
 import { creditorAgreement, formatDate } from '@legarec/contracts';
-import { ApiError, download, saveFile, upload } from '@legarec/platform';
-import { Alerte, Bouton, Carte, DepotFichiers, tailleFichier, useConfirm, useToast, type EtatFichier } from '@legarec/ui';
+import { ApiError, download, upload } from '@legarec/platform';
+import { Alerte, Bouton, Carte, DepotFichiers, tailleFichier, useConfirm, useToast, type EtatFichier, useApercuPdf } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -71,12 +71,13 @@ export function AgreementCard({ creditorId, creditorName, canChange }: Agreement
     });
   };
 
+  const show = useApercuPdf();
   const save = async () => {
     try {
       const { blob, name } = await download(`${path}/file`);
-      saveFile(blob, name);
+      show({ blob, name, title: 'Convention de mandat signée' });
     } catch {
-      toast({ message: 'La convention n’a pas pu être téléchargée. Réessayez dans un instant.' });
+      toast({ message: 'La convention n’a pas pu être ouverte. Réessayez dans un instant.' });
     }
   };
 
@@ -97,7 +98,7 @@ export function AgreementCard({ creditorId, creditorName, canChange }: Agreement
                 PDF · {data.shown.size} · déposée le {formatDate(data.shown.on)}
               </span>
             </span>
-            <Bouton variant="link" size="sm" label="Télécharger" ariaLabel="Télécharger la convention de mandat signée" onPress={() => void save()} />
+            <Bouton variant="link" size="sm" label="Aperçu" ariaLabel="Aperçu de la convention de mandat signée" onPress={() => void save()} />
           </div>
         ) : (
           <p className={layout.muted}>Aucune convention signée déposée.</p>

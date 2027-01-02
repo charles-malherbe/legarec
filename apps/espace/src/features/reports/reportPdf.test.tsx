@@ -6,6 +6,8 @@ import { auditEntries, resetAudit } from '../../mocks/audit';
 import { resetSteering } from '../../mocks/routes/steering';
 import { call, mockApi, openAs } from '../../testing';
 
+vi.mock('@legarec/ui/VisionneuseMoteur.tsx', () => ({ default: ({ name }: { name: string }) => <div role="region" aria-label={name} /> }));
+
 mockApi();
 let saved: string[] = [];
 beforeEach(() => {
@@ -25,6 +27,10 @@ describe('the PDF of the reports', () => {
   it('downloads the period of the screen for whoever reads the reports, its download audited', async () => {
     openAs('hb', '/rapports');
     await userEvent.click(await screen.findByRole('button', { name: /^Générer/u }));
+    // Read first, in a window: nothing is saved before « Télécharger » (30/12/2026).
+    const preview = within(await screen.findByRole('dialog'));
+    expect(saved).toEqual([]);
+    await userEvent.click(preview.getByRole('button', { name: 'Télécharger' }));
     await waitFor(() => expect(saved).toEqual([`rapport-${todayInParis().slice(0, 7)}.pdf`]));
     expect(auditEntries().some((entry) => entry.what === 'PDF des rapports téléchargé')).toBe(true);
   });

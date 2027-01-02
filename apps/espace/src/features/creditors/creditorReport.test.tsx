@@ -1,11 +1,13 @@
 import { monthlyReports, todayInParis } from '@legarec/contracts';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { auditEntries, resetAudit } from '../../mocks/audit';
 import { resetCreditors } from '../../mocks/routes/creditors';
 import { mockApi, openAs } from '../../testing';
 import { linkedIdentifiers, wholeText } from '../../../../../packages/ui/src/testing';
+
+vi.mock('@legarec/ui/VisionneuseMoteur.tsx', () => ({ default: ({ name }: { name: string }) => <div role="region" aria-label={name} /> }));
 
 mockApi();
 let saved: string[] = [];
@@ -27,6 +29,10 @@ describe('the report of a creditor, from its page', () => {
     const month = monthlyReports(todayInParis(), 1, null)[0]!;
     openAs('ad', '/creanciers/md');
     await userEvent.click(await screen.findByRole('button', { name: `Rapport créancier de ${month.name.replace('Rapport mensuel – ', '')} (PDF)` }));
+    // Read first, in a window: nothing is saved before « Télécharger » (30/12/2026).
+    const preview = within(await screen.findByRole('dialog'));
+    expect(saved).toEqual([]);
+    await userEvent.click(preview.getByRole('button', { name: 'Télécharger' }));
     await waitFor(() => expect(saved).toEqual([`rapport-mensuel-${month.from.slice(0, 7)}.pdf`]));
     expect(auditEntries().some((entry) => entry.what === 'Relevé PDF d’un créancier téléchargé')).toBe(true);
   });
