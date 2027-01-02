@@ -647,18 +647,21 @@ export function CreditNotesList({
               ) : (
                 <span className={layout.inline}>
                   <Bouton
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
-                    label="PDF"
-                    ariaLabel={`PDF ${row.item.number}`}
+                    icon="eye"
+                    iconOnly
+                    label="Aperçu"
+                    ariaLabel={`Aperçu de ${row.item.number}`}
                     loading={pending === row.item.id}
-                    onPress={() => void fetchPdf(row.item.id)}
+                    onPress={() => void fetchPdf(row.item.id, `Avoir ${row.item.number}`)}
                   />
                   <Bouton
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
                     label="Envoyer"
                     icon="send"
+                    iconOnly
                     ariaLabel={`Envoyer ${row.item.number} au créancier`}
                     loading={sending.pending === row.item.id}
                     onPress={() => void sending.send(row.item.id, 'CREDIT_NOTE')}

@@ -110,7 +110,6 @@ function Activity({ sections }: { sections?: ReactNode }) {
     value: formatCents(total('cashed'), { decimals: 'never' }),
     sub: goal ? `objectif ${formatCents(goal, { decimals: 'never' })} par mois` : 'paiements reçus sur la période',
     tone: 'success' as const,
-    ...(goal ? { bar: (total('cashed') / goal) * 100, barTone: 'success' as const } : {}),
   };
   const unknown = { value: '—', sub: 'avec la téléphonie (3CX)' };
   const span = period === 'day' ? `Aujourd’hui, ${today()}` : PERIODS.find(([id]) => id === period)?.[2];
@@ -136,8 +135,6 @@ function Activity({ sections }: { sections?: ReactNode }) {
                 {
                   label: 'Appels passés',
                   value: data ? `${total('calls').toLocaleString('fr-FR')} / ${total('goal').toLocaleString('fr-FR')}` : '',
-                  bar: data ? (total('calls') / Math.max(1, total('goal'))) * 100 : 0,
-                  barTone: 'marine',
                   sub: 'objectif de l’équipe',
                 },
                 {
@@ -194,7 +191,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
           <div className={`${layout.columns} ${layout.even}`}>
             <div className={layout.wide}>
               <Carte
-                title="Gestionnaires"
+                title="Activité par collaborateur"
                 fill
                 badge={telephony ? `${online} en ligne sur ${agents.length}` : undefined}
                 badgeTone="success"
@@ -223,7 +220,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                 }
               >
                 <Tableau
-                  caption="Gestionnaires"
+                  caption="Activité par collaborateur"
                   hideCaption
                   tight="fit"
                   narrowCards="medium"
@@ -234,14 +231,14 @@ function Activity({ sections }: { sections?: ReactNode }) {
                   state={
                     shownAgents.length === 0
                       ? agents.length === 0
-                        ? { kind: 'empty', title: 'Aucun gestionnaire', text: 'Invitez un collaborateur dans Comptes de l’équipe, plus bas.' }
+                        ? { kind: 'empty', title: 'Aucun collaborateur', text: 'Invitez un collaborateur dans Comptes de l’équipe, plus bas.' }
                         : { kind: 'noresult', text: 'Cherchez par nom de gestionnaire ou de créancier suivi.', onAction: () => setQuery('') }
                       : undefined
                   }
                   columns={[
                     {
                       key: 'name',
-                      label: 'Gestionnaire',
+                      label: 'Collaborateur',
                       render: (row) => (
                         <BoutonLibre
                           aria-pressed={row.id === current?.id}
@@ -317,7 +314,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
                 />
               </Carte>
             </div>
-            <aside className={layout.aside} aria-label="Détail du gestionnaire">
+            <aside className={layout.aside} aria-label="Détail du collaborateur">
               {current && (
                 <Carte
                   title={fullName(current.name)}
@@ -396,7 +393,7 @@ function Activity({ sections }: { sections?: ReactNode }) {
             state={state}
             columns={[
               { key: 'time', label: 'Heure', value: (row) => row.time },
-              { key: 'agent', label: 'Gestionnaire', value: (row) => fullName(row.agent) },
+              { key: 'agent', label: 'Collaborateur', value: (row) => fullName(row.agent) },
               {
                 key: 'debtor',
                 label: 'Débiteur',

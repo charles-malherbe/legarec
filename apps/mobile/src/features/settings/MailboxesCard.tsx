@@ -1,4 +1,4 @@
-import { emailText, fullName, mailboxesData, redirectionTarget, todayInParis, type Mailbox } from '@legarec/contracts';
+import { emailText, fullName, mailboxesData, redirectionTarget, todayInParis, type Mailbox, mailboxReadText } from '@legarec/contracts';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useApi, useChange } from '../../lib/data';
@@ -242,6 +242,7 @@ function Manage({ item, canEdit, onClose }: { item: Mailbox; canEdit: boolean; o
         />
       )}
       {!canEdit && <Notice tone="neutral" text="Lecture seule." />}
+      {item.reading?.error && <Notice tone="danger" title="Boîte non lue" text={mailboxReadText(item.reading.error, item.protected)} />}
       {item.problem && (
         <Notice tone="danger" title={item.removing ? 'Suppression refusée par OVH' : 'Refusé par OVH'} text={problemText(item.problem, item.removing)} />
       )}

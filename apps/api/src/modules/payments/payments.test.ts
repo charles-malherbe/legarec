@@ -854,7 +854,7 @@ describe('follow-up of the plans (17/12/2026)', () => {
     expect(sent.some((mail) => mail.to.startsWith(`compta-${soon.slice(-6)}`))).toBe(true);
     expect(await rows('SELECT status FROM sendings WHERE case_id = $1', [missed])).toEqual([{ status: 'SENT' }]);
     expect(await rows("SELECT title, detail FROM case_events WHERE case_id = $1 AND kind = 'REMINDER_SENT'", [missed])).toEqual([
-      { title: 'Relance envoyée', detail: 'E-mail · échéance impayée' },
+      { title: 'E-mail automatique envoyé', detail: 'E-mail · échéance impayée' },
     ]);
   });
 

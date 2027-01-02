@@ -184,7 +184,6 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                 text: kpiChangeText(item.change),
                 tone: item.label === 'Nouvelles créances confiées' || item.change.percent === 0 ? 'default' : item.change.percent > 0 ? 'success' : 'danger',
               },
-              bar: item.percent,
             })),
       }}
       actions={[
@@ -346,6 +345,8 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                                 <Bouton
                                   size="sm"
                                   variant="ghost"
+                                  icon="edit"
+                                  iconOnly
                                   label="Modifier"
                                   ariaLabel={`Modifier le rapport ${item.title}`}
                                   onPress={() => setEditing(item.id)}

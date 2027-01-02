@@ -269,6 +269,8 @@ export async function followPlans(asWorker: Run, maintenanceOn: () => Promise<bo
   const [changed] = await asWorker(
     (tx) => tx.$queryRaw<{ defaulted: number; resumed: number; done: number; expired: number }[]>`SELECT * FROM app.follow_plans()`,
   );
+  // A promise whose day has passed no longer holds (02/01/2027): its invoices take back the status they had without it.
+  await asWorker((tx) => tx.$queryRaw`SELECT app.end_passed_promises()`);
   const outcome: PlansFollowUp = { defaulted: 0, resumed: 0, done: 0, expired: 0, ...changed, queued: 0, refused: 0 };
   if (await maintenanceOn()) return outcome;
   const moment = now();

@@ -34,7 +34,7 @@ export async function drawPlanCode(
   vault: Pick<Vault, 'open'>,
   codeId: string,
   channel: 'SMS' | 'EMAIL',
-): Promise<{ code: string; to: string; reference: string } | null> {
+): Promise<{ code: string; to: string; reference: string; caseId: string } | null> {
   return asApplication(async (tx: Transaction) => {
     const row = await tx.planSignatureCode.findFirst({
       where: { id: codeId, channel, codeHmac: null, sentAt: null, usedAt: null, closedAt: null, expiresAt: { gt: new Date() } },
@@ -54,9 +54,16 @@ export async function drawPlanCode(
       data: { codeHmac: new Uint8Array(codeDigest(key, row.caseId, code)), sentAt: new Date() },
     });
     // A mobile as the contacts keep it (0612345678); an address as typed.
-    return count ? { code, to: channel === 'SMS' ? contact.valueNormalized : contact.value, reference: row.case.reference } : null;
+    return count ? { code, to: channel === 'SMS' ? contact.valueNormalized : contact.value, reference: row.case.reference, caseId: row.caseId } : null;
   });
 }
+
+/** The history of the case says that an automatic e-mail left for the debtor (02/01/2027); never the code it held. */
+const mailNote = (asApplication: Run, caseId: string, what: string) =>
+  asApplication(
+    (tx) =>
+      tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, 'EMAIL_SENT', 'E-mail automatique envoyé', ${`E-mail · ${what}`}, 'info'::event_tone, false) WHERE app.case_writable(${caseId}::uuid)`,
+  );
 
 export interface PlanMailParts {
   asWorker: Run;
@@ -130,6 +137,7 @@ export function planMailJobs({
           drawn.to,
           `plan-code-email/${taskId}`,
         );
+        await mailNote(asApplication, drawn.caseId, 'code de signature de l’échéancier');
       },
     },
     'plan-signed-email': {
@@ -208,6 +216,7 @@ export function planMailJobs({
           `plan-signed-email/${taskId}`,
           [{ filename: SIGNED_FILE_NAME, content: bytes }],
         );
+        await mailNote(asApplication, signature.caseId, 'confirmation de l’échéancier signé');
       },
     },
   };

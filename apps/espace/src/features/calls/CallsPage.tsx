@@ -397,8 +397,6 @@ function Workspace({
                   ? {
                       label: 'Objectif du jour',
                       value: `${s.calls} / ${s.target}`,
-                      bar: Math.min(100, (s.calls / s.target) * 100),
-                      barTone: 'marine',
                       sub: s.calls < s.target ? `${s.target - s.calls} appels restants` : 'Objectif atteint',
                     }
                   : { label: 'Appels passés', value: String(s.calls), sub: 'aujourd’hui' },

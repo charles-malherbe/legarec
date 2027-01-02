@@ -379,6 +379,13 @@ it('refuses a plan signed otherwise than shown, and gives its files to its debto
   expect((await call('/cases/c3/plan/file')).status).toBe(404);
   expect((await call('/cases/c3/plan/signature-code', { channel: 'SMS' })).status).toBe(404);
 });
+/** The file is read in its window first (02/01/2027): « Télécharger » there saves it, then the window is closed. */
+const keepFile = async () => {
+  const preview = within(await screen.findByRole('dialog'));
+  await userEvent.click(preview.getByRole('button', { name: 'Télécharger' }));
+  await userEvent.click(preview.getByRole('button', { name: 'Fermer' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+};
 it('downloads the PDF of a plan and of a receipt', async () => {
   const saved: string[] = [];
   const click = HTMLAnchorElement.prototype.click;
@@ -391,7 +398,9 @@ it('downloads the PDF of a plan and of a receipt', async () => {
     open('/espace/echeancier', 'durand');
     await userEvent.click(await screen.findByRole('tab', { name: /LGR-2026-00204/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Télécharger l’échéancier (PDF)' }));
+    await keepFile();
     await userEvent.click(screen.getByRole('button', { name: /Quittance de/ }));
+    await keepFile();
     await waitFor(() => expect(saved).toEqual(['echeancier.pdf', 'quittance.pdf']));
   } finally {
     HTMLAnchorElement.prototype.click = click;
@@ -418,6 +427,7 @@ it('downloads the copy of an invoice under its number, and says when there is no
   try {
     open('/espace', 'durand');
     await userEvent.click(await screen.findByRole('button', { name: 'Télécharger la facture F-2026-0902' }));
+    await keepFile();
     await waitFor(() => expect(saved).toEqual(['facture-F-2026-0902.pdf']));
     await userEvent.click(screen.getByRole('button', { name: 'Télécharger la facture F-2026-0927' }));
     expect(await screen.findByText(/La copie de cette facture n’est pas encore disponible/)).toBeVisible();

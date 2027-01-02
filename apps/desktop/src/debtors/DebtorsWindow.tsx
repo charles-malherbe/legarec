@@ -55,7 +55,7 @@ export function DebtorsWindow() {
   const [age, setAge] = useState('all');
   const [score, setScore] = useState('');
   const [missing, setMissing] = useState('');
-  // The colleague is in the address (`?gestionnaire=`), so that « Performance des gestionnaires » opens their cases.
+  // The colleague is in the address (`?gestionnaire=`), so that « Performance des collaborateurs » opens their cases.
   const [address, setAddress] = useSearchParams();
   const officer = (validates && address.get('gestionnaire')) || 'all';
   const setOfficer = (next: string) =>
@@ -135,7 +135,9 @@ export function DebtorsWindow() {
               { label: 'Fichier CSV', onPress: () => void exportFile(`/cases/export?${params}&format=csv`, { query: search }) },
             ],
           },
-          ...(user.role === 'CLAIMS_OFFICER' ? [] : [{ label: 'Nouveau', primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
+          ...(user.role === 'CLAIMS_OFFICER'
+            ? []
+            : [{ label: 'Nouveau débiteur', icon: 'plus' as const, iconOnly: true, primary: true, kbd: 'N', href: '/debiteurs/nouveau' }]),
         ]}
       />
       <Toolbar

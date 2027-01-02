@@ -28,7 +28,7 @@ export function CreditorsPage() {
   const rows = data
     .filter((item) => matches(query, item.name, item.sector, item.siren))
     .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'fr') : b[sort] - a[sort]));
-  const pages = usePages(rows, 'créanciers', 'Pagination des créanciers', [query, sort].join('|'));
+  const pages = usePages(rows, 'créanciers', 'Pagination des créanciers', [query, sort].join('|'), undefined, true);
   const state = listState({
     pending: isPending,
     error,
@@ -74,7 +74,13 @@ export function CreditorsPage() {
         actions={[
           // The Director imports a file of invoices (30/11/2026); the creditor is chosen on the page.
           ...(directs(user.role) ? [{ label: 'Importer', icon: 'upload' as const, iconOnly: true, href: '/debiteurs/import' }] : []),
-          ...(canCreate ? [{ label: 'Nouveau', primary: true, kbd: 'N', href: '/creanciers/nouveau' }] : []),
+          ...(canCreate
+            ? [
+                compact
+                  ? { label: 'Nouveau créancier', icon: 'plus' as const, iconOnly: true, primary: true, kbd: 'N', href: '/creanciers/nouveau' }
+                  : { label: 'Nouveau', primary: true, kbd: 'N', href: '/creanciers/nouveau' },
+              ]
+            : []),
         ]}
       />
       {/* The status bar of the application counts them. */}

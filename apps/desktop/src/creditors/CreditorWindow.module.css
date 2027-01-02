@@ -1,0 +1,25 @@
+/* A creditor in the window of the application (02/01/2027): what was agreed with it, beside its debtors. */
+.pane {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  width: 336px;
+  overflow: auto;
+  padding: var(--sp-4);
+  border-left: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.pane > * {
+  flex: none;
+}
+.section {
+  min-height: 0;
+  overflow-y: auto;
+}
+/* As the pane of a debtor: only where there is room beside the list. */
+@media (max-width: 1023px) {
+  .pane {
+    display: none;
+  }
+}

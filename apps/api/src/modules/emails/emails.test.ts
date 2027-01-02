@@ -1,4 +1,4 @@
-import { mailboxData, mailboxFound, shellData } from '@legarec/contracts';
+import { mailboxData, mailboxesData, mailboxFound, shellData } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
@@ -633,6 +633,27 @@ describe('the messages of a collaborator', () => {
     const after = await inbox();
     expect(after.syncedAt).not.toBe(last);
     expect(after.threads.some((thread) => thread.subject === 'Relève demandée')).toBe(true);
+  });
+
+  it('say which mailbox is not read and why, and one bad message never holds back the next (02/01/2027)', async () => {
+    const box = async () =>
+      mailboxesData.parse((await test.call('GET', '/staff/mailboxes', { as: 'developer' })).body).items.find((item) => item.address === 'alba@legarec.fr')!;
+    worker.mailServer.failing.set('alba@legarec.fr', 'IMAP_PASSWORD_REFUSED');
+    await read();
+    expect(await box()).toMatchObject({ connection: 'PASSWORD_NEEDED', reading: { error: 'PASSWORD_REFUSED' } });
+    worker.mailServer.failing.set('alba@legarec.fr', 'IMAP_UNREACHABLE');
+    await read();
+    expect(await box()).toMatchObject({ connection: 'OK', reading: { error: 'UNREACHABLE' } });
+    worker.mailServer.failing.clear();
+
+    // PostgreSQL refuses this subject: the message stays at OVH, the following one comes in.
+    arrive('alba@legarec.fr', 'illisible@debiteur.example', { subject: 'Sujet\0illisible' });
+    arrive('alba@legarec.fr', 'suivant@debiteur.example', { subject: 'Le message suivant' });
+    await read();
+    expect((await box()).reading).toMatchObject({ error: null, late: false, skippedOn: expect.any(String) });
+    const threads = (await inbox()).threads.map((item) => item.email);
+    expect(threads).toContain('suivant@debiteur.example');
+    expect(threads).not.toContain('illisible@debiteur.example');
   });
 
   it('count in the header what its labels say: to handle by category, automatic e-mails of the week (12/12/2026)', async () => {

@@ -29,6 +29,6 @@ describe('reports', () => {
   });
   it('says what a template holds', () => {
     const summary = templateSummary({ period: 'month', sections: ['KEY_FIGURES', 'TEAM'], sheets: [{ sheet: 'OUTCOMES', columns: ['OUTCOME', 'SHARE'] }] });
-    expect(summary.map(({ v }) => v)).toEqual(['Mois', 'Chiffres clés, Performance des gestionnaires', 'Issue des dossiers clos (Issue, Part (%))']);
+    expect(summary.map(({ v }) => v)).toEqual(['Mois', 'Chiffres clés, Performance des collaborateurs', 'Issue des dossiers clos (Issue, Part (%))']);
   });
 });

@@ -20,7 +20,6 @@ import {
   Bouton,
   Carte,
   Case,
-  ChiffresCles,
   ElementListe,
   EtatListe,
   HistogrammeMensuel,
@@ -38,7 +37,6 @@ import {
   type IconName,
   type Tone,
   TexteIdentifiants,
-  useStatistiques,
 } from '@legarec/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, use, useState, type CSSProperties } from 'react';
@@ -121,60 +119,50 @@ export function DashboardPage() {
   const next = data?.priorities.find((item) => !item.done)?.id;
   const portfolio = data ? { GLOBAL: 'chiffres du cabinet', TEAM: scopeText, PERSONAL: 'vos dossiers' }[data.scope] : scopeText;
 
-  // The period chosen here sets « Recouvré » and the export: the tabs stand just above the figures. In the application they
-  // come first, as in its mock-up: all of them in sight when it opens.
-  const statistics = useStatistiques();
-  const figures = data && statistics.shown && (
-    <div className={css.figures}>
-      <Toolbar
-        main
-        label="Période"
-        tabsLabel="Période"
-        noSearch
-        tabs={periods(todayInParis()).map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) }))}
-        scope={{ name: creditorName, onReset: scope.id === 'all' ? undefined : () => scope.setId('all') }}
-        note={current?.note}
-      />
-      <ChiffresCles
-        label="Indicateurs clés"
-        size="lg"
-        stats={[
-          {
-            label: 'Encours total',
-            value: formatCents(data.outstanding, { decimals: 'never' }),
-            sub: `${data.debtors} débiteurs · ${data.invoices.toLocaleString('fr-FR')} factures`,
-          },
-          {
-            label: 'Échu à plus de 30 jours',
-            value: formatCents(data.overdue30, { decimals: 'never' }),
-            tone: 'danger',
-            sub: data.overdue30Sub,
-          },
-          {
-            label: 'Recouvré',
-            value: current ? formatCents(current.recovered, { decimals: 'never' }) : '',
-            tone: 'success',
-            bar: current?.targetRatio ?? undefined,
-            barTone: 'success',
-            sub: current?.recoveredSub ?? ' ',
-          },
-          {
-            label: 'Factures recouvrées',
-            value: `${data.invoicesRecovered.toLocaleString('fr-FR')} / ${data.invoicesEntrusted.toLocaleString('fr-FR')}`,
-            sub: `${data.invoicesEntrusted ? Math.round((data.invoicesRecovered / data.invoicesEntrusted) * 100) : 0} % des factures confiées`,
-          },
-        ]}
-      />
-    </div>
-  );
-
   return (
     <>
       <PageHeader
         title={`Bonjour ${firstNameCase(user.firstName)}`}
         description={data ? `${date.charAt(0).toUpperCase()}${date.slice(1)} · ${portfolio}` : ' '}
+        statsLabel="Indicateurs clés"
+        stats={
+          data && [
+            {
+              label: 'Encours total',
+              value: formatCents(data.outstanding, { decimals: 'never' }),
+              sub: `${data.debtors} débiteurs · ${data.invoices.toLocaleString('fr-FR')} factures`,
+            },
+            {
+              label: 'Échu à plus de 30 jours',
+              value: formatCents(data.overdue30, { decimals: 'never' }),
+              tone: 'danger',
+              sub: data.overdue30Sub,
+            },
+            {
+              label: 'Recouvré',
+              value: current ? formatCents(current.recovered, { decimals: 'never' }) : '',
+              tone: 'success',
+              sub: current?.recoveredSub ?? ' ',
+            },
+            {
+              label: 'Factures recouvrées',
+              value: `${data.invoicesRecovered.toLocaleString('fr-FR')} / ${data.invoicesEntrusted.toLocaleString('fr-FR')}`,
+              sub: `${data.invoicesEntrusted ? Math.round((data.invoicesRecovered / data.invoicesEntrusted) * 100) : 0} % des factures confiées`,
+            },
+          ]
+        }
+        // The period chosen here sets « Recouvré » and the export: its tabs stand just under the figures.
+        statsMore={
+          <Toolbar
+            label="Période"
+            tabsLabel="Période"
+            noSearch
+            tabs={periods(todayInParis()).map(([id, label]) => ({ label, selected: id === period, pick: () => setPeriod(id) }))}
+            scope={{ name: creditorName, onReset: scope.id === 'all' ? undefined : () => scope.setId('all') }}
+            note={current?.note}
+          />
+        }
         actions={[
-          statistics.action,
           {
             label: 'Exporter',
             icon: 'download',
@@ -200,10 +188,9 @@ export function DashboardPage() {
       ) : !data ? (
         <EtatListe kind="loading" count={6} />
       ) : (
-        // Three bands, in the order of the day (14/12/2026): what to do today, then the figures of the period, then the
-        // charts and the lists of the portfolio. A grid in each band, laid out on the width of the board, in rem.
+        // Two bands, in the order of the day (14/12/2026): what to do today, then the charts and the lists of the portfolio; the
+        // figures, once asked for, stand under the title as on every page (02/01/2027). A grid in each band, laid out on the width of the board, in rem.
         <div className={css.board}>
-          {compact && figures}
           <div className={css.today}>
             <Carte
               region
@@ -286,7 +273,6 @@ export function DashboardPage() {
               </ListeElements>
             </Carte>
           </div>
-          {!compact && figures}
           <div className={css.pair}>
             <MonthlyChart data={data} />
             <Carte region fill title="Balance âgée" description={`Encours de ${formatCents(data.outstanding, { decimals: 'never' })} par ancienneté`}>

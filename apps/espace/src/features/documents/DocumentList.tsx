@@ -73,6 +73,11 @@ function DownloadButton({ item }: { item: DocumentItem }) {
   );
 }
 
+/** « Aperçu » on the line (02/01/2027): the file is read in the window, where « Télécharger » saves it. */
+const PreviewButton = ({ item, onPick }: { item: DocumentItem; onPick: (id: string) => void }) => (
+  <Bouton variant="ghost" size="sm" icon="eye" iconOnly label="Aperçu" ariaLabel={`Aperçu de ${item.name}`} onPress={() => onPick(item.id)} />
+);
+
 /** « Supprimer » on the line (23/12/2026), for whoever may; a proof or a document communicated stays, and says why. */
 function TrashButton({ item }: { item: DocumentItem }) {
   const trash = useTrash();
@@ -299,7 +304,7 @@ export function DocumentList({ items, view, state, current, onPick, onBrowse, se
             card: 'end',
             render: (row) => (
               <span className={css.rowActions}>
-                <DownloadButton item={row} />
+                {pane || row.kind === 'DOCX' ? <DownloadButton item={row} /> : <PreviewButton item={row} onPick={onPick} />}
                 <TrashButton item={row} />
               </span>
             ),

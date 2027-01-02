@@ -1,5 +1,7 @@
 import { getDocumentAsync } from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
+import { getContentUriAsync } from 'expo-file-system/legacy';
+import { startActivityAsync } from 'expo-intent-launcher';
 import { shareAsync } from 'expo-sharing';
 import { download } from './api';
 import type { FileToSend } from './client';
@@ -18,13 +20,44 @@ export async function openFile(path: string, body?: unknown) {
 }
 /** The same for a file that the application writes itself. */
 export async function shareFile(name: string, type: string, content: Uint8Array | string) {
+  await shareKept(keepFile(name, type, content));
+}
+
+/** A file kept in the folder above, until the next one, the next start or the sign-out. */
+export interface KeptFile {
+  uri: string;
+  name: string;
+  type: string;
+}
+export function keepFile(name: string, type: string, content: Uint8Array | string): KeptFile {
   forgetFiles();
   const box = folder();
   box.create({ intermediates: true });
-  const file = new File(box, name.replace(/[^\w.-]/gu, '_'));
+  const safe = name.replace(/[^\w.-]/gu, '_');
+  const file = new File(box, safe);
   file.create();
   file.write(content);
-  await shareAsync(file.uri, { mimeType: type, dialogTitle: 'Ouvrir ou partager' });
+  return { uri: file.uri, name: safe, type };
+}
+export async function shareKept(file: KeptFile) {
+  await shareAsync(file.uri, { mimeType: file.type, dialogTitle: 'Ouvrir ou partager' });
+}
+/** FLAG_GRANT_READ_URI_PERMISSION: the reader chosen by the phone reads this file, and nothing else. */
+const READ_ONLY = 1;
+/** Opens it in the reader of the phone; fails when no application reads this kind of file. */
+export async function viewKept(file: KeptFile) {
+  await startActivityAsync('android.intent.action.VIEW', { data: await getContentUriAsync(file.uri), type: file.type, flags: READ_ONLY });
+}
+/** Saved where the person chooses, in the phone's own window; false when they gave up. No storage permission is asked. */
+export async function saveOnPhone(file: KeptFile): Promise<boolean> {
+  const chosen = await startActivityAsync('android.intent.action.CREATE_DOCUMENT', {
+    category: 'android.intent.category.OPENABLE',
+    type: file.type,
+    extra: { 'android.intent.extra.TITLE': file.name },
+  });
+  if (!chosen.data) return false;
+  new File(chosen.data).write(await new File(file.uri).bytes());
+  return true;
 }
 
 export interface PickedFile {

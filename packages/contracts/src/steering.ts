@@ -47,7 +47,7 @@ const report = z.object({
 /** « +12,4 % vs novembre »: the change of a key figure, the same on the screen and in the PDF. */
 export const kpiChangeText = ({ percent, versus }: { percent: number; versus: string }) =>
   `${percent > 0 ? '+' : ''}${percent.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}\u00a0% vs ${versus}`;
-/** What a colleague did over one period (« Performance des gestionnaires », 11/12/2026). */
+/** What a colleague did over one period (« Performance des collaborateurs », 11/12/2026). */
 const teamFigures = z.object({
   /** Call sheets they saved. */
   calls: z.number().int(),

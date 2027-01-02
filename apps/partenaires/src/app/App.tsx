@@ -1,6 +1,7 @@
 import {
   ActivationPage,
   BarreProgression,
+  ApercuPdfProvider,
   ConfirmProvider,
   ForgotPasswordPage,
   FormulaireConnexion,
@@ -39,7 +40,9 @@ function RequireSession() {
     <CurrentPartner key={data.userId} value={data}>
       <ToastProvider>
         <ConfirmProvider>
-          <Outlet />
+          <ApercuPdfProvider>
+            <Outlet />
+          </ApercuPdfProvider>
         </ConfirmProvider>
       </ToastProvider>
     </CurrentPartner>

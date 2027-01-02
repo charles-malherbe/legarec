@@ -30,7 +30,6 @@ import {
   ChoixCartes,
   type ChoixCarte,
   lazyPart,
-  ChiffresCles,
   useStatistiques,
 } from '@legarec/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -48,7 +47,7 @@ import { ModelSheet } from './ModelSheet';
 import { modelLabel, ownTemplates, TYPES } from './templates';
 import { type Focus, inFocus, invoiceFigures } from './billingFigures';
 import { PeriodBar } from './PeriodBar';
-import { useBillingPdf, useSendDocument } from './billingPdf';
+import { DOCUMENT_WORDS, useBillingPdf, useSendDocument } from './billingPdf';
 import { CreditNoteCreator, creditNotePrefill, creditNoteRows, CreditNotesList } from './CreditNotes';
 
 const TABS: [BillingType, string][] = [
@@ -226,8 +225,38 @@ export function BillingPage() {
       <PageHeader
         title="Facturation"
         description="Factures, devis, contrats et avoirs du cabinet"
+        statistics={figures}
+        statsLabel="Facturation du cabinet"
+        // Four figures at most (13/12/2026): the quotes and the contracts are counted on their tabs, below.
+        stats={statistics.data && !statistics.error ? invoiceFigures(statistics.data, focus, (next) => showList({ tab: 'INVOICE', focus: next })) : undefined}
+        statsMore={
+          <>
+            <PeriodBar
+              period={period}
+              back={back}
+              label={billingPeriodDays(period, back, today).label}
+              onChange={(next, shift) => {
+                setPeriod({ period: next, back: shift });
+                // The invoices of another period are no longer those of the figure.
+                if (focus?.kind === 'issued' || focus?.kind === 'settled') setFocus(null);
+              }}
+            />
+            {statistics.data && !statistics.error ? (
+              <Suspense fallback={<LoadingCard />}>
+                <BillingCharts data={statistics.data} onCreditor={(name) => showList({ tab: 'INVOICE', client: name })} />
+              </Suspense>
+            ) : statistics.error ? (
+              <Carte padding="none">
+                <EtatListe kind="error" title="Statistiques indisponibles" onAction={() => void statistics.refetch()} />
+              </Carte>
+            ) : (
+              <LoadingCard />
+            )}
+          </>
+        }
         actions={[
-          figures.action,
+          // The sheet opens first and fills the window: the documents already issued are one press away (02/01/2027).
+          ...(creating && loaded ? [{ label: 'Documents émis', icon: 'list' as const, onPress: () => list.current?.scrollIntoView({ block: 'start' }) }] : []),
           {
             label: creating ? 'Fermer la feuille' : 'Nouveau document',
             primary: !creating,
@@ -237,35 +266,6 @@ export function BillingPage() {
           },
         ]}
       />
-      {figures.shown && (
-        <>
-          {statistics.data && !statistics.error && (
-            // Four figures at most (13/12/2026): the quotes and the contracts are counted on their tabs, below.
-            <ChiffresCles label="Facturation du cabinet" stats={invoiceFigures(statistics.data, focus, (next) => showList({ tab: 'INVOICE', focus: next }))} />
-          )}
-          <PeriodBar
-            period={period}
-            back={back}
-            label={billingPeriodDays(period, back, today).label}
-            onChange={(next, shift) => {
-              setPeriod({ period: next, back: shift });
-              // The invoices of another period are no longer those of the figure.
-              if (focus?.kind === 'issued' || focus?.kind === 'settled') setFocus(null);
-            }}
-          />
-          {statistics.data && !statistics.error ? (
-            <Suspense fallback={<LoadingCard />}>
-              <BillingCharts data={statistics.data} onCreditor={(name) => showList({ tab: 'INVOICE', client: name })} />
-            </Suspense>
-          ) : statistics.error ? (
-            <Carte padding="none">
-              <EtatListe kind="error" title="Statistiques indisponibles" onAction={() => void statistics.refetch()} />
-            </Carte>
-          ) : (
-            <LoadingCard />
-          )}
-        </>
-      )}
       {!data && (
         <Carte padding="none">
           <EtatListe kind={error ? 'error' : 'loading'} onAction={() => void refetch()} />
@@ -399,19 +399,22 @@ export function BillingPage() {
                   ) : (
                     <span className={css.actions}>
                       <Bouton
-                        variant="secondary"
+                        variant="ghost"
                         size="sm"
-                        label="PDF"
-                        ariaLabel={`PDF ${row.number}`}
+                        icon="eye"
+                        iconOnly
+                        label="Aperçu"
+                        ariaLabel={`Aperçu de ${row.number}`}
                         disabled={row.status === 'Brouillon'}
                         loading={pending === row.id}
-                        onPress={() => void fetchPdf(row.id)}
+                        onPress={() => void fetchPdf(row.id, `${DOCUMENT_WORDS[row.type]} ${row.number}`)}
                       />
                       <Bouton
-                        variant="secondary"
+                        variant="ghost"
                         size="sm"
                         label="Envoyer"
                         icon="send"
+                        iconOnly
                         ariaLabel={`Envoyer ${row.number} au créancier`}
                         // A quote to a prospect has no contact: its PDF only (question 300).
                         disabled={row.status === 'Brouillon' || row.toProspect === true}
@@ -419,8 +422,10 @@ export function BillingPage() {
                         onPress={() => void sending.send(row.id, row.type)}
                       />
                       <Bouton
-                        variant="secondary"
+                        variant="ghost"
                         size="sm"
+                        icon="copy"
+                        iconOnly
                         label="Dupliquer"
                         ariaLabel={`Dupliquer ${row.number}`}
                         onPress={() => {
@@ -430,8 +435,10 @@ export function BillingPage() {
                       />
                       {row.type === 'INVOICE' && row.status !== 'Brouillon' && (
                         <Bouton
-                          variant="secondary"
+                          variant="ghost"
                           size="sm"
+                          icon="credit-note"
+                          iconOnly
                           label="Avoir"
                           ariaLabel={`Avoir sur ${row.number}`}
                           disabled={row.status === 'Annulée par avoir'}

@@ -8,7 +8,7 @@ Aperçu local : `python3 -m http.server 8000`, puis http://localhost:8000
 - `facture-impayee/`, `mise-en-demeure/`, `penalites-de-retard/`, `courrier-de-recouvrement/` : guides pour les moteurs de recherche, une page par dossier, sans script. `recouvrement-garanti/`, `recouvrement-de-creances/`, `lettre-davocat/`, `plateforme-outsourcee-de-recouvrement/`, `prestations-de-recouvrement/`, `a-propos/`, `articles/` et un dossier par article : contenu repris de l'ancien legarec.fr (WordPress), aux mêmes adresses. `404.html` : page introuvable. Leur style commun est `guides.css`.
 - `embleme.png`, `embleme-negatif.png` : en-tête, bas de page et maquette.
 - `logo-couleur.png` : lettre illustrée de l'accueil. `logo-negatif.png` : réserve, non utilisé.
-- `filigrane.png` : fond de l'accueil. `favicon.png` : icône d'onglet. `icone.png` (192 px, moteurs de recherche et Android) et `icone-apple.png` (180 px, fond blanc, iPhone) : l'emblème centré dans un carré, sans retouche.
+- `filigrane.png` : fond de l'accueil. `favicon.ico` (onglet), `icone.png` (192 px, moteurs de recherche et Android) et `icone-apple.png` (180 px, iPhone) : les mêmes icônes que les portails, copiées de `packages/ui/src/marque` (02/01/2027) ; `scripts/site.test.ts` vérifie qu'elles restent identiques.
 - `polices/` : Roboto et Poppins, avec leurs licences. Rien n'est chargé depuis un autre site.
 - `partage.png` : image affichée quand le lien est partagé (1200 × 630, faite depuis l'accueil). `robots.txt`, `sitemap.xml` : moteurs de recherche.
 - `docs/charte-graphique-legarec.pdf` : charte à respecter. Ne pas mettre `docs/` ni `CLAUDE.md` en ligne.
@@ -17,6 +17,7 @@ Aperçu local : `python3 -m http.server 8000`, puis http://localhost:8000
 - Coordonnées et mentions légales : lues dans l'API à l'ouverture (`GET /public/site`). L'objet `SITE`, au début du script en fin de page, garde les valeurs de secours. Un champ vide affiche « À compléter » (médiateur : ligne cachée).
 - Le téléphone, l'e-mail, l'adresse et les mentions légales sont aussi écrits en dur dans le HTML, pour la page sans JavaScript, et dans la description lue par les moteurs de recherche (`application/ld+json`, dans l'en-tête) : chercher l'ancienne valeur dans tout le fichier. `scripts/site.test.ts` vérifie qu'ils disent la même chose que `SITE`.
 - Mentions légales et confidentialité : `#mentions` et `#confidentialite`, affichées par `:target`.
+- Espace créancier et espace paiement en avant (demande du 02/01/2027) : deux grands boutons dans le premier écran de l'accueil (`.acces`), une barre au-dessus de l'en-tête des autres pages (`.esp`, `guides.css`).
 - Menu replié derrière un bouton « Menu » jusqu'à 1240 px ; sans JavaScript, il reste affiché et l'en-tête ne suit plus le défilement.
 - Sans JavaScript : la classe `sj` cache ce qui ne peut pas marcher (calcul, formulaire), la classe `nj` montre le message qui le remplace.
 - Impression : règles `@media print` du premier `<style>` (fonds imprimés, questions dépliées, menu caché).

@@ -16,7 +16,8 @@ export const size = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toLocaleString(
 export const used = (item: Mailbox) => (item.sizeMb ? Math.min(100, Math.round((item.usedMb / item.sizeMb) * 100)) : 0);
 export const spaceTone = (share: number): Tone => (share >= 95 ? 'danger' : share >= 80 ? 'warning' : 'info');
 /** Whether a mailbox needs someone: a refusal of OVH, a password to change, a connection, some space. */
-export const troubled = (item: Mailbox) => Boolean(item.problem) || item.connection === 'ERROR' || item.connection === 'PASSWORD_NEEDED' || used(item) >= 90;
+export const troubled = (item: Mailbox) =>
+  Boolean(item.problem) || Boolean(item.reading?.error) || item.connection === 'ERROR' || item.connection === 'PASSWORD_NEEDED' || used(item) >= 90;
 
 /** What OVH refused, said with what to do, in the words of the web portal (mailboxMessages.ts). `removing`: the removal was refused. */
 export function problemText(problem: MailboxProblem, removing: boolean): string {

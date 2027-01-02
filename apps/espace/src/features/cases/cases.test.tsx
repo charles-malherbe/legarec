@@ -715,37 +715,52 @@ describe('case file', () => {
     expect(screen.queryByText('Appel sortant · 4 min 32')).toBeNull();
     expect(screen.queryByRole('tab', { name: /Preuves d’envoi/ })).toBeNull();
   });
-  it('lists the documents of the case by category, and opens one under the list (11/12/2026)', async () => {
+  it('lists the documents of the case by category, and opens one in a window (11/12/2026, 02/01/2027)', async () => {
     openAs('cl', '/debiteurs/demo');
     await userEvent.click(await screen.findByRole('tab', { name: /^Documents/ }));
-    const row = await screen.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS\.pdf/ });
+    const row = await screen.findByRole('button', { name: /^(?!Aperçu de |Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS\.pdf/ });
     // Those of another case are not there.
     expect(screen.queryByText('BL-2026-10-02 (contestation).pdf')).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull();
     await userEvent.click(row);
     const detail = screen.getByRole('complementary', { name: 'Aperçu du document' });
     expect(within(detail).getByRole('button', { name: 'Télécharger' })).toBeEnabled();
-    await userEvent.click(within(detail).getByRole('button', { name: 'Retour à la liste' }));
-    expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Aperçu du document' })).toBeNull());
     await userEvent.click(screen.getByRole('tab', { name: /Factures du créancier/ }));
     await waitFor(() => expect(screen.queryByText('Relance n°2 – Bâtiplus SAS.pdf')).toBeNull());
     expect(screen.getByText(wholeText('F-2026-0712.pdf'))).toBeVisible();
   });
   it('marks an address that Resend rejected, and says where each e-mail reminder stands (question 226)', async () => {
     openAs('cl', '/debiteurs/demo');
+    // Beside the sections, two phones and two e-mails at most (02/01/2027): the address set aside is in the tab « Contacts ».
     const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
-    expect(within(contacts).getByText('Adresse invalide')).toBeVisible();
-    expect(within(contacts).getByText('Rebond Resend le 12/11')).toBeVisible();
+    expect(within(contacts).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(contacts).queryByText('Adresse invalide')).toBeNull();
+    await userEvent.click(within(contacts).getByRole('button', { name: 'Voir tous les contacts (5)' }));
+    expect(screen.getByRole('tab', { name: /Contacts/ })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Adresse invalide')).toBeVisible();
+    expect(screen.getByText('Rebond Resend le 12/11')).toBeVisible();
     // Never offered to write to.
-    expect(within(contacts).queryByRole('button', { name: 'Écrire à j.ferrand@batiplus.fr' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Écrire à j.ferrand@batiplus.fr' })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: /Échanges/ }));
     expect(screen.getByText('Non distribué')).toBeVisible();
     expect(screen.getByText('Niveau 2 · adresse rejetée le 12/11')).toBeVisible();
   });
+  it('asks for an e-mail on the card « Contacts » while the debtor has none (02/01/2027)', async () => {
+    const detail = (await (await call('cl', '/cases/demo')).json()) as CaseDetail;
+    const contacts = detail.contacts.filter((item) => item.kind !== 'EMAIL');
+    server.use(http.get('/api/cases/:id', () => HttpResponse.json({ ...detail, contacts })));
+    openAs('cl', '/debiteurs/demo');
+    const card = await screen.findByRole('group', { name: 'Contacts du débiteur' });
+    expect(within(card).getByText(/les relances par e-mail ne peuvent pas partir/u)).toBeVisible();
+    await userEvent.click(within(card).getByRole('button', { name: 'Ajouter une adresse e-mail' }));
+    expect(await screen.findByRole('dialog', { name: 'Ajouter un contact' })).toBeVisible();
+  });
   it('keeps aside an address Hunter.io had called invalid, until a colleague uses it anyway (19/12/2026)', async () => {
     checkedEmails.set('demo/e2', '2026-12-13');
-    openAs('cl', '/debiteurs/demo');
-    const contacts = await screen.findByRole('group', { name: 'Contacts du débiteur' });
+    openAs('cl', '/debiteurs/demo?onglet=contacts');
+    const contacts = await screen.findByRole('table', { name: 'Contacts du débiteur' });
     expect(within(contacts).getByText('Vérification Hunter.io le 13/12')).toBeVisible();
     expect(within(contacts).getAllByText('Adresse invalide')).toHaveLength(2);
     // A bounce is not offered back from here.

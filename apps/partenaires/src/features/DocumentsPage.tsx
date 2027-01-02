@@ -32,7 +32,13 @@ function MonthlyReports() {
                     disabled={!item.available}
                     loading={pending === item.month}
                     onPress={() =>
-                      void prepare(item.month, '/portal/statement/pdf', { from: item.from, to: item.to }, (id) => `/portal/statement/pdfs/${id}/file`)
+                      void prepare(
+                        item.name,
+                        item.month,
+                        '/portal/statement/pdf',
+                        { from: item.from, to: item.to },
+                        (id) => `/portal/statement/pdfs/${id}/file`,
+                      )
                     }
                   />
                   <Bouton

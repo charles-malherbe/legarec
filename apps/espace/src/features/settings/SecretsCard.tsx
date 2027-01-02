@@ -2,6 +2,7 @@ import {
   canTestSecret,
   newSecret,
   renewedSecret,
+  SECRET_USES,
   secretsData,
   secretValueIssue,
   SERVICE_SECRETS,
@@ -10,7 +11,7 @@ import {
   type ServiceSecret,
   directs,
 } from '@legarec/contracts';
-import { Badge, Bouton, Carte, Champ, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
+import { Badge, Bouton, Carte, Champ, Depliant, EtatListe, Tableau, useConfirm, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useApi, useChange } from '../../app/data';
 import { useCurrentUser } from '../../app/session';
@@ -75,7 +76,6 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
     ...saved
       .filter((item) => !item.internal)
       .map((item): Row => ({ id: item.id, name: item.name, service: item.service, item }))
-      .concat(missing)
       .sort((a, b) => order(a.name) - order(b.name)),
     ...saved.filter((item) => item.internal).map((item): Row => ({ id: item.id, name: item.name, service: item.service, item })),
   ];
@@ -164,6 +164,111 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
     });
   };
   const set = (key: keyof typeof EMPTY) => (value: string) => setForm((current) => (current ? { ...current, [key]: value } : current));
+  const table = (lines: Row[], caption: string) => (
+    <Tableau
+      caption={caption}
+      hideCaption
+      bordered={false}
+      // A short list: no inner scroll box, one card per row when narrow.
+      sticky={false}
+      narrowCards="wide"
+      rows={lines}
+      rowId={(row) => row.id}
+      columns={[
+        {
+          key: 'name',
+          label: 'Secret',
+          render: ({ name, service, item }) => (
+            <span className={layout.text}>
+              <span className={layout.strong}>{service}</span>
+              <span className={layout.hint}>{SECRET_USES[name as keyof typeof SECRET_USES]}</span>
+              <span className={layout.hint}>{item ? `${name} · ${item.environment}` : name}</span>
+            </span>
+          ),
+        },
+        { key: 'value', label: 'Valeur', render: ({ item }) => (item ? 'Enregistrée, non affichable' : '—') },
+        { key: 'rotated', label: 'Dernière rotation', render: ({ item }) => item?.rotated ?? '—' },
+        {
+          key: 'status',
+          label: 'État',
+          render: ({ item }) => {
+            if (!item) return <Badge label="Non saisie" tone="neutral" />;
+            if (!item.test) return <Badge label={STATUS[item.status][0]} tone={STATUS[item.status][1]} />;
+            const [label, tone, then] = TESTS[item.test.outcome];
+            return (
+              <span className={layout.text} role="status">
+                {/* « Valide » speaks of the rotation: it would contradict « Clé refusée ». */}
+                {item.status !== 'VALID' && (
+                  <span>
+                    <Badge label={STATUS[item.status][0]} tone={STATUS[item.status][1]} />
+                  </span>
+                )}
+                <span>
+                  <Badge label={label} tone={tone} />
+                </span>
+                <span className={layout.hint}>{[item.test.outcome === 'RUNNING' ? '' : `testée ${item.test.at}`, then].filter(Boolean).join(' · ')}</span>
+              </span>
+            );
+          },
+        },
+        {
+          key: 'actions',
+          label: 'Actions',
+          render: ({ name, item: row }) =>
+            !canEdit ? null : !row ? (
+              <Bouton
+                variant="secondary"
+                size="xs"
+                label="Saisir"
+                ariaLabel={`Saisir : ${name}`}
+                onPress={() => {
+                  setErrors({});
+                  setRenewing(null);
+                  setForm({ ...EMPTY, name });
+                }}
+              />
+            ) : row.internal ? (
+              <Bouton variant="secondary" size="xs" label="Renouveler" ariaLabel={`Renouveler : ${row.name}`} onPress={() => renewInternal(row)} />
+            ) : (
+              <span className={css.actions}>
+                {canTestSecret(row.name) && (
+                  <Bouton
+                    variant="secondary"
+                    size="xs"
+                    label="Tester"
+                    disabled={row.status === 'REVOKE_PENDING' || row.test?.outcome === 'RUNNING'}
+                    ariaLabel={`Tester : ${row.name}`}
+                    onPress={() => void test(row)}
+                  />
+                )}
+                <Bouton
+                  variant="secondary"
+                  size="xs"
+                  label="Renouveler"
+                  disabled={row.status === 'REVOKE_PENDING'}
+                  ariaLabel={`Renouveler : ${row.name}`}
+                  onPress={() => {
+                    setErrors({});
+                    setRenewing({ item: row, value: '' });
+                  }}
+                />
+                <Bouton
+                  variant="danger-outline"
+                  size="xs"
+                  label="Révoquer"
+                  ariaLabel={`Révoquer : ${row.name}`}
+                  disabled={row.status === 'REVOKE_PENDING' && !director}
+                  onPress={() => revoke(row)}
+                />
+                {row.status === 'REVOKE_PENDING' && director && (
+                  <Bouton variant="ghost" size="xs" label="Refuser" ariaLabel={`Refuser la révocation : ${row.name}`} onPress={() => void keep(row)} />
+                )}
+              </span>
+            ),
+        },
+      ]}
+    />
+  );
   return (
     <>
       <p role="note" className={layout.notice}>
@@ -237,108 +342,18 @@ export function SecretsCard({ canEdit }: { canEdit: boolean }) {
             </div>
           </form>
         )}
-        <Tableau
-          caption="Secrets enregistrés"
-          hideCaption
-          bordered={false}
-          // A short list: no inner scroll box, one card per row when narrow.
-          sticky={false}
-          narrowCards="wide"
-          rows={rows}
-          rowId={(row) => row.id}
-          columns={[
-            {
-              key: 'name',
-              label: 'Secret',
-              render: ({ name, service, item }) => (
-                <span className={layout.text}>
-                  <span className={layout.strong}>{service}</span>
-                  <span className={layout.hint}>{item ? `${name} · ${item.environment} · utilisé ${item.used}` : name}</span>
-                </span>
-              ),
-            },
-            { key: 'value', label: 'Valeur', render: ({ item }) => (item ? 'Enregistrée, non affichable' : '—') },
-            { key: 'rotated', label: 'Dernière rotation', render: ({ item }) => item?.rotated ?? '—' },
-            {
-              key: 'status',
-              label: 'État',
-              render: ({ item }) => {
-                if (!item) return <Badge label="Non saisie" tone="neutral" />;
-                if (!item.test) return <Badge label={STATUS[item.status][0]} tone={STATUS[item.status][1]} />;
-                const [label, tone, then] = TESTS[item.test.outcome];
-                return (
-                  <span className={layout.text} role="status">
-                    {/* « Valide » speaks of the rotation: it would contradict « Clé refusée ». */}
-                    {item.status !== 'VALID' && (
-                      <span>
-                        <Badge label={STATUS[item.status][0]} tone={STATUS[item.status][1]} />
-                      </span>
-                    )}
-                    <span>
-                      <Badge label={label} tone={tone} />
-                    </span>
-                    <span className={layout.hint}>{[item.test.outcome === 'RUNNING' ? '' : `testée ${item.test.at}`, then].filter(Boolean).join(' · ')}</span>
-                  </span>
-                );
-              },
-            },
-            {
-              key: 'actions',
-              label: 'Actions',
-              render: ({ name, item: row }) =>
-                !canEdit ? null : !row ? (
-                  <Bouton
-                    variant="secondary"
-                    size="xs"
-                    label="Saisir"
-                    ariaLabel={`Saisir : ${name}`}
-                    onPress={() => {
-                      setErrors({});
-                      setRenewing(null);
-                      setForm({ ...EMPTY, name });
-                    }}
-                  />
-                ) : row.internal ? (
-                  <Bouton variant="secondary" size="xs" label="Renouveler" ariaLabel={`Renouveler : ${row.name}`} onPress={() => renewInternal(row)} />
-                ) : (
-                  <span className={css.actions}>
-                    {canTestSecret(row.name) && (
-                      <Bouton
-                        variant="secondary"
-                        size="xs"
-                        label="Tester"
-                        disabled={row.status === 'REVOKE_PENDING' || row.test?.outcome === 'RUNNING'}
-                        ariaLabel={`Tester : ${row.name}`}
-                        onPress={() => void test(row)}
-                      />
-                    )}
-                    <Bouton
-                      variant="secondary"
-                      size="xs"
-                      label="Renouveler"
-                      disabled={row.status === 'REVOKE_PENDING'}
-                      ariaLabel={`Renouveler : ${row.name}`}
-                      onPress={() => {
-                        setErrors({});
-                        setRenewing({ item: row, value: '' });
-                      }}
-                    />
-                    <Bouton
-                      variant="danger-outline"
-                      size="xs"
-                      label="Révoquer"
-                      ariaLabel={`Révoquer : ${row.name}`}
-                      disabled={row.status === 'REVOKE_PENDING' && !director}
-                      onPress={() => revoke(row)}
-                    />
-                    {row.status === 'REVOKE_PENDING' && director && (
-                      <Bouton variant="ghost" size="xs" label="Refuser" ariaLabel={`Refuser la révocation : ${row.name}`} onPress={() => void keep(row)} />
-                    )}
-                  </span>
-                ),
-            },
-          ]}
-        />
+        {table(rows, 'Secrets enregistrés')}
+        {missing.length > 0 && (
+          <div className={css.pad}>
+            {/* Nothing is stored for them: folded, so that the list shows the keys of the firm alone (02/01/2027). */}
+            <Depliant
+              title={`Clés non saisies (${missing.length})`}
+              hint="Rien n’est enregistré pour elles : à saisir seulement si le cabinet utilise le service."
+            >
+              {table(missing, 'Clés non saisies')}
+            </Depliant>
+          </div>
+        )}
       </Carte>
     </>
   );

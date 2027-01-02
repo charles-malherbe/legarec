@@ -11,7 +11,7 @@ export interface IndicateurProps extends LayoutProps {
   label: string;
   value: string;
   sub?: string;
-  /** How the figure moved (« +12,4 % vs novembre »), on its own line under it. */
+  /** How the figure moved (« +12,4 % vs novembre »), under it. */
   trend?: { text: string; tone?: IndicTone };
   tone?: IndicTone;
   subTone?: IndicTone;
@@ -52,16 +52,21 @@ export function Indicateur({
           <Chiffre value={wholeEuros(value)} />
         </span>
       )}
-      {trend && !loading && (
-        <span className={css.trend} data-tone={trend.tone ?? 'default'}>
-          {trend.text}
-        </span>
-      )}
       {/* No room for a bar on a thin row: the figure says the same. */}
       {bar !== undefined && size !== 'line' && <Progression value={bar} tone={barTone} label={label} />}
-      {sub && (
-        <span className={css.sub} data-tone={subTone}>
-          {wholeEuros(sub)}
+      {(sub || trend) && (
+        // On one line with its precision while there is room: a card with a trend is no taller than the others.
+        <span className={css.under}>
+          {trend && !loading && (
+            <span className={css.trend} data-tone={trend.tone ?? 'default'}>
+              {trend.text}
+            </span>
+          )}
+          {sub && (
+            <span className={css.sub} data-tone={subTone}>
+              {wholeEuros(sub)}
+            </span>
+          )}
         </span>
       )}
     </>

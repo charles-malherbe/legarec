@@ -1,4 +1,14 @@
-import { emailText, fullName, issuedPassword, mailboxesData, newMailbox, redirectionTarget, type Mailbox } from '@legarec/contracts';
+import {
+  emailText,
+  fullName,
+  issuedPassword,
+  mailboxReadText,
+  mailboxRefreshed,
+  mailboxesData,
+  newMailbox,
+  redirectionTarget,
+  type Mailbox,
+} from '@legarec/contracts';
 import {
   Chronologie,
   Faits,
@@ -47,13 +57,15 @@ const spaceTone = (share: number) => (share >= 95 ? 'danger' : share >= 80 ? 'wa
 const trouble = (item: Mailbox) =>
   item.problem
     ? problemText(item.problem, item.removing)
-    : item.connection === 'ERROR'
-      ? 'connexion impossible'
-      : item.connection === 'PASSWORD_NEEDED'
-        ? 'mot de passe à mettre à jour'
-        : used(item) >= 90
-          ? `presque pleine (${used(item)} %)`
-          : null;
+    : item.reading?.error
+      ? mailboxReadText(item.reading.error, item.protected)
+      : item.connection === 'ERROR'
+        ? 'connexion impossible'
+        : item.connection === 'PASSWORD_NEEDED'
+          ? 'mot de passe à mettre à jour'
+          : used(item) >= 90
+            ? `presque pleine (${used(item)} %)`
+            : null;
 const HISTORY_SHOWN = 10;
 const size = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toLocaleString('fr-FR')} Go` : `${mb} Mo`);
 
@@ -88,6 +100,14 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
     );
   const current = data.items.find((item) => item.id === openId);
   const attention = data.items.filter((item) => trouble(item));
+  const unread = data.items.filter((item) => item.reading && (item.reading.error || item.reading.late));
+  const skipped = data.items.filter((item) => item.reading?.skippedOn);
+  const readAgain = () =>
+    attempt(async () => {
+      await change('/emails/refresh', { schema: mailboxRefreshed });
+      toast({ message: 'Lecture demandée : l’état se met à jour dans une minute.' });
+      setTimeout(() => void refetch(), 20_000);
+    });
   const history = allHistory ? data.history : data.history.slice(0, HISTORY_SHOWN);
   const figures = [
     { label: 'Boîtes', value: String(data.items.length), sub: `dont ${data.items.filter((item) => item.holder).length} nominatives` },
@@ -170,6 +190,39 @@ export function MailboxesCard({ canEdit }: { canEdit: boolean }) {
           </div>
         </Alerte>
       )}
+      {unread.length > 0 && (
+        <Alerte tone="danger" title={unread.length > 1 ? `${unread.length} boîtes ne sont plus lues` : 'Une boîte n’est plus lue'}>
+          <div className={layout.stack}>
+            <ListeElements>
+              {unread.map((item) => (
+                <ElementListe
+                  key={item.id}
+                  title={item.address}
+                  description={[
+                    item.reading!.error
+                      ? mailboxReadText(item.reading!.error, item.protected)
+                      : 'La lecture a pris du retard. Elle est retentée toutes les 5 minutes.',
+                    item.reading!.lastOn ? `Dernière lecture : ${item.reading!.lastOn}` : 'Jamais lue',
+                  ]}
+                />
+              ))}
+            </ListeElements>
+            {canEdit && (
+              <div>
+                <Bouton variant="secondary" size="sm" icon="refresh" label="Relire maintenant" onPress={() => void readAgain()} />
+              </div>
+            )}
+          </div>
+        </Alerte>
+      )}
+      {skipped.map((item) => (
+        <Alerte
+          key={item.id}
+          tone="warning"
+          title={`Un message de ${item.address} n’a pas pu être repris`}
+          text={`Le ${item.reading!.skippedOn}. Il reste dans la boîte : lisez-le dans le webmail OVH. Les suivants sont bien repris.`}
+        />
+      ))}
       <FiguresOfSection label="Synthèse des boîtes" stats={figures} />
       {data.requests.length > 0 && (
         <Carte title="Demandes de boîte" description="Créées à l’invitation d’un collaborateur." padding="none">
@@ -544,6 +597,7 @@ function Manage({ item, canEdit, attempt, onIssued, onClose }: { item: Mailbox; 
                 items={[
                   ['Rattachée à', item.holder ? fullName(item.holder) : KIND[item.kind]],
                   ['SMTP / IMAP', connection[0]],
+                  ...(item.reading ? [['Dernière lecture', item.reading.lastOn ?? 'Jamais lue'] as [string, string]] : []),
                   [
                     'Mot de passe',
                     item.protected

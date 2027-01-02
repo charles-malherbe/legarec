@@ -11,11 +11,11 @@ const card = async () => within((await screen.findByRole('heading', { name: 'Con
 
 /** Signed mandate agreement (question 198): put on the page of the creditor, then shown in its portal. */
 describe('the signed agreement of a creditor', () => {
-  it('is read by the team, with its date and size, and downloaded', async () => {
+  it('is read by the team, with its date and size, and opened', async () => {
     openAs('hb', '/creanciers/md?onglet=convention');
     const box = await card();
     expect(await box.findByText('PDF · 412 Ko · déposée le 12/03/2024')).toBeVisible();
-    expect(box.getByRole('button', { name: 'Télécharger la convention de mandat signée' })).toBeEnabled();
+    expect(box.getByRole('button', { name: 'Aperçu de la convention de mandat signée' })).toBeEnabled();
     // An officer reads it, never replaces it.
     expect(box.queryByText('Remplacer par un nouveau PDF')).toBeNull();
     // Read by the Developer with the administrative delegation (question 275).

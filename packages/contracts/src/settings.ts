@@ -89,6 +89,32 @@ export const INTERNAL_SECRETS = {
   PLAN_SEAL_KEY: 'Échéanciers signés (scellement)',
 } as const;
 export type InternalSecret = keyof typeof INTERNAL_SECRETS;
+/** What stops without each key, in words (02/01/2027): « utilisé jamais », shown until then, was never counted. */
+export const SECRET_USES: Record<ServiceSecret | InternalSecret, string> = {
+  RESEND_API_KEY: 'Envoie les e-mails automatiques : relances, codes, invitations, rapports',
+  RESEND_WEBHOOK_SECRET: 'Reçoit le suivi des e-mails : remis, refusés',
+  MYSENDINGBOX_API_KEY: 'Envoie les courriers et les lettres recommandées',
+  MYSENDINGBOX_TEST_API_KEY: 'Envoie les courriers de test, en mode Test seulement',
+  LAPOSTE_API_KEY: 'Suit les lettres recommandées',
+  S3_ACCESS_KEY: 'Range les fichiers chez OVHcloud, avec S3_SECRET_KEY',
+  S3_SECRET_KEY: 'Range les fichiers chez OVHcloud, avec S3_ACCESS_KEY',
+  OVH_API_APP_KEY: 'Crée et modifie les boîtes e-mail, avec les deux autres clés OVH',
+  OVH_API_APP_SECRET: 'Crée et modifie les boîtes e-mail, avec les deux autres clés OVH',
+  OVH_API_CONSUMER_KEY: 'Crée et modifie les boîtes e-mail, avec les deux autres clés OVH',
+  SMSPARTNER_API_KEY: 'Envoie les SMS et reçoit les réponses',
+  COLLECTION_MAILBOX_PASSWORD: 'Lit les e-mails reçus par recouvrement@',
+  TCX_API_CLIENT_ID: 'Relie les appels 3CX, avec TCX_API_CLIENT_SECRET',
+  TCX_API_CLIENT_SECRET: 'Relie les appels 3CX, avec TCX_API_CLIENT_ID',
+  IA_API_KEY: 'Fait fonctionner l’assistant IA',
+  GOCARDLESS_SECRET_ID: 'Lit le compte dédié, avec GOCARDLESS_SECRET_KEY',
+  GOCARDLESS_SECRET_KEY: 'Lit le compte dédié, avec GOCARDLESS_SECRET_ID',
+  ENRICHMENT_API_KEY: 'Complète les fiches des débiteurs',
+  SOCIETE_CONTACTS_API_KEY: 'Propose les contacts publiés par une entreprise',
+  MAILBOX_SECRETS_KEY: 'Chiffre les mots de passe des boîtes e-mail',
+  ACCESS_CODE_KEY: 'Chiffre les codes d’accès des débiteurs',
+  LOOKUP_KEY: 'Protège les liens et les identifiants',
+  PLAN_SEAL_KEY: 'Scelle les échéanciers signés',
+};
 const names = <T extends object>(of: T) => Object.keys(of) as [keyof T & string, ...(keyof T & string)[]];
 export const serviceSecret = z.enum(names(SERVICE_SECRETS), { error: 'Choisissez le secret.' });
 const secretName = z.enum([...names(SERVICE_SECRETS), ...names(INTERNAL_SECRETS)]);
@@ -187,6 +213,23 @@ export const serviceWhoami = z.object({ id: z.string(), name: z.string(), scopes
 /** Reasons OVH refused a change of a mailbox, ours and never what OVH said (10/12/2026). */
 export const mailboxProblem = z.enum(['ADDRESS_EXISTS', 'REFUSED', 'RIGHTS', 'NOT_FOUND', 'TOO_MANY', 'UNREACHABLE']);
 export type MailboxProblem = z.infer<typeof mailboxProblem>;
+/** Why the last reading of a mailbox failed (02/01/2027), ours and never what the server said. */
+export const mailboxReadError = z.enum(['NO_PASSWORD', 'PASSWORD_REFUSED', 'UNREACHABLE', 'FAILED']);
+export type MailboxReadError = z.infer<typeof mailboxReadError>;
+/** Each reason in French, with what to do, for the web, the desktop and the phone. */
+export const mailboxReadText = (error: MailboxReadError, isProtected: boolean): string => {
+  const set = isProtected ? 'saisissez son mot de passe dans Secrets et clés (« Boîte recouvrement@ (lecture) »)' : 'changez son mot de passe avec « Gérer »';
+  switch (error) {
+    case 'NO_PASSWORD':
+      return `Aucun mot de passe enregistré : ${set}.`;
+    case 'PASSWORD_REFUSED':
+      return `Mot de passe refusé par OVH : ${set}.`;
+    case 'UNREACHABLE':
+      return 'Le serveur de messagerie OVH ne répond pas. Rien à changer : la lecture est retentée toutes les 5 minutes.';
+    case 'FAILED':
+      return 'Lecture interrompue par une erreur de l’application. Elle est retentée toutes les 5 minutes ; si cela dure, prévenez le Développeur.';
+  }
+};
 export const mailbox = z.object({
   id: z.string(),
   address: z.email(),
@@ -207,6 +250,8 @@ export const mailbox = z.object({
   autoReply: z.object({ text: z.string(), until: z.string().nullable() }).nullable(),
   /** When its password was last drawn here (« 05/12/2026 10:12 »): null, never, or found at OVH. */
   passwordChangedOn: z.string().nullable().optional(),
+  /** Its reading by IMAP: when it last worked, why it fails, whether it is late (30 minutes), the last message left at OVH within a week. */
+  reading: z.object({ lastOn: z.string().nullable(), error: mailboxReadError.nullable(), late: z.boolean(), skippedOn: z.string().nullable() }).optional(),
 });
 export type Mailbox = z.infer<typeof mailbox>;
 export const mailboxesData = z.object({

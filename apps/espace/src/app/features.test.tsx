@@ -248,13 +248,14 @@ describe('without the API of these parts', () => {
     const seen = requests();
     const documents = openAs('cl', '/documents');
     // A PDF of a case: the first document of the list is a Word file, which is never posted.
-    await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^(?!Aperçu de |Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
     expect(await screen.findByRole('button', { name: 'Télécharger' })).toBeVisible();
     const send = screen.getByRole('button', { name: 'Envoyer' });
     expect(send).toHaveAccessibleDescription(says('document-sending'));
     await userEvent.click(send);
     expect(await toast(says('document-sending'))).toBeVisible();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    // The window of the document alone: none opens to send it.
+    expect(screen.getAllByRole('dialog')).toEqual([screen.getByRole('complementary', { name: 'Aperçu du document' }).closest('[role="dialog"]')]);
     expect(screen.getByText('Nouveau').closest('a')).toHaveAccessibleDescription(says('letters'));
     documents.unmount();
     const plans = openAs('cl', '/echeanciers');
@@ -366,7 +367,7 @@ describe('with the API of these parts, or in development', () => {
     simulated();
     const documents = openAs('cl', '/documents');
     // A PDF of a case: the first document of the list is a Word file, which is never posted.
-    await userEvent.click(await screen.findByRole('button', { name: /^(?!Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^(?!Aperçu de |Télécharger |Supprimer ).*Relance n°2 – Bâtiplus SAS/ }));
     expect(await screen.findByRole('button', { name: 'Envoyer' })).not.toHaveAttribute('data-soon');
     expect(screen.getByText('Nouveau').closest('a')).not.toHaveAttribute('data-soon');
     documents.unmount();

@@ -1,4 +1,4 @@
-import { issuedPassword, mailboxesData, mailboxProblem, newMailbox, REQUEST_BODIES, type Mailbox } from '@legarec/contracts';
+import { issuedPassword, mailboxesData, mailboxProblem, mailboxReadError, newMailbox, REQUEST_BODIES, type Mailbox } from '@legarec/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { randomInt, randomUUID } from 'node:crypto';
@@ -50,6 +50,10 @@ interface BoxRow {
   password_changed_at: Date | null;
   removing: boolean;
   ovh_error: string | null;
+  read_error: string | null;
+  last_synced_at: Date | null;
+  late: boolean;
+  skipped_at: Date | null;
   /** Its holder is still active or invited: disabled first. */
   held: boolean;
 }
@@ -78,6 +82,8 @@ export class MailboxesController {
     const boxes = await tx.$queryRaw<BoxRow[]>`
       SELECT m.id, m.address::text AS address, m.kind::text AS kind, u.first_name || ' ' || u.last_name AS holder, m.size_mb, m.used_mb,
         m.protected, m.ovh_state::text AS ovh_state, m.password_changed_at, m.removing, m.ovh_error,
+        m.read_error, m.last_synced_at, coalesce(m.last_synced_at < now() - interval '30 minutes', false) AS late,
+        CASE WHEN m.skipped_message_at > now() - interval '7 days' THEN m.skipped_message_at END AS skipped_at,
         coalesce(u.status <> 'DISABLED', false) AS held
       FROM mailboxes m LEFT JOIN users u ON u.id = m.holder_id WHERE m.removed_at IS NULL ORDER BY m.protected DESC, m.address`;
     const [redirections, replies, collection] = await Promise.all([
@@ -89,6 +95,7 @@ export class MailboxesController {
       if (box.ovh_state === 'FAILED') return 'ERROR';
       if (box.removing) return 'REMOVING';
       if (box.ovh_state === 'PENDING') return 'PENDING';
+      if (box.read_error === 'PASSWORD_REFUSED') return 'PASSWORD_NEEDED';
       // recouvrement@ is read with the password of the vault (question 93); the others with the one drawn here.
       if (box.protected) return collection ? 'OK' : 'PASSWORD_NEEDED';
       return box.password_changed_at ? 'OK' : 'PASSWORD_NEEDED';
@@ -134,6 +141,12 @@ export class MailboxesController {
         redirections: redirections.filter((item) => item.mailboxId === box.id).map(({ id, target }) => ({ id, to: target })),
         autoReply: replyOf(box.id),
         passwordChangedOn: box.password_changed_at ? moment(box.password_changed_at) : null,
+        reading: {
+          lastOn: box.last_synced_at ? moment(box.last_synced_at) : null,
+          error: mailboxReadError.safeParse(box.read_error).data ?? null,
+          late: box.late,
+          skippedOn: box.skipped_at ? moment(box.skipped_at) : null,
+        },
       })),
       sizes: MAILBOX_SIZES,
       holders,

@@ -125,7 +125,7 @@ export function reportView(
     // Without a closed case every share is 0: the part says so, rather than print zeros.
     outcomes: data.outcomes.some((item) => item.percent > 0) ? data.outcomes.map((item) => ({ label: item.label, value: percent(item.percent) })) : [],
     promisesKept: data.promisesKept === null ? null : percent(data.promisesKept),
-    teamTitle: data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des gestionnaires',
+    teamTitle: data.scope === 'PERSONAL' ? 'Vos résultats' : 'Performance des collaborateurs',
     team: data.team.map((item) => {
       const figures = item.periods[period];
       return {

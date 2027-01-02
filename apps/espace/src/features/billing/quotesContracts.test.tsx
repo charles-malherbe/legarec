@@ -86,14 +86,14 @@ describe('quotes and contracts, the answer noted by hand (question 299)', () => 
     openAs('ad', '/facturation');
     await userEvent.click(await screen.findByRole('tab', { name: /^Devis/u }));
     const prospect = await within(await list()).findByRole('row', { name: /DE-2026-0042/u });
-    expect(within(prospect).getByRole('button', { name: 'PDF DE-2026-0042' })).toBeEnabled();
+    expect(within(prospect).getByRole('button', { name: 'Aperçu de DE-2026-0042' })).toBeEnabled();
     expect(within(prospect).getByRole('button', { name: 'Envoyer DE-2026-0042 au créancier' })).toBeDisabled();
     const quote = await within(await list()).findByRole('row', { name: /DE-2026-0040/u });
     expect(within(quote).getByRole('button', { name: 'Envoyer DE-2026-0040 au créancier' })).toBeEnabled();
 
     await userEvent.click(screen.getByRole('tab', { name: /^Contrats/u }));
     const contract = await within(await list()).findByRole('row', { name: /CT-2026-0009/u });
-    expect(within(contract).getByRole('button', { name: 'PDF CT-2026-0009' })).toBeEnabled();
+    expect(within(contract).getByRole('button', { name: 'Aperçu de CT-2026-0009' })).toBeEnabled();
     await userEvent.click(within(contract).getByRole('button', { name: 'Envoyer CT-2026-0009 au créancier' }));
     expect(await screen.findByDisplayValue('Contrat CT-2026-0009')).toBeVisible();
     expect(screen.getByText(/Pièce jointe : contrat-CT-2026-0009\.pdf\./u)).toBeVisible();

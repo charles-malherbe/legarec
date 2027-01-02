@@ -1,0 +1,15 @@
+/* The pages of the Word file, white paper on the ground of the previews. */
+.ground {
+  padding: var(--sp-5);
+  border-radius: var(--r-lg);
+  background: var(--surface-3);
+}
+.pages {
+  max-width: 794px;
+  margin-inline: auto;
+}
+@media (max-width: 639px) {
+  .ground {
+    padding: var(--sp-2);
+  }
+}

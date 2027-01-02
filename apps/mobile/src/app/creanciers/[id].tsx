@@ -49,6 +49,7 @@ export default function Creditor() {
   const month = monthlyReports(todayInParis(), 1, null)[0]!;
   const report = () =>
     pdf.prepare(
+      'Relevé du créancier',
       'report',
       statementPdfAsked,
       '/remittances/statements',

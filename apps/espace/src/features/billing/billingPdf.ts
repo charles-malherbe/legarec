@@ -1,6 +1,6 @@
 import { billingPdfAsked, billingRecipients, statementPdfAsked, type BillingRecipients } from '@legarec/contracts';
-import { download, saveFile } from '@legarec/platform';
-import { useToast } from '@legarec/ui';
+import { download } from '@legarec/platform';
+import { useApercuPdf, useToast } from '@legarec/ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { z } from 'zod';
@@ -9,21 +9,22 @@ import { api, ApiError } from '../../app/api';
 const codeOf = (error: unknown) => (error instanceof ApiError ? (error.body as { code?: string } | undefined)?.code : undefined);
 
 /**
- * A PDF the worker writes (invoice, credit note, statement): asked, then read once ready (a few seconds at most), saved under
- * the name the API gives. `pending`: the key of what is being prepared, to show its button as loading.
+ * A PDF the worker writes (invoice, credit note, statement): asked, then read once ready (a few seconds at most), then
+ * shown over the page, where « Télécharger » saves it under the name the API gives (30/12/2026). `title`: what the window says. `pending`: the key of what is being prepared, to show its button as loading.
  */
 function usePreparedPdf() {
   const toast = useToast();
+  const show = useApercuPdf();
   const [pending, setPending] = useState<string | null>(null);
   const told = (message: string) => toast({ message, tone: 'danger' });
-  const prepare = async (key: string, schema: z.ZodType<{ id: string }>, ask: string, body: unknown, fileOf: (id: string) => string) => {
+  const prepare = async (title: string, key: string, schema: z.ZodType<{ id: string }>, ask: string, body: unknown, fileOf: (id: string) => string) => {
     setPending(key);
     try {
       const { id } = await api(schema, ask, body === undefined ? { method: 'POST' } : { method: 'POST', body });
       for (let attempt = 0; attempt < 60; attempt += 1) {
         try {
           const { blob, name } = await download(fileOf(id));
-          saveFile(blob, name);
+          show({ blob, name, title });
           return;
         } catch (error) {
           if (codeOf(error) !== 'NOT_READY') throw error;
@@ -47,7 +48,8 @@ function usePreparedPdf() {
 /** « PDF » of an invoice, a credit note, a quote or a contract, under a name that carries its number only. */
 export function useBillingPdf() {
   const { prepare, pending } = usePreparedPdf();
-  const fetchPdf = (documentId: string) => prepare(documentId, billingPdfAsked, `/billing/${documentId}/pdf`, undefined, (id) => `/billing/pdfs/${id}/file`);
+  const fetchPdf = (documentId: string, title: string) =>
+    prepare(title, documentId, billingPdfAsked, `/billing/${documentId}/pdf`, undefined, (id) => `/billing/pdfs/${id}/file`);
   return { fetchPdf, pending };
 }
 
@@ -56,7 +58,14 @@ export function useReportPdf() {
   const { prepare, pending } = usePreparedPdf();
   // A template of the reports (17/12/2026), or the standard report without one.
   const fetchReport = (creditor: string, period: 'month' | 'quarter' | 'year', template?: string) =>
-    prepare('report', statementPdfAsked, '/reports/pdf', { creditor, period, ...(template ? { template } : {}) }, (id) => `/reports/pdfs/${id}/file`);
+    prepare(
+      'Rapport d’activité',
+      'report',
+      statementPdfAsked,
+      '/reports/pdf',
+      { creditor, period, ...(template ? { template } : {}) },
+      (id) => `/reports/pdfs/${id}/file`,
+    );
   return { fetchReport, pending: pending === 'report' };
 }
 
@@ -64,7 +73,7 @@ export function useReportPdf() {
 export function useStatementPdf() {
   const { prepare, pending } = usePreparedPdf();
   const fetchStatement = (key: string, creditorId: string, period: { from: string; to: string; batchId?: string }) =>
-    prepare(key, statementPdfAsked, '/remittances/statements', { creditorId, ...period }, (id) => `/remittances/statements/${id}/file`);
+    prepare('Relevé du créancier', key, statementPdfAsked, '/remittances/statements', { creditorId, ...period }, (id) => `/remittances/statements/${id}/file`);
   return { fetchStatement, pending };
 }
 

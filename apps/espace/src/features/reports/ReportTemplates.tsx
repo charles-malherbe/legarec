@@ -370,6 +370,8 @@ export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]
       title="Modèles de rapport"
       fill
       info="Les parties du PDF et les feuilles Excel que « Générer » et « Exporter » reprennent quand un modèle est choisi."
+      // Both ways to make one on the line of the title: the list starts right under it (02/01/2027).
+      tools={open === null && ai && <Bouton variant="ai" size="sm" icon="sparkle" label="Créer un modèle avec l’IA" onPress={() => setOpen({ kind: 'ai' })} />}
       actionLabel={open === null ? 'Nouveau modèle' : undefined}
       actionVariant="secondary"
       onAction={() => setOpen({ kind: 'form' })}
@@ -379,11 +381,7 @@ export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]
           <TemplateForm key={open.id ?? 'new'} id={open.id} initial={open.initial} onDone={() => setOpen(null)} />
         ) : open?.kind === 'ai' ? (
           <TemplateAssistant onApply={(template) => setOpen({ kind: 'form', initial: template })} onClose={() => setOpen(null)} />
-        ) : ai ? (
-          <span>
-            <Bouton variant="ai" size="sm" icon="sparkle" label="Créer un modèle avec l’IA" onPress={() => setOpen({ kind: 'ai' })} />
-          </span>
-        ) : (
+        ) : ai ? null : (
           <p className={layout.muted}>L’assistant IA est désactivé pour les modèles de rapport : créez le modèle vous-même avec « Nouveau modèle ».</p>
         )}
         {templates.length === 0 ? (
@@ -402,11 +400,21 @@ export function ReportTemplates({ templates, ai }: { templates: ReportTemplate[]
                       <Bouton
                         size="sm"
                         variant="ghost"
+                        icon="edit"
+                        iconOnly
                         label="Modifier"
                         ariaLabel={`Modifier le modèle ${item.name}`}
                         onPress={() => setOpen({ kind: 'form', id: item.id, initial: item })}
                       />
-                      <Bouton size="sm" variant="ghost" label="Supprimer" ariaLabel={`Supprimer le modèle ${item.name}`} onPress={() => remove(item)} />
+                      <Bouton
+                        size="sm"
+                        variant="ghost"
+                        icon="trash"
+                        iconOnly
+                        label="Supprimer"
+                        ariaLabel={`Supprimer le modèle ${item.name}`}
+                        onPress={() => remove(item)}
+                      />
                     </>
                   )
                 }

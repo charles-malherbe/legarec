@@ -35,7 +35,7 @@ export function CasesPage() {
   const [age, setAge] = useState('all');
   const [score, setScore] = useState('');
   const [missing, setMissing] = useState('');
-  // The colleague is in the address (`?gestionnaire=`, an identifier), so that « Performance des gestionnaires » of Rapports
+  // The colleague is in the address (`?gestionnaire=`, an identifier), so that « Performance des collaborateurs » of Rapports
   // opens their cases. While the colleagues load, or for an account closed since, the filter
   // has no such option: one is added, rather than a filter unseen.
   const [address, setAddress] = useSearchParams();

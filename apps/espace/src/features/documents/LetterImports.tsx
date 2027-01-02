@@ -70,7 +70,7 @@ export function ImportAsk({ id, onClose, onAsked }: { id: string; onClose: () =>
   const ask = () =>
     confirm({
       title: 'Importer les courriers de MySendingBox ?',
-      body: 'Legarec lit les courriers envoyés par MySendingBox en dehors de Legarec depuis cette date. Un courrier rejoint seul son dossier quand un seul de vos dossiers porte le même nom (ou celui de la société de l’adresse) et le même code postal, ou, entre plusieurs dossiers de ce nom, un seul à la même rue. Les courriers qui attendent déjà sont comparés de nouveau ; les autres attendent sur cette page que vous les rattachiez ou les ignoriez.',
+      body: 'Legarec lit les courriers envoyés par MySendingBox en dehors de Legarec depuis cette date. Un courrier rejoint seul son dossier quand un seul de vos dossiers porte le même nom (ou celui de la société de l’adresse) et le même code postal, ou, entre plusieurs dossiers de ce nom, un seul à la même rue. Les courriers qui attendent déjà sont comparés de nouveau ; les autres attendent dans l’onglet « À rattacher » que vous les rattachiez ou les ignoriez.',
       confirmLabel: 'Importer',
       details: [
         { k: 'Depuis le', v: formatDate(since) },
@@ -103,19 +103,41 @@ export function ImportAsk({ id, onClose, onAsked }: { id: string; onClose: () =>
   );
 }
 
-/**
- * « Courriers importés à rattacher (N) »: the letters read from MySendingBox that no single case claimed, each with the cases
- * proposed (same postal code, the closest names), the search of another one, and « Ignorer ». Nothing when there is none.
- */
-export function PendingImports({ followedSince }: { followedSince: number | null }) {
-  const { data } = useApi(letterImports, IMPORTS_PATH, {
+/** The letters to match and where the last import stands, for whoever imports; read again while an import goes on. */
+export const usePendingImports = (followedSince: number | null, enabled: boolean) =>
+  useApi(letterImports, IMPORTS_PATH, {
+    enabled,
     refetchInterval: (query) => (going(query.state.data?.run) ? FOLLOW_EVERY_MS : followEvery(followedSince)()),
   });
-  if (!data) return null;
+
+/**
+ * The tab « À rattacher » of « Courriers envoyés » (request of the user, 02/01/2027): the letters read from MySendingBox that
+ * no single case claimed, each with the cases proposed (same postal code, the closest names), the search of another one, and
+ * « Ignorer »; above them, what the last import found.
+ */
+export function PendingImports({ query: { data, error, refetch } }: { query: ReturnType<typeof usePendingImports> }) {
+  if (!data)
+    return (
+      <EtatListe
+        kind={error ? 'error' : 'loading'}
+        title={error ? 'Les courriers à rattacher n’ont pas pu être chargés' : undefined}
+        onAction={() => void refetch()}
+      />
+    );
   return (
     <>
-      {data.run && <ImportStatus run={data.run} />}
-      {data.total > 0 && <PendingList data={data} />}
+      {data.run?.state === 'DONE' && <ImportStatus run={data.run} />}
+      {data.total > 0 ? (
+        <PendingList data={data} />
+      ) : (
+        <Carte padding="none">
+          <EtatListe
+            kind="empty"
+            title="Aucun courrier à rattacher"
+            text="Les courriers envoyés par MySendingBox en dehors de Legarec attendent ici quand un import ne trouve pas leur dossier."
+          />
+        </Carte>
+      )}
     </>
   );
 }

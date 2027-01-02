@@ -175,7 +175,9 @@ export async function readReports(tx: Transaction, creditor: string, today: stri
         ) t ON t.officer_id = u.id
         WHERE CASE WHEN app.staff_role() = 'CLAIMS_OFFICER' THEN u.id = app.user_id()
           WHEN app.staff_role() IN ('DIRECTOR', 'COLLECTION_MANAGER')
-            THEN t.officer_id IS NOT NULL OR (u.status = 'ACTIVE' AND u.role IN ('CLAIMS_OFFICER', 'COLLECTION_MANAGER'))
+            -- Never a Developer; a Director without a case too, for the Directors alone (02/01/2027).
+            THEN u.role <> 'DEVELOPER' AND (t.officer_id IS NOT NULL OR (u.status = 'ACTIVE' AND (u.role IN ('CLAIMS_OFFICER', 'COLLECTION_MANAGER')
+              OR (u.role = 'DIRECTOR' AND app.staff_role() = 'DIRECTOR'))))
           ELSE false END),
       'unassigned', (SELECT jsonb_object_agg(x.name, coalesce(d.recovered, 0)) FROM spans x LEFT JOIN did d ON d.name = x.name AND d.agent IS NULL)
     ) AS data`) as [{ data: Read }];

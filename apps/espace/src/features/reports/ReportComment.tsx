@@ -61,7 +61,21 @@ export function ReportComment({ creditor, period }: { creditor: string; period: 
   const decide = (id: string, decision: 'ACCEPTED' | 'IGNORED' | 'PENDING') => change(`/reports/ai-comment/${id}`, { method: 'PUT', body: { decision } });
 
   return (
-    <Carte title="Commentaire de la période" info="Quelques phrases sur les chiffres de la période, à valider avant d’entrer dans le PDF.">
+    <Carte
+      title="Commentaire de la période"
+      info="Quelques phrases sur les chiffres de la période, à valider avant d’entrer dans le PDF."
+      // On the line of the title: without a comment yet, the card is two lines (02/01/2027).
+      tools={
+        <Bouton
+          variant="ai"
+          size="sm"
+          icon="sparkle"
+          label={last ? 'Proposer un autre commentaire' : 'Proposer un commentaire'}
+          loading={waiting}
+          onPress={() => void ask()}
+        />
+      }
+    >
       <div className={layout.stack}>
         {waiting ? (
           <p role="status" className={layout.muted}>
@@ -93,16 +107,6 @@ export function ReportComment({ creditor, period }: { creditor: string; period: 
         ) : (
           <p className={layout.muted}>L’IA rédige une proposition à partir des seuls montants, nombres et taux : aucun nom n’est envoyé.</p>
         )}
-        <span>
-          <Bouton
-            variant="ai"
-            size="sm"
-            icon="sparkle"
-            label={last ? 'Proposer un autre commentaire' : 'Proposer un commentaire'}
-            loading={waiting}
-            onPress={() => void ask()}
-          />
-        </span>
       </div>
     </Carte>
   );

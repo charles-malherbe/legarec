@@ -16,7 +16,10 @@ describe('Toolbar, compact', () => {
     const change = vi.fn();
     const { container } = compact(bar({ filters: [filter('Statut', 'Un'), filter('Gestionnaire', 'Tous', change), filter('Mode')] }));
     expect(screen.queryByRole('combobox', { name: 'Statut' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Filtres (1)' }));
+    // Its icon and the number in use; the words are in its name and its tooltip.
+    const opener = screen.getByRole('button', { name: 'Filtres (1)' });
+    expect(opener).toHaveAttribute('title', 'Filtres (1)');
+    await userEvent.click(opener);
     const panel = screen.getByRole('dialog', { name: 'Filtres' });
     expect(within(panel).getByRole('combobox', { name: 'Statut' })).toHaveValue('Un');
     await userEvent.selectOptions(within(panel).getByRole('combobox', { name: 'Gestionnaire' }), 'Un');

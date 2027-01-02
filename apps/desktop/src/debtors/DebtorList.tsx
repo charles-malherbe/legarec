@@ -3,7 +3,7 @@ import { BODACC_TONE } from '@legarec/espace/src/features/cases/BodaccCard';
 import { debtorName } from '@legarec/espace/src/features/cases/caseList';
 import { STATUS_TONE } from '@legarec/espace/src/features/dashboard/DashboardPage';
 import { Avatar, Badge, EtatListe, Icone, TexteIdentifiants, type EtatListeProps } from '@legarec/ui';
-import { useEffect, useRef, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import css from './DebtorList.module.css';
 import { moved, type Sort, type SortKey } from './rows';
@@ -24,6 +24,8 @@ export interface DebtorListProps {
   onSort: (key: SortKey) => void;
   /** The blanks are being looked for: each row says what it lacks. */
   gaps?: boolean;
+  /** The pages of the list, in place of the count at its foot. */
+  pages?: ReactNode;
 }
 
 const HEADS: { col: string; label: string; sort?: SortKey; right?: boolean }[] = [
@@ -49,7 +51,7 @@ const identifierOf = (row: CaseListItem) => {
  * rows, Entrée opens, Espace ticks, Ctrl + A ticks them all, Échap unticks. The name stays a link: a right click on a row
  * finds the case it leads to (feel.ts).
  */
-export function DebtorList({ rows, total, state, selection, chosenId, onChoose, onOpen, sort, onSort, gaps }: DebtorListProps) {
+export function DebtorList({ rows, total, state, selection, chosenId, onChoose, onOpen, sort, onSort, gaps, pages }: DebtorListProps) {
   const body = useRef<HTMLTableSectionElement>(null);
   const selected = selection?.selected ?? [];
   const selectable = selection ? rows.filter((row) => selection.canSelect?.(row) ?? true) : [];
@@ -156,7 +158,7 @@ export function DebtorList({ rows, total, state, selection, chosenId, onChoose, 
                     key={row.id}
                     data-at={index}
                     tabIndex={chosen ? 0 : -1}
-                    aria-current={chosen ? 'true' : undefined}
+                    aria-current={index === at ? 'true' : undefined}
                     aria-selected={selection ? ticked : undefined}
                     data-ticked={ticked || undefined}
                     onClick={() => onChoose(row)}
@@ -228,7 +230,8 @@ export function DebtorList({ rows, total, state, selection, chosenId, onChoose, 
           </table>
         </div>
       )}
-      {!state && (
+      {!state && pages && <div className={css.pages}>{pages}</div>}
+      {!state && !pages && (
         <p className={css.foot}>
           <span role="status">
             {total > rows.length

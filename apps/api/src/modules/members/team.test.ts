@@ -52,8 +52,8 @@ describe('the activity of the team', () => {
   it('gives to those who steer the portfolio of each one and what was cashed on it over the period', async () => {
     const before = (await read('director')).agents.map((agent) => agent.id);
     expect(before).toEqual(expect.arrayContaining([test.s.manager, test.s.officerA, test.s.officerB]));
-    // Neither the Director nor the Developer is followed.
-    expect(before).not.toContain(test.s.director);
+    // Every colleague but the Developers (02/01/2027).
+    expect(before).toContain(test.s.director);
     expect(before).not.toContain(test.s.developer);
     const [{ held }] = (await rows<{ held: number }>(
       'SELECT coalesce(sum(i.principal_cents - i.principal_paid_cents), 0)::int AS held FROM case_invoices i JOIN cases c ON c.id = i.case_id WHERE c.officer_id = $1 AND c.closed_on IS NULL',
@@ -64,9 +64,12 @@ describe('the activity of the team', () => {
       expect(await cashed('day')).toBe(1_000);
       expect(await cashed('week')).toBe(3_000);
       expect(await cashed('month')).toBe(7_000);
-      // What the Director holds and cashed is in nobody's line, for the Director as for the manager.
+      // What the Director holds and cashed is on their own line, which the manager never reads.
       const data = await read(as, 'month');
-      expect(data.agents.map((item) => item.id)).not.toContain(test.s.director);
+      const director = data.agents.find((item) => item.id === test.s.director);
+      if (as === 'director') expect(director).toMatchObject({ cashed: 9_000, roleLabel: 'Directeur' });
+      else expect(director).toBeUndefined();
+      expect(data.agents.map((item) => item.id)).not.toContain(test.s.developer);
       expect(data.agents.find((item) => item.id === test.s.manager)).toMatchObject({ cashed: 0 });
       expect((await test.call('GET', '/staff/team', { as })).body).toEqual(JSON.parse(JSON.stringify(await read(as, 'day'))));
       // An unknown period is refused.

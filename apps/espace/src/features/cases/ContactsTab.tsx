@@ -162,7 +162,7 @@ export function ContactsTab({ data, writeEmail, call }: { data: CaseDetail; writ
                   row.invalid ? (
                     <span className={layout.text}>
                       <Statut label="Adresse invalide" tone="danger" />
-                      <span className={layout.hint}>{row.invalid.note}</span>
+                      <span className={layout.hint}>{row.invalid.note.replace(/^./u, (first) => first.toUpperCase())}</span>
                     </span>
                   ) : (
                     <span className={layout.inline}>
@@ -404,7 +404,8 @@ function Suggestions({ data }: { data: CaseDetail }) {
   );
 }
 
-function AddContact({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
+/** Also opened from the card « Contacts », for a debtor without an e-mail (02/01/2027). */
+export function AddContact({ data, onClose }: { data: CaseDetail; onClose: () => void }) {
   const change = useChange();
   const toast = useToast();
   const [kind, setKind] = useState<Kind>('EMAIL');

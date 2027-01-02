@@ -163,6 +163,13 @@
   color: var(--text-2);
   font-size: var(--fs-xs);
 }
+/* The pages of the list (02/01/2027), at its foot whatever the scroll. */
+.pages {
+  flex: none;
+  padding-inline: var(--sp-3);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
 .keys {
   color: var(--text-3);
 }

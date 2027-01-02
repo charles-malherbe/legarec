@@ -173,6 +173,16 @@ describe('« Débiteurs » in the desktop application', () => {
     await waitFor(() => expect(lines().length).toBeLessThan(before));
   });
 
+  it('shows the filters and the new debtor by their icon, named on hover', async () => {
+    open();
+    await ready();
+    const bar = within(screen.getByRole('toolbar', { name: 'Filtrer les débiteurs' }));
+    expect(bar.getByRole('button', { name: 'Filtres' })).toHaveAttribute('title', 'Filtres');
+    const create = bar.getByRole('link', { name: 'Nouveau débiteur' });
+    expect(create).toHaveAttribute('href', '/debiteurs/nouveau');
+    expect(create).toHaveAttribute('title', 'Nouveau débiteur (raccourci : N)');
+  });
+
   it('gives a manager no box to tick, and the case of a row to the window of its own', async () => {
     // A manager without the administrative delegation acts on no group of cases.
     state.delegations = [];

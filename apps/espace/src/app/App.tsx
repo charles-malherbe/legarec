@@ -1,6 +1,7 @@
 import {
   ActivationPage,
   BarreProgression,
+  ApercuPdfProvider,
   ConfirmProvider,
   EcranVerrouillage,
   FenetresProvider,
@@ -84,16 +85,18 @@ function RequireSession() {
     <CurrentUser key={data.userId} value={data}>
       <ToastProvider>
         <ConfirmProvider>
-          <CreditorScopeProvider>
-            <FenetresProvider>
-              <Reauthentification onClosed={() => void client.invalidateQueries({ queryKey: SESSION_KEY })}>
-                {/* One search field, the one of the top bar (28/12/2026): no list draws its own. */}
-                <RechercheUnique value>
-                  <Outlet />
-                </RechercheUnique>
-              </Reauthentification>
-            </FenetresProvider>
-          </CreditorScopeProvider>
+          <ApercuPdfProvider>
+            <CreditorScopeProvider>
+              <FenetresProvider>
+                <Reauthentification onClosed={() => void client.invalidateQueries({ queryKey: SESSION_KEY })}>
+                  {/* One search field, the one of the top bar (28/12/2026): no list draws its own. */}
+                  <RechercheUnique value>
+                    <Outlet />
+                  </RechercheUnique>
+                </Reauthentification>
+              </FenetresProvider>
+            </CreditorScopeProvider>
+          </ApercuPdfProvider>
         </ConfirmProvider>
       </ToastProvider>
     </CurrentUser>
@@ -127,7 +130,7 @@ const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: 1,
 export function App() {
   const [client] = useState(newClient);
   // The desktop application has its own screens for what goes wrong, and keeps its frame around them (28/12/2026).
-  const { Failure, Maintenance, Debtors, Account } = use(HostContext);
+  const { Failure, Maintenance, Debtors, Creditor, Account } = use(HostContext);
   return (
     <>
       <QueryClientProvider client={client}>
@@ -151,7 +154,7 @@ export function App() {
                   <Route index element={<DashboardPage />} />
                   <Route path="creanciers" element={<CreditorsPage />} />
                   <Route path="creanciers/nouveau" element={<CreditorFormPage key="new" />} />
-                  <Route path="creanciers/:id" element={<CreditorPage />} />
+                  <Route path="creanciers/:id" element={Creditor ? <Creditor /> : <CreditorPage />} />
                   <Route path="creanciers/:id/modifier" element={<CreditorFormPage />} />
                   <Route path="debiteurs" element={Debtors ? <Debtors /> : <CasesPage />} />
                   <Route path="debiteurs/nouveau" element={<CaseFormPage />} />

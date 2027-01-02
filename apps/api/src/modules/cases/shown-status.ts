@@ -12,7 +12,8 @@ import { sql } from '../../platform/database/sql';
  *
  * Then what its invoices still owed say (27/12/2026), the weightiest first: one disputed, one under a plan, one promised.
  * A case stays « Nouveau » until something was done on it, its first letter or the status of an invoice; past due from
- * then on, it is « En retard ». Only shown: the reminders keep reading the status stored and the state of each invoice.
+ * then on, it is « En retard ». Once a reminder left it is « En relance », and « Mise en demeure » after its formal notice
+ * (02/01/2027): nobody has to say so. Only shown: the reminders keep reading the status stored and the state of each invoice.
  */
 const OWED = sql`SELECT 1 FROM case_invoices i WHERE i.case_id = c.id AND i.principal_paid_cents < i.principal_cents`;
 export const SHOWN_STATUS = sql`CASE
@@ -29,6 +30,10 @@ export const SHOWN_STATUS = sql`CASE
     AND (c.address_check_since IS NOT NULL OR coalesce(btrim(c.debtor_address), '') = '')
     AND (c.address_check_since IS NOT NULL OR EXISTS (SELECT 1 FROM case_contacts k WHERE k.case_id = c.id AND k.status = 'INVALID'))
     AND NOT EXISTS (SELECT 1 FROM case_contacts k WHERE k.case_id = c.id AND k.status <> 'INVALID') THEN 'UNREACHABLE'
+  WHEN c.status IN ('NEW', 'OVERDUE', 'REMINDER') AND c.formal_notice_on IS NOT NULL THEN 'FORMAL_NOTICE'
+  WHEN c.status IN ('NEW', 'OVERDUE') AND EXISTS (
+    SELECT 1 FROM sendings s WHERE s.case_id = c.id AND s.status = 'SENT' AND s.template IN ('FRIENDLY', 'FIRM', 'FORMAL_NOTICE')
+  ) THEN 'REMINDER'
   WHEN c.status = 'NEW' AND EXISTS (
     ${OWED} AND i.due_on < (now() AT TIME ZONE 'Europe/Paris')::date AND (c.first_letter_on IS NOT NULL OR i.state <> 'TO_PROCESS')
   ) THEN 'OVERDUE'
