@@ -89,9 +89,8 @@ nav.ouvert{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px
 .hero .in{position:relative}.fil{position:absolute;right:-90px;top:6%;width:min(620px,60vw);height:auto;opacity:.1}
 .hero p{font-size:1.25rem;color:#dfe8f7;margin:22px 0 30px;max-width:46ch}
 .hero .acts{display:flex;flex-wrap:wrap;gap:12px}.hero .ap{margin:22px 0 0;font-size:1rem}.hero .ap a{color:#fff;font-weight:600;white-space:nowrap}
-.acces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:28px}.acces a{display:flex;align-items:center;gap:14px;padding:16px;border-radius:12px;background:#fff;color:#0f1b2d;text-decoration:none}.acces a:hover{background:#e3ebf8}.acces b{display:block;font-size:1.125rem;line-height:1.3;color:#002b74}.acces small{display:block;margin-top:2px;font-size:1rem;line-height:1.35;color:#5d7087}.acces a:hover small{color:#46586e}.acces a{align-items:flex-start}
-.dom{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:light-dark(#eef2f8,#1b2a4a);color:var(--ttl);font-size:.875rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.dom svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.acces .dom{margin-top:10px;padding:3px 9px;gap:5px;font-size:.8125rem;background:#eef2f8;color:#002b74}
-@media(max-width:78em){.acces{grid-template-columns:minmax(0,1fr)}}
+.acces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:28px}.acces a{display:flex;align-items:center;gap:14px;padding:16px;border-radius:12px;background:#fff;color:#0f1b2d;text-decoration:none}.acces a:hover{background:#e3ebf8}.acces b{display:block;font-size:1.125rem;line-height:1.3;color:#002b74}.acces small{display:block;margin-top:2px;font-size:1rem;line-height:1.35;color:#5d7087}.acces a:hover small{color:#46586e}
+@media(max-width:70em){.acces{grid-template-columns:minmax(0,1fr)}}
 .hero .txt{padding-bottom:clamp(30px,5vw,72px)}.hero .sur{display:block;margin-bottom:14px;font-size:1.125rem;line-height:1.3;font-weight:600;color:var(--or)}
 .hero figure{margin:0}.hero figure svg{overflow:visible;display:block;width:100%;height:auto}
 .facts{background:var(--encre);color:#fff;padding:22px max(5vw,18px)}
@@ -103,7 +102,7 @@ nav.ouvert{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px
     <h1><span class="sur">Cabinet de recouvrement amiable à Paris</span> Faire valoir vos droits, préserver vos relations.</h1>
     <p>Legarec est un cabinet de recouvrement amiable à Paris. Nous réclamons vos factures impayées par courrier recommandé, téléphone, <span class="nc">e-mail</span> et SMS.</p>
     <div class="acts"><a class="btn line" href="#contact" data-p="p-cre">Confier un dossier</a></div>
-    <div class="acces"><a href="https://partenaires.legarec.fr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V4h6v4M3 13h18"/></svg><span><b>Espace créancier</b><small>Suivre vos dossiers et transmettre vos pièces</small><span class="dom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>partenaires.legarec.fr</span></span></a><a href="https://paiement.legarec.fr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></svg><span><b>Espace paiement</b><small>Accéder à votre dossier avec le code reçu</small><span class="dom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>paiement.legarec.fr</span></span></a></div>
+    <div class="acces"><a href="https://partenaires.legarec.fr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V4h6v4M3 13h18"/></svg><span><b>Espace créancier</b><small>Suivre mes dossiers</small></span></a><a href="https://paiement.legarec.fr"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></svg><span><b>Espace paiement</b><small>Régler mon dossier</small></span></a></div>
     <p class="ap">Une question ? Appelez le <a data-tel href="tel:+33187880298"><span data-c="tel">01 87 88 02 98</span></a></p>
   </div>
   <figure><svg viewBox="0 0 580 560" role="img" aria-label="Illustration : une lettre de mise en demeure sortant de son enveloppe, avec son étiquette de recommandé et son avis de réception signé">
@@ -282,7 +281,7 @@ input,textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:1
     </div>
   </div></div></figure>
   <ul><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v5h16v-5"/></svg><div><h3>Déposez vos créances</h3><p>Transmettez vos factures impayées et leurs justificatifs depuis votre espace.</p></div></li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10h18M8 2v5M16 2v5"/></svg><div><h3>Décidez des échéanciers</h3><p>Un délai plus long que celui de votre mandat ? Votre accord est demandé.</p></div></li><li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6.5a7 7 0 1 0 0 11M3 10.5h9M3 14h8"/></svg><div><h3>Consultez vos reversements</h3><p>Retrouvez les sommes reversées, vos relevés et vos rapports.</p></div></li></ul>
-  <p class="acs"><a class="btn" href="https://partenaires.legarec.fr">Ouvrir mon espace créancier</a><span class="dom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>partenaires.legarec.fr</span><span>Pas encore client ? <a href="#contact" data-p="p-cre">Confiez-nous un dossier</a></span></p>
+  <p class="acs"><a class="btn" href="https://partenaires.legarec.fr">Ouvrir mon espace créancier</a><span>Pas encore client ? <a href="#contact" data-p="p-cre">Confiez-nous un dossier</a></span></p>
 </div></section>
 
 <style>
@@ -328,7 +327,7 @@ input,textarea{display:block;width:100%;min-height:48px;margin-top:6px;padding:1
     <li><h3>Ouvrez votre dossier</h3><p>Indiquez votre SIREN, ou votre référence si vous êtes un particulier, puis votre code.</p></li>
     <li><h3>Choisissez la suite</h3><p>Consultez les factures et le solde, réglez, proposez un échéancier ou expliquez votre désaccord.</p></li>
   </ol>
-  <p class="acs" style="margin-top:28px"><a class="btn" href="https://paiement.legarec.fr">Accéder à mon dossier</a><span class="dom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>paiement.legarec.fr</span><span>Pas de code ? Appelez le <a data-tel href="tel:+33187880298" style="white-space:nowrap"><span data-c="tel">01 87 88 02 98</span></a></span></p>
+  <p class="acs" style="margin-top:28px"><a class="btn" href="https://paiement.legarec.fr">Accéder à mon dossier</a><span>Pas de code ? Appelez le <a data-tel href="tel:+33187880298" style="white-space:nowrap"><span data-c="tel">01 87 88 02 98</span></a></span></p>
   <h3 class="st3">Deux moyens de paiement</h3>
   <ul class="pay">
     <li><svg viewBox="0 0 210 120" aria-hidden="true"><path fill="#eef2f8" d="M0 0h210v120H0z"/><path fill="#fff" d="M20 22h170v76H20z"/><text x="32" y="48" font-family="Roboto,Arial,sans-serif" font-size="15" font-weight="600" fill="#002b74">IBAN</text><path stroke="#002b74" stroke-width="7" stroke-dasharray="24 8" d="M32 66h146"/><path stroke="#d6e0f0" stroke-width="6" d="M32 83h70"/></svg><div><h4>Virement bancaire</h4><p>L'IBAN figure sur votre courrier et dans votre dossier en ligne. Indiquez la référence du dossier dans le libellé.</p></div></li>

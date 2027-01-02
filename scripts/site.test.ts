@@ -287,8 +287,9 @@ describe('the sizes of www.legarec.fr', () => {
 /** Request of the user, 02/01/2027: from the site to a portal without a break, with the same signs. */
 describe('the way from www.legarec.fr to the portals', () => {
   const tokens = readFileSync(fileURLToPath(new URL('../packages/tokens/src/tokens.css', import.meta.url)), 'utf8').toLowerCase();
-  it('shows the address of the portal next to each of its buttons', () => {
-    for (const portal of ['partenaires', 'paiement']) expect(page.split(`</svg>${portal}.legarec.fr</span>`).length - 1, portal).toBe(2);
+  it('keeps the two buttons simple: a name and a few words, without the address', () => {
+    expect(page).toContain('<b>Espace créancier</b><small>Suivre mes dossiers</small></span></a>');
+    expect(page).toContain('<b>Espace paiement</b><small>Régler mon dossier</small></span></a>');
   });
   it('has the colours of the portals', () => {
     for (const [mine, theirs] of [
