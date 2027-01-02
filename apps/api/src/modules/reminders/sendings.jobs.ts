@@ -425,6 +425,7 @@ const SENT_TITLES: Record<string, string> = {
   DOCUMENT: 'Document envoyé',
   CLEARANCE: 'Attestation de solde envoyée',
   PORTAL_NOTICE: 'Avis de nouveau message envoyé',
+  INSTALLMENT_MISSED: 'E-mail automatique envoyé',
 };
 export const sentNote = (caseId: string, line: { channel: string; template: string; level: number | null }) => (tx: Transaction) =>
   tx.$executeRaw`SELECT app.add_case_event(${caseId}::uuid, 'REMINDER_SENT', ${SENT_TITLES[line.template] ?? 'Relance envoyée'}, ${detailOf(line)}, 'info'::event_tone, false) WHERE app.case_writable(${caseId}::uuid)`;

@@ -716,6 +716,10 @@ describe('the plan proposed to the debtor (question 76)', () => {
     expect(after.planMails).toHaveLength(1);
     expect(after.planMails[0]!.message).toMatchObject({ to: 'compta@exemple.fr', subject: `Échéancier signé : dossier ${found.reference}` });
     expect(after.planMails[0]!.attachments.map((item) => item.filename)).toEqual(['echeancier-signe.pdf']);
+    // The history of the case says it (02/01/2027), for the team alone.
+    expect(
+      await rows("SELECT title, detail, visible_to_creditor AS shown FROM case_events WHERE case_id = $1 AND kind = 'EMAIL_SENT'", [found.caseId]),
+    ).toEqual([{ title: 'E-mail automatique envoyé', detail: 'E-mail · confirmation de l’échéancier signé', shown: false }]);
     expect((await asDebtor(cookie, `/cases/${found.caseId}/plan/file`)).status).toBe(200);
 
     // Shared with its creditor at once (question 450): on its case, in « Relevés et rapports », downloaded by it alone.
