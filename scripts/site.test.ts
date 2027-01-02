@@ -303,3 +303,18 @@ describe('the way from www.legarec.fr to the portals', () => {
     }
   });
 });
+
+/** Request of the user, 02/01/2027: « Mettre en avant la garantie d'encaissement ». Each mention carries its ceiling. */
+describe('the guarantee on the first page of www.legarec.fr', () => {
+  it('is named in the first screen, then before the services, with a way to its conditions', () => {
+    const guarantee = page.indexOf('id="encaissement"');
+    expect(page).toContain('<a class="gge" href="#encaissement">');
+    expect(guarantee).toBeGreaterThan(0);
+    expect(guarantee).toBeLessThan(page.indexOf('id="services"'));
+    expect(page.slice(guarantee, page.indexOf('id="services"'))).toContain('href="/recouvrement-garanti/"');
+  });
+  it('never shows the figure without its ceiling', () => {
+    const visible = page.slice(page.indexOf('<main'), page.indexOf('<footer'));
+    for (const { index } of visible.matchAll(/70&nbsp;%/gu)) expect(visible.slice(index, index + 110)).toContain('à concurrence de nos honoraires');
+  });
+});

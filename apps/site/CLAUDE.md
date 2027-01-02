@@ -53,7 +53,7 @@ Aperçu local : `python3 -m http.server 8000`, puis http://localhost:8000
 - Espace créancier présenté par une maquette HTML, sans légende, avec des sociétés anonymes (A à E). Ne pas y mettre de vrais noms.
 - Paiement par chèque et virement seulement, jamais par carte (règle de l'application).
 - Ne promettre au débiteur que ce que paiement.legarec.fr permet vraiment.
-- Garantie d'encaissement (70 %) : toujours suivie de « à concurrence de nos honoraires ». Ne pas reprendre de l'ancien site « seul organisme en France », « 90 % » ni « Voilier Group » (02/01/2027).
+- Garantie d'encaissement (70 %) : mise en avant sur l'accueil (`.gge` dans le premier écran, section `#encaissement` avant les services, 02/01/2027), toujours suivie de « à concurrence de nos honoraires ». Ne pas reprendre de l'ancien site « seul organisme en France », « 90 % » ni « Voilier Group » (02/01/2027).
 - Ne jamais inventer d'avis, de chiffres de résultats, de certifications ou d'effectif.
 
 ## Reste à faire
