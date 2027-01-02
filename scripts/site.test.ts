@@ -340,6 +340,11 @@ describe('the links of www.legarec.fr', () => {
     expect(html.split('href="/#contact"').length - 1).toBeLessThanOrEqual(1);
     expect(html.split('href="tel:').length - 1).toBe(1);
   });
+  it('do not say the same sentence twice on the first page', () => {
+    const body = page.slice(page.indexOf('<main'), page.lastIndexOf('<footer'));
+    expect(body.split('ecouvrement amiable à Paris').length - 1).toBe(1);
+    expect(body.split('le débiteur ne paie pas').length - 1).toBe(1);
+  });
   it('do not repeat a button on the first page', () => {
     const body = page.slice(page.indexOf('<main'), page.lastIndexOf('<footer'));
     expect(body.split('>Confier un dossier</a>').length - 1).toBe(1);
