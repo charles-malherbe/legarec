@@ -5,7 +5,6 @@ import {
   LimiteErreurs,
   PageErreur,
   PageLegale,
-  PortailContext,
   referenceErreur,
   SaufMaintenance,
   ToastProvider,
@@ -51,37 +50,35 @@ export function App() {
       <QueryClientProvider client={client}>
         <BarreProgression />
         <ToastProvider>
-          <PortailContext value="paiement">
-            <ConfirmProvider>
-              <ApercuPdfProvider>
-                <SaufMaintenance>
-                  {/* A screen that fails shows the page of the incident, never a blank page (14/12/2026). */}
-                  <LimiteErreurs portal="paiement">
-                    <Routes>
-                      <Route path="/mentions-legales" element={<PageLegale page="mentions" noticePath="/debtor/legal-notice" />} />
-                      <Route path="/confidentialite" element={<PageLegale page="confidentialite" />} />
-                      <Route path="/cookies" element={<PageLegale page="cookies" />} />
-                      <Route path="/acces-limite" element={<LimitedPage />} />
-                      <Route path="/espace" element={<RequireSession />}>
-                        <Route element={<Space />}>
-                          <Route index element={<HomePage />} />
-                          <Route path="messages" element={<MessagesPage />} />
-                          <Route path="demandes" element={<RequestsPage />} />
-                          <Route path="payer" element={<PayPage />} />
-                          <Route path="echeancier" element={<PlanPage />} />
-                        </Route>
+          <ConfirmProvider>
+            <ApercuPdfProvider>
+              <SaufMaintenance>
+                {/* A screen that fails shows the page of the incident, never a blank page (14/12/2026). */}
+                <LimiteErreurs portal="paiement">
+                  <Routes>
+                    <Route path="/mentions-legales" element={<PageLegale page="mentions" noticePath="/debtor/legal-notice" />} />
+                    <Route path="/confidentialite" element={<PageLegale page="confidentialite" />} />
+                    <Route path="/cookies" element={<PageLegale page="cookies" />} />
+                    <Route path="/acces-limite" element={<LimitedPage />} />
+                    <Route path="/espace" element={<RequireSession />}>
+                      <Route element={<Space />}>
+                        <Route index element={<HomePage />} />
+                        <Route path="messages" element={<MessagesPage />} />
+                        <Route path="demandes" element={<RequestsPage />} />
+                        <Route path="payer" element={<PayPage />} />
+                        <Route path="echeancier" element={<PlanPage />} />
                       </Route>
-                      <Route path="/" element={<AccessPage />} />
-                      {/* The link of a letter, an e-mail or an SMS; anything longer is not a link and finds no page. */}
-                      <Route path="/:token" element={<AccessPage />} />
-                      <Route path="/:token/echeancier" element={<AccessPage next="/espace/echeancier" />} />
-                      <Route path="*" element={<NotFound />} />
-                    </Routes>
-                  </LimiteErreurs>
-                </SaufMaintenance>
-              </ApercuPdfProvider>
-            </ConfirmProvider>
-          </PortailContext>
+                    </Route>
+                    <Route path="/" element={<AccessPage />} />
+                    {/* The link of a letter, an e-mail or an SMS; anything longer is not a link and finds no page. */}
+                    <Route path="/:token" element={<AccessPage />} />
+                    <Route path="/:token/echeancier" element={<AccessPage next="/espace/echeancier" />} />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </LimiteErreurs>
+              </SaufMaintenance>
+            </ApercuPdfProvider>
+          </ConfirmProvider>
         </ToastProvider>
       </QueryClientProvider>
     </>

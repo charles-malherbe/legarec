@@ -133,9 +133,7 @@ it('keeps the page short (28/12/2026): one sentence under the title, one button,
       .map((button) => button.textContent),
   ).toEqual(['Accéder à mon dossier', 'Recevoir mon code par SMS']);
   expect(within(form).getByRole('link', { name: 'Je n’ai pas mon code : payer ou écrire au cabinet' })).toHaveAttribute('href', '/acces-limite');
-  // The same frame as the two other portals (02/01/2027): what the space offers, and the way for a creditor.
-  for (const service of ['Échanger avec le cabinet', 'Demander un échéancier', 'Payer par virement ou par chèque'])
-    expect(screen.getByText(service)).toBeInTheDocument();
+  // The way for a creditor who has come to the wrong door (02/01/2027).
   expect(within(form).getByRole('link', { name: 'Aller sur partenaires.legarec.fr' })).toHaveAttribute('href', 'https://partenaires.legarec.fr');
   // The telephone number stays in the header and the footer of the page.
   expect(within(form).queryByRole('link', { name: /01 87 88 02 98/u })).toBeNull();
