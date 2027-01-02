@@ -4,7 +4,7 @@ COPY infra/caddy/Caddyfile /etc/caddy/Caddyfile
 # The public files of media.legarec.fr, served from here alone (no bucket since 11/12/2026).
 COPY infra/media /srv/media
 # The public website, www.legarec.fr (26/12/2026): what it serves, named one by one, never its notes nor the brand guide.
-COPY apps/site/index.html apps/site/404.html apps/site/guides.css apps/site/robots.txt apps/site/sitemap.xml apps/site/*.png /srv/site/
+COPY apps/site/index.html apps/site/404.html apps/site/guides.css apps/site/robots.txt apps/site/sitemap.xml apps/site/*.png apps/site/favicon.ico /srv/site/
 COPY apps/site/polices /srv/site/polices
 COPY apps/site/facture-impayee /srv/site/facture-impayee
 COPY apps/site/mise-en-demeure /srv/site/mise-en-demeure

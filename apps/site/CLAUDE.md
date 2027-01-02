@@ -8,7 +8,7 @@ Aperçu local : `python3 -m http.server 8000`, puis http://localhost:8000
 - `facture-impayee/`, `mise-en-demeure/`, `penalites-de-retard/`, `courrier-de-recouvrement/` : guides pour les moteurs de recherche, une page par dossier, sans script. `recouvrement-garanti/`, `recouvrement-de-creances/`, `lettre-davocat/`, `plateforme-outsourcee-de-recouvrement/`, `prestations-de-recouvrement/`, `a-propos/`, `articles/` et un dossier par article : contenu repris de l'ancien legarec.fr (WordPress), aux mêmes adresses. `404.html` : page introuvable. Leur style commun est `guides.css`.
 - `embleme.png`, `embleme-negatif.png` : en-tête, bas de page et maquette.
 - `logo-couleur.png` : lettre illustrée de l'accueil. `logo-negatif.png` : réserve, non utilisé.
-- `filigrane.png` : fond de l'accueil. `favicon.png` : icône d'onglet. `icone.png` (192 px, moteurs de recherche et Android) et `icone-apple.png` (180 px, fond blanc, iPhone) : l'emblème centré dans un carré, sans retouche.
+- `filigrane.png` : fond de l'accueil. `favicon.ico` (onglet), `icone.png` (192 px, moteurs de recherche et Android) et `icone-apple.png` (180 px, iPhone) : les mêmes icônes que les portails, copiées de `packages/ui/src/marque` (02/01/2027) ; `scripts/site.test.ts` vérifie qu'elles restent identiques.
 - `polices/` : Roboto et Poppins, avec leurs licences. Rien n'est chargé depuis un autre site.
 - `partage.png` : image affichée quand le lien est partagé (1200 × 630, faite depuis l'accueil). `robots.txt`, `sitemap.xml` : moteurs de recherche.
 - `docs/charte-graphique-legarec.pdf` : charte à respecter. Ne pas mettre `docs/` ni `CLAUDE.md` en ligne.
