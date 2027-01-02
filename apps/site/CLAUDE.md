@@ -56,7 +56,7 @@ Aperçu local : `python3 -m http.server 8000`, puis http://localhost:8000
 - Garantie d'encaissement (70 %) : mise en avant sur l'accueil (`.gge` dans le premier écran, section `#encaissement` avant les services, 02/01/2027), toujours suivie de « à concurrence de nos honoraires ». Ne pas reprendre de l'ancien site « seul organisme en France », « 90 % » ni « Voilier Group » (02/01/2027).
 - Application et intelligence artificielle : section `#application` (02/01/2027). Ne dire que ce que `docs/ia.md` décrit : elle résume, classe, propose ; un collaborateur relit et valide toujours. Exemple fictif, en violet comme dans l'application.
 - Pas de lien ni de bouton en double dans le corps d'une page (02/01/2027, vérifié par un test) ; le menu et le bas de page sont à part. « Accéder à mon dossier » reste dans « Régler un dossier », loin du premier écran.
-- Téléphone, jusqu'à 560 px (02/01/2027) : les deux espaces côte à côte au-dessus des encadrés, et aucun exemple illustré (canaux, espace créancier, IA).
+- Téléphone, jusqu'à 560 px (02/01/2027) : les deux espaces côte à côte au-dessus des encadrés, aucun exemple illustré (canaux, espace créancier, IA) et aucun slogan, ni en haut ni en bas de page.
 - Ne jamais inventer d'avis, de chiffres de résultats, de certifications ou d'effectif.
 
 ## Reste à faire
