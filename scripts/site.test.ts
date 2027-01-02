@@ -96,10 +96,32 @@ describe('the page of www.legarec.fr', () => {
   });
 });
 
+/** Taken over from the former legarec.fr at the same address (02/01/2027): these are named by /articles/, the others by the home. */
+const articles = [
+  'le-role-de-lintelligence-artificielle-dans-lanalyse-predictive-des-flux-de-tresorerie',
+  'optimisez-la-gestion-de-vos-creances-avec-notre-plateforme-outsourcee-de-recouvrement',
+  'optimiser-la-gestion-du-poste-client-un-facteur-cle-de-la-rentabilite-de-votre-entreprise',
+  'le-recouvrement-garanti-une-solution-strategique-pour-optimiser-la-gestion-de-votre-poste-client',
+  'digitalisation-du-recouvrement',
+];
+const guides = [
+  'facture-impayee',
+  'mise-en-demeure',
+  'penalites-de-retard',
+  'courrier-de-recouvrement',
+  'recouvrement-garanti',
+  'recouvrement-de-creances',
+  'lettre-davocat',
+  'plateforme-outsourcee-de-recouvrement',
+  'prestations-de-recouvrement',
+  'a-propos',
+  'articles',
+  ...articles,
+];
+
 /** The guides (29/12/2026, search engines): plain pages in their own folder, without a script. */
 describe('the guides of www.legarec.fr', () => {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8');
-  const guides = ['facture-impayee', 'mise-en-demeure', 'penalites-de-retard', 'courrier-de-recouvrement'];
   const sitemap = read('apps/site/sitemap.xml');
   const text = (html: string, tag: RegExp) => tag.exec(html)?.[1] ?? '';
 
@@ -133,7 +155,7 @@ describe('the guides of www.legarec.fr', () => {
       if (anchor) expect(page, path).toContain(` id="${anchor}"`);
     }
     expect(read('infra/docker/caddy.Dockerfile')).toContain(`COPY apps/site/${guide} /srv/site/${guide}`);
-    expect(page).toContain(`href="/${guide}/"`);
+    expect(articles.includes(guide) ? read('apps/site/articles/index.html') : page).toContain(`href="/${guide}/"`);
   });
   it('keeps the page of a wrong address out of the search engines', () => {
     expect(read('apps/site/404.html')).toContain('<meta name="robots" content="noindex">');
@@ -143,7 +165,6 @@ describe('the guides of www.legarec.fr', () => {
 /** The guides (29/12/2026, search engines): plain pages in their own folder, without a script. */
 describe('the guides of www.legarec.fr', () => {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8');
-  const guides = ['facture-impayee', 'mise-en-demeure', 'penalites-de-retard', 'courrier-de-recouvrement'];
   const text = (html: string, tag: RegExp) => tag.exec(html)?.[1] ?? '';
 
   it('lists every page in the sitemap, once, and nothing else', () => {
@@ -176,9 +197,22 @@ describe('the guides of www.legarec.fr', () => {
       if (anchor) expect(page, path).toContain(` id="${anchor}"`);
     }
     expect(read('infra/docker/caddy.Dockerfile')).toContain(`COPY apps/site/${guide} /srv/site/${guide}`);
-    expect(page).toContain(`href="/${guide}/"`);
+    expect(articles.includes(guide) ? read('apps/site/articles/index.html') : page).toContain(`href="/${guide}/"`);
   });
   it('keeps the page of a wrong address out of the search engines', () => {
     expect(read('apps/site/404.html')).toContain('<meta name="robots" content="noindex">');
+  });
+});
+
+/** The commercial promises of the former site, and the limits the firm puts to them (02/01/2027). */
+describe('the services of www.legarec.fr', () => {
+  const every = guides.map((guide) => [guide, readFileSync(fileURLToPath(new URL(`../apps/site/${guide}/index.html`, import.meta.url)), 'utf8')] as const);
+
+  it('never promises the guarantee without its ceiling', () => {
+    for (const [name, html] of [...every, ['index', page] as const])
+      if (/70&nbsp;%/u.test(html)) expect(html, name).toMatch(/à concurrence de (?:nos|ses) honoraires/u);
+  });
+  it('leaves out the former name, the unproven claims and the payment online', () => {
+    for (const [name, html] of every) expect(html, name).not.toMatch(/Voilier|seul organisme|90&nbsp;%|paiement en ligne|04 42 20/u);
   });
 });
