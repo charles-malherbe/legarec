@@ -1,7 +1,8 @@
 import { caseDetail, caseList } from '@legarec/contracts';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { startApp, type TestApp } from '../../../test/app';
+import { startMailWorker } from '../../../test/worker';
 
 let test: TestApp;
 let reference = 86_000;
@@ -122,6 +123,60 @@ describe('the status drawn from the invoices still owed (27/12/2026)', () => {
     expect(await shown(id)).toEqual(['OVERDUE', 'En retard']);
     await rows("UPDATE case_invoices SET due_on = '2099-12-31' WHERE id = $1", [first]);
     expect(await shown(id)).toEqual(['NEW', 'Nouveau']);
+  });
+
+  const send = async (id: string, template: string) => {
+    const [line] = await rows<{ id: string }>(
+      "INSERT INTO sendings (case_id, creditor_id, channel, template, created_by) VALUES ($1, $2, 'REGISTERED_LETTER', $3, $4) RETURNING id",
+      [id, test.s.creditorA, template, test.s.officerA],
+    );
+    await rows("UPDATE sendings SET status = 'UNCERTAIN' WHERE id = $1", [line!.id]);
+    return () => rows("UPDATE sendings SET status = 'SENT', sent_at = now() WHERE id = $1", [line!.id]);
+  };
+  const stateOf = async (invoiceId: string) => (await rows<{ state: string }>('SELECT state FROM case_invoices WHERE id = $1', [invoiceId]))[0]?.state;
+
+  it('becomes « En relance » and its invoices « En cours de traitement » once a reminder left, then « Mise en demeure » (02/01/2027)', async () => {
+    const { id } = await make('OVERDUE');
+    const [waiting, copy] = [await add(id), await add(id, 'DUPLICATE_REQUEST')];
+    await (
+      await send(id, 'PAYMENT_PLAN')
+    )();
+    expect([await shown(id), await stateOf(waiting)]).toEqual([['OVERDUE', 'En retard'], 'TO_PROCESS']);
+    const leave = await send(id, 'FRIENDLY');
+    expect(await shown(id)).toEqual(['OVERDUE', 'En retard']);
+    await leave();
+    expect(await shown(id)).toEqual(['REMINDER', 'En relance']);
+    // What the team said of an invoice stays.
+    expect([await stateOf(waiting), await stateOf(copy)]).toEqual(['IN_PROGRESS', 'DUPLICATE_REQUEST']);
+    expect(await inTab(id, 'reminder')).toBe(true);
+    await rows('UPDATE cases SET formal_notice_on = current_date WHERE id = $1', [id]);
+    expect(await shown(id)).toEqual(['FORMAL_NOTICE', 'Mise en demeure']);
+  });
+
+  it('leaves a promise the day after its day, but not one given by hand since (02/01/2027)', async () => {
+    const worker = startMailWorker(test);
+    onTestFinished(() => worker.stop());
+    const follow = () => worker.asWorker((tx) => tx.$queryRaw`SELECT app.end_passed_promises()`);
+    const promise = (id: string, day: string) =>
+      rows(
+        `INSERT INTO calls (case_id, creditor_id, direction, phone, taken_by, outcome, tcx_code, promise_cents, promise_on, promise_method, qualified_at)
+         VALUES ($1, $2, 'OUTBOUND', '0472184590', $3, 'PROMISE_TO_PAY', 'PROMESSE', 10000, ${day}, 'TRANSFER', now() - interval '5 days')`,
+        [id, test.s.creditorA, test.s.officerA],
+      );
+    const { id } = await make('OVERDUE');
+    const invoiceId = await add(id);
+    await promise(id, "(now() AT TIME ZONE 'Europe/Paris')::date");
+    expect(await stateOf(invoiceId)).toBe('PROMISE');
+    await follow();
+    expect(await shown(id)).toEqual(['PROMISE', 'Promesse']);
+    const late = await make('OVERDUE');
+    const lateInvoice = await add(late.id);
+    await promise(late.id, "(now() AT TIME ZONE 'Europe/Paris')::date - 2");
+    await follow();
+    expect([await shown(late.id), await stateOf(lateInvoice)]).toEqual([['OVERDUE', 'En retard'], 'IN_PROGRESS']);
+    expect((await test.call('PUT', `/staff/cases/${late.id}/invoices/${lateInvoice}/state`, { as: 'officerA', body: { state: 'PROMISE' } })).status).toBe(204);
+    await follow();
+    expect(await stateOf(lateInvoice)).toBe('PROMISE');
   });
 
   it('comes after a suspension, a litigation and a procedure, and only a dispute of the whole case can be lifted', async () => {

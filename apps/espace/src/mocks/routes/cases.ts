@@ -321,6 +321,7 @@ export const resetCases = () => {
   lettered.clear();
   firstLetters.clear();
   formalNotices.clear();
+  remindedCases.clear();
   insolvencies = INSOLVENCIES();
   lifted.clear();
   creditorRequests.clear();
@@ -368,6 +369,8 @@ const FIRST_LETTER = { reference: 'LR-2026-0142', date: '2026-09-15' };
 const firstLetters = new Map<string, NonNullable<CaseDetail['firstLetter']>>();
 /** Cases whose formal notice has left here by registered letter: nothing more for them in a grouped reminder. */
 const formalNotices = new Set<string>();
+/** Cases reminded here by e-mail or letter: « En relance », their invoices « À traiter » now « En cours de traitement » (02/01/2027). */
+const remindedCases = new Set<string>();
 /** A notice of collective procedure as the simulated API keeps it for a case (watch of the BODACC, 07/12/2026). */
 type Notice = Omit<CaseInsolvency, 'notice' | 'count' | 'claimDeadline' | 'canLift'> & { id: string };
 /**
@@ -611,6 +614,10 @@ const byInvoices = (item: Stored): Partial<Pick<Stored, 'status' | 'statusLabel'
   if (states.includes('DISPUTED')) return { status: 'DISPUTE', statusLabel: 'Contesté', group: 'dispute' };
   if (states.includes('PLAN')) return { status: 'PLAN', statusLabel: 'Échéancier', group: 'promise' };
   if (states.includes('PROMISE')) return { status: 'PROMISE', statusLabel: 'Promesse', group: 'promise' };
+  // A reminder left (02/01/2027).
+  if (['NEW', 'OVERDUE', 'REMINDER'].includes(item.status) && formalNotices.has(item.id))
+    return { status: 'FORMAL_NOTICE', statusLabel: 'Mise en demeure', group: 'reminder' };
+  if (['NEW', 'OVERDUE'].includes(item.status) && remindedCases.has(item.id)) return { status: 'REMINDER', statusLabel: 'En relance', group: 'reminder' };
   return {};
 };
 const groupOf = (item: Stored): CaseFilter => byInvoices(item).group ?? item.group;
@@ -799,7 +806,8 @@ type MockInvoice = { number: string; issued: string; due: string; principal: num
 const invoicesOf = (caseId: string, rows: MockInvoice[]): Pick<CaseDetail, 'invoices' | 'totals'> => {
   const invoices = rows.map((row, index) => {
     const id = `${caseId}-f${index + 1}`;
-    const state = invoiceStates.get(id) ?? row.state;
+    const given = invoiceStates.get(id) ?? row.state;
+    const state = given === 'TO_PROCESS' && remindedCases.has(caseId) ? 'IN_PROGRESS' : given;
     // What is paid goes first to the interest, then to the principal.
     const principalPaid = Math.max(0, row.paid - row.interest);
     // As PostgreSQL (21/12/2026): cancelled or written off, only what was paid stays of it, without interest nor indemnity.
@@ -1687,6 +1695,7 @@ export const caseHandlers = [
         countEmail(item.name);
         const level = next === 'FIRM' ? 2 : 1;
         reminded.set(item.id, { level, at: Date.now() });
+        remindedCases.add(item.id);
         queued += 1;
         log(item.id, session, 'Relance envoyée', `E-mail · niveau ${level}`);
       }
@@ -2020,6 +2029,7 @@ export const caseHandlers = [
         // Left at once: the first letter of a case that had none, and a formal notice that ends the grouped reminders.
         if (!detail.firstLetter) firstLetters.set(item.id, { reference: item.reference.replace(/^LGR-(\d{4})-0/u, 'LR-$1-'), date: TODAY });
         if (template === 'FORMAL_NOTICE') formalNotices.add(item.id);
+        remindedCases.add(item.id);
         const names = { FRIENDLY: 'relance amiable', FIRM: 'relance ferme', FORMAL_NOTICE: 'mise en demeure' };
         log(item.id, session, 'Relance envoyée', `Courrier recommandé · ${names[template]}`);
         return done();
@@ -2062,6 +2072,7 @@ export const caseHandlers = [
       const level = { FRIENDLY: 1, FIRM: 2, FORMAL_NOTICE: 3 }[template];
       if (over) log(item.id, session, 'Dérogation au plafond de contacts', `E-mail · niveau ${level}`);
       reminded.set(item.id, { level: Math.max(level, reminded.get(item.id)?.level ?? 0), at: Date.now() });
+      remindedCases.add(item.id);
       log(item.id, session, 'Relance envoyée', `E-mail · niveau ${level}`);
       return done();
     }),
