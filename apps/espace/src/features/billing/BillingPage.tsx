@@ -255,6 +255,8 @@ export function BillingPage() {
           </>
         }
         actions={[
+          // The sheet opens first and fills the window: the documents already issued are one press away (02/01/2027).
+          ...(creating && loaded ? [{ label: 'Documents émis', icon: 'list' as const, onPress: () => list.current?.scrollIntoView({ block: 'start' }) }] : []),
           {
             label: creating ? 'Fermer la feuille' : 'Nouveau document',
             primary: !creating,
@@ -397,19 +399,22 @@ export function BillingPage() {
                   ) : (
                     <span className={css.actions}>
                       <Bouton
-                        variant="secondary"
+                        variant="ghost"
                         size="sm"
-                        label="PDF"
-                        ariaLabel={`PDF ${row.number}`}
+                        icon="eye"
+                        iconOnly
+                        label="Aperçu"
+                        ariaLabel={`Aperçu de ${row.number}`}
                         disabled={row.status === 'Brouillon'}
                         loading={pending === row.id}
                         onPress={() => void fetchPdf(row.id, `${DOCUMENT_WORDS[row.type]} ${row.number}`)}
                       />
                       <Bouton
-                        variant="secondary"
+                        variant="ghost"
                         size="sm"
                         label="Envoyer"
                         icon="send"
+                        iconOnly
                         ariaLabel={`Envoyer ${row.number} au créancier`}
                         // A quote to a prospect has no contact: its PDF only (question 300).
                         disabled={row.status === 'Brouillon' || row.toProspect === true}
@@ -417,8 +422,10 @@ export function BillingPage() {
                         onPress={() => void sending.send(row.id, row.type)}
                       />
                       <Bouton
-                        variant="secondary"
+                        variant="ghost"
                         size="sm"
+                        icon="copy"
+                        iconOnly
                         label="Dupliquer"
                         ariaLabel={`Dupliquer ${row.number}`}
                         onPress={() => {
@@ -428,8 +435,10 @@ export function BillingPage() {
                       />
                       {row.type === 'INVOICE' && row.status !== 'Brouillon' && (
                         <Bouton
-                          variant="secondary"
+                          variant="ghost"
                           size="sm"
+                          icon="credit-note"
+                          iconOnly
                           label="Avoir"
                           ariaLabel={`Avoir sur ${row.number}`}
                           disabled={row.status === 'Annulée par avoir'}

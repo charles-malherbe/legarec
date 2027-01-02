@@ -1915,7 +1915,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['espace-debiteur', 'sms-de-relance', 'enregistrer-un-paiement'],
-    updated: '29/12/2026',
+    updated: '02/01/2027',
   },
   // Facturation
   {
@@ -2002,7 +2002,7 @@ export const ARTICLES: Article[] = [
               '« Émettre le devis » demande confirmation avec le client, les totaux et la date de fin de validité : le devis prend le numéro DE- suivant et vaut 30 jours. « Émettre le contrat » demande confirmation avec le créancier, les signataires, le taux et la durée : il prend le numéro CT- suivant. Un document émis ne se modifie plus.',
               'Il n’y a pas de signature électronique : le client retourne le devis daté et signé, le contrat est signé sur papier par les deux signataires. Notez ensuite sa réponse depuis la liste : « Marquer accepté » ou « Marquer refusé » pour un devis (un devis expiré ne peut plus qu’être refusé), « Marquer signé » avec la date de la seconde signature pour un contrat. La réponse est confirmée et notée une seule fois.',
               'Statuts : devis « En attente », « Expiré », « Accepté », « Refusé » ; contrat « En attente de signature », « Signé », et pour un contrat non reconductible « À renouveler » pendant le préavis, puis « Terminé ». L’en-tête compte les devis en attente et les contrats actifs, à renouveler et à signer.',
-              '« PDF » ouvre l’aperçu du document émis (facture, devis ou contrat) ; « Télécharger » l’enregistre. Un devis ou un contrat y a ses cases « Date et signature » à remplir. « Envoyer » ouvre un message de votre boîte vers un contact du créancier, le PDF joint au départ. Un devis à un prospect n’a pas de contact : « Envoyer » reste inactif, téléchargez son PDF et adressez-le vous-même.',
+              'Dans la liste, l’œil « Aperçu » ouvre le document émis (facture, devis ou contrat) dans une fenêtre ; « Télécharger » l’enregistre. Un devis ou un contrat y a ses cases « Date et signature » à remplir. « Envoyer » ouvre un message de votre boîte vers un contact du créancier, le PDF joint au départ. Un devis à un prospect n’a pas de contact : « Envoyer » reste inactif, téléchargez son PDF et adressez-le vous-même.',
             ],
           },
         ],
@@ -2017,7 +2017,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Trésorerie › Reversements](/tresorerie), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; « PDF » le télécharge, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
+            text: 'Une facture émise ne se modifie pas : « Avoir » crée un avoir qui l’annule, et la facture passe « Annulée par avoir ». Depuis [Trésorerie › Reversements](/tresorerie), « Préparer l’avoir » ouvre l’avoir sur la facture de commission d’un reversement, motif prérempli. « Dupliquer » repart d’un document existant ; l’œil « Aperçu » l’ouvre, et « Télécharger » l’enregistre, avec le cabinet et le client tels qu’ils étaient à son émission (une ancienne facture de commission, ou une facture validée quand une valeur du cabinet était entre crochets, imprime ceux du jour). Le créancier retrouve ses factures et avoirs en PDF dans son espace, rubrique Reversements.',
           },
           {
             kind: 'p',

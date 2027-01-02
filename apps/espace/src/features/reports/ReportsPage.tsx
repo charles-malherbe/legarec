@@ -345,6 +345,8 @@ function RecoveryReports({ sections, performance }: { sections?: ReactNode; perf
                                 <Bouton
                                   size="sm"
                                   variant="ghost"
+                                  icon="edit"
+                                  iconOnly
                                   label="Modifier"
                                   ariaLabel={`Modifier le rapport ${item.title}`}
                                   onPress={() => setEditing(item.id)}
