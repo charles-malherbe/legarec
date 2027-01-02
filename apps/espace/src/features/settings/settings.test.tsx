@@ -234,11 +234,15 @@ describe('settings', () => {
     openAs('ad', '/parametres/techniques/secrets');
     await userEvent.click(await screen.findByRole('button', { name: 'Révoquer : TCX_API_CLIENT_SECRET' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Révoquer définitivement' }));
-    // The revoked key comes back as a key to type, at its place in the catalogue.
+    // The revoked key comes back among the keys not typed, folded under the list (02/01/2027).
+    await userEvent.click(await screen.findByRole('button', { name: /^Clés non saisies/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Saisir : TCX_API_CLIENT_SECRET' }));
     expect(screen.getByRole('combobox', { name: 'Nom' })).toHaveValue('TCX_API_CLIENT_SECRET');
     expect(screen.getByRole('option', { name: 'Enrichissement (service de la machine) · ENRICHMENT_API_KEY' })).toBeInTheDocument();
     expect(screen.getAllByText('Non saisie').length).toBeGreaterThan(0);
+    // Never counted by the API: nothing says that a key was never used.
+    expect(screen.queryByText(/utilisé jamais/)).toBeNull();
+    expect(screen.getByText('Complète les fiches des débiteurs')).toBeVisible();
     await userEvent.type(screen.getByLabelText('Valeur'), 'valeur-fictive');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer dans le coffre' }));
     await userEvent.click((await inDialog()).getByRole('button', { name: 'Enregistrer dans le coffre' }));
