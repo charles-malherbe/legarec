@@ -21,6 +21,9 @@ afterEach(() => {
   resetCases();
 });
 const inDialog = async () => within(await screen.findByRole('alertdialog'));
+/** The tabs of the page: the letters sent, and those imported that wait for their case. */
+const section = async (name: RegExp) =>
+  userEvent.click(within(await screen.findByRole('tablist', { name: 'Sections des courriers' })).getByRole('tab', { name }));
 const pending = () => screen.findByRole('list', { name: 'Courriers importés à rattacher' });
 
 /** « Importer depuis MySendingBox », as the manager: the recap of the confirmation, then what the import found. */
@@ -55,6 +58,13 @@ it('imports the letters sent outside Legarec after a confirmation, and matches b
   const number = waiting.getByText('1A09876543210');
   expect(number.tagName).toBe('CODE');
   expect(number.parentElement!.textContent).toBe('Envoyé le 22/09/2026 · distribué le 25/09/2026 · N° de suivi 1A09876543210 · courrier simulé');
+  // Apart from the letters sent, whose list and filters are on the other tab.
+  expect(screen.getByRole('tab', { name: /^À rattacher\s*2$/u })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.queryByRole('table', { name: 'Courriers envoyés' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Exporter' })).toBeNull();
+  expect(await axeViolations(document.body)).toEqual([]);
+  await section(/^Envoyés/u);
+  expect(screen.queryByRole('heading', { name: /Courriers importés à rattacher/ })).toBeNull();
   // Bâtiplus SAS, alone of its name at that postal code: in the list, with its badge and « Dissocier ».
   const row = (await screen.findByRole('button', { name: /Dissocier du dossier Bâtiplus SAS/ })).closest('tr')!;
   expect(within(row).getByText('Importé')).toBeVisible();
@@ -75,11 +85,13 @@ it('matches a letter with a case proposed, after a confirmation, and ignores ano
   await userEvent.click(dialog.getByRole('button', { name: 'Rattacher' }));
   expect(await screen.findByText('Courrier rattaché au dossier Garage Valmont.')).toBeVisible();
   expect(await screen.findByRole('heading', { name: 'Courriers importés à rattacher (1)' })).toBeVisible();
+  await section(/^Envoyés/u);
   expect(await screen.findByRole('button', { name: /Dissocier du dossier Garage Valmont/ })).toBeVisible();
+  await section(/^À rattacher/u);
   // « Ignorer », then « Annuler »: back among those to match.
   await userEvent.click(screen.getByRole('button', { name: 'Ignorer : courrier à Société Nouvelle de Transports du 22/09/2026' }));
   expect(await screen.findByText('Courrier à Société Nouvelle de Transports ignoré : il n’est plus proposé.')).toBeVisible();
-  await waitFor(() => expect(screen.queryByRole('heading', { name: /Courriers importés à rattacher/ })).toBeNull());
+  expect(await screen.findByText('Aucun courrier à rattacher')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
   expect(await screen.findByRole('heading', { name: 'Courriers importés à rattacher (1)' })).toBeVisible();
 });
@@ -95,6 +107,7 @@ it('finds another case one acts on, and dissociates a letter until « Annuler »
   await userEvent.click((await inDialog()).getByRole('button', { name: 'Rattacher' }));
   expect(await screen.findByText('Courrier rattaché au dossier Nordis Logistique.')).toBeVisible();
   // « Dissocier », then « Annuler »: matched again with the same case.
+  await section(/^Envoyés/u);
   await userEvent.click(await screen.findByRole('button', { name: /Dissocier du dossier Nordis Logistique/ }));
   expect(await screen.findByText('Courrier dissocié du dossier Nordis Logistique : il attend de nouveau d’être rattaché.')).toBeVisible();
   await waitFor(() => expect(screen.queryByRole('button', { name: /Dissocier du dossier Nordis Logistique/ })).toBeNull());
@@ -210,6 +223,7 @@ it('offers neither the import nor the letters to match to a claims officer, and 
   openAs('hb', '/documents/courriers');
   expect(await screen.findByRole('heading', { name: 'Courriers envoyés' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Importer' })).toBeNull();
+  expect(screen.queryByRole('tab', { name: /^À rattacher/u })).toBeNull();
   expect(screen.queryByRole('heading', { name: /Courriers importés à rattacher/ })).toBeNull();
   expect((await call('hb', '/letters/imports')).status).toBe(403);
   // The Director reads the letter matched with a case of the manager, without « Dissocier ».
