@@ -3824,7 +3824,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['parametres-du-cabinet', 'repondre-aux-e-mails', 'sms-de-relance'],
-    updated: '28/12/2026',
+    updated: '02/01/2027',
   },
   // Espaces externes
   {
@@ -3841,7 +3841,7 @@ export const ARTICLES: Article[] = [
         blocks: [
           {
             kind: 'p',
-            text: 'Le créancier reçoit une invitation (voir [Inviter, modifier ou désactiver un compte](/aide/gerer-les-comptes)) et se connecte sur partenaires.legarec.fr. Il ne voit que ses propres dossiers.',
+            text: 'Le créancier reçoit une invitation (voir [Inviter, modifier ou désactiver un compte](/aide/gerer-les-comptes)) et se connecte sur partenaires.legarec.fr. Il ne voit que ses propres dossiers. Sous la connexion, un lien mène à paiement.legarec.fr la personne qui a reçu un courrier du cabinet.',
           },
         ],
       },
@@ -3912,7 +3912,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['valider-un-depot', 'releve-de-reversement', 'espace-debiteur'],
-    updated: '28/12/2026',
+    updated: '02/01/2027',
   },
   {
     slug: 'espace-debiteur',
@@ -3929,7 +3929,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Le débiteur ouvre paiement.legarec.fr, ou le lien reçu par e-mail ou SMS.',
+              'Le débiteur ouvre paiement.legarec.fr, ou le lien reçu par e-mail ou SMS. La page d’accès a la même présentation que les connexions de l’espace et des créanciers ; un lien y renvoie les créanciers vers partenaires.legarec.fr.',
               'Il choisit « Une entreprise » (avec son SIREN) ou « Un particulier » (avec la référence LGR-AAAA-NNNNN, indiquée en haut du courrier, de l’e-mail ou du SMS ; « LGR-20 » est déjà rempli, il reste sept chiffres), puis saisit son code d’accès et clique sur « Accéder à mon dossier ». Le SIREN, la référence du dossier et le code d’accès se saisissent dans des cases centrées, une par caractère ; les 9 cases du SIREN sont groupées par trois, comme il s’écrit (« 512 384 920 »), et un SIREN collé, avec ou sans espaces, les remplit toutes.',
               'Sans code, le bouton « Recevoir mon code par SMS » l’envoie au numéro de mobile confirmé le plus récent de ses dossiers ouverts, retrouvé par le SIREN ou la référence saisis. Un numéro qu’aucun collaborateur n’a confirmé, ou qui a répondu STOP, ne reçoit rien ; la page répond la même chose dans tous les cas et ne montre jamais le numéro. Pour qu’il le reçoive, confirmez son mobile dans les contacts du dossier.',
             ],

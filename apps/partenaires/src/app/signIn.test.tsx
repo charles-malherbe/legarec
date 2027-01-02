@@ -59,6 +59,10 @@ describe('sign-in of a creditor', () => {
     expect(await screen.findByText(/bloqué pendant 15 minutes/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Se connecter' })).toBeDisabled();
   });
+  it('leads whoever received a letter to the space of the debtors (02/01/2027)', async () => {
+    open();
+    expect(await screen.findByRole('link', { name: 'Aller sur paiement.legarec.fr' })).toHaveAttribute('href', 'https://paiement.legarec.fr');
+  });
   it('tells a collaborator where to go, once the password is right', async () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     open();
