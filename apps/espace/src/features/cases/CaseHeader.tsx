@@ -261,13 +261,25 @@ export function CaseSituation({ data }: { data: CaseDetail }) {
   );
 }
 
+/** How many phones, and how many e-mails, the card « Contacts » shows (02/01/2027); the others are in the tab of that name. */
+const SHOWN_CONTACTS = 2;
+/** The default contact first, then the verified ones, each in the order of the case. */
+const best = (kind: 'PHONE' | 'EMAIL', contacts: CaseDetail['contacts']) =>
+  contacts
+    .filter((contact) => contact.kind === kind)
+    .sort((a, b) => Number(b.primary) - Number(a.primary) || Number(b.verified) - Number(a.verified))
+    .slice(0, SHOWN_CONTACTS);
+
 /**
- * Every phone and address of the debtor with its check, in the card « Contacts »: phones, then e-mails, each
- * behind its icon (20/12/2026, « Améliorer aspect interlocuteurs contact »); the addresses set aside under them.
+ * The phones and addresses of the debtor to use first, with their check, in the card « Contacts »: two phones, then two
+ * e-mails, each behind its icon (20/12/2026); an address set aside only takes a place left free. « Voir tous les
+ * contacts » opens the tab that lists the others.
  */
-export function DebtorContacts({ data, writeEmail }: { data: CaseDetail; writeEmail: (address: string | null) => void }) {
-  const phones = data.contacts.filter((contact) => contact.kind === 'PHONE');
-  const emails = data.contacts.filter((contact) => contact.kind === 'EMAIL');
+export function DebtorContacts({ data, writeEmail, onAll }: { data: CaseDetail; writeEmail: (address: string | null) => void; onAll: () => void }) {
+  const phones = best('PHONE', data.contacts);
+  const emails = best('EMAIL', data.contacts);
+  const invalid = data.invalidEmails.slice(0, SHOWN_CONTACTS - emails.length);
+  const total = data.contacts.length + data.invalidEmails.length;
   const line = (contact: CaseDetail['contacts'][number]) => (
     <li key={contact.id}>
       <span aria-hidden className={css.contactIcon}>
@@ -301,13 +313,13 @@ export function DebtorContacts({ data, writeEmail }: { data: CaseDetail; writeEm
           </ul>
         </div>
       )}
-      {(emails.length > 0 || data.invalidEmails.length > 0) && (
+      {(emails.length > 0 || invalid.length > 0) && (
         <div className={css.contactGroup}>
           <span className={css.contactKind}>E-mails</span>
           <ul ref={lignesEgales} className={css.contactList}>
             {emails.map(line)}
             {/* Marked as wrong after Resend (question 224), or by Hunter.io before it was removed (19/12/2026): no reminder leaves for it, shown aside. */}
-            {data.invalidEmails.map((contact) => (
+            {invalid.map((contact) => (
               <li key={contact.id} className={css.invalid}>
                 <span aria-hidden className={css.contactIcon}>
                   <Icone icon="mail" size={14} />
@@ -321,6 +333,11 @@ export function DebtorContacts({ data, writeEmail }: { data: CaseDetail; writeEm
               </li>
             ))}
           </ul>
+        </div>
+      )}
+      {total > phones.length + emails.length + invalid.length && (
+        <div>
+          <Bouton variant="link" size="sm" label={`Voir tous les contacts (${total})`} onPress={onAll} />
         </div>
       )}
       <span className={css.note}>Coordonnées synchronisées avec 3CX</span>

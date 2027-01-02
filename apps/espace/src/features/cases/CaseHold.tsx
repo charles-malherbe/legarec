@@ -1,5 +1,5 @@
 import { companyName, fullName, HOLD_REASONS, type CaseDetail, type HoldReason, caseLabel } from '@legarec/contracts';
-import { Alerte, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, FenetreModale, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { useChange } from '../../app/data';
@@ -35,7 +35,7 @@ export function CaseHold({ data, onClose }: { data: CaseDetail; onClose: () => v
       },
     });
   return (
-    <Carte title="Suspendre à la demande du créancier" actionLabel="Fermer" onAction={onClose}>
+    <FenetreModale open size="form" icon="clock" title="Suspendre à la demande du créancier" onClose={onClose}>
       <div className={layout.stack}>
         <Champ
           label="Motif"
@@ -49,7 +49,7 @@ export function CaseHold({ data, onClose }: { data: CaseDetail; onClose: () => v
           <Bouton label="Suspendre le dossier" onPress={hold} />
         </div>
       </div>
-    </Carte>
+    </FenetreModale>
   );
 }
 

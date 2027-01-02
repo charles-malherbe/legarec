@@ -803,7 +803,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['statuts-dossier', 'importer-des-creances', 'roles-et-permissions'],
-    updated: '30/12/2026',
+    updated: '02/01/2027',
   },
   {
     slug: 'statuts-dossier',
@@ -892,7 +892,7 @@ export const ARTICLES: Article[] = [
           },
           {
             kind: 'p',
-            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement » et « Modifier le débiteur »). Pour un autre courrier qu’une relance, ouvrez l’onglet « Documents », puis « Nouveau courrier ».',
+            text: 'Sauf sur un très grand écran (1680 px et plus), seuls « Enregistrer un paiement » et « Appeler » restent visibles : « Plus d’actions » ouvre les autres (« Proposer un échéancier », « Envoyer une relance », « Envoyer un lien de paiement » et « Modifier le débiteur »). Pour un autre courrier qu’une relance, ouvrez l’onglet « Documents », puis « Nouveau courrier ». « Envoyer une relance », « Envoyer un lien de paiement » et « Suspendre à la demande du créancier » s’ouvrent dans une fenêtre au-dessus de la fiche (Échap ou « Annuler » la ferme). À côté des onglets, « Contacts » montre au plus deux téléphones et deux e-mails, le contact par défaut puis les vérifiés d’abord ; « Voir tous les contacts » ouvre l’onglet « Contacts », qui les donne tous, adresses invalides comprises.',
           },
           {
             kind: 'p',
@@ -1005,7 +1005,7 @@ export const ARTICLES: Article[] = [
             items: [
               'Chaque dossier ouvert du débiteur, quel que soit le créancier, reçoit la ligne « Procédure collective publiée au BODACC » dans son historique, avec la nature du jugement et sa date.',
               'Le gestionnaire du dossier et le Responsable du recouvrement reçoivent une notification, qui rappelle de déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC. Le créancier la voit sur son dossier, dans Mes dossiers de son espace : « Le débiteur fait l’objet d’une procédure collective », le jugement, la date de publication au BODACC et le délai de deux mois pour déclarer une créance née avant le jugement, avec le rappel que le cabinet suspend ses relances et revient vers lui. Une suspension levée ne s’y affiche plus.',
-              'La fiche affiche en rouge « Le débiteur fait l’objet d’une procédure collective », par exemple « Redressement judiciaire ouvert le 17/11/2026 (BODACC du 20/11/2026) : déclarer la créance avant le 20/01/2027 ». La date est calculée à deux mois de la publication au BODACC d’un jugement d’ouverture (article R. 622-24 du Code de commerce ; quatre mois pour un créancier établi hors de France métropolitaine) ; vérifiez-la sur l’avis, avec « Voir l’avis au BODACC ». Tant que le délai court, l’alerte porte le rappel « Déclarer la créance au mandataire judiciaire dans les 2 mois de la publication au BODACC », avec la date limite et le nom du mandataire judiciaire ou du liquidateur quand le jugement le donne.',
+              'La fiche affiche en rouge « Le débiteur fait l’objet d’une procédure collective ». La première ligne dit quoi faire, par exemple « Déclarez la créance au mandataire judiciaire avant le 20/01/2027 (18 jours restants) », ou que le délai a expiré. Dessous, le jugement, la publication au BODACC, le tribunal et le mandataire judiciaire ou le liquidateur, quand l’avis les donne. La date est calculée à deux mois de la publication au BODACC d’un jugement d’ouverture (article R. 622-24 du Code de commerce ; quatre mois pour un créancier établi hors de France métropolitaine) ; vérifiez-la sur l’avis, avec « Voir l’avis au BODACC ».',
               'Plus rien ne part vers le débiteur : relances, courriers, SMS, rappels d’échéance, liens de paiement et PDF de la page Rédaction sont refusés avec le motif « le débiteur fait l’objet d’une procédure collective », et le débiteur n’est plus proposé dans la file d’[Appels](/appels).',
             ],
           },

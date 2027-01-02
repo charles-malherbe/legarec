@@ -321,7 +321,7 @@ function CaseView({ data }: { data: CaseDetail }) {
               <Carte title="Contacts">
                 <div className={layout.stack}>
                   <ContactPerson data={data} />
-                  <DebtorContacts data={data} writeEmail={writeEmail} />
+                  <DebtorContacts data={data} writeEmail={writeEmail} onAll={() => setTab('contacts')} />
                   <ContactAddress data={data} />
                 </div>
               </Carte>

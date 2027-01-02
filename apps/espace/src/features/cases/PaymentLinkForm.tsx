@@ -10,7 +10,7 @@ import {
   caseLabel,
 } from '@legarec/contracts';
 import { euros } from './amounts';
-import { Alerte, Bouton, Carte, Champ, useConfirm, useToast } from '@legarec/ui';
+import { Alerte, Bouton, Champ, FenetreModale, useConfirm, useToast } from '@legarec/ui';
 import layout from '@legarec/ui/layout.module.css';
 import { useState } from 'react';
 import { ApiError } from '../../app/api';
@@ -95,7 +95,7 @@ export function PaymentLinkForm({ data, onClose }: { data: CaseDetail; onClose: 
     setCapped(false);
   };
   return (
-    <Carte title="Envoyer un lien de paiement" actionLabel="Fermer" onAction={onClose}>
+    <FenetreModale open size="form" icon="send" title="Envoyer un lien de paiement" onClose={onClose}>
       <div className={layout.stack}>
         <div className={layout.form}>
           <Champ label="Canal" type="select" value={channel} options={CHANNELS} onChange={pickChannel} />
@@ -132,6 +132,6 @@ export function PaymentLinkForm({ data, onClose }: { data: CaseDetail; onClose: 
           <Bouton label="Envoyer le lien" icon="send" disabled={!recipient} onPress={send} />
         </div>
       </div>
-    </Carte>
+    </FenetreModale>
   );
 }
