@@ -143,7 +143,7 @@ www.legarec.fr {
 	import security
 	import access_log
 	header {
-		Content-Security-Policy "default-src 'none'; script-src 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo=' 'sha256-OCbS4VeRBZieiZT3xwapPu8Sfy9QDAJBZSog/iVpOIE='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https://api.legarec.fr; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo=' 'sha256-p5r8l3SQSvnvo3ch8BzYJywPbzJOHy+bSC6n9K/NrZY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https://api.legarec.fr; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		X-Frame-Options "DENY"
@@ -184,7 +184,8 @@ www.legarec.fr {
 }
 
 # The other address of the website. Without `includeSubDomains`, unlike the others: said here, it would hold for every
-# name under legarec.fr, those of the e-mails at OVH included. The path goes: those of the former site no longer exist.
+# name under legarec.fr, those of the e-mails at OVH included. The pages taken over from the former site (02/01/2027)
+# keep their address, or lead to the one that replaces them; any other path goes to the home.
 legarec.fr {
 	import access_log
 	header {
@@ -193,7 +194,17 @@ legarec.fr {
 		-Server
 		defer
 	}
-	redir https://www.legarec.fr/ 301
+	route {
+		redir /bonjour-tout-le-monde* https://www.legarec.fr/digitalisation-du-recouvrement/ 301
+		redir /services* https://www.legarec.fr/#services 301
+		redir /contact* https://www.legarec.fr/#contact 301
+		@page file {
+			root /srv/site
+			try_files {path}/index.html
+		}
+		redir @page https://www.legarec.fr{path} 301
+		redir https://www.legarec.fr/ 301
+	}
 }
 
 espace.legarec.fr {

@@ -10,6 +10,18 @@ COPY apps/site/facture-impayee /srv/site/facture-impayee
 COPY apps/site/mise-en-demeure /srv/site/mise-en-demeure
 COPY apps/site/penalites-de-retard /srv/site/penalites-de-retard
 COPY apps/site/courrier-de-recouvrement /srv/site/courrier-de-recouvrement
+COPY apps/site/recouvrement-garanti /srv/site/recouvrement-garanti
+COPY apps/site/recouvrement-de-creances /srv/site/recouvrement-de-creances
+COPY apps/site/lettre-davocat /srv/site/lettre-davocat
+COPY apps/site/plateforme-outsourcee-de-recouvrement /srv/site/plateforme-outsourcee-de-recouvrement
+COPY apps/site/prestations-de-recouvrement /srv/site/prestations-de-recouvrement
+COPY apps/site/a-propos /srv/site/a-propos
+COPY apps/site/articles /srv/site/articles
+COPY apps/site/le-role-de-lintelligence-artificielle-dans-lanalyse-predictive-des-flux-de-tresorerie /srv/site/le-role-de-lintelligence-artificielle-dans-lanalyse-predictive-des-flux-de-tresorerie
+COPY apps/site/optimisez-la-gestion-de-vos-creances-avec-notre-plateforme-outsourcee-de-recouvrement /srv/site/optimisez-la-gestion-de-vos-creances-avec-notre-plateforme-outsourcee-de-recouvrement
+COPY apps/site/optimiser-la-gestion-du-poste-client-un-facteur-cle-de-la-rentabilite-de-votre-entreprise /srv/site/optimiser-la-gestion-du-poste-client-un-facteur-cle-de-la-rentabilite-de-votre-entreprise
+COPY apps/site/le-recouvrement-garanti-une-solution-strategique-pour-optimiser-la-gestion-de-votre-poste-client /srv/site/le-recouvrement-garanti-une-solution-strategique-pour-optimiser-la-gestion-de-votre-poste-client
+COPY apps/site/digitalisation-du-recouvrement /srv/site/digitalisation-du-recouvrement
 # The page shown while a portal does not answer (mode maintenance, 12/12/2026), with the tokens of the brand.
 COPY infra/caddy/maintenance /srv/maintenance
 COPY packages/tokens/src/tokens.css /srv/maintenance/tokens.css
