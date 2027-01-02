@@ -283,3 +283,22 @@ describe('the sizes of www.legarec.fr', () => {
       for (const [rule, size] of css.matchAll(/font(?:-size)?:(?:\d{3} )?(\d*\.?\d+)rem/gu)) expect(Number(size) * 16, rule).toBeGreaterThanOrEqual(13);
   });
 });
+
+/** Request of the user, 02/01/2027: from the site to a portal without a break, with the same signs. */
+describe('the way from www.legarec.fr to the portals', () => {
+  const tokens = readFileSync(fileURLToPath(new URL('../packages/tokens/src/tokens.css', import.meta.url)), 'utf8').toLowerCase();
+  it('shows the address of the portal next to each of its buttons', () => {
+    for (const portal of ['partenaires', 'paiement']) expect(page.split(`</svg>${portal}.legarec.fr</span>`).length - 1, portal).toBe(2);
+  });
+  it('has the colours of the portals', () => {
+    for (const [mine, theirs] of [
+      ['--tint', '--surface-2'],
+      ['--line', '--border'],
+      ['--fld', '--border-strong'],
+      ['--mut', '--text-3'],
+    ]) {
+      const colour = new RegExp(`${mine}:light-dark\\((#[0-9a-f]{6}),`, 'u').exec(page)?.[1];
+      expect(tokens, mine).toContain(`${theirs}:${colour};`);
+    }
+  });
+});
