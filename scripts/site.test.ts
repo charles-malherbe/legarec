@@ -223,3 +223,49 @@ describe('the services of www.legarec.fr', () => {
     for (const [name, html] of every) expect(html, name).not.toMatch(/Voilier|seul organisme|90&nbsp;%|paiement en ligne|04 42 20/u);
   });
 });
+
+/** Request of the user, 02/01/2027: « favicon même que pour espace.legarec.fr ». */
+describe('the icons of www.legarec.fr', () => {
+  const bytes = (path: string) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)));
+  it.each([
+    ['favicon.ico', 'favicon.ico'],
+    ['icone.png', 'icon-192.png'],
+    ['icone-apple.png', 'apple-touch-icon.png'],
+  ])('are those of the portals: %s', (site, portal) => {
+    expect(bytes(`apps/site/${site}`).equals(bytes(`packages/ui/src/marque/${portal}`))).toBe(true);
+  });
+  it('are named by every page, and served', () => {
+    for (const path of ['index.html', '404.html', ...guides.map((guide) => `${guide}/index.html`)])
+      expect(bytes(`apps/site/${path}`).toString(), path).toContain('<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">');
+    expect(bytes('infra/docker/caddy.Dockerfile').toString()).toContain('apps/site/favicon.ico');
+  });
+});
+
+/** Request of the user, 02/01/2027: « Améliorer référencement naturel SEO ». */
+describe('what the search engines read on www.legarec.fr', () => {
+  const pages = new Map(
+    ['', ...guides.map((guide) => `${guide}/`)].map((path) => [
+      `/${path}`,
+      readFileSync(fileURLToPath(new URL(`../apps/site/${path}index.html`, import.meta.url)), 'utf8'),
+    ]),
+  );
+  it('gives each page its own title and its own description', () => {
+    for (const pattern of [/<title>(.*?)<\/title>/u, /<meta name="description" content="(.*?)">/u])
+      expect(new Set([...pages.values()].map((html) => pattern.exec(html)?.[1])).size).toBe(pages.size);
+  });
+  it.each([...pages.keys()].filter((path) => path !== '/'))('links to %s from the text of two other pages', (path) => {
+    const from = [...pages].filter(([other, html]) => {
+      const text = html.slice(html.indexOf('</header>'), html.lastIndexOf('<footer'));
+      return other !== path && text.includes(`href="${path}"`);
+    });
+    expect(from.length).toBeGreaterThanOrEqual(2);
+  });
+  // The first page describes the firm itself: its other data only point to it.
+  it('has data that can be read, with the firm named in full', () => {
+    for (const [path, html] of pages)
+      for (const [, json] of html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gu)) {
+        const data = JSON.parse(json!) as { publisher?: { name?: string }; provider?: { name?: string } };
+        for (const firm of [data.publisher, data.provider]) if (firm && path !== '/') expect(firm.name, path).toBe('Legarec');
+      }
+  });
+});
