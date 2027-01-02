@@ -4,10 +4,12 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { MemoryRouter } from 'react-router';
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { axeViolations, clickToCallNumbers, figureText, linkedIdentifiers, wholeText } from '../../../packages/ui/src/testing';
 import { App } from './app/App';
 import { handlers, resetPortal, setPartner } from './mocks/handlers';
+
+vi.mock('@legarec/ui/VisionneuseMoteur.tsx', () => ({ default: ({ name }: { name: string }) => <div role="region" aria-label={name} /> }));
 
 const server = setupServer(...handlers);
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
@@ -84,8 +86,14 @@ it('lists its invoices and credit notes, each in PDF under its number alone', as
     openAs('cb', '/reversements');
     const section = within(await screen.findByRole('region', { name: 'Factures et avoirs' }));
     expect(await section.findByText(wholeText('Avoir sur FA-2026-0097'))).toBeVisible();
-    await userEvent.click(section.getByRole('button', { name: 'PDF : avoir AV-2026-0003' }));
-    await userEvent.click(section.getByRole('button', { name: 'PDF : facture FA-2026-0118' }));
+    // Each is read first, in a window; « Télécharger » saves it (30/12/2026).
+    for (const name of ['avoir AV-2026-0003', 'facture FA-2026-0118']) {
+      await userEvent.click(section.getByRole('button', { name: `PDF : ${name}` }));
+      const preview = within(await screen.findByRole('dialog'));
+      await userEvent.click(preview.getByRole('button', { name: 'Télécharger' }));
+      await userEvent.click(preview.getByRole('button', { name: 'Fermer' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
     await waitFor(() => expect(saved).toEqual(['avoir-AV-2026-0003.pdf', 'facture-FA-2026-0118.pdf']));
   } finally {
     HTMLAnchorElement.prototype.click = click;

@@ -652,7 +652,7 @@ export function CreditNotesList({
                     label="PDF"
                     ariaLabel={`PDF ${row.item.number}`}
                     loading={pending === row.item.id}
-                    onPress={() => void fetchPdf(row.item.id)}
+                    onPress={() => void fetchPdf(row.item.id, `Avoir ${row.item.number}`)}
                   />
                   <Bouton
                     variant="secondary"

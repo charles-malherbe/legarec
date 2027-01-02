@@ -55,6 +55,7 @@ export * from './Tableau';
 export * from './ligneCliquable';
 export * from './lignesEgales';
 export * from './Toast';
+export * from './ApercuPdf';
 export * from './Confirm';
 export * from './FenetreModale';
 export * from './PageA4';

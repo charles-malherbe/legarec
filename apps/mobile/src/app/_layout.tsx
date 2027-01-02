@@ -11,6 +11,7 @@ import { LockScreen } from '../features/LockScreen';
 import { SignIn } from '../features/SignIn';
 import { isLocked, queryClient, SessionProvider, useSession } from '../lib/session';
 import { FeedbackProvider } from '../ui/feedback';
+import { PdfProvider } from '../ui/pdf';
 import { css, Failure } from '../ui/kit';
 import { useGutter } from '../ui/gutter';
 import { ThemeProvider, useColors } from '../ui/theme';
@@ -46,7 +47,9 @@ function Gate() {
       {session ? (
         <SessionProvider session={session}>
           <FeedbackProvider key={session.userId}>
-            <Pages />
+            <PdfProvider>
+              <Pages />
+            </PdfProvider>
             <ProofOfIdentity />
           </FeedbackProvider>
         </SessionProvider>

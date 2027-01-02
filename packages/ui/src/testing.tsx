@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
+import { ApercuPdfProvider } from './ApercuPdf';
 import { ConfirmProvider } from './Confirm';
 import { ToastProvider } from './Toast';
 
@@ -12,7 +13,9 @@ export function renderUi(element: ReactElement, path = '/') {
     <>
       <MemoryRouter initialEntries={[path]}>
         <ToastProvider>
-          <ConfirmProvider>{element}</ConfirmProvider>
+          <ConfirmProvider>
+            <ApercuPdfProvider>{element}</ApercuPdfProvider>
+          </ConfirmProvider>
         </ToastProvider>
       </MemoryRouter>
     </>,
