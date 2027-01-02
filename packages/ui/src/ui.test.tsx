@@ -53,7 +53,7 @@ it('has no axe violation across the library', async () => {
       <PageHeader
         title="Débiteurs"
         description="Tous les dossiers"
-        stats={[{ label: 'Encours', value: '48 200 €', sub: 'Détail', bar: 40 }]}
+        stats={[{ label: 'Encours', value: '48 200 €', sub: 'Détail' }]}
         actions={[{ label: 'Nouveau', primary: true, kbd: 'N', onPress: noop }]}
         status={{ label: 'Synchronisé', tone: 'success' }}
       />
