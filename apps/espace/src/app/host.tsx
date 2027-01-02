@@ -60,6 +60,8 @@ export interface PortalHost {
    * of a list, the debtor chosen beside it. The browser keeps the page of `features/cases/CasesPage`.
    */
   Debtors?: ComponentType;
+  /** A creditor, written for that window too (02/01/2027); the browser keeps `features/creditors/CreditorPage`. */
+  Creditor?: ComponentType;
   /**
    * What the AI was asked is ready, and waits for a person to validate it (28/12/2026): the desktop application says it with
    * a notification of the computer when its window is not the one looked at. The words name no debtor.
