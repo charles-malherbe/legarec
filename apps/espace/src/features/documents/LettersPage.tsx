@@ -16,6 +16,8 @@ import {
   Bouton,
   BoutonLibre,
   Carte,
+  LigneSections,
+  Onglets,
   PageHeader,
   VoletDetail,
   Pagination,
@@ -34,12 +36,13 @@ import { useCreditorScope } from '../../app/creditorScope';
 import { soonAt } from '../../app/features';
 import { useCurrentUser } from '../../app/session';
 import { useExport } from '../../app/exportFile';
+import { useTabParam } from '../../app/tabs';
 import css from './Documents.module.css';
 import { listState } from '../../shared/listState';
 import { CHANNEL, DELIVERY } from '../cases/exchangeBadges';
 import { ACKNOWLEDGMENT_PARAM, AcknowledgmentWindow, type Acknowledgment } from './AcknowledgmentWindow';
 import { LetterPane } from './LetterPane';
-import { followEvery, ImportAsk, PendingImports, useUnmatch } from './LetterImports';
+import { followEvery, ImportAsk, ImportStatus, PendingImports, useUnmatch, usePendingImports } from './LetterImports';
 
 /**
  * What the filter « Statut » offers: all, the groups the key figures lead to (13/12/2026), then each state a paper letter
@@ -74,6 +77,9 @@ const PERIODS = [
   ['all', 'Depuis le début'],
 ] as const;
 
+/** The letters imported that wait for their case, apart from those sent (request of the user, 02/01/2027). */
+const SECTIONS = { sent: 'envoyes', pending: 'a-rattacher' } as const;
+
 const ASK_PANEL = 'importer-mysendingbox';
 
 /**
@@ -92,6 +98,10 @@ export function LettersPage() {
   const [asking, setAsking] = useState(false);
   // An import asked: the page reads again for a few minutes what the worker found.
   const [askedAt, setAskedAt] = useState<number | null>(null);
+  const [section, setSection] = useTabParam(SECTIONS, 'sent');
+  const pending = imports && section === 'pending';
+  const toMatch = usePendingImports(askedAt, imports);
+  const run = toMatch.data?.run;
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>('POSTAL');
   const [state, setState] = useState<State>('all');
   const [period, setPeriod] = useState<(typeof PERIODS)[number][0]>('90');
@@ -261,38 +271,47 @@ export function LettersPage() {
         description="Lettres simples et recommandées, avec leur suivi postal"
         statsLabel="Courriers de la période"
         loading={isPending}
-        stats={[
-          {
-            label: 'Courriers',
-            value: figure('all'),
-            sub: PERIODS.find(([value]) => value === period)?.[1] ?? ' ',
-          },
-          {
-            label: 'En cours d’acheminement',
-            value: figure('ON_THE_WAY'),
-            sub: 'en attente ou envoyés',
-          },
-          {
-            label: 'Distribués',
-            value: figure('ARRIVED'),
-            tone: 'success',
-            sub: acknowledged ? `dont ${acknowledged} avec accusé de réception` : 'avec ou sans accusé de réception',
-          },
-          {
-            label: 'À vérifier',
-            value: figure('TO_CHECK'),
-            tone: toCheck ? 'danger' : 'default',
-            sub: 'non distribués, incertains ou en erreur',
-          },
-        ]}
+        stats={
+          pending
+            ? []
+            : [
+                {
+                  label: 'Courriers',
+                  value: figure('all'),
+                  sub: PERIODS.find(([value]) => value === period)?.[1] ?? ' ',
+                },
+                {
+                  label: 'En cours d’acheminement',
+                  value: figure('ON_THE_WAY'),
+                  sub: 'en attente ou envoyés',
+                },
+                {
+                  label: 'Distribués',
+                  value: figure('ARRIVED'),
+                  tone: 'success',
+                  sub: acknowledged ? `dont ${acknowledged} avec accusé de réception` : 'avec ou sans accusé de réception',
+                },
+                {
+                  label: 'À vérifier',
+                  value: figure('TO_CHECK'),
+                  tone: toCheck ? 'danger' : 'default',
+                  sub: 'non distribués, incertains ou en erreur',
+                },
+              ]
+        }
         actions={[
-          {
-            label: 'Exporter',
-            icon: 'download',
-            iconOnly: true,
-            loading: exporting,
-            onPress: () => void exportFile(`/cases/exchanges/export?${exportParams}`, { query: search }),
-          },
+          // The list and its figures are those of the letters sent.
+          ...(pending
+            ? []
+            : [
+                {
+                  label: 'Exporter',
+                  icon: 'download' as const,
+                  iconOnly: true,
+                  loading: exporting,
+                  onPress: () => void exportFile(`/cases/exchanges/export?${exportParams}`, { query: search }),
+                },
+              ]),
           ...(imports
             ? [
                 {
@@ -308,43 +327,71 @@ export function LettersPage() {
           { label: 'Nouveau courrier', primary: true, kbd: 'N', href: '/documents/rediger', soon: soonAt('/documents/rediger') },
         ]}
       />
-      {imports && asking && <ImportAsk id={ASK_PANEL} onClose={() => setAsking(false)} onAsked={() => setAskedAt(Date.now())} />}
-      {/* Where the import stands and the letters it left to match, above the filters of the list. */}
-      {imports && <PendingImports followedSince={askedAt} />}
-      <Toolbar
-        main
-        label="Filtrer les courriers"
-        placeholder="Débiteur, référence, suivi…"
-        query={query}
-        onQuery={reset(setQuery)}
-        tabs={KINDS.map(([id, label]) => ({ label, selected: kind === id, pick: () => reset(setKind)(id) }))}
-        tabsLabel="Type de courrier"
-        filters={[
-          {
-            label: 'Statut',
-            value: state,
-            options: STATES.map((value) => ({ value, label: stateLabel(value) })),
-            onChange: (value) => reset(setState)(value as State),
-          },
-          {
-            label: 'Période',
-            value: period,
-            options: PERIODS.map(([value, label]) => ({ value, label })),
-            onChange: (value) => reset(setPeriod)(value as (typeof PERIODS)[number][0]),
-          },
-        ]}
-      />
-      {compact ? (
-        <VoletDetail
-          label="Courrier choisi"
-          shown={picked ?? undefined}
-          onClose={() => setPicked(null)}
-          detail={chosen && <LetterPane row={chosen} onAcknowledgment={() => showAcknowledgment(chosen)} onUnmatch={() => void unmatch(chosen)} />}
-        >
-          <Carte padding="none">{list}</Carte>
-        </VoletDetail>
+      {imports && asking && (
+        <ImportAsk
+          id={ASK_PANEL}
+          onClose={() => setAsking(false)}
+          onAsked={() => {
+            setAskedAt(Date.now());
+            setSection('pending');
+          }}
+        />
+      )}
+      {imports && (
+        <LigneSections>
+          <Onglets
+            label="Sections des courriers"
+            variant="underline"
+            items={[
+              { label: 'Envoyés', selected: !pending, pick: () => setSection('sent') },
+              { label: 'À rattacher', count: toMatch.data?.total || undefined, selected: pending, pick: () => setSection('pending') },
+            ]}
+          />
+        </LigneSections>
+      )}
+      {/* An import going on, or that did not end, is said on both; what it found, beside the letters to match. */}
+      {run && run.state !== 'DONE' && <ImportStatus run={run} />}
+      {pending ? (
+        <PendingImports query={toMatch} />
       ) : (
-        list
+        <>
+          <Toolbar
+            // In the desktop application, the line of the sections takes the buttons of the page where there is one.
+            main={!imports}
+            label="Filtrer les courriers"
+            placeholder="Débiteur, référence, suivi…"
+            query={query}
+            onQuery={reset(setQuery)}
+            tabs={KINDS.map(([id, label]) => ({ label, selected: kind === id, pick: () => reset(setKind)(id) }))}
+            tabsLabel="Type de courrier"
+            filters={[
+              {
+                label: 'Statut',
+                value: state,
+                options: STATES.map((value) => ({ value, label: stateLabel(value) })),
+                onChange: (value) => reset(setState)(value as State),
+              },
+              {
+                label: 'Période',
+                value: period,
+                options: PERIODS.map(([value, label]) => ({ value, label })),
+                onChange: (value) => reset(setPeriod)(value as (typeof PERIODS)[number][0]),
+              },
+            ]}
+          />
+          {compact ? (
+            <VoletDetail
+              label="Courrier choisi"
+              shown={picked ?? undefined}
+              onClose={() => setPicked(null)}
+              detail={chosen && <LetterPane row={chosen} onAcknowledgment={() => showAcknowledgment(chosen)} onUnmatch={() => void unmatch(chosen)} />}
+            >
+              <Carte padding="none">{list}</Carte>
+            </VoletDetail>
+          ) : (
+            list
+          )}
+        </>
       )}
       <AcknowledgmentWindow shown={acknowledgment} onClose={closeAcknowledgment} />
     </>
