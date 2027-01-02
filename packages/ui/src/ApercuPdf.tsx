@@ -14,6 +14,10 @@ export interface PdfToShow {
   title: string;
 }
 
+/** What the viewer draws: a PDF or an image; null for anything else. */
+const kindOf = ({ blob, name }: PdfToShow) =>
+  blob.type.startsWith('image/') ? ('IMAGE' as const) : blob.type === 'application/pdf' || /\.pdf$/iu.test(name) ? ('PDF' as const) : null;
+
 const ApercuContext = createContext<((file: PdfToShow) => void) | null>(null);
 
 /** Makes `useApercuPdf()` available everywhere: a PDF just written is read over the page, then saved if one wishes (30/12/2026). */
@@ -21,6 +25,8 @@ export function ApercuPdfProvider({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState<PdfToShow | null>(null);
   const [failed, setFailed] = useState(false);
   const show = useCallback((file: PdfToShow) => {
+    // A Word, CSV or Excel file has no preview: saved as before.
+    if (!kindOf(file)) return savedAtOnce(file);
     setFailed(false);
     setShown(file);
   }, []);
@@ -38,7 +44,7 @@ export function ApercuPdfProvider({ children }: { children: ReactNode }) {
                 L’aperçu n’a pas pu être affiché. Le fichier est prêt : téléchargez-le pour le lire.
               </p>
             ) : (
-              <VisionneuseDocument file={shown.blob} kind="PDF" name={shown.title} onError={() => setFailed(true)} />
+              <VisionneuseDocument file={shown.blob} kind={kindOf(shown) ?? 'PDF'} name={shown.title} onError={() => setFailed(true)} />
             )}
           </div>
         )}

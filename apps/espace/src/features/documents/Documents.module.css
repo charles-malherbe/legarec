@@ -1,7 +1,7 @@
 /*
  * The page follows the room it has, not the screen (24/12/2026): beside the menu, or in a browser with its own sidebar, the
  * same screen leaves far less. In rem: a larger text also needs more room. The list first, alone and whole; the categories
- * beside it from 62rem; the preview beside both from 84rem, never at the cost of the columns of the list.
+ * beside it from 62rem. The document picked opens in a window.
  */
 .library {
   container: library / inline-size;
@@ -133,10 +133,6 @@
   min-height: 0;
   padding: var(--sp-4);
 }
-/* The preview: one column beside the list; under it (768 to 1599 px), the sheet beside its details. */
-.details {
-  padding: var(--sp-5);
-}
 /* What a button opens under itself: a line of its own, never squeezed beside the buttons. */
 .panel {
   flex: 1 0 100%;
@@ -159,30 +155,7 @@
   color: var(--text-2);
   font-size: var(--fs-sm);
 }
-/* « Retour à la liste »: while the detail is under the list. */
-.back {
-  grid-column: 1 / -1;
-  padding: var(--sp-3) var(--sp-5) 0;
-}
-.h2 {
-  margin: 0;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
 /* « Rattacher à un dossier »: the cases offered, one per line. */
-
-/* Under its list, whatever the width (« Documents » of a case). */
-@media (min-width: 768px) {
-  .aside[data-under] {
-    display: grid;
-    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-    align-items: start;
-  }
-  .aside[data-under] .viewer {
-    margin-right: 0;
-  }
-}
 
 /* « Courriers importés à rattacher » (13/12/2026): a letter and its buttons, then the cases offered under it. */
 .importsMore {
@@ -266,54 +239,34 @@
     scroll-snap-align: start;
   }
 }
-/* The sheet beside its details, as soon as both hold. */
-@container library (min-width: 42rem) and (max-width: 83.99rem) {
-  .aside {
-    display: grid;
-    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-    align-items: start;
-  }
-  .aside .viewer {
-    margin-right: 0;
-  }
-}
 @container library (min-width: 62rem) {
   .grid3 {
     grid-template-columns: 220px minmax(0, 1fr);
   }
-  .grid3 > .aside,
-  .grid3 > :nth-child(3) {
-    grid-column: 1 / -1;
+}
+/* The document picked, in its window (02/01/2027): its page, then what may be done with it; side by side once both hold. */
+.window {
+  container: document / inline-size;
+}
+.window .viewer {
+  margin: 0;
+}
+.windowBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4) var(--sp-5);
+  align-items: start;
+}
+@container document (min-width: 46rem) {
+  .windowBody {
+    grid-template-columns: minmax(0, 1fr) 20rem;
   }
 }
-@container library (min-width: 84rem) {
-  .grid3 {
-    grid-template-columns: 240px minmax(0, 1fr) 320px;
-  }
-  .grid3 > .aside,
-  .grid3 > :nth-child(3) {
-    grid-column: auto;
-  }
-  .grid3 > .trash {
-    grid-column: 2 / -1;
-  }
-  /* Beside the list, it stays in sight while the list scrolls. */
-  .aside {
-    position: sticky;
-    top: var(--sp-5);
-    max-height: calc(100dvh - 2 * var(--sp-5));
-    overflow-y: auto;
-  }
-  .aside .back {
-    display: none;
-  }
-  .aside .details {
-    padding-top: 0;
-  }
-  .aside .buttons > button,
-  .aside .buttons > a {
-    flex: 1 1 auto;
-  }
+.windowHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
 }
 /* « Télécharger » then « Supprimer », beside each other at the end of the line. */
 .rowActions {

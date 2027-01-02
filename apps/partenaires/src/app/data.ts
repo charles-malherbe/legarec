@@ -1,5 +1,5 @@
 import { partnerSession, type PartnerSession } from '@legarec/contracts';
-import { api, ApiError, download, finishSignOut, onSessionChanged, onSessionLost, saveFile, tellSessionChanged } from '@legarec/platform';
+import { api, ApiError, download, finishSignOut, onSessionChanged, onSessionLost, tellSessionChanged } from '@legarec/platform';
 import { useApercuPdf, useToast } from '@legarec/ui';
 import { useQuery, useQueryClient, type Query } from '@tanstack/react-query';
 import { createContext, use, useEffect, useRef, useState } from 'react';
@@ -11,13 +11,14 @@ const everythingElse = { predicate: ({ queryKey }: Query) => queryKey[0] !== SES
 export function useApi<T extends z.ZodType>(schema: T, path: string) {
   return useQuery({ queryKey: [path], queryFn: () => api(schema, path) });
 }
-/** A file given by the API, saved under the neutral name it gives; a failure is told, never thrown. */
+/** A file given by the API: a PDF or an image is read first, then saved under the neutral name it gives, anything else saved at once; a failure is told, never thrown. */
 export function useDownload() {
   const toast = useToast();
+  const show = useApercuPdf();
   return async (path: string) => {
     try {
       const { blob, name } = await download(path);
-      saveFile(blob, name);
+      show({ blob, name, title: name });
     } catch {
       toast({ message: 'Le téléchargement n’a pas abouti. Réessayez dans un instant.', tone: 'danger' });
     }

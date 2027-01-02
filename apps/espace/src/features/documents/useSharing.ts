@@ -1,6 +1,6 @@
 import { creditorFileComments, DOCUMENT_SENDING_REFUSALS, documentSendingRefusal, type DocumentItem } from '@legarec/contracts';
-import { ApiError, download, saveFile } from '@legarec/platform';
-import { useConfirm, useToast } from '@legarec/ui';
+import { ApiError, download } from '@legarec/platform';
+import { useConfirm, useToast, useApercuPdf } from '@legarec/ui';
 import { useChange } from '../../app/data';
 
 /** What the API would accept for this document, so that no button leads to a refusal; and, in words, why one is missing. */
@@ -42,19 +42,20 @@ export function useSharing() {
   const change = useChange();
   const confirm = useConfirm();
   const toast = useToast();
+  const show = useApercuPdf();
   // The original that left with the access code (question 118): the Director alone, each reading noted in the audit.
   const original = (item: DocumentItem) =>
     confirm({
-      title: 'Télécharger l’original avec le code d’accès ?',
+      title: 'Ouvrir l’original avec le code d’accès ?',
       body: 'C’est le courrier tel qu’il est parti, avec le code d’accès du débiteur. Votre consultation est inscrite au journal d’audit. Ne le transmettez pas : la copie du dossier n’a pas de code.',
-      confirmLabel: 'Télécharger l’original',
+      confirmLabel: 'Ouvrir l’original',
       details: [{ k: 'Document', v: item.name }],
       onConfirm: async () => {
         try {
           const { blob, name } = await download(`/documents/${encodeURIComponent(item.id)}/original`);
-          saveFile(blob, name);
+          show({ blob, name, title: `Original avec code : ${item.name}` });
         } catch {
-          toast({ message: 'L’original n’a pas pu être téléchargé. Réessayez dans un instant.' });
+          toast({ message: 'L’original n’a pas pu être ouvert. Réessayez dans un instant.' });
         }
       },
     });

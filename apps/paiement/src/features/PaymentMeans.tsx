@@ -1,6 +1,6 @@
 import { bicText, formatCents, ibanText, isPlaceholder, transferQrText, type PaymentInfo } from '@legarec/contracts';
-import { ApiError, download, saveFile } from '@legarec/platform';
-import { Bouton, Faits, Onglets, useToast } from '@legarec/ui';
+import { ApiError, download } from '@legarec/platform';
+import { Bouton, Faits, Onglets, useToast, useApercuPdf } from '@legarec/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import css from '../app/Debtor.module.css';
@@ -46,11 +46,12 @@ export function PaymentMeans({ payment, cents }: { payment: PaymentInfo; cents?:
   // The RIB of the dedicated account, the same for everyone (question 273): nothing while a value is between brackets.
   const ribReady = ![payment.beneficiary, payment.iban, payment.bic].some(isPlaceholder);
   const [fetching, setFetching] = useState(false);
+  const show = useApercuPdf();
   const fetchRib = async () => {
     setFetching(true);
     try {
       const { blob, name } = await download('/debtor/limited/rib/file');
-      saveFile(blob, name);
+      show({ blob, name, title: 'RIB du compte dédié' });
     } catch (error) {
       const code = error instanceof ApiError ? (error.body as { code?: string } | undefined)?.code : undefined;
       toast({
