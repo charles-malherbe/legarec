@@ -1056,6 +1056,16 @@ export const ARTICLES: Article[] = [
         ],
       },
       {
+        id: 'page-creancier',
+        title: 'La page d’un créancier',
+        blocks: [
+          {
+            kind: 'p',
+            text: 'Ouvrez un créancier depuis [Créanciers](/creanciers) : « Portefeuille », « Reversements », « Activité » et « Convention et contacts ». Dans l’application de bureau, « Portefeuille » liste tous ses débiteurs page par page, comme Débiteurs, et la recherche de la barre du haut les filtre ; à droite, sa convention, ses reversements et son interlocuteur. Un clic sur un débiteur le montre à leur place, la croix revient au créancier, un double clic ouvre le dossier.',
+          },
+        ],
+      },
+      {
         id: 'siren',
         title: 'Corriger le SIREN',
         blocks: [
@@ -1152,7 +1162,7 @@ export const ARTICLES: Article[] = [
       },
     ],
     related: ['releve-de-reversement', 'importer-des-creances', 'espace-creancier'],
-    updated: '30/12/2026',
+    updated: '02/01/2027',
   },
   {
     slug: 'releve-de-reversement',

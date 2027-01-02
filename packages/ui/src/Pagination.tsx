@@ -88,6 +88,8 @@ export function usePages<T>(
   label: string,
   restartOn = '',
   sizes: readonly number[] = PAGE_SIZES,
+  /** The bar under a short list too, as « Débiteurs » (02/01/2027). */
+  always = false,
 ): { shown: T[]; bar: ReactNode; restart: () => void } {
   const [page, setPage] = useState(1);
   const [size, setSize] = useState<number>(sizes[0] ?? PAGE_SIZES[0]);
@@ -99,7 +101,7 @@ export function usePages<T>(
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / size)));
   const shown = rows.slice((current - 1) * size, current * size);
   const bar =
-    rows.length > (sizes[0] ?? PAGE_SIZES[0]) ? (
+    always || rows.length > (sizes[0] ?? PAGE_SIZES[0]) ? (
       <Pagination
         total={rows.length}
         page={current}

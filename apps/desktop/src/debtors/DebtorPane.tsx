@@ -17,7 +17,7 @@ const SETTLED_MS = 400;
  * The debtor chosen, beside the list (mock-up). The list already says nearly everything; the case itself, whose reading is
  * noted, is only read for the one a person has chosen: its last exchange and its phone number.
  */
-export function DebtorPane({ row, name, chosen }: { row: CaseListItem; name: string; chosen: boolean }) {
+export function DebtorPane({ row, name, chosen, onClose }: { row: CaseListItem; name: string; chosen: boolean; onClose?: () => void }) {
   const slot = use(PaneSlot);
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -60,6 +60,7 @@ export function DebtorPane({ row, name, chosen }: { row: CaseListItem; name: str
           label="Ouvrir le dossier dans sa propre fenêtre"
           onPress={() => native.openCase(row.id)}
         />
+        {onClose && <Bouton variant="secondary" size="sm" icon="x" iconOnly label="Revenir au créancier" onPress={onClose} />}
       </div>
       <div className={css.amounts}>
         <div>
